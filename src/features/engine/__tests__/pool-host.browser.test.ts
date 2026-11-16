@@ -21,6 +21,25 @@ import { productRegistry } from '#/features/nodes/registry'
 const createWorker = () =>
   new Worker(new URL('../engine.worker.ts', import.meta.url), { type: 'module' })
 
+/** Counts the workers it starts. Each crashes on items named `crash.*`. */
+function crashingWorkers() {
+  const started = { count: 0 }
+  const create = () => {
+    started.count += 1
+    return new Worker(new URL('./crashing-engine.worker.ts', import.meta.url), { type: 'module' })
+  }
+  return { create, started }
+}
+
+/** Sources from fixtures; the ones at `crashAt` are named so the crashing worker dies on them. */
+async function crashSources(names: string[], crashAt: number[]) {
+  return (await sources(names)).map((source) =>
+    crashAt.includes(source.index)
+      ? { ...source, meta: { ...source.meta, name: `crash.${source.meta.format}` } }
+      : source,
+  )
+}
+
 /** A worker whose script cannot load, as when the dev server is down. */
 const createBrokenWorker =
   (loadFailed: Promise<unknown>[] = []) =>
@@ -245,6 +264,65 @@ describe('worker pool', () => {
     expect(result.status).toBe('cancelled')
     expect(result.deliveries[0].files.length).toBeGreaterThanOrEqual(1)
     expect(result.deliveries[0].files.length).toBeLessThan(ALL_FORMAT_FIXTURES.length)
+  })
+
+  it('starts workers again for a run after a cancelled one', async () => {
+    const controller = new AbortController()
+    const host = createWorkerPoolHost({ size: 1, createWorker, index: null })
+    const pipeline = chain(['convert', { format: 'png' }])
+    const cancelled = await run(pipeline, host, ALL_FORMAT_FIXTURES, controller.signal, (event) => {
+      if (event.type === 'item-finished') controller.abort()
+    })
+    const next = await settlesWithin(run(pipeline, host, ['photo.jpg', 'oriented.jpg']))
+    host.dispose()
+    expect(cancelled.result.status).toBe('cancelled')
+    expect(next.settled).toBe('resolved')
+    if (next.settled !== 'resolved') return
+    expect(next.value.result.status).toBe('complete')
+    const entries = await unzip(next.value.result.deliveries[0].archive as Blob)
+    expect(entries.map(({ name }) => name)).toEqual(['photo.png', 'oriented.png'])
+    expect(await decodeFile(entries[0].bytes)).toMatchObject({ format: 'png', width: 48 })
+  })
+
+  it('fails only the item whose worker crashed, and runs the rest on a new worker', async () => {
+    const workers = crashingWorkers()
+    const host = createWorkerPoolHost({ size: 1, createWorker: workers.create, index: null })
+    const events: RunEvent[] = []
+    const result = await runPipeline({
+      pipeline: chain(['convert', { format: 'png' }]),
+      registry: productRegistry,
+      sources: await crashSources(['photo.png', 'photo.jpg', 'oriented.jpg'], [0]),
+      host,
+      onEvent: (event) => events.push(event),
+    })
+    host.dispose()
+    expect(result.status).toBe('complete')
+    expect(workers.started.count).toBe(2)
+    const failed = events.filter((event) => event.type === 'node-item' && event.status === 'failed')
+    expect(failed).toMatchObject([
+      { source: 0, error: 'The image engine stopped while working on this file.' },
+    ])
+    const entries = await unzip(result.deliveries[0].archive as Blob)
+    expect(entries.map(({ name }) => name)).toEqual(['photo.png', 'oriented.png'])
+    for (const entry of entries) {
+      expect(await decodeFile(entry.bytes)).toMatchObject({ format: 'png', width: 48 })
+    }
+  })
+
+  it('keeps items on other workers going when one worker crashes', async () => {
+    const workers = crashingWorkers()
+    const host = createWorkerPoolHost({ size: 2, createWorker: workers.create, index: null })
+    const result = await runPipeline({
+      pipeline: chain(['convert', { format: 'avif' }]),
+      registry: productRegistry,
+      sources: await crashSources(['photo.png', 'photo.jpg'], [0]),
+      host,
+    })
+    host.dispose()
+    expect(result.status).toBe('complete')
+    const entries = await unzip(result.deliveries[0].archive as Blob)
+    expect(entries.map(({ name }) => name)).toEqual(['photo.avif'])
+    expect(await decodeFile(entries[0].bytes)).toMatchObject({ format: 'avif', width: 48 })
   })
 
   it('fails work with the reason when a worker cannot set up the run', async () => {

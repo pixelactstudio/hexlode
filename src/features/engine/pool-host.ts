@@ -3,7 +3,7 @@
  * the whole pipeline, so the number of items held in memory is bounded by the pool size, not by
  * the batch size.
  */
-import { ENGINE_LOAD_FAILED_MESSAGE } from '#/features/engine/constants'
+import { ENGINE_CRASHED_MESSAGE, ENGINE_LOAD_FAILED_MESSAGE } from '#/features/engine/constants'
 import { appDirectory } from '#/features/engine/opfs/files'
 import {
   clearRuns,
@@ -37,33 +37,41 @@ interface Task {
   emit: (event: RunEvent) => void
   resolve: () => void
   reject: (reason: Error) => void
+  /** The index of the source item the task carries. Absent for combining nodes. */
+  source?: number
 }
 
 interface PoolWorker {
   worker: Worker
   busy: boolean
-  /** Set once the worker errors, for example when its script fails to load. */
+  /** Tasks sent to this worker that have not finished. */
+  tasks: Map<string, Task>
+  /** Set once the worker sends a message, which shows its script loaded. */
+  loaded: boolean
+  /** Set once the worker fails to start, for example when its script fails to load. */
   failure?: Error
 }
 
 export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { dispose(): void } {
-  const tasks = new Map<string, Task>()
   let workers: PoolWorker[] = []
   let waiting: ((worker: PoolWorker) => void)[] = []
   let output:
     | (OutputStore & { record: ReturnType<typeof createOpfsOutputStore>['record'] })
     | undefined
   let beginMessage: WorkerRequest | undefined
+  /** The current run's Files node, where an item whose worker crashed is reported failed. */
+  let filesId: string | undefined
   /** Releases this host's hold on its latest run, whose deliveries may still be downloaded. */
   let releaseRun: (() => void) | undefined
 
-  const onMessage = (event: MessageEvent<unknown>) => {
+  const onMessage = (entry: PoolWorker) => (event: MessageEvent<unknown>) => {
     const parsed = workerResponseSchema.safeParse(event.data)
     if (!parsed.success) return
+    entry.loaded = true
     const message: WorkerResponse = parsed.data
     switch (message.type) {
       case 'event':
-        tasks.get(message.taskId)?.emit(message.event as unknown as RunEvent)
+        entry.tasks.get(message.taskId)?.emit(message.event as unknown as RunEvent)
         break
       case 'cache-used':
         options.index?.used(message.key)
@@ -75,38 +83,72 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
         output?.record(message.written)
         break
       case 'done':
-        tasks.get(message.taskId)?.resolve()
-        tasks.delete(message.taskId)
+        entry.tasks.get(message.taskId)?.resolve()
+        entry.tasks.delete(message.taskId)
         break
       case 'failed':
-        tasks.get(message.taskId)?.reject(new Error(message.message))
-        tasks.delete(message.taskId)
+        entry.tasks.get(message.taskId)?.reject(new Error(message.message))
+        entry.tasks.delete(message.taskId)
         break
     }
   }
 
+  /** Reports a source item as failed so the run goes on; other tasks fail with the crash. */
+  const failCrashed = (task: Task) => {
+    if (task.source === undefined || filesId === undefined) {
+      task.reject(new Error(ENGINE_CRASHED_MESSAGE))
+      return
+    }
+    task.emit({
+      type: 'node-item',
+      nodeId: filesId,
+      source: task.source,
+      status: 'failed',
+      ms: 0,
+      error: ENGINE_CRASHED_MESSAGE,
+    })
+    task.resolve()
+  }
+
   const spawn = (): PoolWorker => {
     const worker = options.createWorker()
-    worker.onmessage = onMessage
-    const entry: PoolWorker = { worker, busy: false }
+    const entry: PoolWorker = { worker, busy: false, tasks: new Map(), loaded: false }
+    worker.onmessage = onMessage(entry)
     worker.onerror = (event) => {
       event.preventDefault()
-      // A script that fails to load (a 502 or a blocked MIME type) errors with no message.
-      entry.failure = new Error(event.message || ENGINE_LOAD_FAILED_MESSAGE)
-      for (const [taskId, task] of tasks) {
-        task.reject(entry.failure)
-        tasks.delete(taskId)
+      const tasks = [...entry.tasks.values()]
+      entry.tasks.clear()
+      // A worker that crashes while working is replaced and only its own items fail. A script
+      // that fails to load errors with no message; that worker stays failed until the next run.
+      if (tasks.length > 0 && (entry.loaded || event.message)) {
+        replace(entry)
+        for (const task of tasks) failCrashed(task)
+        return
       }
+      entry.failure = new Error(event.message || ENGINE_LOAD_FAILED_MESSAGE)
+      for (const task of tasks) task.reject(entry.failure)
     }
     if (beginMessage) worker.postMessage(beginMessage)
     return entry
   }
 
+  const replace = (entry: PoolWorker) => {
+    entry.worker.terminate()
+    const index = workers.indexOf(entry)
+    if (index === -1) return
+    const fresh = spawn()
+    workers[index] = fresh
+    release(fresh)
+  }
+
   const terminateAll = () => {
-    for (const { worker } of workers) worker.terminate()
+    const stopped = workers
     workers = []
-    for (const task of tasks.values()) task.reject(new Error('The run was cancelled.'))
-    tasks.clear()
+    for (const { worker, tasks } of stopped) {
+      worker.terminate()
+      for (const task of tasks.values()) task.reject(new Error('The run was cancelled.'))
+      tasks.clear()
+    }
   }
 
   const acquire = () =>
@@ -133,6 +175,7 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
     request: (taskId: string) => WorkerRequest,
     emit: (event: RunEvent) => void,
     signal: AbortSignal,
+    source?: number,
   ) => {
     if (signal.aborted) return
     const entry = await acquire()
@@ -142,9 +185,8 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
     try {
       if (entry.failure) throw entry.failure
       await new Promise<void>((resolve, reject) => {
-        tasks.set(taskId, { emit, resolve, reject })
-        const message = request(taskId)
-        entry.worker.postMessage(message)
+        entry.tasks.set(taskId, { emit, resolve, reject, source })
+        entry.worker.postMessage(request(taskId))
       })
     } finally {
       signal.removeEventListener('abort', onAbort)
@@ -154,7 +196,7 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
 
   return {
     concurrency: options.size,
-    async begin({ runId, pipeline }) {
+    async begin({ runId, pipeline, plan }) {
       const root = options.root ?? (await appDirectory())
       releaseRun?.()
       releaseRun = await holdRun(runId)
@@ -165,6 +207,7 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
         singleFileAsIs: options.singleFileAsIs,
       })
       beginMessage = { type: 'begin', runId, pipeline, stepCache: options.index !== null }
+      filesId = plan?.filesId ?? pipeline.nodes.find((node) => node.type === 'files')?.id
       waiting = []
       if (workers.length !== options.size || workers.some((entry) => entry.failure)) {
         for (const { worker } of workers) worker.terminate()
@@ -184,6 +227,7 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
         }),
         emit,
         signal,
+        source.index,
       )
     },
     runCombining(nodeId, emit, signal) {
