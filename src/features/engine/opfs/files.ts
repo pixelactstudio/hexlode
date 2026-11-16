@@ -22,6 +22,10 @@ function syncHandle(handle: FileSystemFileHandle) {
   return inWorker() && create ? () => create.call(handle) : undefined
 }
 
+function canMove() {
+  return typeof FileSystemFileHandle !== 'undefined' && 'move' in FileSystemFileHandle.prototype
+}
+
 function inWorker() {
   return typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope
 }
@@ -59,26 +63,39 @@ async function fileHandle(directory: FileSystemDirectoryHandle, name: string, cr
   }
 }
 
+/** The suffix of files still being written. A file left with it was cut off and can be deleted. */
+export const UNFINISHED_SUFFIX = '.tmp'
+
+type MovableHandle = FileSystemFileHandle & { move?: (name: string) => Promise<void> }
+
+/**
+ * Writes the parts to a file and returns the bytes written. Readers never see a file half
+ * written: in workers the parts go to a temporary file that is then moved over the name, and
+ * elsewhere the writable stream only replaces the file when it closes. When a write fails, the
+ * file is deleted, so a reader finds nothing rather than a file cut short.
+ */
 export async function writeFile(
   directory: FileSystemDirectoryHandle,
   name: string,
   parts: Uint8Array[],
 ): Promise<number> {
-  const handle = (await fileHandle(directory, name, true)) as FileSystemFileHandle
-  let written = 0
-  const openSync = syncHandle(handle)
-  if (openSync) {
-    const access = await openSync()
+  if (inWorker() && canMove()) {
+    const temporary = `${name}.${Math.random().toString(36).slice(2, 10)}${UNFINISHED_SUFFIX}`
+    const scratch = (await fileHandle(directory, temporary, true)) as MovableHandle
     try {
-      access.truncate(0)
-      for (const part of parts) written += access.write(part, { at: written })
-      access.flush()
-    } finally {
-      access.close()
+      const written = await writeSync(scratch, parts)
+      await moveOver(directory, scratch, name)
+      return written
+    } catch (reason) {
+      await removeEntry(directory, temporary)
+      throw reason
     }
-    return written
   }
+  const handle = (await fileHandle(directory, name, true)) as FileSystemFileHandle
+  // Without `move`, a worker writes the file in place.
+  if (syncHandle(handle)) return writeInPlace(directory, name, handle, parts)
   const writable = await handle.createWritable()
+  let written = 0
   try {
     for (const part of parts) {
       await writable.write(part as Uint8Array<ArrayBuffer>)
@@ -87,9 +104,50 @@ export async function writeFile(
     await writable.close()
   } catch (reason) {
     await writable.abort(reason).catch(() => undefined)
+    await removeEntry(directory, name)
     throw reason
   }
   return written
+}
+
+async function writeSync(handle: FileSystemFileHandle, parts: Uint8Array[]) {
+  const open = syncHandle(handle)
+  if (!open) throw new Error('Synchronous OPFS access is not available.')
+  const access = await open()
+  let written = 0
+  try {
+    access.truncate(0)
+    for (const part of parts) written += access.write(part, { at: written })
+    access.flush()
+  } finally {
+    access.close()
+  }
+  return written
+}
+
+async function writeInPlace(
+  directory: FileSystemDirectoryHandle,
+  name: string,
+  handle: FileSystemFileHandle,
+  parts: Uint8Array[],
+) {
+  try {
+    return await writeSync(handle, parts)
+  } catch (reason) {
+    await removeEntry(directory, name)
+    throw reason
+  }
+}
+
+/** Moves a file over `name`. Browsers that refuse to replace a file get it deleted first. */
+async function moveOver(directory: FileSystemDirectoryHandle, handle: MovableHandle, name: string) {
+  const move = handle.move as (name: string) => Promise<void>
+  try {
+    await move.call(handle, name)
+  } catch {
+    await removeEntry(directory, name)
+    await move.call(handle, name)
+  }
 }
 
 /** Reads `length` bytes from `start`, or the whole file. Undefined when the file is missing. */

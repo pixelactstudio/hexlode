@@ -3,9 +3,16 @@ import {
   listNames,
   readFile,
   removeEntry,
+  UNFINISHED_SUFFIX,
   writeFile,
 } from '#/features/engine/opfs/files'
-import { decodeBlob, decodeHeader, encodeRecord } from '#/features/engine/opfs/record-file'
+import {
+  decodeBlob,
+  decodeHeader,
+  encodeRecord,
+  isComplete,
+  recordBytes,
+} from '#/features/engine/opfs/record-file'
 import type { StepCache, StepCacheEntry } from '#/features/engine/step-cache'
 
 export const STEP_CACHE_PATH = ['step-cache']
@@ -30,10 +37,9 @@ export function createOpfsStepCache(
   return {
     async lookup(key) {
       try {
-        const record = await decodeHeader<StepCacheEntry>(
-          reader((await directory) as FileSystemDirectoryHandle, key),
-        )
-        if (!record) return undefined
+        const read = reader((await directory) as FileSystemDirectoryHandle, key)
+        const record = await decodeHeader<StepCacheEntry>(read)
+        if (!record || !(await isComplete(record, read))) return undefined
         report.used(key)
         return record.header
       } catch {
@@ -86,17 +92,37 @@ export async function createStepCacheIndex(root: FileSystemDirectoryHandle, budg
     const saved = await readFile(directory, INDEX_FILE)
     if (saved) {
       const parsed = JSON.parse(new TextDecoder().decode(saved)) as [string, IndexRecord][]
-      const onDisk = new Set(await listNames(directory))
       for (const [key, record] of parsed.sort((a, b) => a[1].used - b[1].used)) {
-        if (!onDisk.has(`${key}.bin`)) continue
         records.set(key, record)
-        used += record.bytes
         clock = Math.max(clock, record.used)
       }
     }
   } catch {
     records.clear()
-    used = 0
+  }
+
+  // Files the saved index does not list were written after it was last saved, by a tab that
+  // closed or crashed. Complete ones count as the oldest results; cut-off ones are deleted.
+  const found = new Map<string, IndexRecord>()
+  const onDisk = new Set<string>()
+  for (const name of await listNames(directory)) {
+    if (name === INDEX_FILE) continue
+    if (name.endsWith(UNFINISHED_SUFFIX) || !name.endsWith('.bin')) {
+      await removeEntry(directory, name)
+      continue
+    }
+    const key = name.slice(0, -'.bin'.length)
+    onDisk.add(key)
+    if (records.has(key)) continue
+    const adopted = await readOrphan(directory, name)
+    if (adopted) found.set(key, adopted)
+    else if (await removeEntry(directory, name)) onDisk.delete(key)
+  }
+  const listed = [...records].filter(([key]) => onDisk.has(key))
+  records.clear()
+  for (const [key, record] of [...found, ...listed]) {
+    records.set(key, record)
+    used += record.bytes
   }
 
   const evict = async () => {
@@ -108,6 +134,8 @@ export async function createStepCacheIndex(root: FileSystemDirectoryHandle, budg
       }
     }
   }
+
+  await evict()
 
   return {
     used(key: string) {
@@ -142,6 +170,21 @@ export async function createStepCacheIndex(root: FileSystemDirectoryHandle, budg
       records.clear()
       used = 0
     },
+  }
+}
+
+/** A complete result file the index does not list, as the least recently used record. */
+async function readOrphan(
+  directory: FileSystemDirectoryHandle,
+  name: string,
+): Promise<IndexRecord | undefined> {
+  try {
+    const read = (start: number, length: number) => readFile(directory, name, start, length)
+    const record = await decodeHeader<StepCacheEntry>(read)
+    if (!record || !(await isComplete(record, read))) return undefined
+    return { bytes: recordBytes(record), used: 0, entry: record.header }
+  } catch {
+    return undefined
   }
 }
 
