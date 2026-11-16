@@ -45,12 +45,20 @@ export const IMAGE_EXTENSIONS: Record<SupportedImageFormat, string> = {
 }
 
 export class ImageValidationError extends Error {
+  /**
+   * The header of a known format ran out of bytes, so reading more of the file may succeed. Every
+   * other refusal is final, so a caller never reads a whole file that is no image.
+   */
+  readonly truncated: boolean
+
   constructor(
     readonly code: ImageValidationErrorCode,
     message: string,
+    { truncated = false }: { truncated?: boolean } = {},
   ) {
     super(message)
     this.name = 'ImageValidationError'
+    this.truncated = truncated
   }
 }
 
@@ -66,11 +74,16 @@ function malformed(format: string): never {
   throw new ImageValidationError('unsupported_format', `The ${format} header is malformed.`)
 }
 
+/** The header continues past the bytes given. */
+function truncated(format: string): never {
+  throw new ImageValidationError('unsupported_format', `The ${format} header is truncated.`, {
+    truncated: true,
+  })
+}
+
 function readPng(bytes: Uint8Array): Dimensions | null {
   if (!startsWith(bytes, PNG_SIGNATURE)) return null
-  if (bytes.length < PNG_HEADER_LENGTH) {
-    throw new ImageValidationError('unsupported_format', 'The PNG header is truncated.')
-  }
+  if (bytes.length < PNG_HEADER_LENGTH) truncated('PNG')
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   if (ascii(bytes, 12, 4) !== 'IHDR' || view.getUint32(8) !== PNG_IHDR_DATA_LENGTH) {
     malformed('PNG')
@@ -87,13 +100,16 @@ function readJpeg(bytes: Uint8Array): Dimensions | null {
     while (bytes[offset] === 0xff) offset += 1
     const marker = bytes[offset]
     offset += 1
-    if (marker === undefined || marker === 0xd9 || marker === 0xda) break
+    if (marker === undefined) break
+    // The scan or the end came before any frame header.
+    if (marker === 0xd9 || marker === 0xda) malformed('JPEG')
     if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue
     if (offset + 2 > bytes.length) break
     const segmentLength = (bytes[offset] << 8) | bytes[offset + 1]
-    if (segmentLength < 2 || offset + segmentLength > bytes.length) break
+    if (segmentLength < 2) malformed('JPEG')
+    if (offset + segmentLength > bytes.length) break
     if (JPEG_START_OF_FRAME_MARKERS.has(marker)) {
-      if (segmentLength < 7) break
+      if (segmentLength < 7) malformed('JPEG')
       return {
         height: (bytes[offset + 3] << 8) | bytes[offset + 4],
         width: (bytes[offset + 5] << 8) | bytes[offset + 6],
@@ -101,12 +117,13 @@ function readJpeg(bytes: Uint8Array): Dimensions | null {
     }
     offset += segmentLength
   }
-  malformed('JPEG')
+  // Large thumbnails can push the frame header past the bytes read so far.
+  truncated('JPEG')
 }
 
 function readWebp(bytes: Uint8Array): Dimensions | null {
   if (ascii(bytes, 0, 4) !== 'RIFF' || ascii(bytes, 8, 4) !== 'WEBP') return null
-  if (bytes.length < 30) malformed('WebP')
+  if (bytes.length < 30) truncated('WebP')
   const chunk = ascii(bytes, 12, 4)
   const u24 = (at: number) => bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16)
   if (chunk === 'VP8X') return { width: u24(24) + 1, height: u24(27) + 1 }
@@ -134,13 +151,13 @@ function readAvif(bytes: Uint8Array): Dimensions | null {
     brands.push(ascii(bytes, at, 4))
   }
   if (!brands.some((brand) => AVIF_BRANDS.has(brand))) return null
-  // The first `ispe` property holds the primary image size.
+  // The first `ispe` property holds the primary image size, and can follow the image data.
   for (let at = ftypSize; at + 20 <= bytes.length; at += 1) {
     if (bytes[at] === 0x69 && ascii(bytes, at, 4) === 'ispe') {
       return { width: view.getUint32(at + 8), height: view.getUint32(at + 12) }
     }
   }
-  malformed('AVIF')
+  truncated('AVIF')
 }
 
 /**
@@ -152,8 +169,10 @@ function readHeic(bytes: Uint8Array): Dimensions | null {
   const brands = brandsOf(bytes)
   if (!brands.some((brand) => HEIC_BRANDS.has(brand))) return null
   const children = metaChildren(bytes)
-  const primary = children && primaryItemId(bytes, children)
-  if (!children || primary === null) malformed('HEIC')
+  // The `meta` box can follow the image data.
+  if (!children) truncated('HEIC')
+  const primary = primaryItemId(bytes, children)
+  if (primary === null) malformed('HEIC')
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   let size: Dimensions | null = null
   for (const property of itemProperties(bytes, children, primary)) {
@@ -183,7 +202,7 @@ class BitReader {
     let value = 0
     for (let index = 0; index < count; index += 1) {
       const byte = this.bytes[this.position >> 3]
-      if (byte === undefined) malformed('JPEG XL')
+      if (byte === undefined) truncated('JPEG XL')
       value |= ((byte >> (this.position & 7)) & 1) << index
       this.position += 1
     }
@@ -227,15 +246,15 @@ function readJxl(bytes: Uint8Array): Dimensions | null {
     const type = ascii(bytes, at + 4, 4)
     if (type === 'jxlc') return readJxlSize(bytes.subarray(at + 8))
     if (type === 'jxlp') return readJxlSize(bytes.subarray(at + 12))
-    if (size < 8) break
+    if (size < 8) malformed('JPEG XL')
     at += size
   }
-  malformed('JPEG XL')
+  truncated('JPEG XL')
 }
 
 function readQoi(bytes: Uint8Array): Dimensions | null {
   if (ascii(bytes, 0, 4) !== 'qoif') return null
-  if (bytes.length < 14) malformed('QOI')
+  if (bytes.length < 14) truncated('QOI')
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   return { width: view.getUint32(4), height: view.getUint32(8) }
 }

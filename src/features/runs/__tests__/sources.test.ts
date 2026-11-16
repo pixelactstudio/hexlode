@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { ALL_IMAGE_TYPES, typesOf } from '#/features/engine/item-types'
+import { HEADER_READ_BYTES } from '#/features/image-input/constants'
 import { prepareSources } from '#/features/runs/sources'
 
 function file(name: string, as = name) {
@@ -76,6 +77,46 @@ describe('prepareSources', () => {
         code: 'unsupported_format',
         reason: 'Choose a JPEG, PNG, WebP, AVIF, JPEG XL, QOI or HEIC image.',
       },
+    ])
+  })
+
+  it('refuses a large file that is no image without reading all of it', async () => {
+    const video = new File([new Uint8Array(HEADER_READ_BYTES * 4)], 'clip.mp4', {
+      type: 'video/mp4',
+    })
+    const readWhole = vi.fn(() => Promise.resolve(new ArrayBuffer(0)))
+    Object.defineProperty(video, 'arrayBuffer', { value: readWhole })
+    const { sources, refused } = await prepareSources(
+      [{ file: video, relativePath: 'clip.mp4' }],
+      ALL_IMAGE_TYPES,
+    )
+    expect(sources).toEqual([])
+    expect(refused).toEqual([expect.objectContaining({ code: 'unsupported_format' })])
+    expect(readWhole).not.toHaveBeenCalled()
+  })
+
+  it('reads a JPEG whose frame header lies past the first part it reads', async () => {
+    // Large APP15 segments, such as a big embedded preview, push the frame header back.
+    const padding: number[] = []
+    for (let total = 0; total <= HEADER_READ_BYTES; total += 0x10001) {
+      padding.push(0xff, 0xef, 0xff, 0xff, ...new Array(0xfffd).fill(0))
+    }
+    const bytes = Uint8Array.from([
+      0xff,
+      0xd8,
+      ...padding,
+      ...[0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0x30, 0x00, 0x40, 0x03],
+      ...[0x01, 0x11, 0x00, 0x02, 0x11, 0x00, 0x03, 0x11, 0x00, 0xff, 0xd9],
+    ])
+    expect(bytes.length).toBeGreaterThan(HEADER_READ_BYTES)
+    const photo = new File([bytes], 'big-preview.jpg', { type: 'image/jpeg' })
+    const { sources, refused } = await prepareSources(
+      [{ file: photo, relativePath: 'big-preview.jpg' }],
+      ALL_IMAGE_TYPES,
+    )
+    expect(refused).toEqual([])
+    expect(sources.map(({ meta }) => [meta.format, meta.width, meta.height])).toEqual([
+      ['jpeg', 64, 48],
     ])
   })
 

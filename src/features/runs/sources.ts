@@ -28,9 +28,10 @@ async function readHeader(file: File) {
   try {
     return { info: inspectImageHeader(bytes.buffer, file.type, file.size), bytes }
   } catch (reason) {
-    // Some JPEGs keep large thumbnails before the frame header; read the whole file once.
-    const truncated = reason instanceof ImageValidationError && file.size > HEADER_READ_BYTES
-    if (!truncated || reason.code !== 'unsupported_format') throw reason
+    // Some JPEGs keep large thumbnails before the frame header; read the whole file once. Only a
+    // header cut short is worth it, so a large file that is no image is never read whole.
+    const cutShort = reason instanceof ImageValidationError && reason.truncated
+    if (!cutShort || file.size <= HEADER_READ_BYTES) throw reason
     const whole = new Uint8Array(await file.arrayBuffer())
     return { info: inspectImageHeader(whole.buffer, file.type, file.size), bytes: whole }
   }
