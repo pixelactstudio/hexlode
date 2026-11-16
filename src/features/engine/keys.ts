@@ -1,7 +1,13 @@
 /**
  * Step cache keys. A key combines a node's type, version and settings with the keys of its
- * inputs, so a settings change invalidates that node and every node after it.
+ * inputs, so a settings change invalidates that node and every node after it. Node keys also
+ * name the build, so results made by an older version of the app or its codecs are never reused.
  */
+
+declare const __ENGINE_BUILD__: string | undefined
+
+/** The app and codec versions, set at build time by `engineBuild` in the Vite config. */
+export const ENGINE_BUILD = typeof __ENGINE_BUILD__ === 'string' ? __ENGINE_BUILD__ : 'unknown'
 
 function cyrb53(text: string, seed: number) {
   let h1 = 0xdeadbeef ^ seed
@@ -35,8 +41,8 @@ export function fileKey(file: { name: string; size: number; lastModified: number
   return hashParts('file', file.name, String(file.size), String(file.lastModified))
 }
 
-export function nodeKey(type: string, version: number, settings: unknown) {
-  return hashParts('node', type, String(version), stableStringify(settings))
+export function nodeKey(type: string, version: number, settings: unknown, build = ENGINE_BUILD) {
+  return hashParts('node', build, type, String(version), stableStringify(settings))
 }
 
 export function entryKey(node: string, inputKeys: string[]) {

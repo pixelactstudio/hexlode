@@ -194,7 +194,9 @@ the node pair matrix passes with HEIC fixtures.
   instead of its pixels when both exist. Nodes that only change metadata or names store a reference
   to their input instead of a copy. The cache key combines the node's settings
   and the cache keys of its inputs, so a settings change invalidates that node and every node after
-  it ([ADR 0004](./docs/adr/0004-opfs-for-outputs-and-step-cache.md)).
+  it ([ADR 0004](./docs/adr/0004-opfs-for-outputs-and-step-cache.md)). It also names the app
+  version and the installed codec versions, so the cache, which outlives updates, never returns
+  results of older code.
 - The step cache has a 5 GB budget by default, which the user can change in settings. When it is
   full, the least recently used results are deleted. A node whose results were deleted runs again
   from the nearest earlier node that still has a step cache, and the estimate includes that work.

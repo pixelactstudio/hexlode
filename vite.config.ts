@@ -8,6 +8,7 @@ import viteReact, { reactCompilerPreset } from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
 import { defineConfig, type Plugin } from 'vite'
 
+import { engineBuild } from '#/features/engine/build-plugin'
 import { serviceWorker } from '#/features/offline/build-plugin'
 import { OFFLINE_PAGES } from '#/features/offline/pages'
 
@@ -96,6 +97,8 @@ const config = defineConfig({
     viteReact(),
     babel({ presets: [reactCompilerPreset()] }),
     codecLicences(),
+    // Names the app and codec versions in step cache keys, so updates never reuse stale results.
+    engineBuild(),
     // Writes /sw.js with every build file listed, so the app works offline after one visit.
     serviceWorker({ entry: 'src/features/offline/service-worker.ts', pages: OFFLINE_PAGES }),
     // Last, as Sentry's guide asks. Uploads source maps when SENTRY_AUTH_TOKEN, SENTRY_ORG and

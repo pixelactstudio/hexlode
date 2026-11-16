@@ -1,6 +1,7 @@
 import { playwright } from '@vitest/browser-playwright'
 import { defineConfig } from 'vitest/config'
 
+import { engineBuild } from '#/features/engine/build-plugin'
 import { browserMemory, writeReport } from './vitest.commands.ts'
 
 const JSQUASH_PACKAGES = [
@@ -58,6 +59,7 @@ export default defineConfig({
     include: ['libheif-js/libheif-wasm/libheif.js'],
   },
   worker: { format: 'es' },
+  plugins: [engineBuild()],
   test: {
     coverage: {
       provider: 'v8',
