@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { createPipelineStore, PipelineStorageFull } from '#/features/pipelines/storage'
+import {
+  createPipelineStore,
+  PipelineStorageDamaged,
+  PipelineStorageFull,
+} from '#/features/pipelines/storage'
 
 function memoryStorage() {
   const values = new Map<string, string>()
@@ -79,5 +83,50 @@ describe('saved pipelines', () => {
     const storage = memoryStorage()
     storage.setItem('hexlode:pipelines', '{broken')
     expect(createPipelineStore(storage).list()).toEqual([])
+  })
+
+  it('keeps a pipeline another tab saved when this tab saves', () => {
+    const storage = memoryStorage()
+    const tabA = createPipelineStore(storage)
+    const tabB = createPipelineStore(storage)
+    expect(tabB.list()).toEqual([])
+    const first = tabA.save({ name: 'From tab A', pipeline })
+    const second = tabB.save({ name: 'From tab B', pipeline })
+    expect(createPipelineStore(storage).list()).toEqual([first, second])
+    expect(tabA.list()).toEqual([first, second])
+  })
+
+  it('keeps a stable list while storage is unchanged', () => {
+    const store = createPipelineStore(memoryStorage())
+    store.save({ name: 'A', pipeline })
+    expect(store.list()).toBe(store.list())
+  })
+
+  it('tells subscribers when another tab changes the pipelines', () => {
+    const storage = memoryStorage()
+    let external: (() => void) | undefined
+    const store = createPipelineStore(storage, Date.now, (onChange) => {
+      external = onChange
+    })
+    let calls = 0
+    store.subscribe(() => {
+      calls += 1
+    })
+    createPipelineStore(storage).save({ name: 'Elsewhere', pipeline })
+    external?.()
+    expect(calls).toBe(1)
+    expect(store.list()).toHaveLength(1)
+  })
+
+  it('never overwrites saved pipelines it cannot read', () => {
+    for (const damaged of ['{broken', JSON.stringify([{ id: 'x', name: 'No pipeline' }])]) {
+      const storage = memoryStorage()
+      storage.setItem('hexlode:pipelines', damaged)
+      const store = createPipelineStore(storage)
+      expect(() => store.save({ name: 'New', pipeline })).toThrow(PipelineStorageDamaged)
+      expect(() => store.remove('x')).toThrow(PipelineStorageDamaged)
+      expect(store.recordRun('x')).toBeUndefined()
+      expect(storage.values.get('hexlode:pipelines')).toBe(damaged)
+    }
   })
 })

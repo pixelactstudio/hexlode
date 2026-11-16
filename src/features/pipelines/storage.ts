@@ -1,5 +1,8 @@
 /**
  * Saved pipelines in browser storage. Nothing is written until the user clicks Save.
+ *
+ * Every read goes back to storage, so a save in one tab never drops a pipeline another tab saved,
+ * and a list that cannot be read is left as it is rather than written over.
  */
 import { SAVED_PIPELINES_KEY } from '#/features/pipelines/constants'
 import type { NamedPipeline, SavedPipeline } from '#/features/pipelines/types'
@@ -20,20 +23,71 @@ export class PipelineStorageFull extends Error {
   }
 }
 
-export function createPipelineStore(storage: KeyValueStorage | undefined, now = () => Date.now()) {
-  const listeners = new Set<() => void>()
-  let cached: SavedPipeline[] | undefined
+/** The saved pipelines in storage cannot be read, so nothing is written over them. */
+export class PipelineStorageDamaged extends Error {
+  constructor() {
+    super(
+      'The pipelines saved in this browser cannot be read, so nothing was changed. Export a .hexlode file instead.',
+    )
+    this.name = 'PipelineStorageDamaged'
+  }
+}
 
-  const read = (): SavedPipeline[] => {
-    if (cached) return cached
+/** Calls `onChange` when another tab changes the saved pipelines. */
+export type WatchStorage = (onChange: () => void) => void
+
+interface Loaded {
+  pipelines: SavedPipeline[]
+  damaged: boolean
+}
+
+const EMPTY: Loaded = { pipelines: [], damaged: false }
+const UNREADABLE: Loaded = { pipelines: [], damaged: true }
+
+function parse(raw: string): Loaded {
+  try {
+    const parsed = savedPipelinesSchema.safeParse(JSON.parse(raw))
+    return parsed.success ? { pipelines: parsed.data, damaged: false } : UNREADABLE
+  } catch {
+    return UNREADABLE
+  }
+}
+
+export function createPipelineStore(
+  storage: KeyValueStorage | undefined,
+  now = () => Date.now(),
+  watch?: WatchStorage,
+) {
+  const listeners = new Set<() => void>()
+  let cachedRaw: string | null = null
+  let cached: Loaded = EMPTY
+
+  const load = (): Loaded => {
+    let raw: string | null
     try {
-      const raw = storage?.getItem(SAVED_PIPELINES_KEY)
-      const parsed = raw ? savedPipelinesSchema.safeParse(JSON.parse(raw)) : undefined
-      cached = parsed?.success ? parsed.data : []
+      raw = storage?.getItem(SAVED_PIPELINES_KEY) ?? null
     } catch {
-      cached = []
+      return UNREADABLE
+    }
+    // The same text gives the same list, which `useSyncExternalStore` needs.
+    if (raw !== cachedRaw) {
+      cachedRaw = raw
+      cached = raw === null ? EMPTY : parse(raw)
     }
     return cached
+  }
+
+  const read = (): SavedPipeline[] => load().pipelines
+
+  /** The current list to change, or an error when writing would lose what storage holds. */
+  const readForWrite = (): SavedPipeline[] => {
+    const current = load()
+    if (current.damaged) throw new PipelineStorageDamaged()
+    return current.pipelines
+  }
+
+  const notify = () => {
+    for (const listener of listeners) listener()
   }
 
   const write = (pipelines: SavedPipeline[]) => {
@@ -43,15 +97,17 @@ export function createPipelineStore(storage: KeyValueStorage | undefined, now = 
       // Pipelines can hold a watermark logo, so storage can fill up.
       throw new PipelineStorageFull()
     }
-    cached = pipelines
-    for (const listener of listeners) listener()
+    notify()
   }
+
+  watch?.(notify)
 
   return {
     list: read,
     get: (id: string) => read().find((pipeline) => pipeline.id === id),
     save(pipeline: NamedPipeline & { id?: string }): SavedPipeline {
-      const existing = pipeline.id ? read().find((saved) => saved.id === pipeline.id) : undefined
+      const current = readForWrite()
+      const existing = pipeline.id ? current.find((saved) => saved.id === pipeline.id) : undefined
       const saved: SavedPipeline = {
         id: existing?.id ?? createId(),
         name: pipeline.name,
@@ -61,24 +117,28 @@ export function createPipelineStore(storage: KeyValueStorage | undefined, now = 
         ...(existing?.runs ? { runs: existing.runs } : {}),
       }
       write(
-        existing ? read().map((item) => (item.id === saved.id ? saved : item)) : [...read(), saved],
+        existing
+          ? current.map((item) => (item.id === saved.id ? saved : item))
+          : [...current, saved],
       )
       return saved
     },
     /** Counts one more run of a saved pipeline and returns the new count, or undefined. */
     recordRun(id: string): number | undefined {
-      const existing = read().find((saved) => saved.id === id)
+      const current = load()
+      if (current.damaged) return undefined
+      const existing = current.pipelines.find((saved) => saved.id === id)
       if (!existing) return undefined
       const runs = (existing.runs ?? 0) + 1
       try {
-        write(read().map((item) => (item.id === id ? { ...item, runs } : item)))
+        write(current.pipelines.map((item) => (item.id === id ? { ...item, runs } : item)))
       } catch {
         // A full storage must never stop a run; the count is only for analytics.
       }
       return runs
     },
     remove(id: string) {
-      write(read().filter((pipeline) => pipeline.id !== id))
+      write(readForWrite().filter((pipeline) => pipeline.id !== id))
     },
     subscribe(listener: () => void) {
       listeners.add(listener)
@@ -96,6 +156,10 @@ let browserStore: PipelineStore | undefined
 /** The store for this browser. Empty during server rendering. */
 export function pipelineStore() {
   if (typeof window === 'undefined') return createPipelineStore(undefined)
-  browserStore ??= createPipelineStore(window.localStorage)
+  browserStore ??= createPipelineStore(window.localStorage, undefined, (onChange) => {
+    window.addEventListener('storage', (event) => {
+      if (event.key === SAVED_PIPELINES_KEY || event.key === null) onChange()
+    })
+  })
   return browserStore
 }
