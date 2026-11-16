@@ -15,9 +15,11 @@ const offline = createOfflineWorker(__HEXLODE_PRECACHE__, {
   caches: scope.caches,
   fetch: (input, init) => scope.fetch(input, init),
   origin: scope.location.origin,
+  clients: () => scope.clients.matchAll({ type: 'window', includeUncontrolled: true }),
 })
 
-// A new build takes over as soon as it has its files, so no page keeps running an old one.
+// A new build takes over as soon as it has its files. Tabs still running the earlier build keep
+// loading its files from the earlier cache until they close.
 scope.addEventListener('install', (event) => {
   event.waitUntil(offline.install().then(() => scope.skipWaiting()))
 })

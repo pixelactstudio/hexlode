@@ -10,8 +10,11 @@ changes the worker's bytes and the browser installs the new worker on the next o
 
 On install the worker downloads every listed file into `hexlode-app-<version>`, codecs the visitor
 has not used included, and the main pages into `hexlode-pages-<version>`: the home page, the quick
-tools, the Studio, the privacy page and the app shell. It then takes over at once
-and deletes the two caches of earlier versions. It never deletes another cache.
+tools, the Studio, the privacy page and the app shell. It then takes over at once and deletes the
+page copies of earlier versions and the `hexlode-share` cache the removed share target left. It
+keeps the files of earlier builds while a tab that was open when it took over is still open, and
+answers those tabs' requests for build files it lacks from them, then deletes them on a later page
+load. It never deletes another cache.
 
 Page loads go to the network first, and the worker keeps a copy of each page that loads only this
 build's scripts. Offline it returns that copy, the same page with another query, or the app shell:
@@ -44,6 +47,7 @@ tunnel, PostHog and every other origin reach the network untouched.
   build offline.
 - A page served by a newer deploy than the active worker is not kept, because its scripts are not
   in the worker's cache. Offline, the earlier copy opens instead.
-- A tab left open across a deploy can fail to load a part of the app it has not loaded yet, as it
-  could without a worker, because the new worker deletes the old build's files.
+- A tab left open across a deploy keeps loading the parts of the app it has not loaded yet, such as
+  a codec, from the earlier build's cache. Until every such tab closes, the browser holds two
+  builds' files.
 - The privacy page says what the copy holds and how to remove it.

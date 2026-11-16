@@ -5,7 +5,10 @@
 import {
   APP_CACHE_PREFIX,
   APP_SHELL_PATH,
+  BUILD_FILES_PATH,
+  EARLIER_BUILD_TABS_KEY,
   NETWORK_ONLY_PREFIXES,
+  OBSOLETE_CACHES,
   PAGE_CACHE_PREFIX,
 } from '#/features/offline/constants'
 
@@ -24,12 +27,14 @@ export interface WorkerDeps {
   fetch: typeof fetch
   /** The site's origin; the worker answers nothing from other origins. */
   origin: string
+  /** The open tabs of the site, controlled by any worker or none. Without it, none are open. */
+  clients?: () => Promise<readonly { id: string }[]>
 }
 
 type WaitUntil = (promise: Promise<unknown>) => void
 
 /** The build's own scripts and styles a page loads, as root-relative paths. */
-const BUILD_FILE = /(?:src|href)="(\/assets\/[^"?#]+)"/g
+const BUILD_FILE = new RegExp(`(?:src|href)="(${BUILD_FILES_PATH}[^"?#]+)"`, 'g')
 
 export function createOfflineWorker(manifest: PrecacheManifest, deps: WorkerDeps) {
   const appCache = `${APP_CACHE_PREFIX}${manifest.version}`
@@ -87,7 +92,42 @@ export function createOfflineWorker(manifest: PrecacheManifest, deps: WorkerDeps
     return cached ?? deps.fetch(request)
   }
 
-  /** The copy kept on an earlier use, or the network's answer, which is then kept. */
+  async function earlierBuildCaches() {
+    return (await deps.caches.keys()).filter(
+      (name) => name.startsWith(APP_CACHE_PREFIX) && name !== appCache,
+    )
+  }
+
+  /**
+   * A file of an earlier build, which a tab opened before this worker took over can still ask
+   * for, such as a codec it had not used yet. The server no longer has it after a deploy.
+   */
+  async function answerEarlierFile(request: Request) {
+    for (const name of await earlierBuildCaches()) {
+      const cached = await deps.caches.match(request.url, { cacheName: name })
+      if (cached) return cached
+    }
+    return deps.fetch(request)
+  }
+
+  async function openTabIds() {
+    return ((await deps.clients?.()) ?? []).map(({ id }) => id)
+  }
+
+  /** Deletes the files of earlier builds once no tab that was open when this worker took over is. */
+  async function retireEarlierBuilds() {
+    const earlier = await earlierBuildCaches()
+    if (earlier.length === 0) return
+    const cache = await deps.caches.open(appCache)
+    const key = new URL(EARLIER_BUILD_TABS_KEY, deps.origin).href
+    const kept = await cache.match(key)
+    const waitingFor: string[] = kept ? await kept.json() : []
+    const open = new Set(await openTabIds())
+    if (waitingFor.some((id) => open.has(id))) return
+    await Promise.all(earlier.map((name) => deps.caches.delete(name)))
+    await cache.delete(key)
+  }
+
   return {
     /** Downloads every build file and the main pages. Fails, so the worker retries later, if a build file is missing. */
     async install() {
@@ -102,16 +142,29 @@ export function createOfflineWorker(manifest: PrecacheManifest, deps: WorkerDeps
       )
       await Promise.all(manifest.pages.map(downloadPage))
     },
-    /** Deletes the files and pages of earlier builds. Caches of other features stay. */
+    /**
+     * Deletes the pages of earlier builds and caches earlier versions left behind. The files of
+     * earlier builds stay while a tab that may run one is open. Caches of other features stay.
+     */
     async activate() {
-      const current = new Set([appCache, pageCache])
       const names = await deps.caches.keys()
       await Promise.all(
         names
-          .filter((name) => name.startsWith(APP_CACHE_PREFIX) || name.startsWith(PAGE_CACHE_PREFIX))
-          .filter((name) => !current.has(name))
+          .filter(
+            (name) =>
+              OBSOLETE_CACHES.includes(name) ||
+              (name.startsWith(PAGE_CACHE_PREFIX) && name !== pageCache),
+          )
           .map((name) => deps.caches.delete(name)),
       )
+      if ((await earlierBuildCaches()).length > 0) {
+        const cache = await deps.caches.open(appCache)
+        const tabs = new Response(JSON.stringify(await openTabIds()), {
+          headers: { 'content-type': 'application/json' },
+        })
+        await cache.put(new URL(EARLIER_BUILD_TABS_KEY, deps.origin).href, tabs)
+      }
+      await retireEarlierBuilds()
     },
     /**
      * The response to a request the worker answers, or undefined to leave the request to the
@@ -121,8 +174,12 @@ export function createOfflineWorker(manifest: PrecacheManifest, deps: WorkerDeps
       const url = new URL(request.url)
       if (url.origin !== deps.origin || request.method !== 'GET') return undefined
       if (NETWORK_ONLY_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return undefined
-      if (request.mode === 'navigate') return answerPage(request, waitUntil)
+      if (request.mode === 'navigate') {
+        waitUntil(retireEarlierBuilds())
+        return answerPage(request, waitUntil)
+      }
       if (precached.has(url.pathname)) return answerFile(request)
+      if (url.pathname.startsWith(BUILD_FILES_PATH)) return answerEarlierFile(request)
       return undefined
     },
   }

@@ -22,6 +22,18 @@ export const APP_CACHE_PREFIX = `${CACHE_PREFIX}app-`
 /** Copies of pages, named per build version: `hexlode-pages-<version>`. */
 export const PAGE_CACHE_PREFIX = `${CACHE_PREFIX}pages-`
 
+/** Caches earlier versions made that no version uses now: the share target's photos. */
+export const OBSOLETE_CACHES: readonly string[] = [`${CACHE_PREFIX}share`]
+
+/** Where the build's scripts, styles and codecs live. Their names change with their contents. */
+export const BUILD_FILES_PATH = '/assets/'
+
+/**
+ * Where the current build's cache notes the tabs open when it took over. The files of earlier
+ * builds are deleted once none of them is open. No page or file has this path.
+ */
+export const EARLIER_BUILD_TABS_KEY = '/.hexlode/earlier-build-tabs'
+
 /** Paths the worker never answers, even for a page load: server routes such as health and auth. */
 export const NETWORK_ONLY_PREFIXES = ['/api/'] as const
 

@@ -78,7 +78,7 @@ describe('installing', () => {
 })
 
 describe('activating', () => {
-  it('deletes the caches of earlier builds and keeps every other cache', async () => {
+  it('deletes the caches of earlier builds and of the removed share target, and keeps every other cache', async () => {
     for (const name of ['hexlode-app-v0', 'hexlode-pages-v0', 'hexlode-share', 'other-models']) {
       await (await caches.open(name)).put(new URL('/x', ORIGIN).href, new Response('x'))
     }
@@ -89,9 +89,51 @@ describe('activating', () => {
     expect((await caches.keys()).sort()).toEqual([
       'hexlode-app-v1',
       'hexlode-pages-v1',
-      'hexlode-share',
       'other-models',
     ])
+  })
+})
+
+describe('taking over from an earlier build', () => {
+  /** Build v0 installed and active, with a tab open that loaded it. */
+  async function earlierBuildOpen() {
+    const earlier: PrecacheManifest = { version: 'v0', urls: ['/assets/codec-0.js'], pages: [] }
+    const net = network({ ...FILES, '/assets/codec-0.js': 'codec 0' })
+    const v0 = createOfflineWorker(earlier, { caches, fetch: net.fetch, origin: ORIGIN })
+    await v0.install()
+    await v0.activate()
+    // The deploy replaced build v0, so the server no longer has its files.
+    const files: Record<string, string> = { ...FILES }
+    const tabs = [{ id: 'tab-on-v0' }]
+    const worker = createOfflineWorker(MANIFEST, {
+      caches,
+      fetch: network(files).fetch,
+      origin: ORIGIN,
+      clients: async () => tabs,
+    })
+    await worker.install()
+    await worker.activate()
+    return { worker, tabs }
+  }
+
+  it('still gives a tab on the earlier build the parts it loads later', async () => {
+    const { worker } = await earlierBuildOpen()
+    expect((await caches.keys()).sort()).toEqual([
+      'hexlode-app-v0',
+      'hexlode-app-v1',
+      'hexlode-pages-v1',
+    ])
+    const response = await respond(worker, new Request(new URL('/assets/codec-0.js', ORIGIN)))
+    expect(await response?.text()).toBe('codec 0')
+  })
+
+  it('deletes the earlier build once no tab that loaded it is open', async () => {
+    const { worker, tabs } = await earlierBuildOpen()
+    await respond(worker, navigation('/compress'))
+    expect(await caches.has('hexlode-app-v0')).toBe(true)
+    tabs.splice(0, tabs.length, { id: 'tab-on-v1' })
+    await respond(worker, navigation('/compress'))
+    expect((await caches.keys()).sort()).toEqual(['hexlode-app-v1', 'hexlode-pages-v1'])
   })
 })
 
