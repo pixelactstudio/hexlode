@@ -43,7 +43,7 @@ async function transform(
     total += value.length
     if (total > limit) {
       await reader.cancel()
-      throw new PipelineFileError(DAMAGED)
+      throw new PipelineFileError(DAMAGED, 'link_damaged')
     }
     chunks.push(value)
   }
@@ -79,12 +79,16 @@ export async function pipelineLinkUrl(origin: string, named: NamedPipeline) {
  */
 export async function readPipelineLink(hash: string, registry: NodeRegistry) {
   const fragment = hash.startsWith('#') ? hash.slice(1) : hash
-  if (!fragment) throw new PipelineFileError('This link has no pipeline in it.')
+  if (!fragment) throw new PipelineFileError('This link has no pipeline in it.', 'link_empty')
   const dot = fragment.indexOf('.')
   const version = Number(fragment.slice(0, dot))
-  if (dot < 1 || !Number.isInteger(version) || version < 1) throw new PipelineFileError(DAMAGED)
+  if (dot < 1 || !Number.isInteger(version) || version < 1)
+    throw new PipelineFileError(DAMAGED, 'link_damaged')
   if (version > PIPELINE_LINK_VERSION) {
-    throw new PipelineFileError('This link was made by a newer version of Hexlode.')
+    throw new PipelineFileError(
+      'This link was made by a newer version of Hexlode.',
+      'link_newer_version',
+    )
   }
   let text: string
   try {
@@ -96,7 +100,7 @@ export async function readPipelineLink(hash: string, registry: NodeRegistry) {
     )
     text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   } catch {
-    throw new PipelineFileError(DAMAGED)
+    throw new PipelineFileError(DAMAGED, 'link_damaged')
   }
   try {
     return importPipelineFile(text, registry) satisfies NamedPipeline
@@ -104,10 +108,9 @@ export async function readPipelineLink(hash: string, registry: NodeRegistry) {
     // A link that unpacks to something other than a pipeline file was cut or changed.
     if (
       reason instanceof PipelineFileError &&
-      (reason.message === 'This is not a .hexlode file.' ||
-        reason.message === 'This .hexlode file is damaged.')
+      (reason.code === 'not_pipeline_file' || reason.code === 'damaged')
     ) {
-      throw new PipelineFileError(DAMAGED)
+      throw new PipelineFileError(DAMAGED, 'link_damaged')
     }
     throw reason
   }

@@ -4,7 +4,7 @@ import { productRegistry } from '#/features/nodes/registry'
 import {
   exportPipelineFile,
   importPipelineFile,
-  PipelineFileError,
+  validatePipeline,
 } from '#/features/pipelines/pipeline-file'
 import { availableTemplates, TEMPLATES } from '#/features/pipelines/templates'
 
@@ -108,7 +108,74 @@ describe('pipeline file', () => {
       'A connection points to a node that does not exist.',
     ],
   ])('refuses %s', (text, message) => {
-    expect(() => importPipelineFile(text, productRegistry)).toThrow(new PipelineFileError(message))
+    expect(() => importPipelineFile(text, productRegistry)).toThrow(
+      expect.objectContaining({ name: 'PipelineFileError', message }),
+    )
+  })
+})
+
+describe('pipeline checks', () => {
+  const node = (id: string, type: string, settings: Record<string, unknown> = {}) => ({
+    id,
+    type,
+    settings,
+    position: { x: 0, y: 0 },
+  })
+
+  it.each([
+    [
+      'a connection from an output the node does not have',
+      {
+        nodes: [node('files', 'files'), node('resize', 'resize')],
+        connections: [{ id: 'c', source: 'files', sourcePort: 'rule-1', target: 'resize' }],
+      },
+      'unknown_port',
+      'A connection leaves Files from an output it does not have.',
+    ],
+    [
+      'a second Files node',
+      { nodes: [node('a', 'files'), node('b', 'files')], connections: [] },
+      'several_files_nodes',
+      'A pipeline can have only one Files node.',
+    ],
+    [
+      'two connections with one id',
+      {
+        nodes: [node('files', 'files'), node('a', 'resize'), node('b', 'resize')],
+        connections: [
+          { id: 'c', source: 'files', sourcePort: 'out', target: 'a' },
+          { id: 'c', source: 'files', sourcePort: 'out', target: 'b' },
+        ],
+      },
+      'duplicate_connection_ids',
+      'Two connections share the same id.',
+    ],
+  ])('refuses %s', (_case, pipeline, code, message) => {
+    expect(() => validatePipeline(pipeline, productRegistry)).toThrow(
+      expect.objectContaining({ name: 'PipelineFileError', code, message }),
+    )
+  })
+
+  it('accepts a connection from a Filter rule output', () => {
+    const rule = { id: 'small', field: 'width', operator: 'less', pixels: 100 }
+    const pipeline = {
+      nodes: [
+        node('files', 'files'),
+        node('filter', 'filter', { rules: [rule] }),
+        node('r', 'resize'),
+      ],
+      connections: [
+        { id: 'c1', source: 'files', sourcePort: 'out', target: 'filter' },
+        { id: 'c2', source: 'filter', sourcePort: 'small', target: 'r' },
+      ],
+    }
+    expect(() => validatePipeline(pipeline, productRegistry)).not.toThrow()
+  })
+
+  it('gives every refusal a code', () => {
+    expect(() => importPipelineFile('not json', productRegistry)).toThrow(
+      expect.objectContaining({ code: 'not_pipeline_file' }),
+    )
   })
 })
 
@@ -127,7 +194,10 @@ describe('pipelines with later nodes', () => {
     const pipeline = chain(['background', { colour: 'red' }])
     const text = exportPipelineFile({ name: 'Broken', pipeline })
     expect(() => importPipelineFile(text, productRegistry)).toThrow(
-      new PipelineFileError('The settings of Background are not valid.'),
+      expect.objectContaining({
+        name: 'PipelineFileError',
+        message: 'The settings of Background are not valid.',
+      }),
     )
   })
 })

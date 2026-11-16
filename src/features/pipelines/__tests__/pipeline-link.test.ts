@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { productRegistry } from '#/features/nodes/registry'
-import { PipelineFileError } from '#/features/pipelines/pipeline-file'
 import {
   PipelineLinkTooLong,
   pipelineLinkPayload,
@@ -8,6 +7,7 @@ import {
   readPipelineLink,
 } from '#/features/pipelines/pipeline-link'
 import { availableTemplates } from '#/features/pipelines/templates'
+import { bytesToBase64Url } from '#/lib/base64'
 
 const ORIGIN = 'https://hexlode.damnlabs.com'
 
@@ -68,22 +68,34 @@ describe('pipeline links', () => {
     const hash = new URL(url).hash
     const cut = hash.slice(0, Math.floor(hash.length / 2))
     await expect(readPipelineLink(cut, productRegistry)).rejects.toThrow(
-      new PipelineFileError('This link is damaged or incomplete. Ask for it again.'),
+      expect.objectContaining({
+        name: 'PipelineFileError',
+        message: 'This link is damaged or incomplete. Ask for it again.',
+      }),
     )
   })
 
   it('says a link without a pipeline has nothing to open', async () => {
     await expect(readPipelineLink('', productRegistry)).rejects.toThrow(
-      new PipelineFileError('This link has no pipeline in it.'),
+      expect.objectContaining({
+        name: 'PipelineFileError',
+        message: 'This link has no pipeline in it.',
+      }),
     )
     await expect(readPipelineLink('#', productRegistry)).rejects.toThrow(
-      new PipelineFileError('This link has no pipeline in it.'),
+      expect.objectContaining({
+        name: 'PipelineFileError',
+        message: 'This link has no pipeline in it.',
+      }),
     )
   })
 
   it('says a link from a newer Hexlode needs a newer version', async () => {
     await expect(readPipelineLink('#9.abc', productRegistry)).rejects.toThrow(
-      new PipelineFileError('This link was made by a newer version of Hexlode.'),
+      expect.objectContaining({
+        name: 'PipelineFileError',
+        message: 'This link was made by a newer version of Hexlode.',
+      }),
     )
   })
 
@@ -96,5 +108,18 @@ describe('pipeline links', () => {
     await expect(readPipelineLink(`#${payload}`, productRegistry)).rejects.toThrow(
       'This pipeline uses nodes this version of Hexlode does not have: teleport.',
     )
+  })
+
+  it('calls a link that unpacks to something other than a pipeline file damaged', async () => {
+    const packed = new Uint8Array(
+      await new Response(
+        new Blob([JSON.stringify({ format: 'something-else' })])
+          .stream()
+          .pipeThrough(new CompressionStream('deflate-raw')),
+      ).arrayBuffer(),
+    )
+    await expect(
+      readPipelineLink(`#1.${bytesToBase64Url(packed)}`, productRegistry),
+    ).rejects.toThrow(expect.objectContaining({ code: 'link_damaged' }))
   })
 })
