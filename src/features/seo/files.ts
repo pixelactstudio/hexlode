@@ -7,8 +7,9 @@ import { ICON_SIZES, SEO_PAGES, SITE_NAME, SITE_URL, THEME_COLOUR } from '#/feat
 import { absoluteUrl } from '#/features/seo/head'
 
 /**
- * Production lets crawlers in, except on server routes and saved pipeline tools, which live in one
- * visitor's browser. Every other deployment shuts them out.
+ * Production lets crawlers in, built-in tool pages included, except on server routes and the
+ * pipeline link page, whose pipeline lives after the `#` of a shared link. Saved pipeline tools
+ * live in one visitor's browser and render `noindex`. Every other deployment shuts crawlers out.
  */
 export function robotsTxt({ indexable }: { indexable: boolean }) {
   if (!indexable) return 'User-agent: *\nDisallow: /\n'
@@ -16,7 +17,7 @@ export function robotsTxt({ indexable }: { indexable: boolean }) {
     'User-agent: *',
     'Allow: /',
     'Disallow: /api/',
-    'Disallow: /tools/',
+    'Disallow: /tools/shared',
     '',
     `Sitemap: ${SITE_URL}/sitemap.xml`,
     '',

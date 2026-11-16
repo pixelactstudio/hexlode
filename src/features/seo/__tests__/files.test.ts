@@ -11,10 +11,26 @@ describe('robotsTxt', () => {
     expect(text).toContain(`Sitemap: ${SITE_URL}/sitemap.xml`)
   })
 
-  it('keeps crawlers away from server routes and saved pipeline tools', () => {
+  /** Whether a crawler may fetch `path`: the longest matching rule wins, as Google reads it. */
+  function crawlable(text: string, path: string) {
+    const rules = [...text.matchAll(/^(Allow|Disallow): (\S+)$/gm)]
+      .map(([, kind, prefix]) => ({ allow: kind === 'Allow', prefix }))
+      .filter(({ prefix }) => path.startsWith(prefix))
+      .sort((a, b) => b.prefix.length - a.prefix.length || Number(b.allow) - Number(a.allow))
+    return rules[0]?.allow ?? true
+  }
+
+  it('lets crawlers reach every page in the sitemap, built-in tools included', () => {
     const text = robotsTxt({ indexable: true })
-    expect(text).toContain('Disallow: /api/')
-    expect(text).toContain('Disallow: /tools/')
+    for (const page of Object.values(SEO_PAGES))
+      expect(crawlable(text, page.path), page.path).toBe(true)
+    expect(crawlable(text, '/tools/heic-to-jpg')).toBe(true)
+  })
+
+  it('keeps crawlers away from server routes and the pipeline link page', () => {
+    const text = robotsTxt({ indexable: true })
+    expect(crawlable(text, '/api/usage')).toBe(false)
+    expect(crawlable(text, '/tools/shared')).toBe(false)
   })
 
   it('shuts crawlers out everywhere else', () => {
