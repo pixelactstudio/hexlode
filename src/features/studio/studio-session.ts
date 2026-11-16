@@ -4,6 +4,7 @@
  */
 
 import type { NodeRegistry, Pipeline } from '#/features/engine/types'
+import { sameGraph } from '#/features/pipelines/graph'
 import {
   createPreviewer,
   type NodePreview,
@@ -106,10 +107,14 @@ export function createStudioSession(registry: NodeRegistry) {
     timer = setTimeout(() => void sendPipeline(), PREVIEW_DEBOUNCE_MS)
   }
 
+  /** Whether the pipeline changed since it was last sent, apart from node positions. */
+  const unsent = () => !sentPipeline || !sameGraph(store.getState().pipeline, sentPipeline)
+
+  // Dragging a node changes only positions, which neither previews nor runs depend on.
   let lastPipeline = store.getState().pipeline
   store.subscribe(() => {
     const { pipeline } = store.getState()
-    if (pipeline === lastPipeline) return
+    if (sameGraph(pipeline, lastPipeline)) return
     lastPipeline = pipeline
     schedule()
   })
@@ -149,11 +154,11 @@ export function createStudioSession(registry: NodeRegistry) {
     refresh: schedule,
     /** Sends edits still waiting for the debounce, so the run state describes this pipeline. */
     async sync() {
-      if (store.getState().pipeline !== sentPipeline) await sendPipeline()
+      if (unsent()) await sendPipeline()
     },
     /** Runs the pipeline as it is now, sending edits still waiting for the debounce first. */
     async start(options?: StartOptions) {
-      if (store.getState().pipeline !== sentPipeline) await sendPipeline()
+      if (unsent()) await sendPipeline()
       return runs.start(options)
     },
     /** Releases workers. The session stays usable, so remounting a component works. */

@@ -80,4 +80,45 @@ describe('run controller', () => {
     expect(runStarted()).toMatchObject({ surface: 'studio', itemCount: 1 })
     expect(runStarted()).not.toHaveProperty('pipelineRuns')
   })
+
+  it('reads each file header once, however often the pipeline or the files change', async () => {
+    const runs = create()
+    await runs.setPipeline(chain(['convert', { format: 'png' }]))
+    const first = await photo()
+    const reads = vi.spyOn(first.file, 'slice')
+    await runs.addFiles([first])
+    expect(reads).toHaveBeenCalledTimes(1)
+    await runs.setPipeline(chain(['convert', { format: 'webp' }]))
+    await runs.addFiles([await photo('oriented.jpg')])
+    await runs.setPipeline(chain(['optimize-png']))
+    expect(reads).toHaveBeenCalledTimes(1)
+    // The accept filter still runs on the cached headers: Optimize PNG takes no JPEG.
+    expect(runs.getState()).toMatchObject({ sources: [] })
+    expect(runs.getState().refused.map((file) => file.code)).toEqual([
+      'not_accepted',
+      'not_accepted',
+    ])
+    await runs.setPipeline(chain(['convert', { format: 'png' }]))
+    expect(runs.getState().sources.map((source) => [source.index, source.meta.name])).toEqual([
+      [0, 'photo.jpg'],
+      [1, 'oriented.jpg'],
+    ])
+  })
+
+  it('does not prepare again when only node positions change', async () => {
+    const runs = create()
+    const pipeline = chain(['convert', { format: 'png' }])
+    await runs.setPipeline(pipeline)
+    await runs.addFiles([await photo()])
+    let notified = 0
+    const unsubscribe = runs.subscribe(() => {
+      notified += 1
+    })
+    await runs.setPipeline({
+      ...pipeline,
+      nodes: pipeline.nodes.map((node) => ({ ...node, position: { x: 5, y: 5 } })),
+    })
+    unsubscribe()
+    expect(notified).toBe(0)
+  })
 })

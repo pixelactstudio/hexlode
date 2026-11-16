@@ -5,11 +5,14 @@
 
 import { filesAccepts } from '#/features/engine/compatibility'
 import { type Estimate, estimateRun } from '#/features/engine/estimate'
+import { ALL_IMAGE_TYPES, describeTypes, itemType } from '#/features/engine/item-types'
 import type { FolderTarget } from '#/features/engine/opfs/run-stores'
 import { createWorkerPoolHost } from '#/features/engine/pool-host'
 import { choosePoolSize, deviceProfile } from '#/features/engine/pool-size'
 import { runPipeline, type SourceItem } from '#/features/engine/runner'
 import type { Delivery, ItemTypeSet, NodeRegistry, Pipeline } from '#/features/engine/types'
+import { FORMAT_NAMES } from '#/features/images/image-item'
+import { sameGraph } from '#/features/pipelines/graph'
 import { recordRunSpeed, speedFactor } from '#/features/runs/calibration'
 import { createEngineWorker, engineRuntime } from '#/features/runs/engine-runtime'
 import { createRunStats, type RunSnapshot } from '#/features/runs/run-stats'
@@ -53,6 +56,60 @@ function sameFile(a: InputFile, b: InputFile) {
   )
 }
 
+type Header = { source: Omit<SourceItem, 'index'> } | { refused: RefusedFile }
+
+/**
+ * Turns files into source items like `prepareSources`, but reads each file's header once: the
+ * result is kept per File object, so a new pipeline or another added file only filters again.
+ */
+function createSourceReader() {
+  const headers = new WeakMap<File, { relativePath: string; header: Promise<Header> }>()
+
+  const headerOf = (input: InputFile) => {
+    const cached = headers.get(input.file)
+    if (cached?.relativePath === input.relativePath) return cached.header
+    const header = prepareSources([input], ALL_IMAGE_TYPES).then(
+      ({ sources: [source], refused: [refusal] }): Header =>
+        source ? { source } : { refused: refusal },
+    )
+    headers.set(input.file, { relativePath: input.relativePath, header })
+    header.catch(() => headers.delete(input.file))
+    return header
+  }
+
+  return async (inputs: InputFile[], accepts: ItemTypeSet) => {
+    const sources: SourceItem[] = []
+    const refused: RefusedFile[] = []
+    for (const input of inputs) {
+      const name = input.relativePath || input.file.name
+      if (accepts.size === 0) {
+        refused.push({
+          name,
+          code: 'no_branches',
+          reason: 'Connect the Files node to another node first.',
+        })
+        continue
+      }
+      const header = await headerOf(input)
+      if ('refused' in header) {
+        refused.push(header.refused)
+        continue
+      }
+      const format = header.source.meta.format as keyof typeof FORMAT_NAMES
+      if (!accepts.has(itemType('image', format))) {
+        refused.push({
+          name,
+          code: 'not_accepted',
+          reason: `No branch takes ${FORMAT_NAMES[format]} images. This pipeline accepts ${describeTypes(accepts)}.`,
+        })
+        continue
+      }
+      sources.push({ ...header.source, index: sources.length })
+    }
+    return { sources, refused }
+  }
+}
+
 export function createRunController(options: {
   registry: NodeRegistry
   surface: Surface
@@ -68,6 +125,7 @@ export function createRunController(options: {
   let controller: AbortController | undefined
   let host: ReturnType<typeof createWorkerPoolHost> | undefined
   let preparation = 0
+  const readSources = createSourceReader()
   let state: RunControllerState = {
     files: [],
     sources: [],
@@ -96,11 +154,11 @@ export function createRunController(options: {
     const accepts = filesId ? filesAccepts(pipeline, registry, filesId) : new Set<never>()
     set({ preparing: true, accepts })
     try {
-      const { sources, refused } = await prepareSources(state.files, accepts)
+      const { sources, refused } = await readSources(state.files, accepts)
       if (current !== preparation) return
-      const largest = Math.max(
+      const largest = sources.reduce(
+        (most, s) => Math.max(most, (s.meta.width ?? 0) * (s.meta.height ?? 0) * 4),
         0,
-        ...sources.map((s) => (s.meta.width ?? 0) * (s.meta.height ?? 0) * 4),
       )
       const workers = choosePoolSize(deviceProfile(largest))
       const { index } = await engineRuntime()
@@ -136,10 +194,14 @@ export function createRunController(options: {
         listeners.delete(listener)
       }
     },
-    /** Sets the pipeline to run. Recomputes what Files accepts and the estimate. */
+    /**
+     * Sets the pipeline to run. Recomputes what Files accepts and the estimate, unless only node
+     * positions changed.
+     */
     async setPipeline(next: Pipeline) {
+      const changed = !pipeline || !sameGraph(pipeline, next)
       pipeline = next
-      await prepare()
+      if (changed) await prepare()
     },
     async addFiles(inputs: InputFile[]) {
       const fresh = inputs.filter((input) => !state.files.some((file) => sameFile(file, input)))
