@@ -4,7 +4,6 @@ allowBuilds:
   '@sentry/cli': true
   core-js: true
   esbuild: true
-  protobufjs: false
 
 overrides:
   # GHSA-qhr7-859c-m2p7 and GHSA-6j4f-fj2g-mc7p, through @sentry/vite-plugin > glob > minimatch.

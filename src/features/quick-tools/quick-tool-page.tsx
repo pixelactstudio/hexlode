@@ -126,8 +126,6 @@ function runLabel(tool: QuickTool, count: number) {
   const images = count === 1 ? '1 image' : `${formatCount(count)} images`
   if (tool === 'strip-metadata')
     return count > 0 ? `Strip metadata from ${images}` : 'Strip metadata'
-  if (tool === 'remove-background')
-    return count > 0 ? `Remove background from ${images}` : 'Remove background'
   const verb = QUICK_TOOL_DEFINITIONS[tool].title
   return count > 0 ? `${verb} ${images}` : verb
 }

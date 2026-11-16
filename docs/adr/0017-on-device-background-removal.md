@@ -1,5 +1,10 @@
 # On-device background removal with BiRefNet_lite, served by Hexlode
 
+> Superseded (2026-11-17): Remove background was taken out of Hexlode. Its cut-outs were not good
+> enough to keep, and its model, runtime, server route and consent flow cost more than they gave.
+> The node, quick tool, "Product photos on white" tool and `/models/` route are gone; pipeline
+> files that use the node no longer open.
+
 Remove background runs BiRefNet_lite (MIT) on the device, through ONNX Runtime Web (MIT), on
 WebGPU where the browser has a usable adapter and on WebAssembly otherwise. The model is the
 512 × 512 ONNX export `studioludens/birefnet-lite-512`, revision

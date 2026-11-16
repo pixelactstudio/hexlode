@@ -10,7 +10,7 @@ import { join, relative } from 'node:path'
 import { build, type Plugin, type Rolldown } from 'vite'
 
 import { SERVICE_WORKER_PATH } from '#/features/offline/constants'
-import { cachedOnFirstUse, precacheUrls } from '#/features/offline/precache'
+import { precacheUrls } from '#/features/offline/precache'
 import type { PrecacheManifest } from '#/features/offline/worker'
 
 export interface ServiceWorkerPluginOptions {
@@ -88,9 +88,8 @@ export function serviceWorker(options: ServiceWorkerPluginOptions): Plugin {
         const all = precacheUrls(contents.keys())
         const manifest: PrecacheManifest = {
           version: versionOf(all, contents),
-          urls: all.filter((url) => !cachedOnFirstUse(url)),
+          urls: all,
           pages: options.pages,
-          onFirstUse: all.filter(cachedOnFirstUse),
         }
         this.emitFile({
           type: 'asset',

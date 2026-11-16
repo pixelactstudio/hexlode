@@ -11,13 +11,13 @@ changes the worker's bytes and the browser installs the new worker on the next o
 On install the worker downloads every listed file into `hexlode-app-<version>`, codecs the visitor
 has not used included, and the main pages into `hexlode-pages-<version>`: the home page, the quick
 tools, the Studio, the privacy page, the open page and the app shell. It then takes over at once
-and deletes the two caches of earlier versions. It never deletes another cache, such as the on-device model's.
+and deletes the two caches of earlier versions. It never deletes another cache.
 
 Page loads go to the network first, and the worker keeps a copy of each page that loads only this
 build's scripts. Offline it returns that copy, the same page with another query, or the app shell:
 `/app-shell`, a route with server rendering turned off, so the server renders the root route alone
 and the router renders the requested page in the browser. Build files come from the cache. The
-worker answers nothing else, so `/api/` (health and auth), `/models/`, server functions, the Sentry
+worker answers nothing else, so `/api/` (health and auth), server functions, the Sentry
 tunnel, PostHog and every other origin reach the network untouched.
 
 The same worker receives photos shared to the installed app on Android at `/share-target`, keeps
@@ -52,7 +52,3 @@ them in `hexlode-share` until Strip metadata takes them, and deletes them then.
 - If the worker is missing, as after the site's data was cleared, a share from Android reaches the
   server. The server route answers with Strip metadata and reads none of the photos.
 - The privacy page says what the copy holds and how to remove it.
-- ONNX Runtime's WebAssembly for Remove background (about 41 MB across its two builds) is not
-  downloaded on install, since it is only needed after the user agrees to the model download
-  ([ADR 0017](./0017-on-device-background-removal.md)). The worker keeps it the first time it is
-  used, in the same versioned cache, so background removal works offline from then on.

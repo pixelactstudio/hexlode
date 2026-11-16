@@ -74,7 +74,6 @@ is kept in browser storage and applied before the page paints, so a light page n
 | Crop | Cut to an aspect ratio such as 1:1, 4:5 or 16:9, from the centre or an edge. |
 | Rotate | Turn photos upright, rotate by quarter turns or flip them. |
 | Strip metadata | Remove all metadata, only location data, or everything except copyright. |
-| Remove background | Cut the subject out onto transparency with a model that runs on the device, saved as PNG or WebP. |
 
 Every quick tool opens JPEG, PNG, WebP, AVIF, JPEG XL, QOI and HEIC images. HEIC, the iPhone
 default, is opened but never written: a HEIC photo whose pixels change comes out as JPEG, or PNG
@@ -95,11 +94,6 @@ Settings keep their place when options change, and the panels keep their height:
 does not apply is shown disabled with the reason, not hidden, and text or fields that change with
 an option keep the room of the longest version. A single result downloads as the file itself; several download as a ZIP.
 Compress by quality never returns a file larger than the original.
-
-Remove background runs a segmentation model on the device. The first time a pipeline needs it,
-the page asks before downloading it, says its size and that it comes from Hexlode's own server,
-and shows the progress; the browser keeps it for later runs and live previews. Its estimate counts
-the download and how slowly the model runs without WebGPU.
 
 A pipeline tool is a saved Studio pipeline opened as a quick tool page. The user builds the
 pipeline once, then drops new images into the simple page whenever they need it.
@@ -253,7 +247,6 @@ transparency, and the run warns. Batch numbers match the phases in
 | Filters | Applies grayscale, sepia, duotone or invert. | 2 |
 | Sharpen / Blur | Sharpens, or blurs the whole image or a region. | 2 |
 | Background | Replaces transparency with a colour. | 2 |
-| Remove background | Cuts the subject out onto transparency with a model that runs on the device, on WebGPU or WebAssembly. Turns the image upright first; JPEG becomes PNG, since JPEG has no transparency. The model downloads once from Hexlode's server after the user agrees. | 7 |
 
 ### Overlays
 
