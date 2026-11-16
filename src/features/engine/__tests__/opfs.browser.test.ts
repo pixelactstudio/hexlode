@@ -175,4 +175,26 @@ describe('OPFS spill store', () => {
     const loaded = await spill.load('join', 'k2')
     expect(new TextDecoder().decode((loaded.payload as { bytes: Uint8Array }).bytes)).toBe('two')
   })
+
+  it('skips files still being written and files cut short', async () => {
+    const root = await freshRoot()
+    const spill = createOpfsSpillStore(root, 'run-1', (item) => item.payload)
+    const meta = {
+      kind: 'image' as const,
+      format: 'png' as const,
+      name: 'a.png',
+      source: { size: 1, format: 'png' as const },
+    }
+    await spill.put('join', [0], 'k0', { meta, payload: { bytes: new Uint8Array(8) } })
+    const folder = (await directoryAt(root, [
+      'runs',
+      'run-1',
+      'spill',
+      'join',
+    ])) as FileSystemDirectoryHandle
+    const { parts } = encodeRecord({ order: [1], meta }, [{ bytes: new Uint8Array(8) }])
+    await writeFile(folder, 'k1.bin.1a2b3c.tmp', parts)
+    await writeFile(folder, 'k2.bin', parts.slice(0, -1))
+    expect((await spill.list('join')).map(({ key }) => key)).toEqual(['k0'])
+  })
 })

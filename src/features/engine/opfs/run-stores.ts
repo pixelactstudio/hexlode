@@ -10,7 +10,12 @@ import {
   removeEntry,
   writeFile,
 } from '#/features/engine/opfs/files'
-import { decodeBlob, decodeHeader, encodeRecord } from '#/features/engine/opfs/record-file'
+import {
+  decodeBlob,
+  decodeHeader,
+  encodeRecord,
+  isComplete,
+} from '#/features/engine/opfs/record-file'
 import type { OutputStore, SpilledEntry, SpillStore } from '#/features/engine/stores'
 import { compareOrder } from '#/features/engine/stores'
 import type { Delivery, Item, ItemMeta, OutputSink } from '#/features/engine/types'
@@ -209,9 +214,12 @@ export function createOpfsSpillStore(
       const dir = await directory(nodeId)
       const entries: SpilledEntry[] = []
       for (const name of await listNames(dir)) {
-        const key = name.replace(/\.bin$/, '')
-        const record = await decodeHeader<SpillHeader>(reader(dir, key))
-        if (record) entries.push({ key, order: record.header.order, meta: record.header.meta })
+        if (!name.endsWith('.bin')) continue
+        const key = name.slice(0, -'.bin'.length)
+        const read = reader(dir, key)
+        const record = await decodeHeader<SpillHeader>(read)
+        if (!record || !(await isComplete(record, read))) continue
+        entries.push({ key, order: record.header.order, meta: record.header.meta })
       }
       return entries.sort((a, b) => compareOrder(a.order, b.order))
     },
