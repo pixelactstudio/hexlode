@@ -3,7 +3,6 @@
  * is first visited. Other pages, such as saved pipeline tools, open offline from the app shell.
  */
 import { BUILT_IN_TOOLS } from '#/features/built-in-tools/tools'
-import { OPEN_PATH } from '#/features/handover/constants'
 import { APP_SHELL_PATH } from '#/features/offline/constants'
 import { QUICK_TOOL_DEFINITIONS } from '#/features/quick-tools/tools'
 
@@ -13,6 +12,5 @@ export const OFFLINE_PAGES = [
   ...BUILT_IN_TOOLS.map((tool) => `/tools/${tool.slug}`),
   '/studio',
   '/privacy',
-  OPEN_PATH,
   APP_SHELL_PATH,
 ]
