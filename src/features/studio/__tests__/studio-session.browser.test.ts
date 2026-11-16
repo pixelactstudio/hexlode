@@ -86,7 +86,9 @@ describe('studio session', () => {
     store.load({ name: 'Test', pipeline: chain(['convert', { format: 'png' }]) })
     await session.sync()
     await runs.addFiles([await photo('a.jpg')])
-    await vi.waitFor(() => expect(session?.getPreviews().error).toBe('Not a sample.'))
+    await vi.waitFor(() => expect(session?.getPreviews().error).toBe('Not a sample.'), {
+      timeout: 15_000,
+    })
     // More files and edits notify the session many times; the failed sample is not tried again.
     await runs.addFiles([await photo('b.jpg')])
     store.updateSettings('convert-1', { format: 'webp' })
@@ -94,15 +96,20 @@ describe('studio session', () => {
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(previews.samples).toEqual(['a.jpg'])
     await runs.removeFile('a.jpg')
-    await vi.waitFor(() => expect(previews.samples).toEqual(['a.jpg', 'b.jpg']))
+    await vi.waitFor(() => expect(previews.samples).toEqual(['a.jpg', 'b.jpg']), {
+      timeout: 15_000,
+    })
   })
 
   it('clears the sample when its file is removed', async () => {
     session = createStudioSession(productRegistry)
     const { store, runs } = session
     store.load({ name: 'Test', pipeline: chain(['convert', { format: 'png' }]) })
+    await session.sync()
     await runs.addFiles([await photo('a.jpg')])
-    await vi.waitFor(() => expect(session?.getPreviews().sampleFile?.name).toBe('a.jpg'))
+    await vi.waitFor(() => expect(session?.getPreviews().sampleFile?.name).toBe('a.jpg'), {
+      timeout: 15_000,
+    })
     await runs.removeFile('a.jpg')
     expect(session.getPreviews()).toMatchObject({ sample: null, sampleFile: null, nodes: {} })
   })

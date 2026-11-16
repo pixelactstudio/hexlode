@@ -82,10 +82,12 @@ export function createStudioSession(registry: NodeRegistry) {
   }
 
   const render = async () => {
-    if (!previewer || !previews.sample) return
+    const sample = previews.sample
+    if (!previewer || !sample) return
     try {
       const result = await previewer.render(store.getState().pipeline)
-      if (!result) return
+      // A sample cleared or replaced meanwhile makes this render stale.
+      if (!result || previews.sample !== sample) return
       const keep = new Set<Blob>()
       const nodes: Record<string, PreviewView> = {}
       for (const preview of result) {
@@ -134,6 +136,8 @@ export function createStudioSession(registry: NodeRegistry) {
     previewer ??= createPreviewer(createPreviewWorker)
     try {
       const sample = await previewer.setSample(file, file.name)
+      // A file removed while it was being read does not become the sample.
+      if (!runs.getState().files.some((input) => input.file === file)) return
       setPreviews({ sample, sampleFile: file, error: null })
       track('sample_chosen', { source })
       await render()
