@@ -23,10 +23,11 @@ function runStarted() {
 
 let controller: RunController | undefined
 
-function create() {
+function create(outputNodeId?: string) {
   controller = createRunController({
     registry: productRegistry,
     surface: 'studio',
+    outputNodeId,
   })
   return controller
 }
@@ -120,5 +121,42 @@ describe('run controller', () => {
     })
     unsubscribe()
     expect(notified).toBe(0)
+  })
+
+  it('drops the results of a run once the pipeline or the files change', async () => {
+    const runs = create()
+    const pipeline = chain(['convert', { format: 'png' }])
+    await runs.setPipeline(pipeline)
+    await runs.addFiles([await photo(), await photo('oriented.jpg')])
+    await runs.start()
+    expect(runs.getState().stats).toMatchObject({ status: 'complete' })
+    expect(Object.keys(runs.getState().stats.deliveries)).toEqual(['out'])
+
+    // Moving nodes keeps the results; anything else describes a pipeline that has not run.
+    await runs.setPipeline({
+      ...pipeline,
+      nodes: pipeline.nodes.map((node) => ({ ...node, position: { x: 1, y: 1 } })),
+    })
+    expect(runs.getState().stats.status).toBe('complete')
+    await runs.setPipeline(chain(['convert', { format: 'webp' }]))
+    expect(runs.getState().stats).toMatchObject({ status: 'idle', deliveries: {}, sources: {} })
+
+    await runs.start()
+    expect(runs.getState().stats.status).toBe('complete')
+    await runs.removeFile('photo.jpg')
+    expect(runs.getState().stats).toMatchObject({ status: 'idle', deliveries: {} })
+
+    await runs.start()
+    await runs.addFiles([await photo()])
+    expect(runs.getState().stats.status).toBe('idle')
+  })
+
+  it('keeps result rows by source key', async () => {
+    const runs = create('out')
+    await runs.setPipeline(chain(['convert', { format: 'png' }]))
+    await runs.addFiles([await photo(), await photo('oriented.jpg')])
+    await runs.start()
+    const { stats, sources } = runs.getState()
+    expect(sources.map((source) => stats.sources[source.key]?.status)).toEqual(['done', 'done'])
   })
 })

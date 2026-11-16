@@ -29,7 +29,7 @@ export function resultRows(state: RunControllerState): ResultRow[] {
   const { stats } = state
   const running = state.running || stats.status === 'running'
   const rows: ResultRow[] = state.sources.map((source) => {
-    const row = stats.sources[source.index]
+    const row = stats.sources[source.key]
     const finished = stats.status !== 'idle' && row !== undefined && row.status !== 'pending'
     const inFlight = running && source.index < stats.finishedItems + state.workers
     let status: ResultRow['status'] = inFlight ? 'running' : 'waiting'

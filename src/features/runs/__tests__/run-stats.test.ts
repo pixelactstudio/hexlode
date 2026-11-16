@@ -244,4 +244,16 @@ describe('run stats', () => {
     expect(changes).toBe(2)
     expect(stats.snapshot()).toMatchObject({ status: 'idle', itemCount: 0, sources: {} })
   })
+
+  it('keys rows by source key once the run says which file each index is', () => {
+    const stats = createRunStats({ outputNodeId: 'out' })
+    stats.setSourceKeys(['key-a', 'key-b'])
+    stats.apply({ type: 'run-started', runId: 'r', itemCount: 2 })
+    stats.apply({ type: 'node-item', nodeId: 'out', source: 1, status: 'processed', ms: 1 })
+    stats.apply({ type: 'item-finished', index: 0 })
+    expect(stats.snapshot().sources).toEqual({
+      'key-a': { status: 'skipped', warnings: [] },
+      'key-b': { status: 'done', outputBytes: 0, warnings: [] },
+    })
+  })
 })

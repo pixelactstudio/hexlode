@@ -42,7 +42,8 @@ export interface RunSnapshot {
   ms: number
   nodes: Record<string, NodeStats>
   connections: Record<string, ConnectionStats>
-  sources: Record<number, SourceRow>
+  /** Rows by source key, so a row stays with its file when the list of files changes. */
+  sources: Record<string, SourceRow>
   records: Record<string, (NodeRecord & { source?: number })[]>
   deliveries: Record<string, Delivery>
   warningCodes: string[]
@@ -106,7 +107,7 @@ export const nextFrame: Scheduler = (flush) => {
 type Changed = {
   nodes: Set<string>
   connections: Set<string>
-  sources: Set<number>
+  sources: Set<string>
   records: Set<string>
   deliveries: boolean
   lists: boolean
@@ -149,6 +150,7 @@ export function createRunStats(options: { outputNodeId?: string; schedule?: Sche
   let changed = noChanges()
   let dirty = false
   let cancelPublish: (() => void) | null = null
+  let sourceKeys: readonly string[] = []
   const listeners = new Set<() => void>()
 
   const node = (id: string) => {
@@ -157,9 +159,10 @@ export function createRunStats(options: { outputNodeId?: string; schedule?: Sche
     return state.nodes[id]
   }
   const source = (index: number) => {
-    changed.sources.add(index)
-    state.sources[index] ??= { status: 'pending', warnings: [] }
-    return state.sources[index]
+    const key = sourceKeys[index] ?? String(index)
+    changed.sources.add(key)
+    state.sources[key] ??= { status: 'pending', warnings: [] }
+    return state.sources[key]
   }
 
   const publish = () => {
@@ -268,6 +271,10 @@ export function createRunStats(options: { outputNodeId?: string; schedule?: Sche
 
   return {
     apply,
+    /** The key of each source item of the next run, by index. Rows are kept by these keys. */
+    setSourceKeys(keys: readonly string[]) {
+      sourceKeys = keys
+    },
     reset() {
       state = emptySnapshot()
       replaced = true

@@ -147,6 +147,11 @@ export function createRunController(options: {
   // Run stats tell subscribers at most once per frame, however many events arrive.
   stats.subscribe(() => set({ stats: stats.snapshot() }))
 
+  /** Results of a finished run describe its pipeline and files; drop them once either changes. */
+  const dropResults = () => {
+    if (!state.running && stats.snapshot().status !== 'idle') stats.reset()
+  }
+
   const prepare = async () => {
     if (!pipeline) return
     const current = ++preparation
@@ -201,10 +206,13 @@ export function createRunController(options: {
     async setPipeline(next: Pipeline) {
       const changed = !pipeline || !sameGraph(pipeline, next)
       pipeline = next
-      if (changed) await prepare()
+      if (!changed) return
+      dropResults()
+      await prepare()
     },
     async addFiles(inputs: InputFile[]) {
       const fresh = inputs.filter((input) => !state.files.some((file) => sameFile(file, input)))
+      if (fresh.length > 0) dropResults()
       set({ files: [...state.files, ...fresh] })
       await prepare()
       track('files_added', {
@@ -215,6 +223,7 @@ export function createRunController(options: {
       })
     },
     async removeFile(relativePath: string) {
+      if (state.files.some((file) => file.relativePath === relativePath)) dropResults()
       set({ files: state.files.filter((file) => file.relativePath !== relativePath) })
       await prepare()
     },
@@ -286,6 +295,7 @@ export function createRunController(options: {
         .filter((node) => node.type === 'output' && node.settings.autoDownload === true)
         .map((node) => node.id),
     )
+    stats.setSourceKeys(state.sources.map((source) => source.key))
     const result = await runPipeline({
       pipeline: runPipelineNow,
       registry,
