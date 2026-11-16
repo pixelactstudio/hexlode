@@ -2,3 +2,5 @@
 export const MAX_RECORDS_PER_NODE = 500
 /** Errors and warnings kept per source item. */
 export const MAX_MESSAGES_PER_SOURCE = 5
+/** Run statistics reach the interface at most this often when animation frames stop. */
+export const STATS_PUBLISH_MS = 100

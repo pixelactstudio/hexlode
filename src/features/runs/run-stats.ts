@@ -3,7 +3,11 @@
  * source file. Plain TypeScript; components subscribe and read snapshots.
  */
 import type { Delivery, ItemFormat, NodeRecord, RunEvent, RunStatus } from '#/features/engine/types'
-import { MAX_MESSAGES_PER_SOURCE, MAX_RECORDS_PER_NODE } from '#/features/runs/constants'
+import {
+  MAX_MESSAGES_PER_SOURCE,
+  MAX_RECORDS_PER_NODE,
+  STATS_PUBLISH_MS,
+} from '#/features/runs/constants'
 
 export interface NodeStats {
   processed: number
@@ -72,25 +76,111 @@ function emptySnapshot(): RunSnapshot {
   }
 }
 
-export function createRunStats(options: { outputNodeId?: string } = {}) {
+/** Runs `flush` soon, at most once per frame. Returns a function that cancels it. */
+export type Scheduler = (flush: () => void) => () => void
+
+/**
+ * The next animation frame, or a timer when frames stop (a hidden tab) or do not exist (a
+ * worker or Node), whichever comes first.
+ */
+export const nextFrame: Scheduler = (flush) => {
+  let done = false
+  const once = () => {
+    if (done) return
+    done = true
+    cancel()
+    flush()
+  }
+  const frame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(once) : null
+  const timer = setTimeout(once, STATS_PUBLISH_MS)
+  const cancel = () => {
+    if (frame !== null) cancelAnimationFrame(frame)
+    clearTimeout(timer)
+  }
+  return () => {
+    done = true
+    cancel()
+  }
+}
+
+type Changed = {
+  nodes: Set<string>
+  connections: Set<string>
+  sources: Set<number>
+  records: Set<string>
+  deliveries: boolean
+  lists: boolean
+}
+
+const noChanges = (): Changed => ({
+  nodes: new Set(),
+  connections: new Set(),
+  sources: new Set(),
+  records: new Set(),
+  deliveries: false,
+  lists: false,
+})
+
+/** A copy of `published` with the changed entries of `live` copied in. */
+function patch<K extends string | number, V>(
+  published: Record<K, V>,
+  live: Record<K, V>,
+  changed: Set<K>,
+  copy: (value: V) => V,
+) {
+  if (changed.size === 0) return published
+  const next = { ...published }
+  for (const key of changed) next[key] = copy(live[key])
+  return next
+}
+
+const copySource = (row: SourceRow): SourceRow => ({ ...row, warnings: [...row.warnings] })
+const copyConnection = (stats: ConnectionStats): ConnectionStats => ({
+  ...stats,
+  formats: [...stats.formats],
+})
+
+export function createRunStats(options: { outputNodeId?: string; schedule?: Scheduler } = {}) {
+  const schedule = options.schedule ?? nextFrame
   let state = emptySnapshot()
-  let published: RunSnapshot = state
+  let published: RunSnapshot = emptySnapshot()
+  /** The whole state was replaced, so every part of the snapshot is new. */
+  let replaced = false
+  let changed = noChanges()
   let dirty = false
+  let cancelPublish: (() => void) | null = null
   const listeners = new Set<() => void>()
 
   const node = (id: string) => {
+    changed.nodes.add(id)
     state.nodes[id] ??= emptyNode()
     return state.nodes[id]
   }
   const source = (index: number) => {
+    changed.sources.add(index)
     state.sources[index] ??= { status: 'pending', warnings: [] }
     return state.sources[index]
+  }
+
+  const publish = () => {
+    cancelPublish?.()
+    cancelPublish = null
+    for (const listener of listeners) listener()
+  }
+
+  const changedNow = () => {
+    dirty = true
+    cancelPublish ??= schedule(() => {
+      cancelPublish = null
+      publish()
+    })
   }
 
   const apply = (event: RunEvent) => {
     switch (event.type) {
       case 'run-started':
         state = { ...emptySnapshot(), status: 'running', itemCount: event.itemCount }
+        replaced = true
         break
       case 'node-item': {
         const stats = node(event.nodeId)
@@ -106,6 +196,7 @@ export function createRunStats(options: { outputNodeId?: string } = {}) {
           row.error ??= event.error
           if (state.failureMessages.length < 50 && event.error) {
             state.failureMessages.push(event.error)
+            changed.lists = true
           }
         }
         if (event.nodeId === options.outputNodeId) {
@@ -119,6 +210,7 @@ export function createRunStats(options: { outputNodeId?: string } = {}) {
         break
       }
       case 'connection-item': {
+        changed.connections.add(event.connectionId)
         state.connections[event.connectionId] ??= {
           items: 0,
           formats: [],
@@ -137,13 +229,17 @@ export function createRunStats(options: { outputNodeId?: string } = {}) {
       case 'node-record': {
         state.records[event.nodeId] ??= []
         const list = state.records[event.nodeId]
-        if (list.length < MAX_RECORDS_PER_NODE) list.push({ ...event.record, source: event.source })
+        if (list.length < MAX_RECORDS_PER_NODE) {
+          list.push({ ...event.record, source: event.source })
+          changed.records.add(event.nodeId)
+        }
         break
       }
       case 'node-warning': {
         node(event.nodeId).warnings += 1
         if (!state.warningCodes.includes(event.warning.code)) {
           state.warningCodes.push(event.warning.code)
+          changed.lists = true
         }
         if (event.source !== undefined) {
           const row = source(event.source)
@@ -160,29 +256,71 @@ export function createRunStats(options: { outputNodeId?: string } = {}) {
       }
       case 'delivery-ready':
         state.deliveries[event.nodeId] = event.delivery
+        changed.deliveries = true
         break
       case 'run-finished':
         state.status = event.status
         state.ms = event.ms
         break
     }
-    dirty = true
-    for (const listener of listeners) listener()
+    changedNow()
   }
 
   return {
     apply,
     reset() {
       state = emptySnapshot()
+      replaced = true
       dirty = true
-      for (const listener of listeners) listener()
+      publish()
     },
-    /** A structurally new object after each change, so React can compare by reference. */
+    /** Tells subscribers now about changes still waiting for the next frame. */
+    flush() {
+      if (cancelPublish) publish()
+    },
+    /**
+     * A new object after each change, so React can compare by reference. Parts that did not
+     * change keep their objects, and the snapshot is built only when asked for.
+     */
     snapshot(): RunSnapshot {
-      if (dirty) {
-        published = structuredClone(state)
-        dirty = false
+      if (!dirty) return published
+      const { nodes, connections, sources, records, deliveries, warningCodes, failureMessages } =
+        state
+      if (replaced) {
+        published = {
+          ...state,
+          nodes: Object.fromEntries(Object.entries(nodes).map(([id, stats]) => [id, { ...stats }])),
+          connections: Object.fromEntries(
+            Object.entries(connections).map(([id, stats]) => [id, copyConnection(stats)]),
+          ),
+          sources: Object.fromEntries(
+            Object.entries(sources).map(([index, row]) => [index, copySource(row)]),
+          ),
+          records: Object.fromEntries(Object.entries(records).map(([id, list]) => [id, [...list]])),
+          deliveries: { ...deliveries },
+          warningCodes: [...warningCodes],
+          failureMessages: [...failureMessages],
+        }
+      } else {
+        published = {
+          ...state,
+          nodes: patch(published.nodes, nodes, changed.nodes, (stats) => ({ ...stats })),
+          connections: patch(
+            published.connections,
+            connections,
+            changed.connections,
+            copyConnection,
+          ),
+          sources: patch(published.sources, sources, changed.sources, copySource),
+          records: patch(published.records, records, changed.records, (list) => [...list]),
+          deliveries: changed.deliveries ? { ...deliveries } : published.deliveries,
+          warningCodes: changed.lists ? [...warningCodes] : published.warningCodes,
+          failureMessages: changed.lists ? [...failureMessages] : published.failureMessages,
+        }
       }
+      replaced = false
+      changed = noChanges()
+      dirty = false
       return published
     },
     subscribe(listener: () => void) {
@@ -193,5 +331,4 @@ export function createRunStats(options: { outputNodeId?: string } = {}) {
     },
   }
 }
-
 export type RunStats = ReturnType<typeof createRunStats>

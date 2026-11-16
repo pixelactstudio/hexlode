@@ -86,6 +86,7 @@ export function createRunController(options: {
     for (const listener of listeners) listener()
   }
 
+  // Run stats tell subscribers at most once per frame, however many events arrive.
   stats.subscribe(() => set({ stats: stats.snapshot() }))
 
   const prepare = async () => {
@@ -175,6 +176,7 @@ export function createRunController(options: {
         })
         return undefined
       } finally {
+        stats.flush()
         void prepare()
       }
     },
@@ -235,6 +237,7 @@ export function createRunController(options: {
         }
       },
     })
+    stats.flush()
     const snapshot = stats.snapshot()
     const totals = Object.values(snapshot.nodes)
     const outputs = runPipelineNow.nodes.filter((node) => node.type === 'output')

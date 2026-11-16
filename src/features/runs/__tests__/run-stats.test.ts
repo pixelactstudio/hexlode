@@ -2,6 +2,27 @@ import { describe, expect, it } from 'vitest'
 
 import { createRunStats } from '#/features/runs/run-stats'
 
+/** A scheduler the test runs by hand, standing in for the next animation frame. */
+function manualFrames() {
+  let pending: (() => void) | null = null
+  return {
+    schedule(flush: () => void) {
+      pending = flush
+      return () => {
+        pending = null
+      }
+    },
+    next() {
+      const flush = pending
+      pending = null
+      flush?.()
+    },
+    get waiting() {
+      return pending !== null
+    },
+  }
+}
+
 describe('run stats', () => {
   it('counts per node, keeping skipped apart from failed', () => {
     const stats = createRunStats()
@@ -129,8 +150,9 @@ describe('run stats', () => {
     expect(stats.snapshot().nodes.convert.warnings).toBe(2)
   })
 
-  it('keeps records and deliveries, and tells subscribers', () => {
-    const stats = createRunStats()
+  it('keeps records and deliveries, and tells subscribers once per frame', () => {
+    const frames = manualFrames()
+    const stats = createRunStats({ schedule: frames.schedule })
     let changes = 0
     stats.subscribe(() => {
       changes += 1
@@ -148,11 +170,78 @@ describe('run stats', () => {
     })
     stats.apply({ type: 'item-finished', index: 0 })
     stats.apply({ type: 'run-finished', runId: 'r', status: 'complete', ms: 10 })
+    expect(changes).toBe(0)
+    frames.next()
+    expect(changes).toBe(1)
     const snapshot = stats.snapshot()
     expect(snapshot.records.inspect).toHaveLength(1)
     expect(snapshot.deliveries.out.nodeId).toBe('out')
     expect(snapshot.finishedItems).toBe(1)
     expect(snapshot.status).toBe('complete')
-    expect(changes).toBe(4)
+  })
+
+  it('turns thousands of events into one snapshot per frame, sharing what did not change', () => {
+    const frames = manualFrames()
+    const stats = createRunStats({ outputNodeId: 'out', schedule: frames.schedule })
+    const snapshots: ReturnType<typeof stats.snapshot>[] = []
+    stats.subscribe(() => snapshots.push(stats.snapshot()))
+    const items = 3000
+    stats.apply({ type: 'run-started', runId: 'r', itemCount: items })
+    for (let index = 0; index < items; index += 1) {
+      stats.apply({
+        type: 'node-item',
+        nodeId: 'out',
+        source: index,
+        status: 'processed',
+        ms: 1,
+        bytesOut: 10,
+      })
+      stats.apply({ type: 'item-finished', index })
+    }
+    expect(snapshots).toHaveLength(0)
+    frames.next()
+    expect(snapshots).toHaveLength(1)
+    expect(frames.waiting).toBe(false)
+    const [first] = snapshots
+    expect(first.finishedItems).toBe(items)
+    expect(first.nodes.out).toMatchObject({ processed: items, bytesOut: items * 10 })
+    expect(first.sources[items - 1]).toEqual({ status: 'done', outputBytes: 10, warnings: [] })
+
+    // One more event changes the Output node and one row; everything else is the same object.
+    stats.apply({
+      type: 'node-warning',
+      nodeId: 'convert',
+      source: 5,
+      warning: { code: 'metadata_dropped', message: 'QOI cannot keep EXIF.' },
+    })
+    frames.next()
+    const second = stats.snapshot()
+    expect(snapshots).toHaveLength(2)
+    expect(second).not.toBe(first)
+    expect(second.nodes.out).toBe(first.nodes.out)
+    expect(second.sources[4]).toBe(first.sources[4])
+    expect(second.sources[5]).not.toBe(first.sources[5])
+    expect(second.sources[5].warnings).toEqual(['QOI cannot keep EXIF.'])
+    expect(first.sources[5].warnings).toEqual([])
+    expect(second.connections).toBe(first.connections)
+    expect(stats.snapshot()).toBe(second)
+  })
+
+  it('publishes at once on flush, and a reset empties the snapshot', () => {
+    const frames = manualFrames()
+    const stats = createRunStats({ schedule: frames.schedule })
+    let changes = 0
+    stats.subscribe(() => {
+      changes += 1
+    })
+    stats.apply({ type: 'run-started', runId: 'r', itemCount: 1 })
+    stats.flush()
+    expect(changes).toBe(1)
+    expect(frames.waiting).toBe(false)
+    stats.flush()
+    expect(changes).toBe(1)
+    stats.reset()
+    expect(changes).toBe(2)
+    expect(stats.snapshot()).toMatchObject({ status: 'idle', itemCount: 0, sources: {} })
   })
 })
