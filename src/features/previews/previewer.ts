@@ -2,6 +2,7 @@
  * Main-thread side of live previews. The latest render request wins; older ones resolve to null.
  */
 import type { Pipeline } from '#/features/engine/types'
+import { PREVIEW_STOPPED_MESSAGE } from '#/features/previews/constants'
 import {
   type NodePreview,
   type PreviewResponse,
@@ -21,24 +22,47 @@ export function createPreviewer(createWorker: () => Worker) {
   const worker = createWorker()
   let counter = 0
   let latestRender = 0
-  const waiting = new Map<number, (response: PreviewResponse) => void>()
+  const waiting = new Map<
+    number,
+    { resolve: (response: PreviewResponse) => void; reject: (reason: Error) => void }
+  >()
+  /** Set once the worker crashes; every request after that fails with it. */
+  let failure: Error | undefined
 
   worker.onmessage = (event: MessageEvent<unknown>) => {
     const parsed = previewResponseSchema.safeParse(event.data)
     if (!parsed.success) return
-    waiting.get(parsed.data.requestId)?.(parsed.data)
+    waiting.get(parsed.data.requestId)?.resolve(parsed.data)
     waiting.delete(parsed.data.requestId)
+  }
+
+  // A crashed worker never answers, so the requests it holds fail instead of waiting forever.
+  worker.onerror = (event: ErrorEvent) => {
+    event.preventDefault()
+    failure = new Error(event.message || PREVIEW_STOPPED_MESSAGE)
+    for (const { reject } of waiting.values()) reject(failure)
+    waiting.clear()
   }
 
   const request = (message: Record<string, unknown>) => {
     counter += 1
     const requestId = counter
-    const response = new Promise<PreviewResponse>((resolve) => waiting.set(requestId, resolve))
-    worker.postMessage({ ...message, requestId })
+    const response = new Promise<PreviewResponse>((resolve, reject) => {
+      if (failure) {
+        reject(failure)
+        return
+      }
+      waiting.set(requestId, { resolve, reject })
+      worker.postMessage({ ...message, requestId })
+    })
     return { requestId, response }
   }
 
   return {
+    /** Whether the worker crashed. A new previewer is needed to preview again. */
+    get failed() {
+      return failure !== undefined
+    },
     async setSample(file: Blob, name: string): Promise<SampleInfo> {
       const { response } = request({ type: 'sample', file, name })
       const result = await response

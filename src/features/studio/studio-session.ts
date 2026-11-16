@@ -27,7 +27,6 @@ export interface PreviewState {
   sample: SampleInfo | null
   sampleFile: File | null
   nodes: Record<string, PreviewView>
-  rendering: boolean
   error: string | null
 }
 
@@ -42,7 +41,6 @@ export function createStudioSession(registry: NodeRegistry) {
     sample: null,
     sampleFile: null,
     nodes: {},
-    rendering: false,
     error: null,
   }
 
@@ -62,9 +60,29 @@ export function createStudioSession(registry: NodeRegistry) {
     return url
   }
 
+  const revokeUrls = (keep: Set<Blob> = new Set()) => {
+    for (const [blob, url] of urls) {
+      if (keep.has(blob)) continue
+      URL.revokeObjectURL(url)
+      urls.delete(blob)
+    }
+  }
+
+  /** A crashed preview worker is dropped, so the next sample starts a new one. */
+  const failed = (reason: unknown, fallback: string) => {
+    const error = reason instanceof Error ? reason.message : fallback
+    if (previewer?.failed) {
+      previewer.dispose()
+      previewer = null
+      revokeUrls()
+      setPreviews({ sample: null, sampleFile: null, nodes: {}, error })
+    } else {
+      setPreviews({ error })
+    }
+  }
+
   const render = async () => {
     if (!previewer || !previews.sample) return
-    setPreviews({ rendering: true })
     try {
       const result = await previewer.render(store.getState().pipeline)
       if (!result) return
@@ -78,17 +96,10 @@ export function createStudioSession(registry: NodeRegistry) {
           after: urlOf(preview.after, keep),
         }
       }
-      for (const [blob, url] of urls) {
-        if (keep.has(blob)) continue
-        URL.revokeObjectURL(url)
-        urls.delete(blob)
-      }
-      setPreviews({ nodes, rendering: false, error: null })
+      revokeUrls(keep)
+      setPreviews({ nodes, error: null })
     } catch (reason) {
-      setPreviews({
-        rendering: false,
-        error: reason instanceof Error ? reason.message : 'Preview failed.',
-      })
+      failed(reason, 'Preview failed.')
     }
   }
 
@@ -127,17 +138,28 @@ export function createStudioSession(registry: NodeRegistry) {
       track('sample_chosen', { source })
       await render()
     } catch (reason) {
-      setPreviews({
-        error: reason instanceof Error ? reason.message : 'This file cannot be a sample.',
-      })
+      failed(reason, 'This file cannot be a sample.')
     }
   }
 
-  // The first usable image becomes the sample until the user picks one.
+  /** The first file last offered as the sample, so a file that fails is tried only once. */
+  let offered: File | null = null
+
   runs.subscribe(() => {
-    if (previews.sampleFile) return
-    const first = runs.getState().sources[0]?.file
-    if (first instanceof File) void setSample(first, 'first-file')
+    const { files, sources } = runs.getState()
+    // A sample whose file was removed goes, and the first image takes its place.
+    const sampleFile = previews.sampleFile
+    if (sampleFile && !files.some((input) => input.file === sampleFile)) {
+      revokeUrls()
+      offered = null
+      setPreviews({ sample: null, sampleFile: null, nodes: {}, error: null })
+    }
+    // The first usable image becomes the sample until the user picks one.
+    const first = sources[0]?.file
+    if (first === offered) return
+    offered = first instanceof File ? first : null
+    if (previews.sampleFile || !(first instanceof File)) return
+    void setSample(first, 'first-file')
   })
 
   return {
