@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { jsquashCodecs } from '#/features/images/codecs'
+import type { Codecs } from '#/features/images/types'
+import { COMPRESS_SEARCH_STEPS } from '#/features/nodes/constants'
 import {
   ALL_FORMAT_FIXTURES,
   BLUE,
@@ -273,6 +275,27 @@ describe('Compress to size', () => {
     )
     expect((await decodeFile(files()[0].bytes)).format).toBe('webp')
     expect(warnings().map(({ code }) => code)).toEqual(['target_not_reached'])
+  })
+
+  it('encodes each quality it tries once and warns about metadata the result drops', async () => {
+    const qualities: string[] = []
+    const codecs: Codecs = {
+      ...jsquashCodecs,
+      encode: (settings, pixels) => {
+        qualities.push(JSON.stringify(settings))
+        return jsquashCodecs.encode(settings, pixels)
+      },
+    }
+    const { files, warnings } = await run(
+      chain(['compress-to-size', { targetKilobytes: 500, format: 'avif' }]),
+      ['photo.jpg'],
+      { services: { codecs } },
+    )
+    expect(await decodeFile(files()[0].bytes)).toMatchObject({ format: 'avif', width: 48 })
+    expect(qualities.length).toBeGreaterThan(1)
+    expect(qualities.length).toBeLessThanOrEqual(COMPRESS_SEARCH_STEPS)
+    expect(new Set(qualities).size).toBe(qualities.length)
+    expect(warnings()).toEqual([{ code: 'metadata_dropped', message: 'AVIF cannot keep EXIF.' }])
   })
 })
 

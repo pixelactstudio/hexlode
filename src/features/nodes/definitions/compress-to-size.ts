@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { intersect, itemType, union } from '#/features/engine/item-types'
-import type { EncodableFormat, ImageFormat, ItemType } from '#/features/engine/types'
+import type { EncodableFormat, ImageFormat, ItemType, NodeWarning } from '#/features/engine/types'
 import {
   asImage,
   codecsOf,
@@ -27,6 +27,12 @@ const schema = z.object({
   targetKilobytes: z.number().min(1).max(1_000_000).default(DEFAULT_TARGET_KILOBYTES),
   format: z.enum(['original', 'jpeg', 'webp', 'avif', 'jxl']).default('original'),
 })
+
+interface Attempt {
+  item: ImageItem
+  warnings: NodeWarning[]
+  size: number
+}
 
 function withQuality(format: EncodableFormat, quality: number): EncodeOptions {
   const base = DEFAULT_ENCODE[format]
@@ -91,38 +97,45 @@ export const compressToSizeNode = defineNode({
     const target = settings.targetKilobytes * 1024
     await pixelsOf(item, codecs)
 
+    // Each quality is encoded once; its warnings are kept and reported only for the result.
+    const attempts = new Map<number, Attempt>()
+    const attempt = async (quality: number) => {
+      const known = attempts.get(quality)
+      if (known) return known
+      const warnings: NodeWarning[] = []
+      const encoded = await encodeImage(item, withQuality(format, quality), codecs, (warning) =>
+        warnings.push(warning),
+      )
+      const tried = { item: encoded, warnings, size: encoded.meta.size ?? Number.POSITIVE_INFINITY }
+      attempts.set(quality, tried)
+      return tried
+    }
+
     let low = COMPRESS_MIN_QUALITY
     let high = COMPRESS_MAX_QUALITY
-    let best: ImageItem | undefined
-    let smallest: ImageItem | undefined
+    let best: Attempt | undefined
     for (let step = 0; step < COMPRESS_SEARCH_STEPS && low <= high; step += 1) {
       const quality = Math.round((low + high) / 2)
-      const attempt = await encodeImage(item, withQuality(format, quality), codecs)
-      const size = attempt.meta.size ?? Number.POSITIVE_INFINITY
-      if (!smallest || size < (smallest.meta.size ?? Number.POSITIVE_INFINITY)) smallest = attempt
-      if (size <= target) {
-        best = attempt
+      const tried = await attempt(quality)
+      if (tried.size <= target) {
+        best = tried
         low = quality + 1
       } else {
         high = quality - 1
       }
     }
     if (!best) {
-      const floor = await encodeImage(item, withQuality(format, COMPRESS_MIN_QUALITY), codecs)
-      best =
-        (floor.meta.size ?? 0) < (smallest?.meta.size ?? Number.POSITIVE_INFINITY)
-          ? floor
-          : smallest
-      if ((best?.meta.size ?? 0) > target) {
+      await attempt(COMPRESS_MIN_QUALITY)
+      const smallest = [...attempts.values()].reduce((a, b) => (b.size < a.size ? b : a))
+      best = smallest
+      if (smallest.size > target) {
         context.warn({
           code: 'target_not_reached',
-          message: `${item.meta.name} could not be made smaller than ${Math.ceil((best?.meta.size ?? 0) / 1024)} KB.`,
+          message: `${item.meta.name} could not be made smaller than ${Math.ceil(smallest.size / 1024)} KB.`,
         })
       }
     }
-    // Re-encode once with metadata warnings reported, at the chosen quality.
-    const chosen = best?.payload.encode as EncodeOptions
-    const final = await encodeImage(item, chosen, codecs, context.warn)
-    return [{ port: 'out', item: final }]
+    for (const warning of best.warnings) context.warn(warning)
+    return [{ port: 'out', item: best.item }]
   },
 })
