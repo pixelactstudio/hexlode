@@ -194,16 +194,29 @@ export function dropWarning(format: ImageFormat, dropped: MetadataPart[]) {
   }
 }
 
-/** Encodes pixels and writes the item's metadata into the new file. */
+/**
+ * Formats whose files keep the EXIF orientation tag. Encoded AVIF files have no EXIF item to
+ * write it into and QOI holds no metadata, so their pixels are turned upright instead.
+ */
+const KEEPS_ORIENTATION = new Set<EncodableFormat>(['jpeg', 'png', 'webp', 'jxl'])
+
+/**
+ * Encodes pixels and writes the item's metadata into the new file. For a format that cannot keep
+ * the orientation tag, the pixels are turned upright first and the tag is reset to 1.
+ */
 export async function encodeImage(
   item: ImageItem,
   settings: EncodeOptions,
   codecs: Codecs,
   warn?: NodeContext['warn'],
 ): Promise<ImageItem> {
-  const pixels = await pixelsOf(item, codecs)
+  const orientation = item.meta.orientation ?? 1
+  const turn = orientation !== 1 && !KEEPS_ORIENTATION.has(settings.format)
+  const stored = await pixelsOf(item, codecs)
+  const pixels = turn ? applyOrientation(stored, orientation) : stored
+  let { metadata } = item.payload
+  if (turn && metadata.exif) metadata = { ...metadata, exif: setExifOrientation(metadata.exif, 1) }
   let bytes = await codecs.encode(settings, pixels)
-  const { metadata } = item.payload
   if (!isEmptyMetadata(metadata)) {
     const written = await writeMetadata(settings.format, bytes, metadata)
     bytes = written.bytes
@@ -217,6 +230,7 @@ export async function encodeImage(
       size: bytes.byteLength,
       width: pixels.width,
       height: pixels.height,
+      ...(turn ? { orientation: 1 } : {}),
     },
     payload: { encoded: bytes, metadata, metadataChanged: false, encode: settings },
   }
@@ -246,10 +260,18 @@ export async function fileOf(
   if (kept !== format) warn?.(keptFormatWarning(kept))
   const settings = item.payload.encode?.format === kept ? item.payload.encode : DEFAULT_ENCODE[kept]
   const file = await encodeImage(item, settings, codecs, warn)
-  // The item keeps its name and pixels; a HEIC image takes the name of the format it became.
+  // The item keeps its name, and its pixels unless encoding turned them upright; a HEIC image
+  // takes the name of the format it became.
+  const turned = file.meta.orientation !== item.meta.orientation
   return {
-    meta: kept === format ? { ...item.meta, size: file.meta.size } : file.meta,
-    payload: { ...item.payload, encoded: file.payload.encoded, metadataChanged: false },
+    meta: kept === format ? { ...file.meta, name: item.meta.name } : file.meta,
+    payload: {
+      ...item.payload,
+      ...(turned ? { pixels: undefined } : {}),
+      encoded: file.payload.encoded,
+      metadata: file.payload.metadata,
+      metadataChanged: false,
+    },
   }
 }
 

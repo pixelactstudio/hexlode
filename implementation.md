@@ -178,7 +178,8 @@ the node pair matrix passes with HEIC fixtures.
   ([ADR 0016](./docs/adr/0016-heic-decoder.md)).
 - Metadata is rewritten in the container without re-encoding for JPEG, PNG, WebP and JPEG XL.
   AVIF and HEIC metadata is read and can be removed in place but not added; QOI holds none. The run reports
-  a warning when a format cannot keep metadata.
+  a warning when a format cannot keep metadata. Encoding to AVIF or QOI, which cannot keep the
+  orientation tag, turns the pixels upright first.
 - Each source item travels through the whole pipeline inside one worker, so pixels never cross
   threads. The pool admits as many items as it has workers, which bounds memory by pool size, not
   batch size. Combining nodes spill their inputs to OPFS and run after everything upstream is done.

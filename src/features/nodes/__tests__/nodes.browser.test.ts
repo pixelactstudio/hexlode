@@ -91,6 +91,24 @@ describe('Convert', () => {
     expect(image.exif).toMatchObject({ copyright: '(c) 2026 Ada Example', hasGps: true })
   })
 
+  it.each([
+    'avif',
+    'qoi',
+  ])('turns an oriented photo upright for %s, which cannot keep the orientation tag', async (format) => {
+    const { files } = await run(chain(['convert', { format }]), ['oriented.jpg'])
+    const image = await decodeFile(files()[0].bytes)
+    expect(image).toMatchObject({ format, width: 32, height: 48 })
+    expect(near(pixelAt(image, 16, 4), RED)).toBe(true)
+    expect(near(pixelAt(image, 16, 44), BLUE)).toBe(true)
+  })
+
+  it('keeps the orientation tag in formats that can hold it, without turning the pixels', async () => {
+    const { files } = await run(chain(['convert', { format: 'webp' }]), ['oriented.jpg'])
+    const image = await decodeFile(files()[0].bytes)
+    expect(image).toMatchObject({ format: 'webp', width: 48, height: 32 })
+    expect(image.exif.orientation).toBe(6)
+  })
+
   it('warns when the target format cannot keep metadata', async () => {
     const { warnings } = await run(chain(['convert', { format: 'qoi' }]), ['photo.jpg'])
     expect(warnings()).toEqual([{ code: 'metadata_dropped', message: 'QOI cannot keep EXIF.' }])
