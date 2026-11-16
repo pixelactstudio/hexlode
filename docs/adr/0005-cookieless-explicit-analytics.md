@@ -10,7 +10,8 @@ PostHog captures pageviews, page leaves, clicks, rage and dead clicks, heatmaps 
 itself, which fills the web analytics dashboard. File names are shown on screen, so autocapture
 masks every element's text and attributes (`mask_all_text`, `mask_all_element_attributes`), and
 session replay stays off. PostHog's exception capture is off too: Sentry reports errors after
-removing file names.
+removing file names. Every URL that PostHog or Sentry sends loses the part after its `#`, because a
+pipeline link carries the whole pipeline there (ADR 0013).
 
 The app also sends its own named events from one analytics module, each checked against a schema.
 They carry the product signal autocapture cannot: tools, pipeline shapes, node types, settings,

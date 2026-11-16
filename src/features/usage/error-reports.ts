@@ -1,12 +1,18 @@
 /**
  * Error reports, logs and performance tracing, set up as Sentry's TanStack Start guide shows but
  * started from the settings the server hands the page. Sentry runs without personal data or
- * replay; file names are removed from messages, exceptions, breadcrumbs and logs before sending.
+ * replay; file names are removed from messages, exceptions, breadcrumbs and logs before sending,
+ * and the part after the `#` from every URL in errors, traces, breadcrumbs and logs.
  */
 import type { AnyRouter } from '@tanstack/react-router'
 
 import { TRACES_SAMPLE_RATE } from '#/features/usage/constants'
-import { scrubSentryEvent, scrubSentryLog, scrubText } from '#/features/usage/scrub'
+import {
+  scrubSentryEvent,
+  scrubSentryLog,
+  scrubText,
+  stripUrlFragments,
+} from '#/features/usage/scrub'
 import type { PublicConfig } from '#/features/usage/types'
 
 type SentryModule = typeof import('@sentry/tanstackstart-react')
@@ -44,16 +50,17 @@ export async function startErrorReporting(config: PublicConfig) {
     enableLogs: true,
     tracesSampleRate: TRACES_SAMPLE_RATE,
     integrations: [Sentry.consoleLoggingIntegration({ levels: ['warn', 'error'] })],
-    beforeSend: (event) => scrubSentryEvent(event),
+    // A pipeline link carries the whole pipeline after the `#`, so every URL loses that part.
+    beforeSend: (event) => scrubSentryEvent(stripUrlFragments(event)),
+    beforeSendTransaction: (event) => stripUrlFragments(event),
     beforeSendLog: (log) =>
       typeof log.message === 'string' && POSTHOG_MESSAGE.test(log.message)
         ? null
-        : scrubSentryLog(log),
+        : scrubSentryLog(stripUrlFragments(log)),
     beforeBreadcrumb: (breadcrumb) => {
       if (breadcrumb.category === 'console' || breadcrumb.category?.startsWith('ui.')) return null
-      return breadcrumb.message
-        ? { ...breadcrumb, message: scrubText(breadcrumb.message) }
-        : breadcrumb
+      const stripped = stripUrlFragments(breadcrumb)
+      return stripped.message ? { ...stripped, message: scrubText(stripped.message) } : stripped
     },
   })
   markReady(Sentry)

@@ -11,6 +11,30 @@ export function scrubText(text: string) {
   return text.replace(PATH, '[path]').replace(QUOTED_FILE, '$1[file]$1').replace(FILE, '[file]')
 }
 
+/** A URL or a path, then its fragment: everything from the `#` to the next space or quote. */
+const URL_FRAGMENT = /((?:[a-z][a-z\d+.-]*:\/\/|\/)[^\s#"'<>]*)#[^\s"'<>]*/gi
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null) return false
+  const prototype = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
+}
+
+/**
+ * Removes the part after the `#` from every URL and path in a report, keys included. A pipeline
+ * link carries the whole pipeline there (ADR 0013), private settings included, and analytics and
+ * error reports record the page address. Values other than strings, arrays and plain objects, such
+ * as dates, are kept as they are.
+ */
+export function stripUrlFragments<T>(value: T): T {
+  if (typeof value === 'string') return value.replace(URL_FRAGMENT, '$1') as T
+  if (Array.isArray(value)) return value.map(stripUrlFragments) as T
+  if (!isPlainObject(value)) return value
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [stripUrlFragments(key), stripUrlFragments(item)]),
+  ) as T
+}
+
 interface SentryLikeEvent {
   message?: string
   exception?: { values?: { type?: string; value?: string }[] }

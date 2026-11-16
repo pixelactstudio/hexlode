@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { chain } from '#/features/nodes/__tests__/harness'
 import { productRegistry } from '#/features/nodes/registry'
 import { pipelineShape } from '#/features/usage/pipeline-shape'
-import { scrubSentryEvent, scrubSentryLog, scrubText } from '#/features/usage/scrub'
+import {
+  scrubSentryEvent,
+  scrubSentryLog,
+  scrubText,
+  stripUrlFragments,
+} from '#/features/usage/scrub'
 import { createAnalytics, POSTHOG_OPTIONS } from '#/features/usage/usage'
 
 function fakePostHog() {
@@ -72,6 +77,45 @@ describe('analytics', () => {
     const beforeSend = options.before_send as ((event: unknown) => unknown) | undefined
     const event = { event: 'x', properties: { itemCount: 2 } }
     expect(beforeSend ? beforeSend(event) : event).toEqual(event)
+  })
+
+  // A pipeline link carries the whole pipeline after the `#`, private settings included.
+  it('keeps pipeline links out of every URL PostHog sends', () => {
+    const posthog = fakePostHog()
+    createAnalytics({ key: 'phc_test', posthog: posthog.client })
+    const { options } = posthog.inits[0]
+    expect(options.disable_capture_url_hashes).toBe(true)
+    const beforeSend = options.before_send as (event: unknown) => unknown
+    const link = 'https://hexlode.app/tools/shared#1.eJxSecretWatermark'
+    const timestamp = new Date(1_000)
+    const sent = beforeSend({
+      uuid: 'u',
+      event: '$pageview',
+      timestamp,
+      properties: {
+        $current_url: link,
+        $pathname: '/tools/shared',
+        $referrer: `${link}-before`,
+        $prev_pageview_url: link,
+        $heatmap_data: { [link]: [{ x: 1, y: 2 }] },
+        $web_vitals_LCP_event: { value: 120, $current_url: link },
+        $elements: [{ tag_name: 'a', attr__href: '/tools/shared#1.eJxSecretWatermark' }],
+      },
+      $set_once: { $initial_current_url: link },
+    }) as { timestamp: Date }
+    const serialised = JSON.stringify(sent)
+    expect(serialised).not.toContain('Secret')
+    expect(sent).toMatchObject({
+      properties: {
+        $current_url: 'https://hexlode.app/tools/shared',
+        $pathname: '/tools/shared',
+        $heatmap_data: { 'https://hexlode.app/tools/shared': [{ x: 1, y: 2 }] },
+        $web_vitals_LCP_event: { value: 120, $current_url: 'https://hexlode.app/tools/shared' },
+      },
+      $set_once: { $initial_current_url: 'https://hexlode.app/tools/shared' },
+    })
+    expect(sent.timestamp).toBe(timestamp)
+    expect(beforeSend(null)).toBeNull()
   })
 
   it('does nothing without a key', () => {
@@ -188,6 +232,24 @@ describe('scrub', () => {
       message: 'Failed on [file]',
       exception: { values: [{ type: 'Error', value: 'Decoding [file] failed' }] },
       breadcrumbs: [{ message: 'dropped [file]' }],
+    })
+  })
+
+  it('removes the part after the # from URLs and paths, and leaves other text alone', () => {
+    expect(
+      stripUrlFragments({
+        url: 'https://hexlode.app/tools/shared#1.abc',
+        to: '/tools/shared#1.abc',
+        text: 'Opened https://hexlode.app/tools/shared#1.abc in a tab',
+        plain: 'Node #3 and colour #fff',
+        list: ['/studio#x', 4, null, true],
+      }),
+    ).toEqual({
+      url: 'https://hexlode.app/tools/shared',
+      to: '/tools/shared',
+      text: 'Opened https://hexlode.app/tools/shared in a tab',
+      plain: 'Node #3 and colour #fff',
+      list: ['/studio', 4, null, true],
     })
   })
 

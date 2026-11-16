@@ -3,10 +3,11 @@
  * in cookieless mode and without person profiles. It captures pageviews, page leaves, clicks,
  * heatmaps and web vitals by itself, with element text and attributes masked because file names are
  * shown on screen. Session replay stays off. The app's own events are checked against their schema
- * before they are sent.
+ * before they are sent, and every URL loses the part after its `#`, where pipeline links live.
  */
 import { DEFAULT_POSTHOG_HOST, POSTHOG_DEFAULTS } from '#/features/usage/constants'
 import { type AnalyticsEventName, EVENTS, type EventProperties } from '#/features/usage/events'
+import { stripUrlFragments } from '#/features/usage/scrub'
 import type { PublicConfig } from '#/features/usage/types'
 
 export interface PostHogLike {
@@ -26,6 +27,9 @@ export const POSTHOG_OPTIONS = {
   // Sentry reports errors, with file names removed first.
   capture_exceptions: false,
   disable_session_recording: true,
+  // A pipeline link carries the whole pipeline after the `#`, so no URL PostHog sends keeps it.
+  disable_capture_url_hashes: true,
+  before_send: (event: unknown) => (event ? stripUrlFragments(event) : null),
 } as const
 
 export interface AnalyticsOptions {

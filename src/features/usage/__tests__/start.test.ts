@@ -67,6 +67,43 @@ describe('starting analytics and error reports', () => {
     expect(beforeSendLog({ message: 'Worker crashed' })).toEqual({ message: 'Worker crashed' })
   })
 
+  // A pipeline link carries the whole pipeline after the `#`, private settings included.
+  it('keeps pipeline links out of error reports, traced page loads and breadcrumbs', async () => {
+    vi.stubGlobal('window', {})
+    const init = vi.fn()
+    vi.doMock('@sentry/tanstackstart-react', () => ({
+      init,
+      consoleLoggingIntegration: () => ({ name: 'ConsoleLogs' }),
+    }))
+    const { startErrorReporting } = await import('#/features/usage/error-reports')
+    await startErrorReporting({ sentryDsn: 'https://key@o1.ingest.sentry.io/2' })
+    const { beforeSend, beforeSendTransaction, beforeBreadcrumb } = init.mock.calls[0][0]
+    const link = 'https://hexlode.app/tools/shared#1.eJxSecretWatermark'
+    const navigation = {
+      category: 'navigation',
+      data: { from: '/studio', to: '/tools/shared#1.eJxSecretWatermark' },
+    }
+    const transaction = {
+      type: 'transaction',
+      transaction: '/tools/shared',
+      request: { url: link, headers: { Referer: 'https://chat.example/' } },
+      contexts: { trace: { data: { 'url.full': link } } },
+      spans: [{ description: link, data: { 'http.url': link } }],
+      breadcrumbs: [navigation],
+    }
+    const sentTransaction = JSON.stringify(beforeSendTransaction(transaction))
+    expect(sentTransaction).not.toContain('Secret')
+    expect(sentTransaction).toContain('https://hexlode.app/tools/shared"')
+    expect(sentTransaction).toContain('"/tools/shared"')
+    expect(
+      JSON.stringify(beforeSend({ message: `Failed at ${link}`, breadcrumbs: [navigation] })),
+    ).not.toContain('Secret')
+    expect(beforeBreadcrumb(navigation)).toEqual({
+      category: 'navigation',
+      data: { from: '/studio', to: '/tools/shared' },
+    })
+  })
+
   it('traces router navigations once Sentry has started', async () => {
     vi.stubGlobal('window', {})
     const addIntegration = vi.fn()
