@@ -7,6 +7,7 @@ import { filesAccepts } from '#/features/engine/compatibility'
 import { type Estimate, estimateRun } from '#/features/engine/estimate'
 import { ALL_IMAGE_TYPES, describeTypes, itemType } from '#/features/engine/item-types'
 import type { FolderTarget } from '#/features/engine/opfs/run-stores'
+import type { StepCacheIndex } from '#/features/engine/opfs/step-cache'
 import { createWorkerPoolHost } from '#/features/engine/pool-host'
 import { choosePoolSize, deviceProfile } from '#/features/engine/pool-size'
 import { runPipeline, type SourceItem } from '#/features/engine/runner'
@@ -42,6 +43,31 @@ export interface StartOptions {
   singleFileAsIs?: boolean
   /** For a saved pipeline, how many times it has run with this run, for the run event. */
   pipelineRuns?: number
+}
+
+/** The settings a worker pool is created with. A pool serves the next run when they match. */
+interface PoolSettings {
+  size: number
+  index: StepCacheIndex | null
+  folders?: Map<string, FolderTarget>
+  archiveNames: Map<string, string>
+  singleFileAsIs?: boolean
+}
+
+function sameMap<V>(a: Map<string, V> | undefined, b: Map<string, V> | undefined) {
+  if ((a?.size ?? 0) !== (b?.size ?? 0)) return false
+  for (const [key, value] of a ?? []) if (b?.get(key) !== value) return false
+  return true
+}
+
+function samePool(a: PoolSettings, b: PoolSettings) {
+  return (
+    a.size === b.size &&
+    a.index === b.index &&
+    Boolean(a.singleFileAsIs) === Boolean(b.singleFileAsIs) &&
+    sameMap(a.folders, b.folders) &&
+    sameMap(a.archiveNames, b.archiveNames)
+  )
 }
 
 function filesNodeId(pipeline: Pipeline, registry: NodeRegistry) {
@@ -123,7 +149,7 @@ export function createRunController(options: {
   const listeners = new Set<() => void>()
   let pipeline: Pipeline | undefined
   let controller: AbortController | undefined
-  let host: ReturnType<typeof createWorkerPoolHost> | undefined
+  let host: { pool: ReturnType<typeof createWorkerPoolHost>; settings: PoolSettings } | undefined
   let preparation = 0
   const readSources = createSourceReader()
   let state: RunControllerState = {
@@ -257,7 +283,7 @@ export function createRunController(options: {
     /** Stops work and releases workers. The controller stays usable; a new run starts fresh. */
     dispose() {
       controller?.abort()
-      host?.dispose()
+      host?.pool.dispose()
       host = undefined
     },
   }
@@ -265,10 +291,8 @@ export function createRunController(options: {
   async function execute(runPipelineNow: Pipeline, startOptions: StartOptions) {
     const { index } = await engineRuntime()
     controller = new AbortController()
-    host?.dispose()
-    host = createWorkerPoolHost({
+    const settings: PoolSettings = {
       size: state.workers,
-      createWorker: createEngineWorker,
       index,
       folders: startOptions.folders,
       singleFileAsIs: startOptions.singleFileAsIs,
@@ -277,7 +301,15 @@ export function createRunController(options: {
           .filter((node) => node.type === 'output')
           .map((node) => [node.id, String(node.settings.archiveName ?? 'hexlode')]),
       ),
-    })
+    }
+    // Keeping the pool keeps each worker's codecs loaded; `begin` sends the new run to them.
+    if (!host || !samePool(host.settings, settings)) {
+      host?.pool.dispose()
+      host = {
+        pool: createWorkerPoolHost({ ...settings, createWorker: createEngineWorker }),
+        settings,
+      }
+    }
     const estimate = state.estimate
     track('run_started', {
       surface,
@@ -300,7 +332,7 @@ export function createRunController(options: {
       pipeline: runPipelineNow,
       registry,
       sources: state.sources,
-      host,
+      host: host.pool,
       signal: controller.signal,
       onEvent: (event) => {
         stats.apply(event)

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { chain, fixtureBytes } from '#/features/nodes/__tests__/harness'
+import { chain, decodeFile, fixtureBytes, unzip } from '#/features/nodes/__tests__/harness'
 import { productRegistry } from '#/features/nodes/registry'
 import { createRunController, type RunController } from '#/features/runs/run-controller'
 
@@ -16,6 +16,19 @@ vi.mock('#/features/usage/usage', async (importOriginal) => ({
     tracked.push({ event, properties })
   },
 }))
+
+const workersCreated = vi.hoisted(() => ({ count: 0 }))
+
+vi.mock('#/features/runs/engine-runtime', async (importOriginal) => {
+  const original = await importOriginal<typeof import('#/features/runs/engine-runtime')>()
+  return {
+    ...original,
+    createEngineWorker: () => {
+      workersCreated.count += 1
+      return original.createEngineWorker()
+    },
+  }
+})
 
 function runStarted() {
   return tracked.filter(({ event }) => event === 'run_started').at(-1)?.properties
@@ -158,5 +171,28 @@ describe('run controller', () => {
     await runs.start()
     const { stats, sources } = runs.getState()
     expect(sources.map((source) => stats.sources[source.key]?.status)).toEqual(['done', 'done'])
+  })
+
+  it('keeps its engine workers from one run to the next', async () => {
+    const runs = create('out')
+    await runs.setPipeline(chain(['convert', { format: 'png' }]))
+    await runs.addFiles([await photo()])
+    workersCreated.count = 0
+    expect((await runs.start())?.status).toBe('complete')
+    const workers = workersCreated.count
+    expect(workers).toBe(runs.getState().workers)
+    await runs.setPipeline(chain(['convert', { format: 'webp' }]))
+    const second = await runs.start()
+    expect(second?.status).toBe('complete')
+    expect(workersCreated.count).toBe(workers)
+    const [entry] = await unzip(second?.deliveries[0].archive as Blob)
+    expect(await decodeFile(entry.bytes)).toMatchObject({ format: 'webp' })
+
+    // A different archive name is a setting of the pool, so it starts new workers.
+    const renamed = chain(['convert', { format: 'png' }])
+    renamed.nodes[2].settings = { archiveName: 'renamed' }
+    await runs.setPipeline(renamed)
+    await runs.start()
+    expect(workersCreated.count).toBe(workers * 2)
   })
 })
