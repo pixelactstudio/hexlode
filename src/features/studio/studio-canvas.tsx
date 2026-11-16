@@ -32,7 +32,7 @@ import { type DragEvent, type MouseEvent, useMemo, useRef, useState } from 'reac
 import type { NodeRegistry, Pipeline } from '#/features/engine/types'
 import type { RunControllerState } from '#/features/runs/run-controller'
 import { FIT_VIEW, NODE_DRAG_TYPE } from '#/features/studio/constants'
-import { summariseNode } from '#/features/studio/node-summary'
+import { createStableList, nodeFacts } from '#/features/studio/node-view'
 import { PipelineEdgeView, type PipelineFlowEdge } from '#/features/studio/pipeline-edge'
 import {
   NODE_WIDTH,
@@ -121,34 +121,31 @@ export function StudioCanvas({
   const dragStart = useRef<Pipeline | null>(null)
   const running = run.running
 
-  const nodes = useMemo<PipelineFlowNode[]>(
-    () =>
+  // Each node and connection keeps its object while it is unchanged, so dragging one node or a
+  // run updating one node's numbers re-renders only that node.
+  const [stableNodes] = useState(() => createStableList<PipelineFlowNode>())
+  const [stableEdges] = useState(() => createStableList<PipelineFlowEdge>())
+  const stats = run.stats.status === 'idle' ? undefined : run.stats
+  const imageCount = run.sources.length
+
+  const nodes = useMemo<PipelineFlowNode[]>(() => {
+    const selected = new Set(studio.selectedNodeIds)
+    return stableNodes(
       studio.pipeline.nodes.map((node) => {
         const definition = registry.get(node.type)
-        let ports = [{ id: 'out', label: 'Output' }]
-        try {
-          if (definition) ports = definition.ports(definition.parseSettings(node.settings))
-        } catch {
-          // Invalid settings keep the default port.
-        }
-        let summary = ''
-        try {
-          if (definition)
-            summary = summariseNode(node.type, definition.parseSettings(node.settings))
-        } catch {
-          // Invalid settings show no summary; the inspector explains them.
-        }
-        if (definition?.hasInput === false) {
-          const count = run.sources.length
-          summary =
-            count > 0 ? `${formatCount(count)} image${count === 1 ? '' : 's'}` : 'No images yet'
-        }
+        const facts = nodeFacts(registry, node)
+        const isFiles = definition?.hasInput === false
+        const summary = !isFiles
+          ? facts.summary
+          : imageCount > 0
+            ? `${formatCount(imageCount)} image${imageCount === 1 ? '' : 's'}`
+            : 'No images yet'
         return {
           id: node.id,
           type: 'pipeline',
           position: node.position,
-          selected: studio.selectedNodeIds.includes(node.id),
-          deletable: definition?.hasInput !== false,
+          selected: selected.has(node.id),
+          deletable: !isFiles,
           measured: measured[node.id],
           data: {
             type: node.type,
@@ -156,29 +153,31 @@ export function StudioCanvas({
             category: definition?.category,
             summary,
             hasInput: definition?.hasInput ?? true,
-            ports,
-            stats: run.stats.status === 'idle' ? undefined : run.stats.nodes[node.id],
+            ports: facts.ports,
+            stats: stats?.nodes[node.id],
             preview: previews.nodes[node.id],
             hasSample: previews.sample !== null,
             running,
           },
         }
       }),
-    [
-      studio.pipeline.nodes,
-      studio.selectedNodeIds,
-      registry,
-      measured,
-      run.stats,
-      run.sources.length,
-      previews.nodes,
-      previews.sample,
-      running,
-    ],
-  )
+    )
+  }, [
+    stableNodes,
+    studio.pipeline.nodes,
+    studio.selectedNodeIds,
+    registry,
+    measured,
+    stats,
+    imageCount,
+    previews.nodes,
+    previews.sample,
+    running,
+  ])
 
-  const edges = useMemo<PipelineFlowEdge[]>(
-    () =>
+  const edges = useMemo<PipelineFlowEdge[]>(() => {
+    const selected = new Set(selectedEdges)
+    return stableEdges(
       studio.pipeline.connections.map((connection) => ({
         id: connection.id,
         type: 'pipeline',
@@ -186,7 +185,7 @@ export function StudioCanvas({
         sourceHandle: connection.sourcePort,
         target: connection.target,
         animated: running,
-        selected: selectedEdges.includes(connection.id),
+        selected: selected.has(connection.id),
         markerEnd: {
           type: MarkerType.ArrowClosed,
           width: 14,
@@ -194,18 +193,18 @@ export function StudioCanvas({
           color:
             studio.checks[connection.id]?.status === 'refused'
               ? 'var(--color-error)'
-              : selectedEdges.includes(connection.id)
+              : selected.has(connection.id)
                 ? 'var(--color-accent)'
                 : 'var(--color-border-emphasized)',
         },
         data: {
           check: studio.checks[connection.id],
-          stats: run.stats.status === 'idle' ? undefined : run.stats.connections[connection.id],
+          stats: stats?.connections[connection.id],
           running,
         },
       })),
-    [studio.pipeline.connections, studio.checks, run.stats, running, selectedEdges],
-  )
+    )
+  }, [stableEdges, studio.pipeline.connections, studio.checks, stats, running, selectedEdges])
 
   // Removals arrive through onDelete, as one change, rather than as node and edge changes.
   const onNodesChange = (changes: NodeChange<PipelineFlowNode>[]) => {
