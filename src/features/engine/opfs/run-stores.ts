@@ -72,6 +72,8 @@ export interface WrittenOutput {
   name: string
   file: string
   size: number
+  /** Index of the source item the file came from. */
+  source?: number
 }
 
 /** Worker side of Output nodes: saves each item's bytes to OPFS and reports it. */
@@ -82,7 +84,7 @@ export function createOpfsOutputSink(
 ): OutputSink {
   const prefix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   return {
-    async write(nodeId, name, bytes) {
+    async write(nodeId, name, bytes, source) {
       const directory = (await directoryAt(root, [
         ...runPath(runId),
         'output',
@@ -91,7 +93,7 @@ export function createOpfsOutputSink(
       sequence += 1
       const file = `${prefix}-${sequence}.bin`
       const size = await writeFile(directory, file, [bytes])
-      report({ nodeId, name, file, size })
+      report({ nodeId, name, file, size, ...(source === undefined ? {} : { source }) })
     },
   }
 }
@@ -138,9 +140,14 @@ export function createOpfsOutputStore(
           name: resolve(entry.name),
           file: (await fileOf(directory, entry.file)) as File,
           stored: entry.file,
+          source: entry.source,
         })),
       )
-      const summary = files.map(({ name, file }) => ({ name, size: file.size }))
+      const summary = files.map(({ name, file, source }) => ({
+        name,
+        size: file.size,
+        ...(source === undefined ? {} : { source }),
+      }))
       const bytes = summary.reduce((total, file) => total + file.size, 0)
       const folder = options.folders?.get(nodeId)
       if (folder) {

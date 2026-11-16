@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createRunStats } from '#/features/runs/run-stats'
+import { createRunStats, nodeProgress, timeShares } from '#/features/runs/run-stats'
 
 /** A scheduler the test runs by hand, standing in for the next animation frame. */
 function manualFrames() {
@@ -89,7 +89,7 @@ describe('run stats', () => {
       bytes: 20,
       sourceBytes: 100,
     })
-    expect(stats.snapshot().connections.c).toEqual({
+    expect(stats.snapshot().connections.c).toMatchObject({
       items: 2,
       formats: ['png', 'webp'],
       bytes: 80,
@@ -205,7 +205,12 @@ describe('run stats', () => {
     const [first] = snapshots
     expect(first.finishedItems).toBe(items)
     expect(first.nodes.out).toMatchObject({ processed: items, bytesOut: items * 10 })
-    expect(first.sources[items - 1]).toEqual({ status: 'done', outputBytes: 10, warnings: [] })
+    expect(first.sources[items - 1]).toEqual({
+      status: 'done',
+      outputBytes: 10,
+      outputs: { out: 10 },
+      warnings: [],
+    })
 
     // One more event changes the Output node and one row; everything else is the same object.
     stats.apply({
@@ -253,7 +258,116 @@ describe('run stats', () => {
     stats.apply({ type: 'item-finished', index: 0 })
     expect(stats.snapshot().sources).toEqual({
       'key-a': { status: 'skipped', warnings: [] },
-      'key-b': { status: 'done', outputBytes: 0, warnings: [] },
+      'key-b': { status: 'done', outputBytes: 0, outputs: { out: 0 }, warnings: [] },
     })
+  })
+
+  it('measures how fast items pass along each connection', () => {
+    let time = 0
+    const stats = createRunStats({ now: () => time })
+    const pass = (connectionId: string) =>
+      stats.apply({ type: 'connection-item', connectionId, format: 'png' })
+    stats.apply({ type: 'run-started', runId: 'r', itemCount: 10 })
+    for (let index = 0; index < 5; index += 1) {
+      time = index * 250
+      pass('busy')
+    }
+    time = 2000
+    pass('quiet')
+    expect(stats.snapshot().connections.busy).toMatchObject({ items: 5, rate: 4 })
+    // One item says nothing about a rate yet.
+    expect(stats.snapshot().connections.quiet).toMatchObject({ items: 1, rate: 0 })
+    // The rate follows recent items, so a connection that slows down shows it.
+    for (let index = 1; index <= 20; index += 1) {
+      time = 2000 + index * 1000
+      pass('busy')
+    }
+    expect(stats.snapshot().connections.busy.rate).toBeCloseTo(1, 5)
+    // A connection without items has no stats, so the canvas leaves it still.
+    expect(stats.snapshot().connections.idle).toBeUndefined()
+  })
+
+  it('gives each node its share of the time the nodes took', () => {
+    const stats = createRunStats()
+    stats.apply({ type: 'run-started', runId: 'r', itemCount: 2 })
+    for (const [nodeId, ms] of [
+      ['resize', 30],
+      ['convert', 60],
+      ['resize', 10],
+      ['out', 0],
+    ] as const) {
+      stats.apply({ type: 'node-item', nodeId, source: 0, status: 'processed', ms })
+    }
+    const shares = timeShares(stats.snapshot())
+    expect(shares).toEqual({ resize: 0.4, convert: 0.6, out: 0 })
+    // The same snapshot gives the same object, so components can compare it cheaply.
+    expect(timeShares(stats.snapshot())).toBe(shares)
+    expect(timeShares(createRunStats().snapshot())).toEqual({})
+  })
+
+  it('tells how far each node is, against the items still to come', () => {
+    const stats = createRunStats()
+    expect(nodeProgress(stats.snapshot(), 'resize')).toBe(0)
+    stats.apply({ type: 'run-started', runId: 'r', itemCount: 4 })
+    stats.apply({ type: 'node-item', nodeId: 'resize', source: 0, status: 'processed', ms: 1 })
+    stats.apply({ type: 'node-item', nodeId: 'resize', source: 1, status: 'failed', ms: 1 })
+    stats.apply({ type: 'item-finished', index: 0 })
+    stats.apply({ type: 'item-finished', index: 1 })
+    // Two items settled here and two sources are still running.
+    expect(nodeProgress(stats.snapshot(), 'resize')).toBe(0.5)
+    // A node no item reached yet has not started.
+    expect(nodeProgress(stats.snapshot(), 'webp')).toBe(0)
+    stats.apply({ type: 'node-item', nodeId: 'resize', source: 2, status: 'skipped', ms: 0 })
+    stats.apply({ type: 'item-finished', index: 2 })
+    expect(nodeProgress(stats.snapshot(), 'resize')).toBe(0.75)
+    stats.apply({ type: 'run-finished', runId: 'r', status: 'complete', ms: 9 })
+    expect(nodeProgress(stats.snapshot(), 'resize')).toBe(1)
+    expect(nodeProgress(stats.snapshot(), 'webp')).toBe(0)
+  })
+
+  it('keeps what each Output node saved per source, and where its files are in the delivery', () => {
+    const stats = createRunStats()
+    stats.setOutputNodes(['web', 'print'])
+    stats.setSourceKeys(['a', 'b', 'c'])
+    stats.apply({ type: 'run-started', runId: 'r', itemCount: 3 })
+    const saved = (nodeId: string, source: number, bytesOut: number) =>
+      stats.apply({ type: 'node-item', nodeId, source, status: 'processed', ms: 1, bytesOut })
+    saved('web', 0, 30)
+    saved('print', 0, 70)
+    saved('web', 1, 20)
+    saved('web', 1, 5)
+    stats.apply({
+      type: 'node-item',
+      nodeId: 'resize',
+      source: 2,
+      status: 'failed',
+      ms: 1,
+      error: 'Too large',
+    })
+    for (const index of [0, 1, 2]) stats.apply({ type: 'item-finished', index })
+    stats.apply({
+      type: 'delivery-ready',
+      nodeId: 'web',
+      delivery: {
+        nodeId: 'web',
+        bytes: 55,
+        files: [
+          { name: 'b.png', size: 20, source: 1 },
+          { name: 'a.png', size: 30, source: 0 },
+          { name: 'b-small.png', size: 5, source: 1 },
+          { name: 'sheet.png', size: 99 },
+        ],
+      },
+    })
+    const { sources } = stats.snapshot()
+    expect(sources.a).toMatchObject({
+      status: 'done',
+      outputBytes: 100,
+      outputs: { web: 30, print: 70 },
+      files: { web: [1] },
+    })
+    expect(sources.b).toMatchObject({ outputs: { web: 25 }, files: { web: [0, 2] } })
+    expect(sources.c).toMatchObject({ status: 'failed', error: 'Too large' })
+    expect(sources.c.outputs).toBeUndefined()
   })
 })

@@ -95,8 +95,11 @@ export interface NodeRecord {
 }
 
 export interface OutputSink {
-  /** Saves the final bytes of an item for delivery. */
-  write(nodeId: string, name: string, bytes: Uint8Array): Promise<void>
+  /**
+   * Saves the final bytes of an item for delivery. The engine adds `source`, the index of the
+   * source item the bytes came from, so nodes leave it out.
+   */
+  write(nodeId: string, name: string, bytes: Uint8Array, source?: number): Promise<void>
 }
 
 export interface NodeContext {
@@ -212,6 +215,8 @@ export type RunStatus = 'complete' | 'cancelled' | 'failed'
 export interface DeliveryFile {
   name: string
   size: number
+  /** Index of the source item the file came from. Absent after combining nodes. */
+  source?: number
 }
 
 export interface Delivery {

@@ -7,7 +7,7 @@ import { Text } from '@astryxdesign/core/Text'
 import type { RunControllerState } from '#/features/runs/run-controller'
 import { formatBytes, formatChange } from '#/lib/format'
 
-interface ResultRow extends Record<string, unknown> {
+export interface ResultRow extends Record<string, unknown> {
   id: string
   name: string
   before: number | null

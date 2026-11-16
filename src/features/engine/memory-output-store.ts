@@ -7,17 +7,18 @@ import type { OutputStore } from '#/features/engine/stores'
 export function createMemoryOutputStore(): OutputStore & {
   files(nodeId: string): { name: string; bytes: Uint8Array }[]
 } {
-  const written = new Map<string, { name: string; bytes: Uint8Array }[]>()
+  const written = new Map<string, { name: string; bytes: Uint8Array; source?: number }[]>()
   return {
-    async write(nodeId, name, bytes) {
-      written.set(nodeId, [...(written.get(nodeId) ?? []), { name, bytes }])
+    async write(nodeId, name, bytes, source) {
+      written.set(nodeId, [...(written.get(nodeId) ?? []), { name, bytes, source }])
     },
     files: (nodeId) => written.get(nodeId) ?? [],
     async deliver(nodeId) {
       const resolve = createNameResolver()
-      const files = (written.get(nodeId) ?? []).map(({ name, bytes }) => ({
+      const files = (written.get(nodeId) ?? []).map(({ name, bytes, source }) => ({
         name: resolve(name),
         bytes,
+        source,
       }))
       const archive =
         files.length > 0
@@ -27,7 +28,11 @@ export function createMemoryOutputStore(): OutputStore & {
           : undefined
       return {
         nodeId,
-        files: files.map(({ name, bytes }) => ({ name, size: bytes.byteLength })),
+        files: files.map(({ name, bytes, source }) => ({
+          name,
+          size: bytes.byteLength,
+          ...(source === undefined ? {} : { source }),
+        })),
         bytes: files.reduce((total, file) => total + file.bytes.byteLength, 0),
         archive,
       }

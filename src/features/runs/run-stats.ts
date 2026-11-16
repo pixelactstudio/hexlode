@@ -6,6 +6,7 @@ import type { Delivery, ItemFormat, NodeRecord, RunEvent, RunStatus } from '#/fe
 import {
   MAX_MESSAGES_PER_SOURCE,
   MAX_RECORDS_PER_NODE,
+  RATE_WINDOW_ITEMS,
   STATS_PUBLISH_MS,
 } from '#/features/runs/constants'
 
@@ -25,12 +26,19 @@ export interface ConnectionStats {
   formats: ItemFormat[]
   bytes: number
   sourceBytes: number
+  /** Items per second over the last few items; 0 until two items have passed. */
+  rate: number
 }
 
 export interface SourceRow {
   /** Pending until the item reaches Output, fails, or finishes without reaching Output. */
   status: 'pending' | 'done' | 'skipped' | 'failed'
+  /** Bytes saved by every Output node the item reached. */
   outputBytes?: number
+  /** Bytes saved per Output node, once the item reaches one. */
+  outputs?: Record<string, number>
+  /** Per Output node, the places in its delivery's file list of the files made from this item. */
+  files?: Record<string, number[]>
   error?: string
   warnings: string[]
 }
@@ -135,14 +143,32 @@ function patch<K extends string | number, V>(
   return next
 }
 
-const copySource = (row: SourceRow): SourceRow => ({ ...row, warnings: [...row.warnings] })
+const copySource = (row: SourceRow): SourceRow => {
+  const copy: SourceRow = { ...row, warnings: [...row.warnings] }
+  if (row.outputs) copy.outputs = { ...row.outputs }
+  if (row.files) {
+    copy.files = Object.fromEntries(Object.entries(row.files).map(([id, list]) => [id, [...list]]))
+  }
+  return copy
+}
 const copyConnection = (stats: ConnectionStats): ConnectionStats => ({
   ...stats,
   formats: [...stats.formats],
 })
 
-export function createRunStats(options: { outputNodeId?: string; schedule?: Scheduler } = {}) {
+export function createRunStats(
+  options: {
+    outputNodeId?: string
+    schedule?: Scheduler
+    /** Milliseconds from any fixed point, for item rates. */
+    now?: () => number
+  } = {},
+) {
   const schedule = options.schedule ?? nextFrame
+  const now = options.now ?? (() => performance.now())
+  let outputNodes = new Set(options.outputNodeId ? [options.outputNodeId] : [])
+  /** When the last few items passed along each connection, oldest first. */
+  let arrivals = new Map<string, number[]>()
   let state = emptySnapshot()
   let published: RunSnapshot = emptySnapshot()
   /** The whole state was replaced, so every part of the snapshot is new. */
@@ -183,6 +209,7 @@ export function createRunStats(options: { outputNodeId?: string; schedule?: Sche
     switch (event.type) {
       case 'run-started':
         state = { ...emptySnapshot(), status: 'running', itemCount: event.itemCount }
+        arrivals = new Map()
         replaced = true
         break
       case 'node-item': {
@@ -202,11 +229,14 @@ export function createRunStats(options: { outputNodeId?: string; schedule?: Sche
             changed.lists = true
           }
         }
-        if (event.nodeId === options.outputNodeId) {
+        if (outputNodes.has(event.nodeId)) {
           const row = source(event.source)
-          if (event.status === 'skipped' && row.status !== 'failed') row.status = 'skipped'
+          if (event.status === 'skipped' && row.status === 'pending') row.status = 'skipped'
           if (event.status === 'processed' || event.status === 'cached') {
-            row.outputBytes = (row.outputBytes ?? 0) + (event.bytesOut ?? 0)
+            const bytes = event.bytesOut ?? 0
+            row.outputBytes = (row.outputBytes ?? 0) + bytes
+            row.outputs ??= {}
+            row.outputs[event.nodeId] = (row.outputs[event.nodeId] ?? 0) + bytes
             if (row.status !== 'failed') row.status = 'done'
           }
         }
@@ -219,9 +249,18 @@ export function createRunStats(options: { outputNodeId?: string; schedule?: Sche
           formats: [],
           bytes: 0,
           sourceBytes: 0,
+          rate: 0,
         }
         const stats = state.connections[event.connectionId]
         stats.items += 1
+        const times = arrivals.get(event.connectionId) ?? []
+        times.push(now())
+        if (times.length > RATE_WINDOW_ITEMS) times.shift()
+        arrivals.set(event.connectionId, times)
+        if (times.length > 1) {
+          const span = Math.max(1, (times.at(-1) as number) - times[0])
+          stats.rate = ((times.length - 1) * 1000) / span
+        }
         if (!stats.formats.includes(event.format)) stats.formats.push(event.format)
         if (event.bytes !== undefined) {
           stats.bytes += event.bytes
@@ -260,6 +299,13 @@ export function createRunStats(options: { outputNodeId?: string; schedule?: Sche
       case 'delivery-ready':
         state.deliveries[event.nodeId] = event.delivery
         changed.deliveries = true
+        event.delivery.files.forEach((file, place) => {
+          if (file.source === undefined) return
+          const row = source(file.source)
+          row.files ??= {}
+          row.files[event.nodeId] ??= []
+          row.files[event.nodeId].push(place)
+        })
         break
       case 'run-finished':
         state.status = event.status
@@ -274,6 +320,10 @@ export function createRunStats(options: { outputNodeId?: string; schedule?: Sche
     /** The key of each source item of the next run, by index. Rows are kept by these keys. */
     setSourceKeys(keys: readonly string[]) {
       sourceKeys = keys
+    },
+    /** The Output nodes of the next run, whose items count as done for their source. */
+    setOutputNodes(ids: Iterable<string>) {
+      outputNodes = new Set(ids)
     },
     reset() {
       state = emptySnapshot()
@@ -339,3 +389,34 @@ export function createRunStats(options: { outputNodeId?: string; schedule?: Sche
   }
 }
 export type RunStats = ReturnType<typeof createRunStats>
+
+const shareCache = new WeakMap<Record<string, NodeStats>, Record<string, number>>()
+
+/**
+ * Each node's part of the time all nodes took, from 0 to 1, so the slow step stands out. The
+ * same nodes object gives the same result object.
+ */
+export function timeShares(snapshot: RunSnapshot): Record<string, number> {
+  const cached = shareCache.get(snapshot.nodes)
+  if (cached) return cached
+  const entries = Object.entries(snapshot.nodes)
+  const total = entries.reduce((sum, [, stats]) => sum + stats.ms, 0)
+  const shares = Object.fromEntries(
+    entries.map(([id, stats]) => [id, total > 0 ? stats.ms / total : 0]),
+  )
+  shareCache.set(snapshot.nodes, shares)
+  return shares
+}
+
+/**
+ * How far a node is, from 0 to 1: the items it settled (done, cached, skipped or failed) against
+ * those plus the sources still running, as nobody knows ahead how many items reach a node.
+ */
+export function nodeProgress(snapshot: RunSnapshot, nodeId: string) {
+  const stats = snapshot.nodes[nodeId]
+  const settled = stats ? stats.processed + stats.cached + stats.skipped + stats.failed : 0
+  if (settled === 0) return 0
+  if (snapshot.status !== 'running') return 1
+  const remaining = Math.max(0, snapshot.itemCount - snapshot.finishedItems)
+  return settled / (settled + remaining)
+}

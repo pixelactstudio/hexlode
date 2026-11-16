@@ -328,6 +328,14 @@ export function createRunController(options: {
         .map((node) => node.id),
     )
     stats.setSourceKeys(state.sources.map((source) => source.key))
+    // An item is done once it reaches an Output node: the one a quick tool names, else any.
+    stats.setOutputNodes(
+      options.outputNodeId
+        ? [options.outputNodeId]
+        : runPipelineNow.nodes
+            .filter((node) => registry.get(node.type)?.delivers)
+            .map((node) => node.id),
+    )
     const result = await runPipeline({
       pipeline: runPipelineNow,
       registry,

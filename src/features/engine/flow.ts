@@ -197,11 +197,24 @@ function describe(results: NodeResult[], entry: string, inputs: SpilledEntry[] |
   })
 }
 
+/** Services for one item: what Output saves is tagged with the source the item came from. */
+function servicesFor(deps: FlowDeps, source: number | undefined) {
+  const output = deps.services.output
+  if (!output || source === undefined) return deps.services
+  return {
+    ...deps.services,
+    output: {
+      write: (nodeId: string, name: string, bytes: Uint8Array) =>
+        output.write(nodeId, name, bytes, source),
+    },
+  }
+}
+
 function contextFor(deps: FlowDeps, nodeId: string, source: number | undefined): NodeContext {
   return {
     nodeId,
     signal: deps.signal,
-    services: deps.services,
+    services: servicesFor(deps, source),
     warn: (warning) => deps.emit({ type: 'node-warning', nodeId, source, warning }),
     record: (record) => deps.emit({ type: 'node-record', nodeId, source, record }),
   }

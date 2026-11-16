@@ -86,6 +86,7 @@ export const workerResponseSchema = z.discriminatedUnion('type', [
       name: z.string(),
       file: z.string(),
       size: z.number().nonnegative(),
+      source: z.number().int().nonnegative().optional(),
     }),
   }),
   z.object({ type: z.literal('done'), taskId: z.string() }),

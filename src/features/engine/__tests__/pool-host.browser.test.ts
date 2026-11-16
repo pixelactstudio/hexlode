@@ -214,6 +214,10 @@ describe('worker pool', () => {
     for (const entry of entries) {
       expect(await decodeFile(entry.bytes)).toMatchObject({ format: 'png', width: 48, height: 32 })
     }
+    // Workers finish in any order; each file still names the source it came from.
+    const { files } = result.deliveries[0]
+    expect(files.map((file) => file.source).sort()).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(files.map((file) => file.size)).toEqual(entries.map((entry) => entry.bytes.byteLength))
   })
 
   it('runs only the changed node and the nodes after it on the next run', async () => {

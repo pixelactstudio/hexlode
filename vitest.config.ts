@@ -33,6 +33,7 @@ const OPFS_SUITES = [
   'src/features/engine/__tests__/opfs.browser.test.ts',
   'src/features/engine/__tests__/pool-host.browser.test.ts',
   'src/features/runs/__tests__/run-controller.browser.test.ts',
+  'src/features/runs/__tests__/run-results.browser.test.ts',
   'src/features/studio/__tests__/studio-session.browser.test.ts',
 ]
 const browserExclude = BROWSERS.join() === 'webkit' ? OPFS_SUITES : []

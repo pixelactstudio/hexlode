@@ -4,3 +4,5 @@ export const MAX_RECORDS_PER_NODE = 500
 export const MAX_MESSAGES_PER_SOURCE = 5
 /** Run statistics reach the interface at most this often when animation frames stop. */
 export const STATS_PUBLISH_MS = 100
+/** Items an item rate is measured over, so it follows changes within a second or two. */
+export const RATE_WINDOW_ITEMS = 12

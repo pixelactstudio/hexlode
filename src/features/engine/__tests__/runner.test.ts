@@ -475,9 +475,10 @@ describe('runPipeline', () => {
       host,
     })
     const delivery = events.find((event) => event.type === 'delivery-ready')
+    // Each file knows the source it came from, so results can show it beside its input.
     expect(delivery?.type === 'delivery-ready' && delivery.delivery.files).toEqual([
-      { name: 'a.png', size: 2 },
-      { name: 'a-2.png', size: 2 },
+      { name: 'a.png', size: 2, source: 0 },
+      { name: 'a-2.png', size: 2, source: 1 },
     ])
     expect(calls).toEqual(['after:a.png', 'after:a.png'])
   })
