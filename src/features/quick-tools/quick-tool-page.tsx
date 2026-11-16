@@ -13,7 +13,6 @@ import { createRunController } from '#/features/runs/run-controller'
 import { FilesSection, ResultsSection, RunSection, ToolPanel } from '#/features/runs/run-panel'
 import { useController, useRunState } from '#/features/runs/use-run-controller'
 import { ToolColumns, ToolPageFrame } from '#/features/tools/tool-page'
-import { track } from '#/features/usage/usage'
 import { usePageView } from '#/features/usage/use-page-view'
 import { formatCount } from '#/lib/format'
 
@@ -77,7 +76,6 @@ function QuickToolSteps<T extends QuickTool>({ tool }: { tool: T }) {
 export function QuickToolPage<T extends QuickTool>({ tool }: { tool: T }) {
   const definition = QUICK_TOOL_DEFINITIONS[tool]
   usePageView({ page: 'quick-tool', tool })
-  useEffect(() => track('quick_tool_opened', { tool }), [tool])
 
   return (
     <ToolPageFrame title={definition.heading} description={definition.description}>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { chain } from '#/features/nodes/__tests__/harness'
 import { productRegistry } from '#/features/nodes/registry'
+import { EVENTS } from '#/features/usage/events'
 import { pipelineShape } from '#/features/usage/pipeline-shape'
 import {
   scrubSentryEvent,
@@ -121,7 +122,7 @@ describe('analytics', () => {
   it('does nothing without a key', () => {
     const posthog = fakePostHog()
     const analytics = createAnalytics({ posthog: posthog.client })
-    analytics.track('quick_tool_opened', { tool: 'convert' })
+    analytics.track('page_viewed', { page: 'quick-tool', tool: 'convert' })
     expect(posthog.inits).toHaveLength(0)
     expect(posthog.captured).toHaveLength(0)
   })
@@ -162,9 +163,15 @@ describe('analytics', () => {
   it('refuses events carrying anything outside their schema, such as a file name', () => {
     const posthog = fakePostHog()
     const analytics = createAnalytics({ key: 'k', posthog: posthog.client })
-    analytics.track('quick_tool_opened', { tool: 'convert', fileName: 'holiday.jpg' } as never)
-    analytics.track('quick_tool_opened', { tool: 'my secret tool' } as never)
+    analytics.track('page_viewed', { page: 'quick-tool', fileName: 'holiday.jpg' } as never)
+    analytics.track('page_viewed', { page: 'quick-tool', tool: 'my secret tool' } as never)
     expect(posthog.captured).toEqual([])
+  })
+
+  // `page_viewed` names the quick tool, so a second event for the same visit would count it twice.
+  it('counts a quick tool being opened once, as a page view', () => {
+    expect(Object.keys(EVENTS)).toContain('page_viewed')
+    expect(Object.keys(EVENTS)).not.toContain('quick_tool_opened')
   })
 })
 

@@ -16,7 +16,7 @@ describe('when a content blocker stops the analytics libraries', () => {
     })
     const { startAnalytics, track } = await import('#/features/usage/usage')
     await expect(startAnalytics({ posthogKey: 'phc_test' })).resolves.toBeUndefined()
-    expect(() => track('quick_tool_opened', { tool: 'convert' })).not.toThrow()
+    expect(() => track('page_viewed', { page: 'quick-tool', tool: 'convert' })).not.toThrow()
   })
 
   it('starts error reports without throwing', async () => {

@@ -53,10 +53,6 @@ export const EVENTS = {
       })
       .strict(),
   },
-  quick_tool_opened: {
-    description: 'A quick tool page was opened.',
-    properties: z.object({ tool }).strict(),
-  },
   files_added: {
     description: 'Files were added: how many were accepted and refused, and why.',
     properties: z
