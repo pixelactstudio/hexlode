@@ -8,8 +8,8 @@ import { SiteHeader } from '#/features/app-shell/site-header'
 
 /**
  * The frame around every page: the top bar, the page and the footer. It lives in the root route,
- * so the top bar stays mounted while pages change and can animate between shapes. The Studio fills
- * the window and has no footer. Animations follow the system's reduced motion setting.
+ * so the top bar stays mounted while pages change. The Studio fills the window and has no footer.
+ * Animations follow the system's reduced motion setting.
  */
 export function SiteFrame({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
@@ -17,7 +17,7 @@ export function SiteFrame({ children }: { children: ReactNode }) {
   const fill = page === 'studio'
   return (
     <MotionConfig reducedMotion="user">
-      <div className={`flex flex-col overflow-x-clip bg-surface ${fill ? 'h-dvh' : 'min-h-dvh'}`}>
+      <div className={`flex flex-col bg-surface ${fill ? 'h-dvh' : 'min-h-dvh'}`}>
         <SiteHeader page={page} />
         <main className={`flex flex-1 flex-col ${fill ? 'min-h-0' : ''}`}>{children}</main>
         {fill ? null : <SiteFooter />}

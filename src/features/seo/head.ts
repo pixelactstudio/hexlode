@@ -76,7 +76,7 @@ export function applicationData() {
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     image: shareCardUrl('home'),
-    screenshot: `${SITE_URL}/home/studio-dark-1920.webp`,
+    screenshot: `${SITE_URL}/screenshots/studio-dark-1920.webp`,
     featureList: [
       'Convert images between JPEG, PNG, WebP, AVIF, JPEG XL and QOI',
       'Compress images to a target file size',

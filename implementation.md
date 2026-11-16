@@ -50,9 +50,8 @@ and pass their exit gates.
 ### Application
 
 13. Home page and the six quick tools: Convert, Compress, Resize, Crop, Rotate, Strip metadata.
-    The home page shows a Studio screenshot taken from a real run. Its Studio scenes are GSAP
-    timelines started by ScrollTrigger (`useScene` in `src/features/home/scene.ts`); interface
-    motion elsewhere uses Motion (`motion/react`). See ADR 0009. The site frame lives in the root route so the top bar animates between pages. The
+    Version 3 replaced the marketing home page with a plain list of tools (`src/features/tools/`);
+    interface motion uses Motion (`motion/react`). The site frame lives in the root route. The
     Hexlode theme in `src/features/theme/`, with dark, light and system colour modes and a
     self-hosted Figtree font.
 14. Studio: node library with every category, drag, search, category filter and a folded rail,

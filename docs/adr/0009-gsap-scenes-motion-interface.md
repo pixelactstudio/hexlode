@@ -1,5 +1,8 @@
 # GSAP for home page scenes, Motion for the interface
 
+> Superseded (2026-11-17): the marketing home page and its scenes were removed. The home page is a
+> plain list of tools, and Motion is the only animation library.
+
 The home page's Studio pictures are directed scenes: one GSAP timeline each, with beats that
 follow one another, a pointer that acts them out, and a rest on the last frame before they repeat.
 Motion stays for interface motion such as presses, menus, swapping labels, the top bar and the

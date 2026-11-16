@@ -1,6 +1,5 @@
 import { Button } from '@astryxdesign/core/Button'
 import { HStack } from '@astryxdesign/core/Stack'
-import { Text } from '@astryxdesign/core/Text'
 import { useToast } from '@astryxdesign/core/Toast'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
@@ -12,7 +11,7 @@ import { PipelineFileError } from '#/features/pipelines/pipeline-file'
 import { readPipelineLink } from '#/features/pipelines/pipeline-link'
 import { pipelineStore } from '#/features/pipelines/storage'
 import type { NamedPipeline } from '#/features/pipelines/types'
-import { ToolPageFrame } from '#/features/quick-tools/quick-tool-page'
+import { ToolPageFrame } from '#/features/tools/tool-page'
 import { track } from '#/features/usage/usage'
 import { usePageView } from '#/features/usage/use-page-view'
 
@@ -87,35 +86,30 @@ export function SharedPipelineToolPage() {
   return (
     <ToolPageFrame
       title={named.name}
-      eyebrow="Shared tool"
-      description={
-        <HStack gap={3} vAlign="center" wrap="wrap">
-          <Text type="large" color="secondary" weight="normal">
-            A pipeline someone shared as a link. It runs here, in your browser.
-          </Text>
-          <HStack gap={1} vAlign="center">
-            {savedId ? (
-              <Button
-                label="Open my saved copy"
-                size="sm"
-                variant="ghost"
-                onClick={() =>
-                  void navigate({ to: '/tools/$pipelineId', params: { pipelineId: savedId } })
-                }
-              />
-            ) : (
-              <Button label="Save to my tools" size="sm" variant="ghost" onClick={save} />
-            )}
+      description="A pipeline someone shared as a link. It runs here, in your browser."
+      actions={
+        <HStack gap={1} vAlign="center">
+          {savedId ? (
             <Button
-              label="Open in the Studio"
+              label="Open my saved copy"
               size="sm"
               variant="ghost"
-              onClick={() => {
-                openInStudio(named)
-                void navigate({ to: '/studio', search: { pipeline: undefined } })
-              }}
+              onClick={() =>
+                void navigate({ to: '/tools/$pipelineId', params: { pipelineId: savedId } })
+              }
             />
-          </HStack>
+          ) : (
+            <Button label="Save to my tools" size="sm" variant="ghost" onClick={save} />
+          )}
+          <Button
+            label="Open in the Studio"
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              openInStudio(named)
+              void navigate({ to: '/studio', search: { pipeline: undefined } })
+            }}
+          />
         </HStack>
       }
     >

@@ -1,6 +1,7 @@
 # Hexlode product
 
-> Updated: 2026-11-10 (version 2: pipeline links, built-in tools, offline, HEIC, Remove background)
+> Updated: 2026-11-17 (version 3: tools and the Studio only; Remove background, file handlers and the
+> marketing home page removed)
 > Delivery plan: [implementation.md](./implementation.md). Vocabulary: [CONTEXT.md](./CONTEXT.md).
 > Decisions and their reasons: [docs/adr/](./docs/adr/).
 
@@ -23,43 +24,24 @@ large batches: photographers, web developers, designers, shop owners and content
 
 ## Home page
 
-The home page presents the Studio first, then the quick tools. A centred hero says what Hexlode
-does (batch image editing in the browser), offers Open the Studio and Browse quick tools, and shows
-a screenshot of the Studio after a real run, in both colour modes, taken at twice the pixel density.
-It grows past the text column on large screens so its text stays legible, and rises from a slight
-tilt once as the page opens, the same way on every load. The screenshots and the sample photos in `public/home/` are made with the app itself;
-retake them when the Studio's look changes.
-
-Below the hero, in one bordered column:
-
-- The formats Hexlode opens and saves, then HEIC, which it opens.
-- The Studio: moving pictures of chaining steps, previews that follow a setting, work spread over
-  workers, the step cache and saving a pipeline as a tool, then the templates.
-- The seven quick tools, each with a moving picture of its job, and the user's saved pipeline tools.
-- How Hexlode works on the device: images flow into the browser tab and out as a ZIP or a folder,
-  with three notes: no upload needed, modern formats and open source.
-- A closing call to open the Studio.
+Hexlode has two things: the tools and the Studio. The home page is the list of tools, plain and
+centred, and fits one laptop screen without scrolling. A heading says what Hexlode is (image tools
+that run in the browser), one line says the Studio chains the steps when one tool is not enough,
+and one button opens the Studio. Below it every tool sits in one of four short groups, each with an
+icon, its name and a line of a few words: Convert, Size and shape, Mark and clean, and For the web.
+Quick tools and built-in tools share the list, because to the person using them both are tools.
+Pipelines saved in this browser follow as Your tools. The groups live in
+`src/features/tools/constants.ts`.
 
 The home page describes what Hexlode can do, not promises that a later cloud mode would break:
 it says the work can run on the device without uploading, never that nothing is ever uploaded or
-that there are no accounts. Animations run only while on screen, start from a still first frame
-rendered on the server, and stop when the system asks for reduced motion.
+that there are no accounts. It has no screenshots, scenes or marketing sections.
 
-The Studio section's pictures are short directed scenes that follow one batch of 240 photos: the
-graph builds and the batch runs through it, a pointer changes a crop and the preview reframes, four
-workers share the last images of the batch, an edited setting reruns only the changed steps, and
-the pipeline is saved as a tool. One thing moves at a time, each scene rests on its last frame
-before it plays again, and scenes side by side start one after another. With reduced motion each
-scene shows one still frame.
-
-Every page shares one frame that stays mounted while pages change. The top bar holds the name, a
-Tools menu that opens on click and lists the quick tools with a short line each, the Studio, a
-GitHub link and the colour mode. The bar is opaque. On pages that scroll it lines up with the
-1200-pixel column and folds into a floating dock once the page scrolls; on the Studio it spans the
-window, and moving between the two animates its width. On phones its links move into a menu
-button. The footer holds a line about Hexlode, a credit to Damn Labs and Pixelact Studio, the links to
-the tools, the Studio, the privacy page, the codec licences, the repository and the other Damn Labs
-sites, and a large dotted wordmark whose dots brighten in a circle under the pointer.
+Every page shares one frame that stays mounted while pages change. The top bar holds the name,
+Tools (the home page), the Studio, a GitHub link and the colour mode. It is opaque, lines up with
+the 1080-pixel column, and spans the window on the Studio. The footer is one line: the licence, a
+credit to Damn Labs, and links to the privacy page, the codec licences and the repository. The
+Studio has no footer.
 
 The colour mode is dark, light or the system's. Dark is the default and is pitch dark. The choice
 is kept in browser storage and applied before the page paints, so a light page never flashes dark.
@@ -80,8 +62,8 @@ default, is opened but never written: a HEIC photo whose pixels change comes out
 when it has transparency, and the results say so. Strip metadata keeps HEIC photos HEIC.
 
 Each quick tool is a fixed pipeline that runs on the same engine as the Studio. A quick tool page
-opens with a row of all seven tools for switching, then the tool's name and one line, then two
-numbered panels, side by side on wide screens and stacked on phones. The first holds the drop area
+shows the tool's name and one line, then two panels, Images and Settings, side by side on wide
+screens and stacked on phones. The first holds the drop area
 and the list of added images, with a thumbnail, a full-size preview and a remove button for each.
 Files the browser cannot show itself, such as HEIC, JPEG XL and QOI, get a preview drawn on the
 device. The second holds the settings for that job and, under them, the run button, progress and
@@ -118,12 +100,11 @@ list and the reason for each entry live in `src/features/built-in-tools/`.
 | WebP to JPG | Turns WebP images saved from the web into JPEG, with transparency made white. |
 | JPG to PDF | Puts every image on its own page of one PDF, upright, on A4, Letter or the image size. |
 | Instagram without cropping | Fits each photo into a 4:5 or square post 1080 pixels wide, with a blurred or plain border. |
-| Product photos on white | Cuts each product out and centres it on a pure white square, filling about 85%, as a JPEG of up to 2000 pixels. |
 | Favicon generator | Makes an ICO file, PNG icons, a web app manifest and the HTML tags from one image. |
 | Watermark photos | Writes a text watermark on every photo, in a corner or tiled, keeping each format. |
 | Add logo to photos | Places a logo on every photo at the same corner, size and opacity. Runs once a logo is chosen. |
 
-The Tools menu, the home page and the footer list the built-in tools after the quick tools.
+The home page lists the built-in tools beside the quick tools, in the same groups.
 
 ## Studio
 

@@ -11,6 +11,7 @@ export const BUILT_IN_TOOLS: BuiltInTool[] = [
   {
     slug: 'heic-to-jpg',
     name: 'HEIC to JPG',
+    summary: 'iPhone photos to JPEG.',
     heading: 'Convert HEIC to JPG',
     description:
       'Turns iPhone HEIC photos into JPEG files that every computer, website and form accepts, upright and with their date, camera and location kept.',
@@ -25,6 +26,7 @@ export const BUILT_IN_TOOLS: BuiltInTool[] = [
   {
     slug: 'webp-to-jpg',
     name: 'WebP to JPG',
+    summary: 'Web images to JPEG, on white.',
     heading: 'Convert WebP to JPG',
     description:
       'Turns WebP images saved from the web into JPEG files that every app opens, with transparent areas made white.',
@@ -40,6 +42,7 @@ export const BUILT_IN_TOOLS: BuiltInTool[] = [
   {
     slug: 'jpg-to-pdf',
     name: 'JPG to PDF',
+    summary: 'Images as pages of one PDF.',
     heading: 'JPG to PDF: combine images into one PDF',
     description:
       'Puts every image on its own page of a single PDF, turned upright, in the order you add them.',
@@ -56,6 +59,7 @@ export const BUILT_IN_TOOLS: BuiltInTool[] = [
   {
     slug: 'instagram-no-crop',
     name: 'Instagram without cropping',
+    summary: 'The whole photo in a 4:5 post.',
     heading: 'Post the whole photo on Instagram, without cropping',
     description:
       'Fits each photo into a 4:5 or square post at 1080 pixels wide, with a blurred or plain border instead of cutting it off.',
@@ -79,6 +83,7 @@ export const BUILT_IN_TOOLS: BuiltInTool[] = [
   {
     slug: 'favicon-generator',
     name: 'Favicon generator',
+    summary: 'ICO, icons, manifest and tags.',
     heading: 'Favicon generator',
     description:
       'Makes every favicon and app icon from one image: an ICO file, PNG icons, a web app manifest and the HTML tags to paste.',
@@ -94,6 +99,7 @@ export const BUILT_IN_TOOLS: BuiltInTool[] = [
   {
     slug: 'watermark-photos',
     name: 'Watermark photos',
+    summary: 'Text on every photo.',
     heading: 'Add a text watermark to photos',
     description:
       'Writes your name or copyright on every photo in a batch, in a corner or tiled across, and keeps each format.',
@@ -110,6 +116,7 @@ export const BUILT_IN_TOOLS: BuiltInTool[] = [
   {
     slug: 'add-logo-to-photos',
     name: 'Add logo to photos',
+    summary: 'Your logo on every photo.',
     heading: 'Add your logo to photos',
     description:
       'Places your logo on every photo in a batch, at the same corner, size and opacity, and keeps each format.',

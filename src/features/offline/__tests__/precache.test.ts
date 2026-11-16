@@ -14,7 +14,7 @@ describe('precacheUrls', () => {
         'app-shell.html',
         'favicon.ico',
         'icons/icon-192.png',
-        'home/studio-dark-1920.webp',
+        'screenshots/studio-dark-1920.webp',
         'licenses/jsquash.txt',
       ]),
     ).toEqual([
@@ -25,9 +25,9 @@ describe('precacheUrls', () => {
       '/assets/index-Ab12.js',
       '/assets/styles-Cd34.css',
       '/favicon.ico',
-      '/home/studio-dark-1920.webp',
       '/icons/icon-192.png',
       '/licenses/jsquash.txt',
+      '/screenshots/studio-dark-1920.webp',
     ])
   })
 

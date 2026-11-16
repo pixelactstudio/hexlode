@@ -7,7 +7,6 @@ import { ChartNoAxesColumn, Cookie, MonitorSmartphone } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { PROSE_WIDTH, REPOSITORY_URL } from '#/features/app-shell/constants'
-import { Eyebrow } from '#/features/app-shell/eyebrow'
 import { IconTile, type Tone } from '#/features/app-shell/icon-tile'
 import { PageColumn } from '#/features/app-shell/page-column'
 import { PRIVACY_UPDATED, STORED_IN_BROWSER } from '#/features/privacy/constants'
@@ -63,7 +62,6 @@ export function PrivacyPage() {
     <PageColumn paddingBlock={10}>
       <div className="mx-auto flex w-full flex-col gap-10" style={{ maxWidth: PROSE_WIDTH }}>
         <header className="flex flex-col items-center gap-4 pt-6 text-center">
-          <Eyebrow>Privacy</Eyebrow>
           <Heading level={1} type="display-2">
             Your images, on your device
           </Heading>

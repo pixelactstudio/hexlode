@@ -623,10 +623,7 @@ describe('Deduplicate', () => {
   })
 
   it('tells different photos of similar scenes apart from resaved and resized copies', async () => {
-    const photo = async (name: string) => {
-      const response = await fetch(new URL(`../../../../public/home/${name}`, import.meta.url))
-      return { name, bytes: new Uint8Array(await response.arrayBuffer()) }
-    }
+    const photo = async (name: string) => ({ name, bytes: await fixtureBytes(name) })
     const dawn = await photo('photo-dawn.webp')
     const desert = await photo('photo-desert.webp')
     const dusk = await photo('photo-dusk.webp')

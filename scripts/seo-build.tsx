@@ -26,7 +26,7 @@ const dataUrl = (path: string, type: string) =>
 
 const assets: ShareCardAssets = {
   mark: dataUrl('public/hexlode-mark.svg', 'image/svg+xml'),
-  studio: dataUrl('public/home/studio-dark-1200.webp', 'image/webp'),
+  studio: dataUrl('public/screenshots/studio-dark-1200.webp', 'image/webp'),
 }
 
 const font = dataUrl(

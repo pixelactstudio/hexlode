@@ -24,27 +24,16 @@ function plural(count: number, noun: string) {
   return `${formatCount(count)} ${noun}${count === 1 ? '' : 's'}`
 }
 
-/** The number of a step on a tool page, so the eye reads the panels in order. */
-function StepNumber({ step }: { step: number }) {
-  return (
-    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-muted font-semibold text-primary text-xs tabular-nums">
-      {step}
-    </span>
-  )
-}
-
 /**
- * A numbered panel of a tool page: a header with the step and its name, the body, and an optional
- * footer for the actions. It fills the height of its row, keeping the footer at the bottom.
+ * A panel of a tool page: a header with its name, the body, and an optional footer for the
+ * actions. It fills the height of its row, keeping the footer at the bottom.
  */
 export function ToolPanel({
-  step,
   title,
   end,
   children,
   footer,
 }: {
-  step: number
   title: string
   end?: ReactNode
   children: ReactNode
@@ -55,10 +44,7 @@ export function ToolPanel({
       <span className="flex h-full flex-col">
         <span className="block border-border border-b">
           <HStack gap={3} vAlign="center" hAlign="between" paddingInline={5} paddingBlock={4}>
-            <HStack gap={3} vAlign="center">
-              <StepNumber step={step} />
-              <Heading level={2}>{title}</Heading>
-            </HStack>
+            <Heading level={2}>{title}</Heading>
             {end}
           </HStack>
         </span>
@@ -86,8 +72,7 @@ export function FilesSection({
   const count = state.sources.length
   return (
     <ToolPanel
-      step={1}
-      title="Add images"
+      title="Images"
       end={
         count > 0 ? (
           <Text type="supporting" hasTabularNumbers>

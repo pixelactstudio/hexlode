@@ -12,12 +12,12 @@ import { productRegistry } from '#/features/nodes/registry'
 import { useSharePipeline } from '#/features/pipeline-tools/use-share-pipeline'
 import { validatePipeline } from '#/features/pipelines/pipeline-file'
 import { pipelineStore } from '#/features/pipelines/storage'
-import { ToolColumns, ToolPageFrame } from '#/features/quick-tools/quick-tool-page'
 import { createRunController, type Surface } from '#/features/runs/run-controller'
 import { FilesSection, ResultsSection, RunSection, ToolPanel } from '#/features/runs/run-panel'
 import { useController, useRunState } from '#/features/runs/use-run-controller'
 import { NodeSettings } from '#/features/studio/node-settings'
 import { PipelineSteps } from '#/features/studio/pipeline-steps'
+import { ToolColumns, ToolPageFrame } from '#/features/tools/tool-page'
 import { usePageView } from '#/features/usage/use-page-view'
 
 function outputsOf(pipeline: Pipeline) {
@@ -132,7 +132,6 @@ export function PipelineToolBody({
         start={<FilesSection controller={controller} state={state} />}
         end={
           <ToolPanel
-            step={2}
             title={adjustable.length > 0 ? 'Steps and settings' : 'Steps'}
             footer={
               <RunSection
@@ -210,21 +209,16 @@ export function PipelineToolPage({ pipelineId }: { pipelineId: string }) {
   return (
     <ToolPageFrame
       title={saved.name}
-      eyebrow="Your tool"
-      description={
-        <HStack gap={3} vAlign="center" wrap="wrap">
-          <Text type="large" color="secondary" weight="normal">
-            A pipeline saved in this browser, ready for new images.
-          </Text>
-          <HStack gap={1} vAlign="center">
-            <Button
-              label="Edit in the Studio"
-              size="sm"
-              variant="ghost"
-              onClick={() => void navigate({ to: '/studio', search: { pipeline: saved.id } })}
-            />
-            <Button label="Copy link" size="sm" variant="ghost" onClick={() => void share(saved)} />
-          </HStack>
+      description="A pipeline saved in this browser, ready for new images."
+      actions={
+        <HStack gap={1} vAlign="center">
+          <Button
+            label="Edit in the Studio"
+            size="sm"
+            variant="ghost"
+            onClick={() => void navigate({ to: '/studio', search: { pipeline: saved.id } })}
+          />
+          <Button label="Copy link" size="sm" variant="ghost" onClick={() => void share(saved)} />
         </HStack>
       }
     >

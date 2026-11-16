@@ -24,6 +24,8 @@ export interface BuiltInTool {
   slug: BuiltInToolSlug
   /** A few words for menus and the home page. */
   name: string
+  /** One short line for the tools list. */
+  summary: string
   /** The page's main heading, in the words people search for. */
   heading: string
   /** One sentence for the page, under the heading. */
