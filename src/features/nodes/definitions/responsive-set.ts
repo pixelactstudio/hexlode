@@ -16,6 +16,7 @@ import {
   withUprightPixels,
 } from '#/features/images/image-item'
 import { displaySize } from '#/features/images/pixel-ops'
+import type { Pixels } from '#/features/images/types'
 import { ALL_IMAGE_TYPES, MAX_RESIZE_DIMENSION, TEXT_TYPES } from '#/features/nodes/constants'
 import { encodeCost, RESIZE_MS_PER_MEGAPIXEL } from '#/features/nodes/cost'
 import { defineNode } from '#/features/nodes/define-node'
@@ -110,14 +111,19 @@ export const responsiveSetNode = defineNode({
     const own = item.meta.format as ImageFormat
     const format = settings.format === 'original' ? keptFormat(own, pixels) : settings.format
     if (settings.format === 'original' && format !== own) context.warn(keptFormatWarning(format))
+    // Largest first: each width is resized from the smallest one already made that is at least
+    // twice as wide, which keeps the detail of resizing from full size at a fraction of the work.
+    const made: Pixels[] = []
     const outputs = []
-    for (const width of planWidths(settings, pixels.width)) {
+    for (const width of planWidths(settings, pixels.width).reverse()) {
       const height = Math.max(1, Math.round((pixels.height * width) / pixels.width))
+      const from = made.filter((larger) => larger.width >= width * 2).at(-1) ?? pixels
       const resized =
-        width === pixels.width ? pixels : await codecs.resize(pixels, width, height, 'lanczos3')
+        width === pixels.width ? pixels : await codecs.resize(from, width, height, 'lanczos3')
+      if (resized !== pixels) made.push(resized)
       const sized = withUprightPixels(item, resized)
       sized.meta = { ...sized.meta, name: nameWithSuffix(item.meta.name, `-${width}w`) }
-      outputs.push(
+      outputs.unshift(
         await encodeImage(sized, encodeWithQuality(format, settings.quality), codecs, context.warn),
       )
     }

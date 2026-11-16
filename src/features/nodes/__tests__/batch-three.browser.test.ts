@@ -4,6 +4,8 @@
  */
 import { describe, expect, it } from 'vitest'
 
+import { jsquashCodecs } from '#/features/images/codecs'
+import type { Codecs } from '#/features/images/types'
 import { base64ToBytes } from '#/lib/base64'
 import {
   BLUE,
@@ -279,6 +281,43 @@ describe('Responsive set', () => {
         '',
       ].join('\n'),
     )
+  })
+
+  it('makes each width from a larger one it already made, with the same detail', async () => {
+    const shade = (x: number, y: number) => 128 + 100 * Math.sin(x / 7) * Math.cos(y / 11)
+    const pattern = solidPixels(1600, 800, (x, y) => [shade(x, y), 255 - shade(x, y), 128, 255])
+    const resizes: [from: number, to: number][] = []
+    const codecs: Codecs = {
+      ...jsquashCodecs,
+      resize: (pixels, width, height, method) => {
+        resizes.push([pixels.width, width])
+        return jsquashCodecs.resize(pixels, width, height, method)
+      },
+    }
+    const { files } = await run(
+      chain(['responsive-set', { widths: [200, 400, 800], format: 'png' }]),
+      [await pngInput('pattern.png', pattern)],
+      { services: { codecs } },
+    )
+    expect(resizes).toEqual([
+      [1600, 800],
+      [800, 400],
+      [400, 200],
+    ])
+    expect(files().map(({ name }) => name)).toEqual([
+      'pattern-200w.png',
+      'pattern-400w.png',
+      'pattern-800w.png',
+      'pattern.html',
+    ])
+    const smallest = await decodeFile(files()[0].bytes)
+    const direct = await jsquashCodecs.resize(pattern, 200, 100, 'lanczos3')
+    let squared = 0
+    for (let index = 0; index < direct.data.length; index += 1) {
+      squared += (smallest.pixels.data[index] - direct.data[index]) ** 2
+    }
+    const psnr = 10 * Math.log10(255 ** 2 / (squared / direct.data.length))
+    expect(psnr).toBeGreaterThan(35)
   })
 
   it('keeps the source format and makes one size for small images', async () => {
