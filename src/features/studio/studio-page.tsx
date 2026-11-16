@@ -15,7 +15,7 @@ import { StatusDot } from '@astryxdesign/core/StatusDot'
 import { Text } from '@astryxdesign/core/Text'
 import { useToast } from '@astryxdesign/core/Toast'
 import { useNavigate } from '@tanstack/react-router'
-import { ReactFlowProvider, useReactFlow } from '@xyflow/react'
+import { type ReactFlowInstance, ReactFlowProvider, useReactFlow } from '@xyflow/react'
 import { CircleHelp, Download, Link2, Play, Plus, Redo2, Save, Settings, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
@@ -103,6 +103,26 @@ function NarrowScreen() {
   )
 }
 
+/** Where a new node goes when nothing says otherwise: the middle of the visible canvas. */
+function viewCentre(flow: Pick<ReactFlowInstance, 'getViewport'>, nodeCount: number) {
+  const { x, y, zoom } = flow.getViewport()
+  const bounds = document.querySelector('.react-flow')?.getBoundingClientRect()
+  const offset = nodeCount * 12
+  return bounds
+    ? {
+        x: (bounds.width / 2 - x) / zoom - NODE_WIDTH / 2 + offset,
+        y: (bounds.height / 2 - y) / zoom - 60 + offset,
+      }
+    : { x: offset, y: offset }
+}
+
+/** Whether a key press or clipboard event belongs to a field or an open dialog, not the canvas. */
+function isForSomethingElse(event: Event) {
+  const target = event.target as HTMLElement | null
+  if (target?.closest?.('input, textarea, select, [contenteditable=true], dialog')) return true
+  return document.querySelector('dialog[open]') !== null
+}
+
 /** The saved pipeline or the draft to open, or null to offer the templates. */
 function initialPipeline(savedPipelineId: string | undefined) {
   const draft = draftStore().read()
@@ -163,6 +183,9 @@ function Studio({
   const [libraryCollapsed, setLibraryCollapsed] = useState(false)
 
   useEffect(() => {
+    // The first save points the address at the pipeline this store already holds: keep it, with
+    // its undo history and selection.
+    if (savedPipelineId !== undefined && store.getState().savedId === savedPipelineId) return
     const initial = initialPipeline(savedPipelineId)
     if (initial) {
       store.load(initial.named, initial.savedId, { dirty: initial.dirty })
@@ -175,32 +198,32 @@ function Studio({
   }, [savedPipelineId, session, store, flow])
 
   // Keep this tab's pipeline, so a reload does not lose it, and unsaved changes for a new tab to offer.
+  // Leaving the page writes changes still waiting for the delay, so the last edits are kept.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
+    const write = () => {
+      timer = undefined
+      const { name, pipeline, savedId, dirty } = store.getState()
+      draftStore().write({ name, pipeline, savedId, dirty })
+    }
+    const flush = () => {
+      if (timer === undefined) return
+      clearTimeout(timer)
+      write()
+    }
     const unsubscribe = store.subscribe(() => {
       clearTimeout(timer)
-      timer = setTimeout(() => {
-        const { name, pipeline, savedId, dirty } = store.getState()
-        draftStore().write({ name, pipeline, savedId, dirty })
-      }, DRAFT_SAVE_DELAY_MS)
+      timer = setTimeout(write, DRAFT_SAVE_DELAY_MS)
     })
+    window.addEventListener('pagehide', flush)
     return () => {
-      clearTimeout(timer)
+      window.removeEventListener('pagehide', flush)
       unsubscribe()
+      flush()
     }
   }, [store])
 
-  const centre = () => {
-    const { x, y, zoom } = flow.getViewport()
-    const bounds = document.querySelector('.react-flow')?.getBoundingClientRect()
-    const offset = studio.pipeline.nodes.length * 12
-    return bounds
-      ? {
-          x: (bounds.width / 2 - x) / zoom - NODE_WIDTH / 2 + offset,
-          y: (bounds.height / 2 - y) / zoom - 60 + offset,
-        }
-      : { x: offset, y: offset }
-  }
+  const centre = () => viewCentre(flow, store.getState().pipeline.nodes.length)
 
   const addNode = (type: string, method: 'click' | 'search', request?: AddNodeRequest) => {
     const position = request?.position ?? centre()
@@ -239,8 +262,7 @@ function Studio({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null
-      if (target?.closest('input, textarea, [contenteditable=true]')) return
+      if (isForSomethingElse(event)) return
       const mod = event.metaKey || event.ctrlKey
       const key = event.key.toLowerCase()
       if (mod && key === 'z') {
@@ -255,16 +277,37 @@ function Studio({
         setDialog('save')
       } else if (mod && key === 'k') {
         event.preventDefault()
-        setNodeRequest({ position: centre() })
+        setNodeRequest({ position: viewCentre(flow, store.getState().pipeline.nodes.length) })
       } else if (mod && key === 'd') {
         event.preventDefault()
-        const { selectedNodeId } = store.getState()
-        if (selectedNodeId && !runs.getState().running) store.duplicateNode(selectedNodeId)
+        const { selectedNodeIds } = store.getState()
+        if (!runs.getState().running) store.duplicateNodes(selectedNodeIds)
       }
     }
+    // Copy and paste carry the selected nodes as pipeline file text, so they also reach
+    // another tab or a text editor.
+    const onCopy = (event: ClipboardEvent) => {
+      if (isForSomethingElse(event) || !window.getSelection()?.isCollapsed) return
+      const text = store.copySelection()
+      if (!text || !event.clipboardData) return
+      event.clipboardData.setData('text/plain', text)
+      event.preventDefault()
+    }
+    const onPaste = (event: ClipboardEvent) => {
+      if (isForSomethingElse(event) || runs.getState().running) return
+      const text = event.clipboardData?.getData('text/plain')
+      if (!text) return
+      if (store.paste(text).length > 0) event.preventDefault()
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  })
+    window.addEventListener('copy', onCopy)
+    window.addEventListener('paste', onPaste)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('copy', onCopy)
+      window.removeEventListener('paste', onPaste)
+    }
+  }, [store, runs, flow])
 
   const selected = studio.pipeline.nodes.find((node) => node.id === studio.selectedNodeId)
   const hasFiles = studio.pipeline.nodes.some((node) => node.type === 'files')
@@ -553,6 +596,7 @@ function Studio({
                   </VStack>
                 ) : null}
                 <NodeInspector
+                  key={selected.id}
                   session={session}
                   registry={registry}
                   node={selected}

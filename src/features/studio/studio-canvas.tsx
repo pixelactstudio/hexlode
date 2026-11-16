@@ -116,7 +116,7 @@ export function StudioCanvas({
   const flow = useReactFlow()
   const showToast = useToast()
   const [measured, setMeasured] = useState<Record<string, { width: number; height: number }>>({})
-  const [selectedEdge, setSelectedEdge] = useState<string | null>(null)
+  const [selectedEdges, setSelectedEdges] = useState<string[]>([])
   const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(null)
   const dragStart = useRef<Pipeline | null>(null)
   const running = run.running
@@ -147,7 +147,7 @@ export function StudioCanvas({
           id: node.id,
           type: 'pipeline',
           position: node.position,
-          selected: node.id === studio.selectedNodeId,
+          selected: studio.selectedNodeIds.includes(node.id),
           deletable: definition?.hasInput !== false,
           measured: measured[node.id],
           data: {
@@ -166,7 +166,7 @@ export function StudioCanvas({
       }),
     [
       studio.pipeline.nodes,
-      studio.selectedNodeId,
+      studio.selectedNodeIds,
       registry,
       measured,
       run.stats,
@@ -186,7 +186,7 @@ export function StudioCanvas({
         sourceHandle: connection.sourcePort,
         target: connection.target,
         animated: running,
-        selected: connection.id === selectedEdge,
+        selected: selectedEdges.includes(connection.id),
         markerEnd: {
           type: MarkerType.ArrowClosed,
           width: 14,
@@ -194,7 +194,7 @@ export function StudioCanvas({
           color:
             studio.checks[connection.id]?.status === 'refused'
               ? 'var(--color-error)'
-              : connection.id === selectedEdge
+              : selectedEdges.includes(connection.id)
                 ? 'var(--color-accent)'
                 : 'var(--color-border-emphasized)',
         },
@@ -204,50 +204,63 @@ export function StudioCanvas({
           running,
         },
       })),
-    [studio.pipeline.connections, studio.checks, run.stats, running, selectedEdge],
+    [studio.pipeline.connections, studio.checks, run.stats, running, selectedEdges],
   )
 
+  // Removals arrive through onDelete, as one change, rather than as node and edge changes.
   const onNodesChange = (changes: NodeChange<PipelineFlowNode>[]) => {
     const positions: Record<string, { x: number; y: number }> = {}
-    const removed: string[] = []
     const sizes: Record<string, { width: number; height: number }> = {}
+    let selection: Set<string> | null = null
+    let primary: string | undefined
     for (const change of changes) {
       if (change.type === 'position' && change.position) positions[change.id] = change.position
-      if (change.type === 'remove') removed.push(change.id)
-      if (change.type === 'select' && change.selected) {
-        store.select(change.id)
-        setSelectedEdge(null)
+      if (change.type === 'select') {
+        selection ??= new Set(store.getState().selectedNodeIds)
+        if (change.selected) {
+          selection.add(change.id)
+          primary = change.id
+        } else {
+          selection.delete(change.id)
+        }
       }
       if (change.type === 'dimensions' && change.dimensions) sizes[change.id] = change.dimensions
     }
     if (Object.keys(sizes).length > 0) setMeasured((current) => ({ ...current, ...sizes }))
     if (Object.keys(positions).length > 0) store.moveNodes(positions)
-    if (removed.length > 0) removeNodes(removed, 'keyboard')
+    if (selection) store.setSelection([...selection], primary)
   }
 
   const onEdgesChange = (changes: EdgeChange<PipelineFlowEdge>[]) => {
-    const removed = changes.flatMap((change) => (change.type === 'remove' ? [change.id] : []))
-    for (const change of changes) {
-      if (change.type !== 'select') continue
-      if (change.selected) {
-        setSelectedEdge(change.id)
-        store.select(null)
-      } else {
-        setSelectedEdge((current) => (current === change.id ? null : current))
+    const select = changes.filter((change) => change.type === 'select')
+    if (select.length === 0) return
+    setSelectedEdges((current) => {
+      const next = new Set(current)
+      for (const change of select) {
+        if (change.selected) next.add(change.id)
+        else next.delete(change.id)
       }
-    }
-    if (removed.length > 0) {
-      store.removeConnections(removed)
-      setSelectedEdge(null)
-    }
+      return [...next]
+    })
   }
 
   const typeOf = (id: string) => studio.pipeline.nodes.find((node) => node.id === id)?.type ?? ''
 
-  const removeNodes = (ids: string[], method: 'keyboard' | 'menu') => {
-    const types = ids.map(typeOf).filter((type) => type && type !== 'files')
-    store.removeNodes(ids)
+  const removeElements = (
+    nodeIds: string[],
+    connectionIds: string[],
+    method: 'keyboard' | 'menu',
+  ) => {
+    const types = nodeIds.map(typeOf).filter((type) => type && type !== 'files')
+    store.removeElements({ nodes: nodeIds, connections: connectionIds })
+    setSelectedEdges((current) => current.filter((id) => !connectionIds.includes(id)))
     for (const nodeType of types) track('node_removed', { nodeType, method })
+  }
+
+  /** The nodes a node's menu acts on: the selection when the node is in it, else the node. */
+  const targetsOf = (id: string) => {
+    const { selectedNodeIds } = store.getState()
+    return selectedNodeIds.includes(id) ? selectedNodeIds : [id]
   }
 
   const onConnect = (connection: FlowConnection) => {
@@ -352,7 +365,7 @@ export function StudioCanvas({
               label: 'Duplicate',
               icon: Copy,
               isDisabled: running,
-              onClick: () => store.duplicateNode(node.id),
+              onClick: () => store.duplicateNodes(targetsOf(node.id)),
             },
           ]),
       { type: 'divider' },
@@ -369,7 +382,7 @@ export function StudioCanvas({
               label: 'Delete',
               icon: Trash2,
               isDisabled: running,
-              onClick: () => removeNodes([node.id], 'menu'),
+              onClick: () => removeElements(targetsOf(node.id), [], 'menu'),
             },
           ]),
     ]
@@ -396,6 +409,13 @@ export function StudioCanvas({
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
+          onDelete={({ nodes: removed, edges: cut }) =>
+            removeElements(
+              removed.map((node) => node.id),
+              cut.map((edge) => edge.id),
+              'keyboard',
+            )
+          }
           onNodeDragStart={() => {
             dragStart.current = store.getState().pipeline
           }}
@@ -404,12 +424,13 @@ export function StudioCanvas({
             dragStart.current = null
           }}
           onNodeContextMenu={(_event: MouseEvent, node) => {
-            store.select(node.id)
-            setSelectedEdge(null)
+            // A node in a larger selection keeps it, so the menu acts on all of them.
+            store.setSelection(targetsOf(node.id), node.id)
+            setSelectedEdges([])
             setMenuTarget({ kind: 'node', id: node.id })
           }}
           onEdgeContextMenu={(_event: MouseEvent, edge) => {
-            setSelectedEdge(edge.id)
+            setSelectedEdges([edge.id])
             store.select(null)
             setMenuTarget({ kind: 'edge', id: edge.id })
           }}
@@ -421,7 +442,7 @@ export function StudioCanvas({
           }}
           onPaneClick={() => {
             store.select(null)
-            setSelectedEdge(null)
+            setSelectedEdges([])
           }}
           onDragOver={(event) => {
             event.preventDefault()
@@ -429,6 +450,7 @@ export function StudioCanvas({
           }}
           onDrop={onDrop}
           deleteKeyCode={running ? null : ['Backspace', 'Delete']}
+          multiSelectionKeyCode={['Meta', 'Control', 'Shift']}
           fitView
           fitViewOptions={FIT_VIEW}
           minZoom={0.2}

@@ -8,7 +8,8 @@ import {
   type ConnectionCheck,
   checkConnection,
 } from '#/features/engine/compatibility'
-import type { NodeRegistry, Pipeline, PipelineNode } from '#/features/engine/types'
+import type { Connection, NodeRegistry, Pipeline, PipelineNode } from '#/features/engine/types'
+import { exportPipelineFile, importPipelineFile } from '#/features/pipelines/pipeline-file'
 import type { NamedPipeline } from '#/features/pipelines/types'
 import {
   DUPLICATE_OFFSET,
@@ -21,11 +22,16 @@ export interface StudioState {
   name: string
   savedId: string | null
   dirty: boolean
+  /** The selected nodes, in the order they were selected. */
+  selectedNodeIds: string[]
+  /** The selected node the inspector shows: the last one selected, unless asked otherwise. */
   selectedNodeId: string | null
   checks: Record<string, ConnectionCheck>
   canUndo: boolean
   canRedo: boolean
 }
+
+type Selection = Pick<StudioState, 'selectedNodeIds' | 'selectedNodeId'>
 
 const EMPTY: Pipeline = { nodes: [], connections: [] }
 
@@ -34,12 +40,15 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
   let past: Pipeline[] = []
   let future: Pipeline[] = []
   let lastSettingsEdit: { nodeId: string; at: number } | null = null
+  /** The text pasted last and how many times, so each paste lands further along. */
+  let lastPaste: { text: string; count: number } | null = null
   let counter = 0
   let state: StudioState = {
     pipeline: EMPTY,
     name: 'Untitled pipeline',
     savedId: null,
     dirty: false,
+    selectedNodeIds: [],
     selectedNodeId: null,
     checks: {},
     canUndo: false,
@@ -52,6 +61,19 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
     } catch {
       return {}
     }
+  }
+
+  /** A selection of nodes that exist in `pipeline`, with its primary node among them. */
+  const selection = (
+    ids: readonly string[],
+    primary: string | null | undefined,
+    pipeline: Pipeline = state.pipeline,
+  ): Selection => {
+    const existing = new Set(pipeline.nodes.map((node) => node.id))
+    const selectedNodeIds = [...new Set(ids)].filter((id) => existing.has(id))
+    const selectedNodeId =
+      primary && selectedNodeIds.includes(primary) ? primary : (selectedNodeIds.at(-1) ?? null)
+    return { selectedNodeIds, selectedNodeId }
   }
 
   const emit = (changes: Partial<StudioState>) => {
@@ -68,10 +90,12 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
     if (!fold) past = [...past, state.pipeline].slice(-MAX_UNDO_STEPS)
     future = []
     lastSettingsEdit = options.foldSettingsOf ? { nodeId: options.foldSettingsOf, at: now() } : null
-    const selected = pipeline.nodes.some((node) => node.id === state.selectedNodeId)
-      ? state.selectedNodeId
-      : null
-    emit({ pipeline, dirty: true, checks: checksOf(pipeline), selectedNodeId: selected })
+    emit({
+      pipeline,
+      dirty: true,
+      checks: checksOf(pipeline),
+      ...selection(state.selectedNodeIds, state.selectedNodeId, pipeline),
+    })
   }
 
   const nextId = (type: string) => {
@@ -84,6 +108,90 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
   }
 
   const isStart = (node: PipelineNode) => registry.get(node.type)?.hasInput === false
+
+  /** The first output of a node, from its settings. */
+  const firstPort = (nodeId: string) => {
+    const node = state.pipeline.nodes.find((candidate) => candidate.id === nodeId)
+    const definition = node && registry.get(node.type)
+    try {
+      if (definition) return definition.ports(definition.parseSettings(node.settings))[0]?.id
+    } catch {
+      // Invalid settings fall back to the usual output.
+    }
+    return 'out'
+  }
+
+  /**
+   * Adds copies of nodes with new ids, moved by `offset`, and the connections between them, as
+   * one undo step. Files is never copied. Selects the copies and returns their ids.
+   */
+  const addCopies = (nodes: PipelineNode[], connections: Connection[], offset: number) => {
+    const copied = nodes.filter((node) => registry.get(node.type) && !isStart(node))
+    if (copied.length === 0) return []
+    const ids = new Map<string, string>()
+    const added: PipelineNode[] = []
+    for (const node of copied) {
+      const id = nextId(node.type)
+      ids.set(node.id, id)
+      added.push({
+        ...node,
+        id,
+        settings: structuredClone(node.settings),
+        position: { x: node.position.x + offset, y: node.position.y + offset },
+      })
+    }
+    const links = connections.flatMap((connection) => {
+      const source = ids.get(connection.source)
+      const target = ids.get(connection.target)
+      if (!source || !target) return []
+      const { sourcePort } = connection
+      return [{ id: `${source}-${sourcePort}-${target}`, source, sourcePort, target }]
+    })
+    const next = {
+      nodes: [...state.pipeline.nodes, ...added],
+      connections: [...state.pipeline.connections, ...links],
+    }
+    const copies = added.map((node) => node.id)
+    change(next)
+    emit(selection(copies, copies.at(-1)))
+    return copies
+  }
+
+  /** Removes nodes with their connections, and other connections, as one undo step. */
+  const removeElements = ({
+    nodes = [],
+    connections = [],
+  }: {
+    nodes?: string[]
+    connections?: string[]
+  }) => {
+    const removable = new Set(
+      state.pipeline.nodes
+        .filter((node) => nodes.includes(node.id) && !isStart(node))
+        .map((node) => node.id),
+    )
+    const cut = new Set(connections)
+    const kept = state.pipeline.connections.filter(
+      (connection) =>
+        !cut.has(connection.id) &&
+        !removable.has(connection.source) &&
+        !removable.has(connection.target),
+    )
+    if (removable.size === 0 && kept.length === state.pipeline.connections.length) return
+    change({
+      nodes: state.pipeline.nodes.filter((node) => !removable.has(node.id)),
+      connections: kept,
+    })
+  }
+
+  const duplicateNodes = (nodeIds: string[]) => {
+    const ids = new Set(nodeIds)
+    return addCopies(
+      state.pipeline.nodes.filter((node) => ids.has(node.id)),
+      state.pipeline.connections,
+      DUPLICATE_OFFSET,
+    )
+  }
 
   return {
     getState: () => state,
@@ -102,11 +210,13 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
       past = []
       future = []
       lastSettingsEdit = null
+      lastPaste = null
       emit({
         pipeline,
         name,
         savedId,
         dirty,
+        selectedNodeIds: [],
         selectedNodeId: null,
         checks: checksOf(pipeline),
       })
@@ -121,30 +231,56 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
         ...state.pipeline,
         nodes: [...state.pipeline.nodes, { id, type, settings: {}, position }],
       })
-      emit({ selectedNodeId: id })
+      emit(selection([id], id))
       return id
     },
     /** Copies a node and its settings next to it. Returns null for Files. */
     duplicateNode(nodeId: string) {
-      const node = state.pipeline.nodes.find((candidate) => candidate.id === nodeId)
-      if (!node || isStart(node)) return null
-      const id = nextId(node.type)
-      const position = {
-        x: node.position.x + DUPLICATE_OFFSET,
-        y: node.position.y + DUPLICATE_OFFSET,
-      }
-      change({
-        ...state.pipeline,
-        nodes: [...state.pipeline.nodes, { ...node, id, settings: { ...node.settings }, position }],
-      })
-      emit({ selectedNodeId: id })
-      return id
+      return duplicateNodes([nodeId])[0] ?? null
     },
     /**
-     * Adds a node and connects the output of another node to it, as one step. The node stays
-     * unconnected when the connection is refused.
+     * Copies nodes with their settings and the connections between them next to the originals,
+     * as one undo step, and selects the copies. Files is never copied.
      */
-    addNodeAfter(type: string, sourceId: string, position: { x: number; y: number }) {
+    duplicateNodes,
+    /** The selected nodes and the connections between them as a pipeline file, or null. */
+    copySelection() {
+      const ids = new Set(state.selectedNodeIds)
+      const nodes = state.pipeline.nodes.filter((node) => ids.has(node.id) && !isStart(node))
+      if (nodes.length === 0) return null
+      const copied = new Set(nodes.map((node) => node.id))
+      const connections = state.pipeline.connections.filter(
+        (connection) => copied.has(connection.source) && copied.has(connection.target),
+      )
+      return exportPipelineFile({ name: state.name, pipeline: { nodes, connections } })
+    },
+    /**
+     * Adds the nodes of a pipeline file, such as one from `copySelection`, with new ids and
+     * moved along, as one undo step. Returns their ids: none when the text is not a pipeline.
+     */
+    paste(text: string) {
+      let pipeline: Pipeline
+      try {
+        pipeline = importPipelineFile(text, registry).pipeline
+      } catch {
+        return []
+      }
+      const count = lastPaste?.text === text ? lastPaste.count + 1 : 1
+      const pasted = addCopies(pipeline.nodes, pipeline.connections, DUPLICATE_OFFSET * count)
+      if (pasted.length > 0) lastPaste = { text, count }
+      return pasted
+    },
+    /**
+     * Adds a node and connects an output of another node to it, as one step: `sourcePort`, or
+     * else the first output of that node. The new node stays unconnected when the connection is
+     * refused.
+     */
+    addNodeAfter(
+      type: string,
+      sourceId: string,
+      position: { x: number; y: number },
+      sourcePort: string = firstPort(sourceId),
+    ) {
       const definition = registry.get(type)
       if (!definition || !definition.hasInput) return null
       const id = nextId(type)
@@ -152,17 +288,20 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
         ...state.pipeline,
         nodes: [...state.pipeline.nodes, { id, type, settings: {}, position }],
       }
-      const candidate = { source: sourceId, sourcePort: 'out', target: id }
+      const candidate = { source: sourceId, sourcePort, target: id }
       const check = checkConnection(withNode, registry, candidate)
       change(
         check.status === 'refused'
           ? withNode
           : {
               ...withNode,
-              connections: [...withNode.connections, { id: `${sourceId}-out-${id}`, ...candidate }],
+              connections: [
+                ...withNode.connections,
+                { id: `${sourceId}-${sourcePort}-${id}`, ...candidate },
+              ],
             },
       )
-      emit({ selectedNodeId: id })
+      emit(selection([id], id))
       return { id, check }
     },
     disconnectNode(nodeId: string) {
@@ -185,28 +324,12 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
       })
       return check
     },
+    removeElements,
     removeNodes(ids: string[]) {
-      const removable = new Set(
-        state.pipeline.nodes
-          .filter((node) => ids.includes(node.id) && !isStart(node))
-          .map((n) => n.id),
-      )
-      if (removable.size === 0) return
-      change({
-        nodes: state.pipeline.nodes.filter((node) => !removable.has(node.id)),
-        connections: state.pipeline.connections.filter(
-          (connection) => !removable.has(connection.source) && !removable.has(connection.target),
-        ),
-      })
+      removeElements({ nodes: ids })
     },
     removeConnections(ids: string[]) {
-      if (!state.pipeline.connections.some((connection) => ids.includes(connection.id))) return
-      change({
-        ...state.pipeline,
-        connections: state.pipeline.connections.filter(
-          (connection) => !ids.includes(connection.id),
-        ),
-      })
+      removeElements({ connections: ids })
     },
     updateSettings(nodeId: string, settings: Record<string, unknown>) {
       const node = state.pipeline.nodes.find((candidate) => candidate.id === nodeId)
@@ -253,8 +376,18 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
       lastSettingsEdit = null
       emit({ dirty: true })
     },
+    /** Selects one node, or none. */
     select(nodeId: string | null) {
-      emit({ selectedNodeId: nodeId })
+      emit(selection(nodeId ? [nodeId] : [], nodeId))
+    },
+    /** Selects several nodes. The inspector shows `primary`, or else the last one. */
+    setSelection(nodeIds: string[], primary?: string | null) {
+      const next = selection(nodeIds, primary ?? state.selectedNodeId)
+      const same =
+        next.selectedNodeId === state.selectedNodeId &&
+        next.selectedNodeIds.length === state.selectedNodeIds.length &&
+        next.selectedNodeIds.every((id, index) => id === state.selectedNodeIds[index])
+      if (!same) emit(next)
     },
     rename(name: string) {
       emit({ name, dirty: true })
@@ -268,7 +401,12 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
       past = past.slice(0, -1)
       future = [state.pipeline, ...future]
       lastSettingsEdit = null
-      emit({ pipeline: previous, dirty: true, checks: checksOf(previous) })
+      emit({
+        pipeline: previous,
+        dirty: true,
+        checks: checksOf(previous),
+        ...selection(state.selectedNodeIds, state.selectedNodeId, previous),
+      })
     },
     redo() {
       const next = future[0]
@@ -276,7 +414,12 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
       future = future.slice(1)
       past = [...past, state.pipeline]
       lastSettingsEdit = null
-      emit({ pipeline: next, dirty: true, checks: checksOf(next) })
+      emit({
+        pipeline: next,
+        dirty: true,
+        checks: checksOf(next),
+        ...selection(state.selectedNodeIds, state.selectedNodeId, next),
+      })
     },
   }
 }
