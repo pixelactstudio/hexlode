@@ -9,6 +9,11 @@ import {
   MIN_STEP_CACHE_GIGABYTES,
   SETTINGS_KEY,
 } from '#/features/settings/constants'
+import {
+  VIEWER_DEFAULT_HEIGHT,
+  VIEWER_MAX_HEIGHT,
+  VIEWER_MIN_HEIGHT,
+} from '#/features/studio/constants'
 
 const settingsSchema = z.object({
   stepCacheGigabytes: z
@@ -17,6 +22,14 @@ const settingsSchema = z.object({
     .max(MAX_STEP_CACHE_GIGABYTES)
     .catch(DEFAULT_STEP_CACHE_GIGABYTES)
     .default(DEFAULT_STEP_CACHE_GIGABYTES),
+  /** Whether the Studio's Viewer is open, and its height in pixels. */
+  viewerOpen: z.boolean().catch(true).default(true),
+  viewerHeight: z
+    .number()
+    .min(VIEWER_MIN_HEIGHT)
+    .max(VIEWER_MAX_HEIGHT)
+    .catch(VIEWER_DEFAULT_HEIGHT)
+    .default(VIEWER_DEFAULT_HEIGHT),
 })
 
 export type Settings = z.infer<typeof settingsSchema>

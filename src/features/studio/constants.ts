@@ -18,3 +18,23 @@ export const LIBRARY_WIDTH = 248
 export const LIBRARY_RAIL_WIDTH = 56
 
 export const INSPECTOR_WIDTH = 380
+
+/** The Viewer below the canvas: its height when first opened, and how small or tall it may be. */
+export const VIEWER_DEFAULT_HEIGHT = 360
+export const VIEWER_MIN_HEIGHT = 200
+export const VIEWER_MAX_HEIGHT = 900
+/** The canvas keeps at least this much height when the Viewer is dragged taller. */
+export const VIEWER_CANVAS_MIN_HEIGHT = 160
+/** Zoom limits, and the levels the zoom buttons step through. */
+export const VIEWER_MIN_ZOOM = 0.05
+export const VIEWER_MAX_ZOOM = 32
+export const VIEWER_ZOOM_LEVELS = [
+  0.05, 0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32,
+] as const
+/** Fit leaves this much room around the image. */
+export const VIEWER_FIT_MARGIN = 24
+/** However far the image is dragged, this much of it stays in view. */
+export const VIEWER_KEEP_VISIBLE = 48
+/** How strongly a wheel step and a trackpad pinch (a wheel with Ctrl) zoom. */
+export const VIEWER_WHEEL_SPEED = 0.0015
+export const VIEWER_PINCH_SPEED = 0.01
