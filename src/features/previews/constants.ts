@@ -5,3 +5,8 @@
 export const FILE_PREVIEW_EDGE = 1600
 /** Shown when the preview worker crashes without saying why. */
 export const PREVIEW_STOPPED_MESSAGE = 'The preview stopped. Choose the sample again to retry.'
+/**
+ * The Viewer's diff multiplies each pixel's largest channel difference by this, so a change of a
+ * few levels, as lossy encoding makes, still shows.
+ */
+export const DIFF_GAIN = 12

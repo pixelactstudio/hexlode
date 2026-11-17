@@ -10,17 +10,19 @@ import {
   type NodePreview,
   type Previewer,
   type SampleInfo,
+  type ViewAgainst,
+  type ViewMode,
 } from '#/features/previews/previewer'
 import { createPreviewWorker } from '#/features/runs/engine-runtime'
 import { createRunController, type StartOptions } from '#/features/runs/run-controller'
+import { readSettings, writeSettings } from '#/features/settings/settings'
 import { PREVIEW_DEBOUNCE_MS } from '#/features/studio/constants'
 import { createStudioStore } from '#/features/studio/studio-store'
+import { createViewerStore } from '#/features/studio/viewer-store'
 import { track } from '#/features/usage/usage'
 
-export interface PreviewView extends Omit<NodePreview, 'thumbnail' | 'before' | 'after'> {
+export interface PreviewView extends Omit<NodePreview, 'thumbnail'> {
   thumbnail?: string
-  before?: string
-  after?: string
 }
 
 export interface PreviewState {
@@ -33,6 +35,11 @@ export interface PreviewState {
 export function createStudioSession(registry: NodeRegistry) {
   const store = createStudioStore(registry)
   const runs = createRunController({ registry, surface: 'studio' })
+  const settings = readSettings()
+  const viewer = createViewerStore(
+    { open: settings.viewerOpen, height: settings.viewerHeight },
+    (prefs) => writeSettings({ viewerOpen: prefs.open, viewerHeight: prefs.height }),
+  )
   const listeners = new Set<() => void>()
   const urls = new Map<Blob, string>()
   let previewer: Previewer | null = null
@@ -94,8 +101,6 @@ export function createStudioSession(registry: NodeRegistry) {
         nodes[preview.nodeId] = {
           ...preview,
           thumbnail: urlOf(preview.thumbnail, keep),
-          before: urlOf(preview.before, keep),
-          after: urlOf(preview.after, keep),
         }
       }
       revokeUrls(keep)
@@ -169,7 +174,16 @@ export function createStudioSession(registry: NodeRegistry) {
   return {
     store,
     runs,
+    viewer,
     getPreviews: () => previews,
+    /**
+     * One node's output on the sample at full preview size, from the last render. Resolves to null
+     * without a sample, or when a newer view replaced this one.
+     */
+    async view(nodeId: string, mode: ViewMode, against: ViewAgainst) {
+      if (!previewer || !previews.sample) return null
+      return previewer.view({ nodeId, mode, against })
+    },
     subscribePreviews(listener: () => void) {
       listeners.add(listener)
       return () => {

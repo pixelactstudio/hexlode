@@ -18,8 +18,11 @@ export const DEFAULT_DEVICE_MEMORY_GB = 8
 /** Live previews run on a copy of the sample image scaled to this longest edge. */
 export const PREVIEW_SAMPLE_EDGE = 1024
 export const PREVIEW_THUMBNAIL_EDGE = 192
-/** Compare nodes show a larger before and after pair. */
-export const PREVIEW_COMPARE_EDGE = 640
+/**
+ * The Viewer shows a node's output up to this longest edge: the sample's size, with room for nodes
+ * that enlarge it, such as Pixel-art upscale.
+ */
+export const PREVIEW_VIEW_EDGE = 2048
 /** Data a node makes, such as a palette or a snippet, shows up to this many characters. */
 export const PREVIEW_TEXT_CHARACTERS = 4000
 

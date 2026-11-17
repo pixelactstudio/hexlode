@@ -1,5 +1,10 @@
 import { z } from 'zod'
 
+/** What the Viewer shows: the output alone, split against a reference, or where they differ. */
+export const viewModeSchema = z.enum(['output', 'compare', 'diff'])
+/** The reference: the sample as it entered the pipeline, or what the node received. */
+export const viewAgainstSchema = z.enum(['sample', 'input'])
+
 export const previewRequestSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('sample'),
@@ -14,6 +19,14 @@ export const previewRequestSchema = z.discriminatedUnion('type', [
       nodes: z.array(z.object({ id: z.string(), type: z.string() }).loose()),
       connections: z.array(z.object({ id: z.string() }).loose()),
     }),
+  }),
+  /** One node's output from the last render, at the size of the sample, for the Viewer. */
+  z.object({
+    type: z.literal('view'),
+    requestId: z.number().int(),
+    nodeId: z.string(),
+    mode: viewModeSchema,
+    against: viewAgainstSchema,
   }),
 ])
 
@@ -31,9 +44,6 @@ export const nodePreviewSchema = z.object({
   thumbnail: blob.optional(),
   /** The start of the first data item the node made, such as JSON, CSS or HTML. */
   text: z.string().optional(),
-  /** Compare nodes: the sample as it entered the pipeline, and as it reached the node. */
-  before: blob.optional(),
-  after: blob.optional(),
   error: z.string().optional(),
   warnings: z.array(z.string()),
 })
@@ -58,7 +68,30 @@ export const previewResponseSchema = z.discriminatedUnion('type', [
     /** A newer render replaced this one before it started. */
     superseded: z.boolean().optional(),
   }),
+  z.object({
+    type: z.literal('view'),
+    requestId: z.number(),
+    nodeId: z.string(),
+    /** The node's first image, no larger than the Viewer's edge. */
+    image: blob.optional(),
+    /** Compare and diff: the image the output is set against. */
+    reference: blob.optional(),
+    /** Diff: changed pixels marked from red to yellow, unchanged ones transparent. */
+    diff: blob.optional(),
+    changed: z.number().optional(),
+    total: z.number().optional(),
+    /** The largest difference in one channel, 0 to 255. */
+    max: z.number().optional(),
+    /** The reference had another size, so the diff compares a copy scaled to match. */
+    scaled: z.boolean().optional(),
+    error: z.string().optional(),
+    superseded: z.boolean().optional(),
+  }),
 ])
+
+export type ViewMode = z.infer<typeof viewModeSchema>
+export type ViewAgainst = z.infer<typeof viewAgainstSchema>
+export type NodeView = Omit<Extract<PreviewResponse, { type: 'view' }>, 'type' | 'requestId'>
 
 export type PreviewResponse = z.infer<typeof previewResponseSchema>
 

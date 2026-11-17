@@ -2,14 +2,16 @@
 /**
  * Renders live previews: runs the pipeline on the sample image and returns a thumbnail per node.
  * Keeps a step cache in memory, so a settings change renders only that node and those after it.
+ * Keeps each node's image from the last render, so the Viewer can show one at full size, compare
+ * it or diff it without running the pipeline again.
  */
 
 import {
   PREVIEW_CACHE_BUDGET_BYTES,
-  PREVIEW_COMPARE_EDGE,
   PREVIEW_SAMPLE_EDGE,
   PREVIEW_TEXT_CHARACTERS,
   PREVIEW_THUMBNAIL_EDGE,
+  PREVIEW_VIEW_EDGE,
 } from '#/features/engine/constants'
 import { createFlowPlan, flowCombining, flowSource } from '#/features/engine/flow'
 import { createMemoryStepCache } from '#/features/engine/memory-step-cache'
@@ -19,8 +21,9 @@ import { fileBytes, fileKind } from '#/features/file-items/file-item'
 import { jsquashCodecs } from '#/features/images/codecs'
 import { asImage, imageKind, loadImageItem, pixelsOf } from '#/features/images/image-item'
 import { displayBlob, scaleDown } from '#/features/images/thumbnail'
-import type { ImageItem } from '#/features/images/types'
+import type { ImageItem, Pixels } from '#/features/images/types'
 import { productRegistry } from '#/features/nodes/registry'
+import { diffPixels } from '#/features/previews/diff'
 import {
   type NodePreview,
   type PreviewRequest,
@@ -34,14 +37,56 @@ const post = (message: PreviewResponse) => scope.postMessage(message)
 const cache = createMemoryStepCache({ budgetBytes: PREVIEW_CACHE_BUDGET_BYTES })
 const thumbnails = new Map<string, Blob>()
 
-let sample: { item: ImageItem; key: string; before?: Blob } | undefined
+type ViewRequest = Extract<PreviewRequest, { type: 'view' }>
+
+let sample: { item: ImageItem; key: string } | undefined
 let sampleCounter = 0
 let pendingRender: Extract<PreviewRequest, { type: 'render' }> | undefined
+let pendingView: ViewRequest | undefined
 let busy = false
+let viewing = false
+
+/** The images of the last finished render: each node's first, and the first on each port. */
+let rendered:
+  | {
+      pipeline: Pipeline
+      filesId: string
+      byNode: Map<string, ImageItem>
+      byPort: Map<string, ImageItem>
+    }
+  | undefined
+
+/**
+ * Pixels and display PNGs for the Viewer, by payload. A cached step hands back the same payload,
+ * so viewing it again costs nothing, and entries go when the step cache lets the payload go.
+ */
+const viewPixels = new WeakMap<object, Promise<Pixels>>()
+const viewBlobs = new WeakMap<object, Promise<Blob>>()
+
+function remember<T>(map: WeakMap<object, Promise<T>>, key: object, make: () => Promise<T>) {
+  let value = map.get(key)
+  if (!value) {
+    value = make()
+    map.set(key, value)
+    value.catch(() => map.delete(key))
+  }
+  return value
+}
 
 async function renderPixels(item: ImageItem, edge: number) {
   const copy: ImageItem = { meta: item.meta, payload: { ...item.payload } }
   return displayBlob(await scaleDown(await pixelsOf(copy, jsquashCodecs), edge, jsquashCodecs))
+}
+
+function pixelsForView(item: ImageItem) {
+  return remember(viewPixels, item.payload, async () => {
+    const copy: ImageItem = { meta: item.meta, payload: { ...item.payload } }
+    return scaleDown(await pixelsOf(copy, jsquashCodecs), PREVIEW_VIEW_EDGE, jsquashCodecs)
+  })
+}
+
+function blobForView(item: ImageItem) {
+  return remember(viewBlobs, item.payload, async () => displayBlob(await pixelsForView(item)))
 }
 
 async function setSample(file: Blob, name: string) {
@@ -62,6 +107,7 @@ async function setSample(file: Blob, name: string) {
   sampleCounter += 1
   thumbnails.clear()
   cache.clear()
+  rendered = undefined
   sample = { item, key: `sample-${sampleCounter}` }
   return item
 }
@@ -71,6 +117,8 @@ async function render(pipeline: Pipeline): Promise<NodePreview[]> {
   const current = sample
   const plan = createFlowPlan(pipeline, productRegistry)
   const previews = new Map<string, NodePreview>()
+  const byNode = new Map<string, ImageItem>([[plan.filesId, current.item]])
+  const byPort = new Map<string, ImageItem>()
   const entry = (nodeId: string) => {
     let preview = previews.get(nodeId)
     if (!preview) {
@@ -79,9 +127,6 @@ async function render(pipeline: Pipeline): Promise<NodePreview[]> {
     }
     return preview
   }
-  const compareNodes = new Set(
-    pipeline.nodes.filter((node) => node.type === 'compare').map((node) => node.id),
-  )
   const deps = {
     plan,
     services: { codecs: jsquashCodecs, output: { write: async () => undefined } },
@@ -99,7 +144,7 @@ async function render(pipeline: Pipeline): Promise<NodePreview[]> {
       }
       if (event.type === 'node-warning') entry(event.nodeId).warnings.push(event.warning.message)
     },
-    observe: async (nodeId: string, _port: string, item: Item, status: 'processed' | 'cached') => {
+    observe: async (nodeId: string, port: string, item: Item, status: 'processed' | 'cached') => {
       const preview = entry(nodeId)
       if (item.meta.kind !== 'image') {
         if (item.meta.kind === 'data') {
@@ -115,8 +160,10 @@ async function render(pipeline: Pipeline): Promise<NodePreview[]> {
         }
         return
       }
-      if (preview.thumbnail) return
       const image = asImage(item)
+      if (!byPort.has(`${nodeId}:${port}`)) byPort.set(`${nodeId}:${port}`, image)
+      if (!byNode.has(nodeId)) byNode.set(nodeId, image)
+      if (preview.thumbnail) return
       preview.status = status
       preview.format = image.meta.format
       preview.width = image.meta.width
@@ -129,11 +176,6 @@ async function render(pipeline: Pipeline): Promise<NodePreview[]> {
         if (status === 'cached') thumbnails.set(key, thumbnail)
       }
       preview.thumbnail = thumbnail
-      if (compareNodes.has(nodeId)) {
-        current.before ??= await renderPixels(current.item, PREVIEW_COMPARE_EDGE)
-        preview.before = current.before
-        preview.after = await renderPixels(image, PREVIEW_COMPARE_EDGE)
-      }
     },
   }
   const source = { index: 0, key: current.key, meta: current.item.meta }
@@ -146,7 +188,55 @@ async function render(pipeline: Pipeline): Promise<NodePreview[]> {
   filesPreview.thumbnail = await renderPixels(current.item, PREVIEW_THUMBNAIL_EDGE)
   await flowSource(deps, source, async () => item)
   for (const combining of plan.combining) await flowCombining(deps, combining)
+  // A sample chosen meanwhile makes these images stale.
+  if (sample === current) rendered = { pipeline, filesId: plan.filesId, byNode, byPort }
   return [...previews.values()]
+}
+
+/** The image a node's output is set against: the sample, or the first image on its input. */
+function referenceOf(request: ViewRequest) {
+  if (!rendered) return undefined
+  if (request.against === 'sample') return rendered.byNode.get(rendered.filesId)
+  const connection = rendered.pipeline.connections.find(
+    (candidate) => candidate.target === request.nodeId,
+  )
+  if (!connection) return undefined
+  return (
+    rendered.byPort.get(`${connection.source}:${connection.sourcePort}`) ??
+    rendered.byNode.get(connection.source)
+  )
+}
+
+async function view(request: ViewRequest): Promise<PreviewResponse> {
+  const base = { type: 'view' as const, requestId: request.requestId, nodeId: request.nodeId }
+  const shown = rendered?.byNode.get(request.nodeId)
+  if (!shown) {
+    return {
+      ...base,
+      error: rendered
+        ? 'The sample did not leave this node as an image.'
+        : 'The preview has not run yet.',
+    }
+  }
+  const image = await blobForView(shown)
+  const reference = request.mode === 'output' ? undefined : referenceOf(request)
+  if (!reference) return { ...base, image }
+  if (request.mode === 'compare') return { ...base, image, reference: await blobForView(reference) }
+  const output = await pixelsForView(shown)
+  let against = await pixelsForView(reference)
+  const scaled = against.width !== output.width || against.height !== output.height
+  if (scaled) against = await jsquashCodecs.resize(against, output.width, output.height, 'triangle')
+  const diff = diffPixels(output, against)
+  return {
+    ...base,
+    image,
+    reference: await blobForView(reference),
+    diff: await displayBlob(diff.pixels),
+    changed: diff.changed,
+    total: diff.total,
+    max: diff.max,
+    ...(scaled ? { scaled } : {}),
+  }
 }
 
 async function pump() {
@@ -173,6 +263,27 @@ async function pump() {
   }
 }
 
+/** Answers the latest view request. Views wait for the sample, not for renders in progress. */
+async function pumpView() {
+  if (viewing || !pendingView) return
+  viewing = true
+  const request = pendingView
+  pendingView = undefined
+  try {
+    post(await view(request))
+  } catch (reason) {
+    post({
+      type: 'view',
+      requestId: request.requestId,
+      nodeId: request.nodeId,
+      error: reason instanceof Error ? reason.message : 'The view failed.',
+    })
+  } finally {
+    viewing = false
+    void pumpView()
+  }
+}
+
 let sampleQueue = Promise.resolve()
 
 scope.onmessage = (event: MessageEvent<unknown>) => {
@@ -186,6 +297,21 @@ scope.onmessage = (event: MessageEvent<unknown>) => {
     }
     pendingRender = request
     sampleQueue = sampleQueue.then(pump)
+    return
+  }
+  if (request.type === 'view') {
+    if (pendingView) {
+      post({
+        type: 'view',
+        requestId: pendingView.requestId,
+        nodeId: pendingView.nodeId,
+        superseded: true,
+      })
+    }
+    pendingView = request
+    sampleQueue = sampleQueue.then(() => {
+      void pumpView()
+    })
     return
   }
   sampleQueue = sampleQueue.then(async () => {

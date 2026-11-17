@@ -5,11 +5,14 @@ import type { Pipeline } from '#/features/engine/types'
 import { PREVIEW_STOPPED_MESSAGE } from '#/features/previews/constants'
 import {
   type NodePreview,
+  type NodeView,
   type PreviewResponse,
   previewResponseSchema,
+  type ViewAgainst,
+  type ViewMode,
 } from '#/features/previews/protocol'
 
-export type { NodePreview } from '#/features/previews/protocol'
+export type { NodePreview, NodeView, ViewAgainst, ViewMode } from '#/features/previews/protocol'
 
 export interface SampleInfo {
   name: string
@@ -22,6 +25,7 @@ export function createPreviewer(createWorker: () => Worker) {
   const worker = createWorker()
   let counter = 0
   let latestRender = 0
+  let latestView = 0
   const waiting = new Map<
     number,
     { resolve: (response: PreviewResponse) => void; reject: (reason: Error) => void }
@@ -84,6 +88,22 @@ export function createPreviewer(createWorker: () => Worker) {
       if (result.type !== 'render' || result.superseded || requestId !== latestRender) return null
       if (result.error) throw new Error(result.error)
       return result.nodes
+    },
+    /**
+     * One node's output from the last render at the sample's size, with a reference to compare
+     * against or a diff. Resolves to null when a newer view was requested before this one finished.
+     */
+    async view(options: {
+      nodeId: string
+      mode: ViewMode
+      against: ViewAgainst
+    }): Promise<NodeView | null> {
+      const { requestId, response } = request({ type: 'view', ...options })
+      latestView = requestId
+      const result = await response
+      if (result.type !== 'view' || result.superseded || requestId !== latestView) return null
+      const { type: _type, requestId: _id, superseded: _superseded, ...view } = result
+      return view
     },
     dispose() {
       worker.terminate()
