@@ -174,9 +174,20 @@ The canvas shows real engine data so the user can see the work happening:
   first image added is the sample until the user picks another. Previews run on a copy scaled to
   1024 pixels. The preview updates when a setting changes. The full batch runs only when the user
   presses Run.
-- During a run, each node shows counts (processed, skipped, failed), bytes in and out, and time.
-- Connections animate while items flow and carry small labels: item count, formats such as
-  "PNG only", and size saved.
+- A slim strip of the added images runs along the bottom of the canvas. Clicking one, or the left
+  and right arrow keys while nothing is being edited, makes it the sample; the sample is
+  highlighted. Only the images in view are drawn, so thousands of images stay light.
+- During a run, each node shows a small progress ring and counts (processed, skipped, failed)
+  that tick up, with bytes in and out and time. After the run, each node shows its share of the
+  run time as a thin bar, so the slow step stands out.
+- Only the connections items are passing through animate: dots travel along them, faster and
+  denser as more items pass per second. Connections carry small labels: item count, formats such
+  as "PNG only", size saved and, while items pass, the rate. Between nodes placed close together
+  the label keeps to the count. With reduced motion the dots stay away and counts change at once.
+- After a run, a results drawer opens under the canvas with each Output node's results: thumbnails
+  with the name and the size before and after, or a table. Results sort by bytes saved and narrow
+  to the images that failed or skipped, each with its reason. Long runs show a page at a time.
+  The drawer folds away to give the canvas its room.
 - The React Flow attribution is hidden.
 
 ### Compatibility rules

@@ -105,13 +105,18 @@ A node's stored results from its last run, reused when nothing upstream changed.
 _Avoid_: intermediate, snapshot
 
 **Sample image**:
-The image the Studio uses to render live previews on nodes.
+The image the Studio uses to render live previews on nodes, picked from the sample strip under
+the canvas.
 _Avoid_: preview image, test image
 
 **Viewer**:
 The panel below the Studio canvas that shows the selected node's output on the sample image at full
 preview size, alone, compared with a split, or as a diff.
 _Avoid_: lightbox, preview pane, inspector preview
+
+**Results drawer**:
+The panel under the Studio's canvas that lists what each Output node saved after a run.
+_Avoid_: results panel, output list
 
 **Estimate**:
 The predicted work and duration of a run, shown before it starts.
