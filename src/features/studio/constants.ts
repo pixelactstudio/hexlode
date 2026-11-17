@@ -61,3 +61,12 @@ export const VIEWER_KEEP_VISIBLE = 48
 /** How strongly a wheel step and a trackpad pinch (a wheel with Ctrl) zoom. */
 export const VIEWER_WHEEL_SPEED = 0.0015
 export const VIEWER_PINCH_SPEED = 0.01
+
+/** The sample strip: one image's width plus the gap after it, in pixels. */
+export const STRIP_ITEM_SIZE = 72
+/** Images mounted either side of the visible part of the strip. */
+export const STRIP_OVERSCAN = 6
+/** Strip thumbnails kept while the page is open, so scrolling back does not draw them again. */
+export const STRIP_KEEP_THUMBNAILS = 300
+/** The longest edge of a strip thumbnail: twice its shown size, for sharp high-density screens. */
+export const STRIP_THUMBNAIL_EDGE = 128

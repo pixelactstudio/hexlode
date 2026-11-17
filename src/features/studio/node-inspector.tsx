@@ -3,7 +3,6 @@ import { Button } from '@astryxdesign/core/Button'
 import { Grid } from '@astryxdesign/core/Grid'
 import { Icon } from '@astryxdesign/core/Icon'
 import { IconButton } from '@astryxdesign/core/IconButton'
-import { Selector } from '@astryxdesign/core/Selector'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { pixel, proportional, Table } from '@astryxdesign/core/Table'
 import { Heading, Text } from '@astryxdesign/core/Text'
@@ -115,16 +114,8 @@ function RunStats({ stats }: { stats: NodeStats }) {
   )
 }
 
-function FilesPanel({
-  session,
-  run,
-  previews,
-}: {
-  session: StudioSession
-  run: RunControllerState
-  previews: PreviewState
-}) {
-  const { sources, accepts } = run
+function FilesPanel({ session, run }: { session: StudioSession; run: RunControllerState }) {
+  const { accepts } = run
   return (
     <VStack gap={4}>
       <FileDrop
@@ -139,22 +130,6 @@ function FilesPanel({
           : 'Connect Files to another node to choose what it takes.'}
       </Text>
       <SourceList controller={session.runs} state={run} />
-      {sources.length > 1 ? (
-        <Selector
-          label="Sample for previews"
-          description="Every node previews its result on this image."
-          size="sm"
-          value={previews.sampleFile?.name ?? ''}
-          hasSearch={sources.length > 8}
-          onChange={(name) => {
-            const source = sources.find((item) => item.meta.name === name)
-            if (source?.file instanceof File) void session.setSample(source.file)
-          }}
-          options={sources
-            .slice(0, 500)
-            .map((source) => ({ value: source.meta.name, label: source.meta.name }))}
-        />
-      ) : null}
     </VStack>
   )
 }
@@ -291,7 +266,7 @@ export function NodeInspector({
       </VStack>
       {node.type === 'files' ? (
         <Section title="Images">
-          <FilesPanel session={session} run={run} previews={previews} />
+          <FilesPanel session={session} run={run} />
         </Section>
       ) : hasSettings ? (
         <Section title="Settings">

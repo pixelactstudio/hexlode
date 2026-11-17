@@ -52,6 +52,7 @@ import { NodeInspector } from '#/features/studio/node-inspector'
 import { NodeLibrary } from '#/features/studio/node-library'
 import { PipelineName } from '#/features/studio/pipeline-name'
 import { NODE_WIDTH } from '#/features/studio/pipeline-node'
+import { SampleStrip } from '#/features/studio/sample-strip-view'
 import { type AddNodeRequest, StudioCanvas } from '#/features/studio/studio-canvas'
 import {
   OpenDialog,
@@ -610,7 +611,7 @@ function Studio({
               {run.error && !selected ? (
                 <Banner status="error" title="The run stopped" description={run.error} />
               ) : null}
-              <span className="block min-h-0 flex-1">
+              <span className="relative block min-h-0 flex-1">
                 <StudioCanvas
                   session={session}
                   registry={registry}
@@ -622,6 +623,7 @@ function Studio({
                   onAddOutput={addOutput}
                 />
               </span>
+              <SampleStrip session={session} run={run} previews={previews} />
               <ViewerPanel session={session} registry={registry} />
             </VStack>
           </LayoutContent>
