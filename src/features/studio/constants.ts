@@ -77,3 +77,8 @@ export const RESULTS_PAGE_SIZE = 60
 export const RESULT_THUMBNAIL_EDGE = 320
 /** The height of the open results drawer, in pixels. */
 export const RESULTS_DRAWER_HEIGHT = 330
+
+/** A connection stops animating once no item has passed along it for this long. */
+export const FLOW_QUIET_MS = 1200
+/** How often a run checks for connections gone quiet. */
+export const FLOW_TICK_MS = 250

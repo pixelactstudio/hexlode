@@ -53,6 +53,7 @@ import { NodeLibrary } from '#/features/studio/node-library'
 import { PipelineName } from '#/features/studio/pipeline-name'
 import { NODE_WIDTH } from '#/features/studio/pipeline-node'
 import { ResultsDrawer } from '#/features/studio/results-drawer'
+import { RunWatchContext } from '#/features/studio/run-visuals'
 import { SampleStrip } from '#/features/studio/sample-strip-view'
 import { type AddNodeRequest, StudioCanvas } from '#/features/studio/studio-canvas'
 import {
@@ -613,16 +614,18 @@ function Studio({
                 <Banner status="error" title="The run stopped" description={run.error} />
               ) : null}
               <span className="relative block min-h-0 flex-1">
-                <StudioCanvas
-                  session={session}
-                  registry={registry}
-                  studio={studio}
-                  run={run}
-                  previews={previews}
-                  nodeRequest={nodeRequest}
-                  onAddNode={setNodeRequest}
-                  onAddOutput={addOutput}
-                />
+                <RunWatchContext value={session.watch}>
+                  <StudioCanvas
+                    session={session}
+                    registry={registry}
+                    studio={studio}
+                    run={run}
+                    previews={previews}
+                    nodeRequest={nodeRequest}
+                    onAddNode={setNodeRequest}
+                    onAddOutput={addOutput}
+                  />
+                </RunWatchContext>
               </span>
               <ResultsDrawer pipeline={studio.pipeline} run={run} />
               <SampleStrip session={session} run={run} previews={previews} />

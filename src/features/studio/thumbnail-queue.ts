@@ -13,14 +13,21 @@ interface Wanted<T> {
 }
 
 /**
- * Thumbnails for lists of images. `want` asks for an image's thumbnail and calls back with an object
- * URL, or null when it cannot be drawn. One image is drawn at a time, the one most recently asked
- * for first, and an image nobody waits for any more is never drawn. Drawn thumbnails are kept up
- * to `keep`; the oldest one off screen goes first.
+ * Thumbnails for lists of images. `want` asks for an image's thumbnail and calls back with an
+ * object URL, or null when it cannot be drawn. One image is drawn at a time, by default the one
+ * most recently asked for, and an image nobody waits for any more is never drawn. Drawn
+ * thumbnails are kept up to `keep`; the oldest one off screen goes first.
  */
 export function createThumbnailQueue<T>(
   render: (input: T, name: string) => Promise<Blob>,
-  { keep = STRIP_KEEP_THUMBNAILS }: { keep?: number } = {},
+  {
+    keep = STRIP_KEEP_THUMBNAILS,
+    first = 'newest',
+  }: {
+    keep?: number
+    /** Which waiting image is drawn next: the one asked for last, as when scrolling, or first. */
+    first?: 'newest' | 'oldest'
+  } = {},
 ) {
   /** Drawn thumbnails, oldest first. */
   const drawn = new Map<string, string | null>()
@@ -40,9 +47,10 @@ export function createThumbnailQueue<T>(
 
   const next = () => {
     if (busy || disposed) return
-    let wanted = queue.pop()
+    const take = () => (first === 'newest' ? queue.pop() : queue.shift())
+    let wanted = take()
     while (wanted && (!listeners.get(wanted.key)?.size || drawn.has(wanted.key))) {
-      wanted = queue.pop()
+      wanted = take()
     }
     if (!wanted) return
     const { key, input, name } = wanted

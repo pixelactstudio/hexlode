@@ -7,7 +7,7 @@ import { Grid } from '@astryxdesign/core/Grid'
 import { IconButton } from '@astryxdesign/core/IconButton'
 import { Pagination } from '@astryxdesign/core/Pagination'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
-import { Spinner } from '@astryxdesign/core/Spinner'
+import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { StatusDot } from '@astryxdesign/core/StatusDot'
 import { Text } from '@astryxdesign/core/Text'
@@ -50,11 +50,14 @@ let lastDeliveryId = 0
 function resultThumbnails() {
   if (!thumbnails) {
     const thumbnailer = createThumbnailer(createThumbnailWorker, { edge: RESULT_THUMBNAIL_EDGE })
-    thumbnails = createThumbnailQueue<DeliveredFile>(async ({ delivery, place }, name) => {
-      const file = await deliveryFile(delivery, place)
-      if (!file) throw new Error('The file is not in the delivery.')
-      return thumbnailer.render(file, name)
-    })
+    thumbnails = createThumbnailQueue<DeliveredFile>(
+      async ({ delivery, place }, name) => {
+        const file = await deliveryFile(delivery, place)
+        if (!file) throw new Error('The file is not in the delivery.')
+        return thumbnailer.render(file, name)
+      },
+      { first: 'oldest' },
+    )
   }
   return thumbnails
 }
@@ -135,7 +138,7 @@ function ResultCard({
               url ? (
                 <img src={url} alt={result.name} className="max-h-full max-w-full object-contain" />
               ) : url === undefined ? (
-                <Spinner size="sm" label={`Drawing ${result.name}`} />
+                <Skeleton radius={1} />
               ) : (
                 <Text type="supporting">No preview</Text>
               )

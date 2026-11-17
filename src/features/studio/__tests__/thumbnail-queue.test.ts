@@ -44,6 +44,18 @@ describe('createThumbnailQueue', () => {
     thumbnails.dispose()
   })
 
+  it('can draw in the order asked for, for a grid read from the top', async () => {
+    const worker = manualRender()
+    const thumbnails = createThumbnailQueue(worker.render, { first: 'oldest' })
+    for (const name of ['a', 'b', 'c']) thumbnails.want(name, new Blob([name]), name, () => {})
+    worker.answer(0)
+    await tick()
+    worker.answer(1)
+    await tick()
+    expect(worker.asked).toEqual(['a', 'b', 'c'])
+    thumbnails.dispose()
+  })
+
   it('never draws an image scrolled away before its turn, and keeps drawn ones', async () => {
     const worker = manualRender()
     const thumbnails = createThumbnailQueue(worker.render)
