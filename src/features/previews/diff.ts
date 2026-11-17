@@ -1,6 +1,7 @@
 /**
  * Where two images of the same size differ. Unchanged pixels stay transparent, so the image can
- * show dimmed underneath; changed ones run from red for the smallest change to yellow.
+ * show dimmed underneath; changed ones run from faint red for the smallest change to solid yellow,
+ * so the noise of lossy encoding does not hide the image.
  */
 import type { Pixels } from '#/features/images/types'
 import { DIFF_GAIN } from '#/features/previews/constants'
@@ -16,6 +17,8 @@ export interface PixelDiff {
 
 /** The share of the ramp a one-level change already gets, so it reads as red, not black. */
 const FLOOR = 0.15
+/** The opacity of the smallest change, out of 255. */
+const MIN_ALPHA = 64
 
 export function diffPixels(output: Pixels, reference: Pixels): PixelDiff {
   if (output.width !== reference.width || output.height !== reference.height) {
@@ -36,11 +39,12 @@ export function diffPixels(output: Pixels, reference: Pixels): PixelDiff {
     if (difference === 0) continue
     changed += 1
     if (difference > max) max = difference
-    const heat = FLOOR + (1 - FLOOR) * Math.min(1, (difference * DIFF_GAIN) / 255)
+    const strength = Math.min(1, (difference * DIFF_GAIN) / 255)
+    const heat = FLOOR + (1 - FLOOR) * strength
     data[index] = 255
     data[index + 1] = Math.round(48 + 207 * heat)
     data[index + 2] = Math.round(72 * (1 - heat))
-    data[index + 3] = 255
+    data[index + 3] = Math.round(MIN_ALPHA + (255 - MIN_ALPHA) * strength)
   }
   return {
     pixels: { data, width: output.width, height: output.height },

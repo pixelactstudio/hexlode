@@ -206,6 +206,9 @@ const SHORTCUTS = [
   ['Undo', 'mod+z'],
   ['Redo', 'mod+shift+z'],
   ['Save', 'mod+s'],
+  ['Open or close the Viewer', 'v'],
+  ['Compare in the Viewer', 'c'],
+  ['Fit the image, or show it at 100%', '0'],
 ] as const
 
 /** How the Studio works, in four steps, and its shortcuts. */

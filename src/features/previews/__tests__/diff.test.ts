@@ -50,10 +50,12 @@ describe('pixel diff', () => {
     )
     expect(diff).toMatchObject({ changed: 2, total: 2, max: 255 })
     const [small, large] = [diff.pixels.data.slice(0, 4), diff.pixels.data.slice(4, 8)]
-    expect(small[3]).toBe(255)
+    expect(small[3]).toBeGreaterThanOrEqual(64)
     expect(small[0]).toBeGreaterThan(200)
-    // A larger difference is brighter.
+    // A larger difference is brighter and more opaque, so lossy noise does not hide the image.
     expect(large[1]).toBeGreaterThan(small[1])
+    expect(large[3]).toBe(255)
+    expect(small[3]).toBeLessThan(128)
   })
 
   it('counts a change in transparency', () => {

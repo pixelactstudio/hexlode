@@ -61,6 +61,7 @@ import {
   TemplatePicker,
 } from '#/features/studio/studio-dialogs'
 import { createStudioSession, type StudioSession } from '#/features/studio/studio-session'
+import { ViewerPanel } from '#/features/studio/viewer-panel'
 import { pipelineShape } from '#/features/usage/pipeline-shape'
 import { track } from '#/features/usage/usage'
 import { usePageView } from '#/features/usage/use-page-view'
@@ -282,6 +283,8 @@ function Studio({
         event.preventDefault()
         const { selectedNodeIds } = store.getState()
         if (!runs.getState().running) store.duplicateNodes(selectedNodeIds)
+      } else if (!mod && !event.altKey && session.viewer.handleKey(key)) {
+        event.preventDefault()
       }
     }
     // Copy and paste carry the selected nodes as pipeline file text, so they also reach
@@ -307,7 +310,7 @@ function Studio({
       window.removeEventListener('copy', onCopy)
       window.removeEventListener('paste', onPaste)
     }
-  }, [store, runs, flow])
+  }, [store, runs, flow, session])
 
   const selected = studio.pipeline.nodes.find((node) => node.id === studio.selectedNodeId)
   const hasFiles = studio.pipeline.nodes.some((node) => node.type === 'files')
@@ -614,15 +617,18 @@ function Studio({
               {run.error && !selected ? (
                 <Banner status="error" title="The run stopped" description={run.error} />
               ) : null}
-              <StudioCanvas
-                session={session}
-                registry={registry}
-                studio={studio}
-                run={run}
-                previews={previews}
-                onAddNode={setNodeRequest}
-                onAddOutput={addOutput}
-              />
+              <span className="block min-h-0 flex-1">
+                <StudioCanvas
+                  session={session}
+                  registry={registry}
+                  studio={studio}
+                  run={run}
+                  previews={previews}
+                  onAddNode={setNodeRequest}
+                  onAddOutput={addOutput}
+                />
+              </span>
+              <ViewerPanel session={session} registry={registry} />
             </VStack>
           </LayoutContent>
         }

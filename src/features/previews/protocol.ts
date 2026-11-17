@@ -76,7 +76,7 @@ export const previewResponseSchema = z.discriminatedUnion('type', [
     image: blob.optional(),
     /** Compare and diff: the image the output is set against. */
     reference: blob.optional(),
-    /** Diff: changed pixels marked from red to yellow, unchanged ones transparent. */
+    /** Diff: changed pixels marked from faint red to solid yellow, unchanged ones transparent. */
     diff: blob.optional(),
     changed: z.number().optional(),
     total: z.number().optional(),
