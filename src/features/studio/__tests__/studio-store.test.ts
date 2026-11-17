@@ -292,4 +292,165 @@ describe('studio store', () => {
     expect(store.getState().pipeline.nodes.filter((node) => node.type === 'files')).toHaveLength(1)
     expect(store.getState().pipeline.connections).toEqual([])
   })
+
+  it('says which node types each output can feed, for adding a node at the pointer', () => {
+    const store = blank()
+    const afterFiles = store.checksAfter('files', 'out')
+    expect(afterFiles.resize).toEqual({ status: 'ok' })
+    expect(afterFiles['optimize-png']).toMatchObject({ status: 'narrows', label: 'PNG only' })
+    // Files starts a pipeline, so nothing can feed it.
+    expect(afterFiles.files).toBeUndefined()
+
+    const convert = store.addNodeAfter('convert', 'files', at)?.id as string
+    store.updateSettings(convert, { format: 'webp' })
+    expect(store.checksAfter(convert)['optimize-png']).toMatchObject({
+      status: 'refused',
+      message: 'Optimize PNG needs PNG images. Add Convert to PNG before it.',
+    })
+    // Asking changes nothing.
+    expect(store.getState().pipeline.nodes).toHaveLength(2)
+  })
+
+  it('tells the outputs of a Filter apart when it says what they can feed', () => {
+    const store = blank()
+    const filter = store.addNodeAfter('filter', 'files', at)?.id as string
+    // The first rule passes PNG images only; everything else passes the other formats.
+    expect(store.checksAfter(filter, 'rule-1')['optimize-png']).toEqual({ status: 'ok' })
+    expect(store.checksAfter(filter, 'else')['optimize-png']).toMatchObject({
+      status: 'refused',
+    })
+    expect(store.checksAfter(filter)['optimize-png']).toEqual({ status: 'ok' })
+    const added = store.addNodeAfter('optimize-png', filter, at, 'else')
+    expect(added).toMatchObject({ check: { status: 'refused' } })
+    expect(
+      store.getState().pipeline.connections.filter((connection) => connection.source === filter),
+    ).toEqual([])
+  })
+
+  it('inserts a node into a connection as one undo step', () => {
+    const store = blank()
+    const output = store.addNodeAfter('output', 'files', { x: 400, y: 0 })?.id as string
+    const [connection] = store.getState().pipeline.connections
+    const resize = store.addNode('resize', { x: 200, y: 0 }) as string
+    const before = store.getState().pipeline
+    expect(store.insertNode(connection.id, resize)).toEqual({ status: 'ok' })
+    expect(store.getState().pipeline.connections).toEqual([
+      { id: `files-out-${resize}`, source: 'files', sourcePort: 'out', target: resize },
+      { id: `${resize}-out-${output}`, source: resize, sourcePort: 'out', target: output },
+    ])
+    store.undo()
+    expect(store.getState().pipeline).toEqual(before)
+  })
+
+  it('inserts a dragged node with its move as one undo step', () => {
+    const store = blank()
+    store.addNodeAfter('output', 'files', { x: 400, y: 0 })
+    const [connection] = store.getState().pipeline.connections
+    const resize = store.addNode('resize', { x: 0, y: 300 }) as string
+    const before = store.getState().pipeline
+    store.moveNodes({ [resize]: { x: 200, y: 0 } })
+    store.insertNode(connection.id, resize, { before })
+    expect(store.getState().pipeline.nodes.find((node) => node.id === resize)?.position).toEqual({
+      x: 200,
+      y: 0,
+    })
+    store.undo()
+    expect(store.getState().pipeline).toEqual(before)
+  })
+
+  it('inserts a Filter from its first output and refuses halves that do not fit', () => {
+    const store = blank()
+    const output = store.addNodeAfter('output', 'files', at)?.id as string
+    const [toOutput] = store.getState().pipeline.connections
+    const filter = store.addNode('filter', at) as string
+    store.insertNode(toOutput.id, filter)
+    expect(store.getState().pipeline.connections.map((connection) => connection.id)).toEqual([
+      `files-out-${filter}`,
+      `${filter}-rule-1-${output}`,
+    ])
+
+    // Convert to WebP after Files cannot feed Optimize PNG: nothing changes.
+    const store2 = blank()
+    const convert = store2.addNodeAfter('convert', 'files', at)?.id as string
+    store2.updateSettings(convert, { format: 'webp' })
+    store2.addNodeAfter('output', convert, at)
+    const toEnd = store2.getState().pipeline.connections[1]
+    const optimize = store2.addNode('optimize-png', at) as string
+    const before = store2.getState().pipeline
+    expect(store2.checkInsert(toEnd.id, optimize)).toMatchObject({ status: 'refused' })
+    expect(store2.insertNode(toEnd.id, optimize)).toMatchObject({
+      status: 'refused',
+      message: 'Optimize PNG needs PNG images. Add Convert to PNG before it.',
+    })
+    expect(store2.getState().pipeline).toBe(before)
+  })
+
+  it('refuses to insert a node that is already connected, or Files', () => {
+    const store = blank()
+    const resize = store.addNodeAfter('resize', 'files', at)?.id as string
+    store.addNodeAfter('output', resize, at)
+    const [, toOutput] = store.getState().pipeline.connections
+    expect(store.insertNode(toOutput.id, resize)).toMatchObject({ status: 'refused' })
+    expect(store.insertNode(toOutput.id, 'files')).toMatchObject({ status: 'refused' })
+    expect(store.insertNode('missing', resize)).toMatchObject({ status: 'refused' })
+  })
+
+  it('adds a new node into a connection as one undo step', () => {
+    const store = blank()
+    const output = store.addNodeAfter('output', 'files', at)?.id as string
+    const [connection] = store.getState().pipeline.connections
+    const before = store.getState().pipeline
+    const added = store.addNodeInto('rotate', connection.id, { x: 100, y: 0 })
+    expect(added?.check).toEqual({ status: 'ok' })
+    expect(store.getState().pipeline.connections.map((c) => [c.source, c.target])).toEqual([
+      ['files', added?.id],
+      [added?.id, output],
+    ])
+    expect(store.getState().selectedNodeIds).toEqual([added?.id])
+    store.undo()
+    expect(store.getState().pipeline).toEqual(before)
+  })
+
+  it('moves nodes to new places as one undo step', () => {
+    const store = blank()
+    const resize = store.addNode('resize', at) as string
+    const before = store.getState().pipeline
+    store.placeNodes({ [resize]: { x: 300, y: 40 }, files: { x: 0, y: 40 } })
+    expect(store.getState().pipeline.nodes.map((node) => node.position)).toEqual([
+      { x: 0, y: 40 },
+      { x: 300, y: 40 },
+    ])
+    store.undo()
+    expect(store.getState().pipeline).toEqual(before)
+    // Nothing to move records nothing.
+    store.placeNodes({ [resize]: { x: 0, y: 0 } })
+    expect(store.getState().canRedo).toBe(true)
+  })
+})
+
+describe('nudging nodes', () => {
+  it('moves nodes by a step and folds quick nudges into one undo step', () => {
+    let time = 0
+    const store = createStudioStore(productRegistry, () => time)
+    const template = TEMPLATES.find((candidate) => candidate.id === 'blank')
+    if (!template) throw new Error('missing template')
+    store.load({ name: 'Untitled pipeline', pipeline: template.pipeline })
+    const resize = store.addNode('resize', { x: 100, y: 100 }) as string
+    const position = () =>
+      store.getState().pipeline.nodes.find((node) => node.id === resize)?.position
+    store.nudgeNodes([resize], { x: 20, y: 0 })
+    time += 100
+    store.nudgeNodes([resize], { x: 0, y: -100 })
+    expect(position()).toEqual({ x: 120, y: 0 })
+    store.undo()
+    expect(position()).toEqual({ x: 100, y: 100 })
+    store.redo()
+    time += 5000
+    store.nudgeNodes([resize], { x: 20, y: 0 })
+    store.undo()
+    expect(position()).toEqual({ x: 120, y: 0 })
+    // With nothing selected, nothing moves.
+    store.nudgeNodes([], { x: 20, y: 0 })
+    expect(store.getState().canRedo).toBe(true)
+  })
 })

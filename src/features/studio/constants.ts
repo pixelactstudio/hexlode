@@ -6,8 +6,29 @@ export const STUDIO_MIN_WIDTH = 1024
 /** Live previews wait this long after the last change. */
 export const PREVIEW_DEBOUNCE_MS = 250
 export const NODE_DRAG_TYPE = 'application/x-hexlode-node'
-/** How the canvas frames a pipeline: nodes stay readable rather than shrinking to fit. */
-export const FIT_VIEW = { padding: 0.12, maxZoom: 1, minZoom: 0.7 }
+/**
+ * How the canvas frames a pipeline: never larger than life, and small enough to frame a large
+ * pipeline whole.
+ */
+export const FIT_VIEW = { padding: 0.12, maxZoom: 1, minZoom: 0.25 }
+/** Framing after a shortcut or a tidy layout glides there. */
+export const FIT_VIEW_DURATION_MS = 320
+/** The canvas grid; arrow keys nudge the selected nodes one step, or the large step with Shift. */
+export const GRID_STEP = 20
+export const NUDGE_STEP_LARGE = 100
+/** A tidy layout's spacing between columns and between nodes in a column. */
+export const LAYOUT_COLUMN_GAP = 100
+export const LAYOUT_ROW_GAP = 40
+/** The height assumed for a node the canvas has not measured yet. */
+export const LAYOUT_NODE_HEIGHT = 80
+export const TIDY_DURATION_MS = 360
+/** The quick add popover, and the room it keeps from the canvas edges. */
+export const QUICK_ADD_WIDTH = 340
+export const QUICK_ADD_MAX_HEIGHT = 440
+export const QUICK_ADD_MARGIN = 12
+/** The minimap shows only on a canvas at least this large. */
+export const MINIMAP_MIN_WIDTH = 760
+export const MINIMAP_MIN_HEIGHT = 520
 /** A duplicated node appears this far below and to the right of the original. */
 export const DUPLICATE_OFFSET = 40
 /** The draft of the open pipeline is written this long after the last change. */

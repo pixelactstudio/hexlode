@@ -81,15 +81,18 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
     for (const listener of listeners) listener()
   }
 
-  /** Records the current pipeline for undo, then replaces it. */
-  const change = (pipeline: Pipeline, options: { foldSettingsOf?: string } = {}) => {
+  /**
+   * Records the current pipeline, or `before`, for undo, then replaces it. Quick changes with the
+   * same `foldKey`, such as settings edits to one node, become one undo step.
+   */
+  const change = (pipeline: Pipeline, options: { foldKey?: string; before?: Pipeline } = {}) => {
     const fold =
-      options.foldSettingsOf !== undefined &&
-      lastSettingsEdit?.nodeId === options.foldSettingsOf &&
+      options.foldKey !== undefined &&
+      lastSettingsEdit?.nodeId === options.foldKey &&
       now() - lastSettingsEdit.at < SETTINGS_UNDO_WINDOW_MS
-    if (!fold) past = [...past, state.pipeline].slice(-MAX_UNDO_STEPS)
+    if (!fold) past = [...past, options.before ?? state.pipeline].slice(-MAX_UNDO_STEPS)
     future = []
-    lastSettingsEdit = options.foldSettingsOf ? { nodeId: options.foldSettingsOf, at: now() } : null
+    lastSettingsEdit = options.foldKey ? { nodeId: options.foldKey, at: now() } : null
     emit({
       pipeline,
       dirty: true,
@@ -110,8 +113,8 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
   const isStart = (node: PipelineNode) => registry.get(node.type)?.hasInput === false
 
   /** The first output of a node, from its settings. */
-  const firstPort = (nodeId: string) => {
-    const node = state.pipeline.nodes.find((candidate) => candidate.id === nodeId)
+  const firstPort = (nodeId: string, pipeline: Pipeline = state.pipeline) => {
+    const node = pipeline.nodes.find((candidate) => candidate.id === nodeId)
     const definition = node && registry.get(node.type)
     try {
       if (definition) return definition.ports(definition.parseSettings(node.settings))[0]?.id
@@ -182,6 +185,64 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
       nodes: state.pipeline.nodes.filter((node) => !removable.has(node.id)),
       connections: kept,
     })
+  }
+
+  /**
+   * `pipeline` with node `nodeId` spliced into connection `connectionId`: the connection's source
+   * feeds the node, and the node's first output feeds the connection's target. Refused unless
+   * the node has no connections and both halves are allowed.
+   */
+  const splice = (
+    pipeline: Pipeline,
+    connectionId: string,
+    nodeId: string,
+  ): { check: ConnectionCheck; pipeline?: Pipeline } => {
+    const connection = pipeline.connections.find((candidate) => candidate.id === connectionId)
+    const node = pipeline.nodes.find((candidate) => candidate.id === nodeId)
+    const definition = node && registry.get(node.type)
+    if (!connection || !node || !definition) {
+      return { check: { status: 'refused', message: 'The connection or the node is missing.' } }
+    }
+    if (!definition.hasInput) {
+      return { check: { status: 'refused', message: `${definition.label} has no input.` } }
+    }
+    const connected = pipeline.connections.some(
+      (candidate) => candidate.source === nodeId || candidate.target === nodeId,
+    )
+    if (connected) {
+      return {
+        check: {
+          status: 'refused',
+          message: `Disconnect ${definition.label} before dropping it on a connection.`,
+        },
+      }
+    }
+    const { source, sourcePort, target } = connection
+    const into = { id: `${source}-${sourcePort}-${nodeId}`, source, sourcePort, target: nodeId }
+    const without = {
+      ...pipeline,
+      connections: pipeline.connections.filter((candidate) => candidate.id !== connectionId),
+    }
+    const first = checkConnection(without, registry, into)
+    if (first.status === 'refused') return { check: first }
+    const withFirst = { ...without, connections: [...without.connections, into] }
+    const port = firstPort(nodeId, withFirst) ?? 'out'
+    const out = { id: `${nodeId}-${port}-${target}`, source: nodeId, sourcePort: port, target }
+    const second = checkConnection(withFirst, registry, out)
+    if (second.status === 'refused') return { check: second }
+    const index = pipeline.connections.findIndex((candidate) => candidate.id === connectionId)
+    return {
+      check: first.status === 'narrows' ? first : second,
+      pipeline: {
+        ...pipeline,
+        connections: [
+          ...pipeline.connections.slice(0, index),
+          into,
+          out,
+          ...pipeline.connections.slice(index + 1),
+        ],
+      },
+    }
   }
 
   const duplicateNodes = (nodeIds: string[]) => {
@@ -304,6 +365,95 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
       emit(selection([id], id))
       return { id, check }
     },
+    /**
+     * What each node type would make of an output of a node, by type: `sourcePort`, or else the
+     * first output. Node types without an input are left out.
+     */
+    checksAfter(sourceId: string, sourcePort: string = firstPort(sourceId) ?? 'out') {
+      const checks: Record<string, ConnectionCheck> = {}
+      const probe = `${sourceId}\u0000candidate`
+      for (const definition of registry.list()) {
+        if (!definition.hasInput) continue
+        const pipeline = {
+          ...state.pipeline,
+          nodes: [
+            ...state.pipeline.nodes,
+            { id: probe, type: definition.type, settings: {}, position: { x: 0, y: 0 } },
+          ],
+        }
+        try {
+          checks[definition.type] = checkConnection(pipeline, registry, {
+            source: sourceId,
+            sourcePort,
+            target: probe,
+          })
+        } catch {
+          // A pipeline that cannot be analysed offers no advice.
+        }
+      }
+      return checks
+    },
+    /** Whether a node can be dropped into a connection, without changing anything. */
+    checkInsert(connectionId: string, nodeId: string) {
+      return splice(state.pipeline, connectionId, nodeId).check
+    },
+    /**
+     * Splits a connection so its source feeds the node and the node feeds its target, as one undo
+     * step: back to `before` when given (the pipeline before a drag), else the current one.
+     * Changes nothing when refused.
+     */
+    insertNode(connectionId: string, nodeId: string, { before }: { before?: Pipeline } = {}) {
+      const { check, pipeline } = splice(state.pipeline, connectionId, nodeId)
+      if (pipeline) change(pipeline, { before })
+      return check
+    },
+    /**
+     * Adds a node into a connection as one undo step. When the connection refuses the node, it
+     * is added unconnected where it was dropped.
+     */
+    addNodeInto(type: string, connectionId: string, position: { x: number; y: number }) {
+      const definition = registry.get(type)
+      if (!definition || !definition.hasInput) return null
+      const id = nextId(type)
+      const withNode = {
+        ...state.pipeline,
+        nodes: [...state.pipeline.nodes, { id, type, settings: {}, position }],
+      }
+      const { check, pipeline } = splice(withNode, connectionId, id)
+      change(pipeline ?? withNode)
+      emit(selection([id], id))
+      return { id, check }
+    },
+    /** Moves nodes as one undo step, such as a tidy layout. Records nothing when none moves. */
+    placeNodes(positions: Record<string, { x: number; y: number }>) {
+      const moves = state.pipeline.nodes.some((node) => {
+        const to = positions[node.id]
+        return to && (to.x !== node.position.x || to.y !== node.position.y)
+      })
+      if (!moves) return
+      change({
+        ...state.pipeline,
+        nodes: state.pipeline.nodes.map((node) =>
+          positions[node.id] ? { ...node, position: positions[node.id] } : node,
+        ),
+      })
+    },
+    /** Moves nodes by a step, such as an arrow key press. Quick nudges are one undo step. */
+    nudgeNodes(nodeIds: readonly string[], by: { x: number; y: number }) {
+      const ids = new Set(nodeIds)
+      if (!state.pipeline.nodes.some((node) => ids.has(node.id))) return
+      change(
+        {
+          ...state.pipeline,
+          nodes: state.pipeline.nodes.map((node) =>
+            ids.has(node.id)
+              ? { ...node, position: { x: node.position.x + by.x, y: node.position.y + by.y } }
+              : node,
+          ),
+        },
+        { foldKey: `\u0000nudge:${[...ids].sort().join()}` },
+      )
+    },
     disconnectNode(nodeId: string) {
       const kept = state.pipeline.connections.filter(
         (connection) => connection.source !== nodeId && connection.target !== nodeId,
@@ -354,7 +504,7 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
             (connection) => connection.source !== nodeId || ports.has(connection.sourcePort),
           ),
         },
-        { foldSettingsOf: nodeId },
+        { foldKey: nodeId },
       )
     },
     /** Moves nodes without an undo step. Call `commitMove` when the drag ends. */
