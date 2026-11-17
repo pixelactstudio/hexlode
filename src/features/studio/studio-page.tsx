@@ -52,6 +52,7 @@ import { NodeInspector } from '#/features/studio/node-inspector'
 import { NodeLibrary } from '#/features/studio/node-library'
 import { PipelineName } from '#/features/studio/pipeline-name'
 import { NODE_WIDTH } from '#/features/studio/pipeline-node'
+import { ResultsDrawer } from '#/features/studio/results-drawer'
 import { SampleStrip } from '#/features/studio/sample-strip-view'
 import { type AddNodeRequest, StudioCanvas } from '#/features/studio/studio-canvas'
 import {
@@ -623,6 +624,7 @@ function Studio({
                   onAddOutput={addOutput}
                 />
               </span>
+              <ResultsDrawer pipeline={studio.pipeline} run={run} />
               <SampleStrip session={session} run={run} previews={previews} />
               <ViewerPanel session={session} registry={registry} />
             </VStack>

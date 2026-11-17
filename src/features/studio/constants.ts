@@ -70,3 +70,10 @@ export const STRIP_OVERSCAN = 6
 export const STRIP_KEEP_THUMBNAILS = 300
 /** The longest edge of a strip thumbnail: twice its shown size, for sharp high-density screens. */
 export const STRIP_THUMBNAIL_EDGE = 128
+
+/** Results the drawer shows per page; thumbnails are drawn only for the page shown. */
+export const RESULTS_PAGE_SIZE = 60
+/** The longest edge of a result thumbnail. */
+export const RESULT_THUMBNAIL_EDGE = 320
+/** The height of the open results drawer, in pixels. */
+export const RESULTS_DRAWER_HEIGHT = 330

@@ -8,22 +8,17 @@ import { createThumbnailer } from '#/features/previews/thumbnailer'
 import { createThumbnailWorker } from '#/features/runs/engine-runtime'
 import type { RunControllerState } from '#/features/runs/run-controller'
 import { STRIP_ITEM_SIZE, STRIP_THUMBNAIL_EDGE } from '#/features/studio/constants'
-import {
-  createStripThumbnails,
-  type StripThumbnails,
-  scrollToShow,
-  steppedSample,
-  stripWindow,
-} from '#/features/studio/sample-strip'
+import { scrollToShow, steppedSample, stripWindow } from '#/features/studio/sample-strip'
 import type { PreviewState, StudioSession } from '#/features/studio/studio-session'
+import { createThumbnailQueue, type ThumbnailQueue } from '#/features/studio/thumbnail-queue'
 import { formatCount } from '#/lib/format'
 
-let thumbnails: StripThumbnails | undefined
+let thumbnails: ThumbnailQueue<Blob> | undefined
 
 function stripThumbnails() {
   if (!thumbnails) {
     const thumbnailer = createThumbnailer(createThumbnailWorker, { edge: STRIP_THUMBNAIL_EDGE })
-    thumbnails = createStripThumbnails((file, name) => thumbnailer.render(file, name))
+    thumbnails = createThumbnailQueue<Blob>((file, name) => thumbnailer.render(file, name))
   }
   return thumbnails
 }
