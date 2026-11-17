@@ -154,6 +154,13 @@ function Studio({
 }) {
   const { store, runs } = session
   const studio = useSyncExternalStore(store.subscribe, store.getState, store.getState)
+  const viewerOpen = useSyncExternalStore(
+    session.viewer.subscribe,
+    () => session.viewer.getState().open,
+    () => false,
+  )
+  /** The results and the Viewer share the space under the canvas: opening one folds the other. */
+  const [resultsOpen, setResultsOpen] = useState(true)
   const run = useRunState(runs)
   const previews = useSyncExternalStore(
     session.subscribePreviews,
@@ -627,7 +634,15 @@ function Studio({
                   />
                 </RunWatchContext>
               </span>
-              <ResultsDrawer pipeline={studio.pipeline} run={run} />
+              <ResultsDrawer
+                pipeline={studio.pipeline}
+                run={run}
+                isOpen={resultsOpen && !viewerOpen}
+                onOpenChange={(open) => {
+                  setResultsOpen(open)
+                  if (open) session.viewer.setOpen(false)
+                }}
+              />
               <SampleStrip session={session} run={run} previews={previews} />
               <ViewerPanel session={session} registry={registry} />
             </VStack>

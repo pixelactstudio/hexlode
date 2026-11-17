@@ -13,7 +13,7 @@ import { StatusDot } from '@astryxdesign/core/StatusDot'
 import { Text } from '@astryxdesign/core/Text'
 import { ChevronDown, ChevronUp, LayoutGrid, Rows3 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 
 import type { Delivery, Pipeline } from '#/features/engine/types'
 import { createThumbnailer } from '#/features/previews/thumbnailer'
@@ -188,9 +188,19 @@ function summary(results: OutputResult[]) {
  * size change, or a table, sorted by bytes saved or narrowed to the files that failed or skipped,
  * each with its reason. Long runs are shown a page at a time.
  */
-export function ResultsDrawer({ pipeline, run }: { pipeline: Pipeline; run: RunControllerState }) {
+export function ResultsDrawer({
+  pipeline,
+  run,
+  isOpen: open,
+  onOpenChange: setOpen,
+}: {
+  pipeline: Pipeline
+  run: RunControllerState
+  /** Whether the results show. The page folds them while the Viewer is open, so one panel shows. */
+  isOpen: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const outputs = resultOutputs(pipeline, run.stats)
-  const [open, setOpen] = useState(true)
   const [chosen, setChosen] = useState<string | null>(null)
   const [filter, setFilter] = useState<ResultFilter>('all')
   const [order, setOrder] = useState<ResultOrder>('files')
@@ -202,11 +212,14 @@ export function ResultsDrawer({ pipeline, run }: { pipeline: Pipeline; run: RunC
   const [seen, setSeen] = useState(finished)
   if (finished !== seen) {
     setSeen(finished)
-    if (finished) {
-      setOpen(true)
-      setPage(1)
-    }
+    if (finished) setPage(1)
   }
+  // Opening is the page's state, so it changes after this render rather than during it, and only
+  // when a new run finishes.
+  const openForRun = useEffectEvent(() => setOpen(true))
+  useEffect(() => {
+    if (finished) openForRun()
+  }, [finished])
 
   if (run.running || outputs.length === 0) return null
   const output = outputs.find((candidate) => candidate.id === chosen) ?? outputs[0]
@@ -226,7 +239,7 @@ export function ResultsDrawer({ pipeline, run }: { pipeline: Pipeline; run: RunC
             icon={open ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
             variant="ghost"
             size="sm"
-            onClick={() => setOpen((current) => !current)}
+            onClick={() => setOpen(!open)}
           />
           <Text type="label" weight="semibold">
             Results
