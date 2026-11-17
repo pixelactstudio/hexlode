@@ -159,7 +159,7 @@ describe('room for an inserted node', () => {
     }
     const moved = makeRoom(pipeline, 'resize', room)
     expect(moved).toEqual({
-      resize: { x: 300, y: 10 },
+      resize: { x: 300, y: 0 },
       convert: { x: 600, y: 0 },
       output: { x: 900, y: 200 },
     })
@@ -175,6 +175,14 @@ describe('room for an inserted node', () => {
         expect(overlaps, `${a.id} overlaps ${b.id}`).toBe(false)
       }
     }
+  })
+
+  it('lines the node up with the node that feeds it when dropped nearly level', () => {
+    const pipeline: Pipeline = {
+      nodes: [node('files'), node('resize', 300, 20), node('convert', 600, 0)],
+      connections: [link('files', 'resize'), link('resize', 'convert')],
+    }
+    expect(makeRoom(pipeline, 'resize', room)).toEqual({ resize: { x: 300, y: 0 } })
   })
 
   it('moves nothing when the node already fits between its neighbours', () => {

@@ -116,15 +116,29 @@ quick tools.
 - A node library lists every node type by category, one line each. The user searches by name or
   description, narrows the list to one category with the filter button beside the search box, and
   rests the pointer on a node to read what it does and what it takes. A click adds the node;
-  dragging places it on the canvas. Ctrl K opens the same list as a search box. The library folds
+  dragging places it on the canvas. Ctrl K opens the quick add search box. The library folds
   into a rail of node icons to give the canvas more room.
 - The pipeline's name shows as plain text, with no icon, in the Studio's header. Clicking it makes
   it editable.
 - The canvas holds the pipeline. Any output can connect to several nodes, so a pipeline branches
-  like a tree. Nodes and connections can be selected and deleted with the Delete key.
+  like a tree. Nodes and connections can be selected and deleted with the Delete key. Ctrl A
+  selects every node, and the arrow keys move the selection one grid step, or five with Shift.
+- Quick add: letting go of a connection on empty canvas opens a small search box at the pointer.
+  It lists the nodes that output can feed first, then those that narrow the stream with the
+  reason, then the refused ones greyed with the reason. Choosing one adds it there, connected.
+  Tab over the canvas opens the same box at the pointer, after the selected node when exactly one
+  is selected. Ctrl K and Add node after use it too.
+- Dropping a node that has no connections, or a node from the library, onto a connection puts it
+  in between when both halves are allowed; the connection highlights while the node is over it.
+  The nodes after it move right to make room, in one undo step.
+- Tidy layout (L, or the canvas controls and menu) lays the pipeline out in columns, left to right,
+  with as few crossing connections as it can, in one undo step.
+- A minimap in the corner shows the whole pipeline in category colours; M shows or hides it. F
+  frames the selected nodes, or the whole pipeline when none is selected. A large pipeline can
+  zoom out to fit.
 - Right-clicking a node, a connection or the empty canvas opens a menu: add a node after this one,
-  add an Output, duplicate, disconnect, delete, undo, redo and fit to screen. Shift and right-click
-  opens the browser's own menu.
+  add an Output, duplicate, disconnect, delete, undo, redo, tidy layout, fit to screen and the
+  minimap. Shift and right-click opens the browser's own menu.
 - An inspector panel opens when a node is selected. It shows the node's settings, why the sample
   skipped or failed it, and the last run as tiles (done, skipped, failed) with the size before and
   after. Options most people never change sit under More options.

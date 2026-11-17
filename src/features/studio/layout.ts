@@ -228,7 +228,8 @@ export interface RoomOptions {
 
 /**
  * Room for a node just put into a connection: the node moves right of the nodes that feed it,
- * and everything after it moves right as far as it needs to clear the node, keeping its shape.
+ * level with its source when it is nearly so, and everything after it moves right as far as it
+ * needs to clear the node, keeping its shape.
  * Returns only the nodes that move.
  */
 export function makeRoom(
@@ -248,8 +249,11 @@ export function makeRoom(
     node.position.x,
     ...sources.map((source) => up(source.position.x + widthOf(source.id) + gap)),
   )
+  // Dropped nearly level with the one node that feeds it, it lines up with that node.
+  const level = sources.length === 1 && Math.abs(sources[0].position.y - node.position.y) <= gap
+  const y = level ? sources[0].position.y : node.position.y
   const moved: Record<string, Point> = {}
-  if (x !== node.position.x) moved[nodeId] = { x, y: node.position.y }
+  if (x !== node.position.x || y !== node.position.y) moved[nodeId] = { x, y }
 
   const targets = pipeline.connections
     .filter((link) => link.source === nodeId)
