@@ -1,6 +1,6 @@
 # Hexlode implementation plan
 
-> Updated: 2026-11-10
+> Updated: 2026-11-17
 > Product: [idea.md](./idea.md). Vocabulary: [CONTEXT.md](./CONTEXT.md). Decisions: [docs/adr/](./docs/adr/).
 
 ## Goal
@@ -10,11 +10,13 @@ Studio with all 33 nodes from the catalogue in [idea.md](./idea.md). It ships in
 builds the whole application and node batch 1. Phases 2 and 3 only add node batches 2 and 3. Each
 phase is deployable and passes its exit gate before the next phase starts.
 
-Version 2 adds phases 4 to 7 on top of version 1. They make the pipeline easy to share and find,
-keep the app working offline, and open the photos people actually have.
+Version 2 added phases 4 to 7 on top of version 1. They made the pipeline easy to share and find,
+kept the app working offline, and opened the photos people actually have. Phase 7 (Remove
+background) was removed in version 3.
 
-Active phase: **Version 2, phases 4 to 7**, built together on one branch. Phases 1 to 3 are built
-and pass their exit gates.
+Version 3 cuts Hexlode down to two things, the tools and the Studio, and makes the Studio better.
+
+Active phase: **Version 3**. Phases 1 to 6 are built and pass their exit gates.
 
 ## Phase 1: the application and node batch 1
 
@@ -160,6 +162,31 @@ the worker. Hexlode decodes HEIC but does not write it
 Exit gate: iPhone-style photos (grid tiles, `irot` rotation with an EXIF orientation, GPS, a
 Display P3 profile, transparency) decode with the right dimensions, orientation and metadata, and
 the node pair matrix passes with HEIC fixtures.
+
+## Version 3: tools and the Studio
+
+1. Removed: Remove background with its model, ONNX Runtime and `/models/` route (ADR 0017 is
+   superseded); the file handlers, the `/open` page and the Android share target; the marketing
+   home page with its GSAP scenes (ADR 0009 is superseded).
+2. The home page is a plain list of every tool in four groups (`src/features/tools/`), the top bar
+   holds Tools and the Studio, the footer is one line, and tool pages share one frame without tabs,
+   eyebrows or step numbers.
+3. Correctness: step cache files are written whole or not at all and keyed by app and codec
+   versions; AVIF and QOI outputs are turned upright; a crashed worker fails only its own items;
+   saved pipelines survive other tabs and unreadable storage; pipeline links stay out of analytics
+   and error reports; robots.txt lets crawlers reach the built-in tools; an old tab keeps its
+   build's files after a deploy.
+4. Speed: run statistics publish once per frame without deep copies; moving nodes neither renders
+   previews nor re-reads image headers; the worker pool stays alive between runs; the canvas
+   rebuilds only the nodes that changed.
+5. Studio: several nodes can be selected, copied and pasted; quick add opens at the pointer when a
+   connection is dropped on empty canvas or Tab is pressed; a node dropped on a connection is
+   inserted into it; tidy layout, minimap and keyboard nudging; the Viewer shows a node's output at
+   full preview size with zoom, compare and diff; the sample strip picks the sample; the results
+   drawer lists what each Output saved; connections and nodes show a run as it happens.
+
+Exit gate: `pnpm validate` passes, the node pair matrix passes without Remove background, and the
+home page fits a 1440 × 900 screen without scrolling.
 
 ## Engine design
 
