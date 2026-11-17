@@ -125,9 +125,19 @@ quick tools.
 - Right-clicking a node, a connection or the empty canvas opens a menu: add a node after this one,
   add an Output, duplicate, disconnect, delete, undo, redo and fit to screen. Shift and right-click
   opens the browser's own menu.
-- An inspector panel opens when a node is selected. It shows the node's settings, its preview with
-  format, dimensions and size, and the last run as tiles (done, skipped, failed) with the size
-  before and after. Options most people never change sit under More options.
+- An inspector panel opens when a node is selected. It shows the node's settings, why the sample
+  skipped or failed it, and the last run as tiles (done, skipped, failed) with the size before and
+  after. Options most people never change sit under More options.
+- A Viewer is docked below the canvas. It shows the selected node's output on the sample image at
+  full preview size (1024 pixels), not the thumbnail, with its format, dimensions and size change
+  against the input, such as "−62% · 184 KB". The user zooms with the wheel or buttons, drags to
+  pan, and switches between Fit and 1:1; above 100% pixels show square. Compare sets the output
+  against the sample as it entered the pipeline, or against the node it receives from, with a
+  split handle dragged across the image. Diff marks the pixels that changed, faint for the small
+  differences lossy encoding makes and solid for real changes, and says what share changed. Data
+  nodes show their text, and document nodes what they make. The Viewer folds into a bar, its
+  height is dragged, and both are remembered. Keys: V opens or closes it, C compares, 0 fits and 1
+  shows 100%.
 - How the Studio works and its shortcuts are behind a help button, not always on screen.
 - A new Studio opens a template picker: Web-ready photos, Photos for email, Remove location, Square
   thumbnails, WebP and AVIF, Responsive image set, Watermark and compress, Instagram carousel, and

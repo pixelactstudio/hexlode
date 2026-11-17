@@ -108,6 +108,11 @@ _Avoid_: intermediate, snapshot
 The image the Studio uses to render live previews on nodes.
 _Avoid_: preview image, test image
 
+**Viewer**:
+The panel below the Studio canvas that shows the selected node's output on the sample image at full
+preview size, alone, compared with a split, or as a diff.
+_Avoid_: lightbox, preview pane, inspector preview
+
 **Estimate**:
 The predicted work and duration of a run, shown before it starts.
 _Avoid_: forecast, quote
