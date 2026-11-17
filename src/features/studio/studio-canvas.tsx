@@ -50,6 +50,7 @@ import {
   FIT_VIEW,
   FIT_VIEW_DURATION_MS,
   GRID_STEP,
+  INSERT_GAP,
   LAYOUT_COLUMN_GAP,
   LAYOUT_NODE_HEIGHT,
   LAYOUT_ROW_GAP,
@@ -101,7 +102,7 @@ const CANVAS_TOKENS = [
   '[--xy-selection-background-color:var(--color-accent-muted)]',
   '[--xy-selection-border:1px_solid_var(--color-accent)]',
   '[--xy-minimap-background-color:var(--color-background-surface)]',
-  '[--xy-minimap-mask-background-color:var(--color-overlay)]',
+  '[--xy-minimap-mask-background-color:var(--color-background-muted)]',
   '[--xy-minimap-mask-stroke-color:var(--color-accent)]',
   '[--xy-minimap-mask-stroke-width:2]',
   // The connection a dragged node would split.
@@ -463,13 +464,24 @@ export function StudioCanvas({
     )
   }
 
+  /** How a node dropped into a connection makes room for itself. */
+  const room = () => ({
+    sizes: measured,
+    defaultSize: { width: NODE_WIDTH, height: LAYOUT_NODE_HEIGHT },
+    gap: INSERT_GAP,
+    grid: GRID_STEP,
+  })
+
   const onNodeDragStop = (node: PipelineFlowNode) => {
     const target = insertTarget
     const before = dragStart.current
     setInsertTarget(null)
     dragStart.current = null
     if (target && target.status !== 'refused') {
-      const check = store.insertNode(target.connectionId, node.id, { before: before ?? undefined })
+      const check = store.insertNode(target.connectionId, node.id, {
+        before: before ?? undefined,
+        room: room(),
+      })
       if (check.status !== 'refused') {
         explain(check)
         return
@@ -500,7 +512,7 @@ export function StudioCanvas({
     if (type) {
       const at = { x: position.x - NODE_WIDTH / 2, y: position.y - 40 }
       if (target && !running) {
-        const added = store.addNodeInto(type, target.connectionId, at)
+        const added = store.addNodeInto(type, target.connectionId, at, room())
         if (added) {
           track('node_added', { nodeType: type, method: 'drag' })
           explain(added.check)
@@ -870,10 +882,10 @@ export function StudioCanvas({
               pannable
               zoomable
               ariaLabel="Minimap"
-              nodeColor={(node) => `var(--color-${toneOf(node.data.category)}-vivid)`}
+              nodeColor={(node) => `var(--color-text-${toneOf(node.data.category)})`}
               nodeBorderRadius={8}
               nodeStrokeWidth={0}
-              offsetScale={6}
+              offsetScale={2}
               className="overflow-hidden rounded-lg border border-border shadow-sm"
             />
           ) : null}

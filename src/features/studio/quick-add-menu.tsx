@@ -101,6 +101,17 @@ export function QuickAddMenu({
     rows.current.get(current)?.scrollIntoView({ block: 'nearest' })
   }, [current])
 
+  // The popover stays a moment while it fades out: its search box lets go of the keyboard at
+  // once, so canvas shortcuts work straight away.
+  const release = () => {
+    const focused = document.activeElement
+    if (focused instanceof HTMLElement && root.current?.contains(focused)) focused.blur()
+  }
+  const choose = (type: string) => {
+    release()
+    onChoose(type)
+  }
+
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
@@ -110,10 +121,11 @@ export function QuickAddMenu({
     } else if (event.key === 'Enter') {
       event.preventDefault()
       const choice = usable[current]
-      if (choice) onChoose(choice.type)
+      if (choice) choose(choice.type)
     } else if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
+      release()
       onClose()
     }
   }
@@ -179,7 +191,7 @@ export function QuickAddMenu({
                     <Item
                       label={choice.label}
                       description={
-                        refused && choice.check?.status === 'refused'
+                        choice.check && choice.check.status !== 'ok'
                           ? choice.check.message
                           : choice.description
                       }
@@ -191,11 +203,11 @@ export function QuickAddMenu({
                         ) : undefined
                       }
                       endContent={
-                        narrows ? <Token label={narrows.label} size="sm" color="blue" /> : undefined
+                        narrows ? <Token label="Narrows" size="sm" color="blue" /> : undefined
                       }
                       isHighlighted={position === current}
                       isDisabled={refused}
-                      onClick={() => onChoose(choice.type)}
+                      onClick={() => choose(choice.type)}
                     />
                   </div>
                 </div>

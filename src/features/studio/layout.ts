@@ -216,3 +216,59 @@ export function layoutPipeline(
   }
   return result
 }
+
+export interface RoomOptions {
+  /** Measured node sizes; others use `defaultSize`. */
+  sizes?: Record<string, LayoutSize>
+  defaultSize: LayoutSize
+  /** The least space between a node and the next. */
+  gap: number
+  grid: number
+}
+
+/**
+ * Room for a node just put into a connection: the node moves right of the nodes that feed it,
+ * and everything after it moves right as far as it needs to clear the node, keeping its shape.
+ * Returns only the nodes that move.
+ */
+export function makeRoom(
+  pipeline: Pipeline,
+  nodeId: string,
+  { sizes = {}, defaultSize, gap, grid }: RoomOptions,
+): Record<string, Point> {
+  const byId = new Map(pipeline.nodes.map((node) => [node.id, node]))
+  const node = byId.get(nodeId)
+  if (!node) return {}
+  const widthOf = (id: string) => (sizes[id] ?? defaultSize).width
+  const up = (value: number) => Math.ceil(value / grid) * grid
+  const sources = pipeline.connections
+    .filter((link) => link.target === nodeId)
+    .flatMap((link) => byId.get(link.source) ?? [])
+  const x = Math.max(
+    node.position.x,
+    ...sources.map((source) => up(source.position.x + widthOf(source.id) + gap)),
+  )
+  const moved: Record<string, Point> = {}
+  if (x !== node.position.x) moved[nodeId] = { x, y: node.position.y }
+
+  const targets = pipeline.connections
+    .filter((link) => link.source === nodeId)
+    .flatMap((link) => byId.get(link.target) ?? [])
+  const reach = up(x + widthOf(nodeId) + gap)
+  const shift = Math.max(0, ...targets.map((target) => reach - target.position.x))
+  if (shift === 0) return moved
+  // Everything after the node moves together.
+  const after = new Set<string>()
+  const queue = targets.map((target) => target.id)
+  while (queue.length > 0) {
+    const id = queue.shift() as string
+    if (after.has(id) || id === nodeId) continue
+    after.add(id)
+    for (const link of pipeline.connections) if (link.source === id) queue.push(link.target)
+  }
+  for (const id of after) {
+    const { position } = byId.get(id) as Pipeline['nodes'][number]
+    moved[id] = { x: position.x + shift, y: position.y }
+  }
+  return moved
+}

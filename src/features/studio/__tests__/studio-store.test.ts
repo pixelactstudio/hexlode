@@ -342,6 +342,22 @@ describe('studio store', () => {
     expect(store.getState().pipeline).toEqual(before)
   })
 
+  it('makes room for an inserted node in the same undo step', () => {
+    const store = blank()
+    const output = store.addNodeAfter('output', 'files', { x: 300, y: 0 })?.id as string
+    const [connection] = store.getState().pipeline.connections
+    const resize = store.addNode('resize', { x: 150, y: 0 }) as string
+    const before = store.getState().pipeline
+    store.insertNode(connection.id, resize, {
+      room: { defaultSize: { width: 224, height: 80 }, gap: 60, grid: 20 },
+    })
+    const at = (id: string) => store.getState().pipeline.nodes.find((n) => n.id === id)?.position
+    expect(at(resize)).toEqual({ x: 300, y: 0 })
+    expect(at(output)).toEqual({ x: 600, y: 0 })
+    store.undo()
+    expect(store.getState().pipeline).toEqual(before)
+  })
+
   it('inserts a dragged node with its move as one undo step', () => {
     const store = blank()
     store.addNodeAfter('output', 'files', { x: 400, y: 0 })

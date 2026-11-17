@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Connection, Pipeline, PipelineNode } from '#/features/engine/types'
 import { TEMPLATES } from '#/features/pipelines/templates'
-import { type LayoutSize, layoutPipeline } from '#/features/studio/layout'
+import { type LayoutSize, layoutPipeline, makeRoom } from '#/features/studio/layout'
 
 const WIDTH = 224
 
@@ -140,5 +140,63 @@ describe('pipeline layout', () => {
         expect(y % 20).toBe(0)
       }
     }
+  })
+})
+
+describe('room for an inserted node', () => {
+  const room = { defaultSize: { width: WIDTH, height: 80 }, gap: 60, grid: 20 }
+
+  it('moves the node clear of its source and the nodes after it clear of the node', () => {
+    // Resize was dropped onto the short connection from Files to Convert, overlapping both.
+    const pipeline: Pipeline = {
+      nodes: [
+        node('files'),
+        node('convert', 300, 0),
+        node('output', 600, 200),
+        node('resize', 150, 10),
+      ],
+      connections: [link('files', 'resize'), link('resize', 'convert'), link('convert', 'output')],
+    }
+    const moved = makeRoom(pipeline, 'resize', room)
+    expect(moved).toEqual({
+      resize: { x: 300, y: 10 },
+      convert: { x: 600, y: 0 },
+      output: { x: 900, y: 200 },
+    })
+    const placed = {
+      ...Object.fromEntries(pipeline.nodes.map((n) => [n.id, n.position])),
+      ...moved,
+    }
+    const all = boxes(pipeline, placed, {})
+    for (const a of all) {
+      for (const b of all) {
+        if (a.id === b.id) continue
+        const overlaps = a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom
+        expect(overlaps, `${a.id} overlaps ${b.id}`).toBe(false)
+      }
+    }
+  })
+
+  it('moves nothing when the node already fits between its neighbours', () => {
+    const pipeline: Pipeline = {
+      nodes: [node('files'), node('resize', 300, 0), node('convert', 600, 0)],
+      connections: [link('files', 'resize'), link('resize', 'convert')],
+    }
+    expect(makeRoom(pipeline, 'resize', room)).toEqual({})
+  })
+
+  it('leaves nodes that do not come after the node where they are', () => {
+    const pipeline: Pipeline = {
+      nodes: [
+        node('files'),
+        node('rename', 300, 300),
+        node('resize', 100, 0),
+        node('convert', 300, 0),
+      ],
+      connections: [link('files', 'rename'), link('files', 'resize'), link('resize', 'convert')],
+    }
+    const moved = makeRoom(pipeline, 'resize', room)
+    expect(moved.rename).toBeUndefined()
+    expect(moved.convert).toEqual({ x: 600, y: 0 })
   })
 })

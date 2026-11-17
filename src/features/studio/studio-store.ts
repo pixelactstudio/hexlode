@@ -16,6 +16,7 @@ import {
   MAX_UNDO_STEPS,
   SETTINGS_UNDO_WINDOW_MS,
 } from '#/features/studio/constants'
+import { makeRoom, type RoomOptions } from '#/features/studio/layout'
 
 export interface StudioState {
   pipeline: Pipeline
@@ -245,6 +246,17 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
     }
   }
 
+  /** `pipeline` with room made around a node just put into a connection. */
+  const withRoom = (pipeline: Pipeline, nodeId: string, room: RoomOptions): Pipeline => {
+    const moved = makeRoom(pipeline, nodeId, room)
+    return {
+      ...pipeline,
+      nodes: pipeline.nodes.map((node) =>
+        moved[node.id] ? { ...node, position: moved[node.id] } : node,
+      ),
+    }
+  }
+
   const duplicateNodes = (nodeIds: string[]) => {
     const ids = new Set(nodeIds)
     return addCopies(
@@ -402,16 +414,25 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
      * step: back to `before` when given (the pipeline before a drag), else the current one.
      * Changes nothing when refused.
      */
-    insertNode(connectionId: string, nodeId: string, { before }: { before?: Pipeline } = {}) {
+    insertNode(
+      connectionId: string,
+      nodeId: string,
+      { before, room }: { before?: Pipeline; room?: RoomOptions } = {},
+    ) {
       const { check, pipeline } = splice(state.pipeline, connectionId, nodeId)
-      if (pipeline) change(pipeline, { before })
+      if (pipeline) change(room ? withRoom(pipeline, nodeId, room) : pipeline, { before })
       return check
     },
     /**
      * Adds a node into a connection as one undo step. When the connection refuses the node, it
      * is added unconnected where it was dropped.
      */
-    addNodeInto(type: string, connectionId: string, position: { x: number; y: number }) {
+    addNodeInto(
+      type: string,
+      connectionId: string,
+      position: { x: number; y: number },
+      room?: RoomOptions,
+    ) {
       const definition = registry.get(type)
       if (!definition || !definition.hasInput) return null
       const id = nextId(type)
@@ -420,7 +441,7 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
         nodes: [...state.pipeline.nodes, { id, type, settings: {}, position }],
       }
       const { check, pipeline } = splice(withNode, connectionId, id)
-      change(pipeline ?? withNode)
+      change(pipeline && room ? withRoom(pipeline, id, room) : (pipeline ?? withNode))
       emit(selection([id], id))
       return { id, check }
     },

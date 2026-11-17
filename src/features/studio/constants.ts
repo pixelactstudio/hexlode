@@ -19,6 +19,8 @@ export const NUDGE_STEP_LARGE = 100
 /** A tidy layout's spacing between columns and between nodes in a column. */
 export const LAYOUT_COLUMN_GAP = 100
 export const LAYOUT_ROW_GAP = 40
+/** The least space a node dropped into a connection keeps from its neighbours. */
+export const INSERT_GAP = 60
 /** The height assumed for a node the canvas has not measured yet. */
 export const LAYOUT_NODE_HEIGHT = 80
 export const TIDY_DURATION_MS = 360
