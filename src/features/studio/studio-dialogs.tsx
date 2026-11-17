@@ -1,6 +1,5 @@
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
-import { CommandPalette } from '@astryxdesign/core/CommandPalette'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 import { Divider } from '@astryxdesign/core/Divider'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
@@ -12,10 +11,8 @@ import { NumberInput } from '@astryxdesign/core/NumberInput'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
-import { createStaticSource, type SearchableItem } from '@astryxdesign/core/Typeahead'
 import { FilePlus, FolderOpen, History, Upload } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { IconTile } from '#/features/app-shell/icon-tile'
 import { GIGABYTE } from '#/features/engine/constants'
 import type { NodeRegistry } from '#/features/engine/types'
 import { MAX_PIPELINE_NAME_LENGTH, SAVE_NOTICE } from '#/features/pipelines/constants'
@@ -25,7 +22,6 @@ import type { SavedPipeline, Template } from '#/features/pipelines/types'
 import { engineRuntime } from '#/features/runs/engine-runtime'
 import { MAX_STEP_CACHE_GIGABYTES, MIN_STEP_CACHE_GIGABYTES } from '#/features/settings/constants'
 import { readSettings, writeSettings } from '#/features/settings/settings'
-import { CATEGORIES, NODE_ICONS, toneOf } from '#/features/studio/node-ui'
 import { PipelineSteps } from '#/features/studio/pipeline-steps'
 import { track } from '#/features/usage/usage'
 import { formatAge, formatBytes } from '#/lib/format'
@@ -129,69 +125,6 @@ export function TemplatePicker({
   )
 }
 
-interface NodeChoice extends SearchableItem<{ group: string; description: string }> {}
-
-/** A searchable list of node types, for adding a node from the keyboard or the canvas menu. */
-export function NodePicker({
-  isOpen,
-  onOpenChange,
-  registry,
-  hasFiles,
-  onChoose,
-}: {
-  isOpen: boolean
-  onOpenChange: (open: boolean) => void
-  registry: NodeRegistry
-  hasFiles: boolean
-  onChoose: (type: string) => void
-}) {
-  const choices: NodeChoice[] = registry
-    .list()
-    .filter((node) => !(node.type === 'files' && hasFiles))
-    .map((node) => ({
-      id: node.type,
-      label: node.label,
-      auxiliaryData: {
-        group: CATEGORIES.find((category) => category.id === node.category)?.label ?? '',
-        description: node.description,
-      },
-    }))
-  return (
-    <CommandPalette<NodeChoice>
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
-      label="Add a node"
-      width={520}
-      maxHeight={600}
-      searchSource={createStaticSource(choices, {
-        keywords: (item) => [item.auxiliaryData?.description ?? ''],
-      })}
-      emptyBootstrapText="Type to find a node"
-      onValueChange={(type) => {
-        onChoose(type)
-        onOpenChange(false)
-      }}
-      renderItem={(item) => {
-        const icon = NODE_ICONS[item.id]
-        const definition = registry.get(item.id)
-        return (
-          <span className="flex w-full min-w-0 items-center gap-3 overflow-hidden">
-            {icon ? <IconTile icon={icon} tone={toneOf(definition?.category)} size="sm" /> : null}
-            <span className="min-w-0 flex-1 overflow-hidden">
-              <Text type="label" maxLines={1}>
-                {item.label}
-              </Text>
-              <Text type="supporting" maxLines={1} hasTruncateTooltip={false}>
-                {item.auxiliaryData?.description}
-              </Text>
-            </span>
-          </span>
-        )
-      }}
-    />
-  )
-}
-
 const GUIDE_STEPS = [
   ['Add images', 'Drop images on the canvas, or select the Files node.'],
   ['Connect steps', 'Drag from the right edge of a node to the left edge of the next one.'],
@@ -200,9 +133,15 @@ const GUIDE_STEPS = [
 ] as const
 
 const SHORTCUTS = [
-  ['Add a node', 'mod+k'],
-  ['Duplicate the selected node', 'mod+d'],
+  ['Add a node at the pointer', 'tab'],
+  ['Find a node', 'mod+k'],
+  ['Select all', 'mod+a'],
+  ['Move the selection', 'left+right+up+down'],
+  ['Duplicate the selection', 'mod+d'],
   ['Delete the selection', 'delete'],
+  ['Tidy layout', 'l'],
+  ['Frame the selection or all', 'f'],
+  ['Show or hide the minimap', 'm'],
   ['Undo', 'mod+z'],
   ['Redo', 'mod+shift+z'],
   ['Save', 'mod+s'],

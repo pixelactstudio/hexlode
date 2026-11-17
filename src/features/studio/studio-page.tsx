@@ -47,13 +47,13 @@ import {
   LIBRARY_WIDTH,
   STUDIO_MIN_WIDTH,
 } from '#/features/studio/constants'
+import { isForSomethingElse } from '#/features/studio/keyboard'
 import { NodeInspector } from '#/features/studio/node-inspector'
 import { NodeLibrary } from '#/features/studio/node-library'
 import { PipelineName } from '#/features/studio/pipeline-name'
 import { NODE_WIDTH } from '#/features/studio/pipeline-node'
 import { type AddNodeRequest, StudioCanvas } from '#/features/studio/studio-canvas'
 import {
-  NodePicker,
   OpenDialog,
   SaveDialog,
   SettingsDialog,
@@ -115,13 +115,6 @@ function viewCentre(flow: Pick<ReactFlowInstance, 'getViewport'>, nodeCount: num
         y: (bounds.height / 2 - y) / zoom - 60 + offset,
       }
     : { x: offset, y: offset }
-}
-
-/** Whether a key press or clipboard event belongs to a field or an open dialog, not the canvas. */
-function isForSomethingElse(event: Event) {
-  const target = event.target as HTMLElement | null
-  if (target?.closest?.('input, textarea, select, [contenteditable=true], dialog')) return true
-  return document.querySelector('dialog[open]') !== null
 }
 
 /** The saved pipeline or the draft to open, or null to offer the templates. */
@@ -624,6 +617,7 @@ function Studio({
                   studio={studio}
                   run={run}
                   previews={previews}
+                  nodeRequest={nodeRequest}
                   onAddNode={setNodeRequest}
                   onAddOutput={addOutput}
                 />
@@ -678,18 +672,6 @@ function Studio({
         description={`Your unsaved changes to “${studio.name}” will be lost. Save the pipeline first to keep them.`}
         actionLabel="Discard changes"
         onAction={() => setDialog('templates')}
-      />
-      <NodePicker
-        isOpen={nodeRequest !== null}
-        onOpenChange={(open) => {
-          if (!open) setNodeRequest(null)
-        }}
-        registry={registry}
-        hasFiles={hasFiles}
-        onChoose={(type) => {
-          if (nodeRequest) addNode(type, 'search', nodeRequest)
-          setNodeRequest(null)
-        }}
       />
       <SaveDialog
         isOpen={dialog === 'save'}
