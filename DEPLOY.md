@@ -2,7 +2,7 @@
 
 Hexlode is two Docker images. The web app (`apps/web`) is everything a visitor uses and works on its
 own: without an API, images are processed on the visitor's device and the Hub, sign-in and Say it
-stay hidden. The API (`apps/api`) adds accounts, the Hub, API keys, server runs and Say it, and
+stay hidden. The API (`apps/api`) adds accounts, the Hub, API keys and Say it, and
 needs PostgreSQL. CI publishes both images to GitHub's container registry. They never need
 rebuilding to change a setting ([ADR 0008](./docs/adr/0008-one-image-configured-at-runtime.md)).
 
@@ -222,9 +222,9 @@ other apps there.
    step 1 above.
 3. **The environment.** `apps/api/.env.example` lists every variable with what it does. At least
    `DATABASE_URL` (the internal connection URL), `BETTER_AUTH_URL` (the API's public address) and
-   `BETTER_AUTH_SECRET` (at least 32 random characters). Sign-in with GitHub and Google, server runs
-   (`HEXLODE_RUNS_ENABLED=true`) and Say it (`ANTHROPIC_API_KEY`) are each off until their
-   variables are set.
+   `BETTER_AUTH_SECRET` (at least 32 random characters). Sign-in with GitHub and Google and Say it
+   (`ANTHROPIC_API_KEY`) are each off until their variables are set. Server runs are not in this
+   release yet.
 4. **The domain.** Its own host, such as `api.example.com`, with HTTPS, on the container port the
    image exposes. Then set `VITE_API_URL` on the web application to that address and redeploy it.
 5. **Zero-downtime deploys.** The same **Update Config** as the web app, with `/health` as the
@@ -236,22 +236,23 @@ the API application in Dokploy after an API release.
 
 ## Self-hosting with Docker Compose
 
-`compose.yaml` at the repository root runs the web app, the API and PostgreSQL together from the
-published images:
+`compose.yaml` at the repository root builds the web app and the API from the repository and runs
+them with PostgreSQL 17:
 
 ```bash
 git clone https://github.com/pixelactstudio/hexlode.git
 cd hexlode
-docker compose up -d
+cp .env.example .env
+docker compose up -d --build
 ```
 
-The comments in `compose.yaml` list the variables to set, such as the API's secret and public
-addresses. Put them in a `.env` file next to it; Docker Compose reads it. The database keeps its
+`.env.example` lists every variable with a one-line comment: the database's user and password, the
+API's secret and public addresses, and the web app's public settings. Docker Compose reads `.env`. The database keeps its
 data in a named volume, so `docker compose down` keeps it and `docker compose down --volumes`
 deletes it. Put a reverse proxy with HTTPS in front of both apps: browsers only allow the file
 storage Hexlode processes images in on secure pages, and session cookies need HTTPS too.
 
-To update, `docker compose pull && docker compose up -d`. The API migrates the database as it
+To update, `git pull && docker compose up -d --build`. The API migrates the database as it
 starts.
 
 ## Running the web image alone

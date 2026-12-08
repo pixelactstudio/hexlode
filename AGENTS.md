@@ -11,19 +11,22 @@ native engine in Rust.
   Work only on the active phase unless the user asks otherwise.
 - `CONTEXT.md` is the glossary. Use its terms in code, UI text and docs.
 - `docs/adr/` records decisions with their reasons. Read the matching ADR before changing the
-  engine, codecs, storage, analytics, the pipeline file format, the workspace layout or the
-  toolchain.
-- Version 4 work follows `docs/platform/contract.md`.
+  engine, codecs, storage, analytics, the pipeline file format, the API, custom nodes, the workspace
+  layout or the toolchain.
 
 When the user changes a decision, update the document that owns it in the same change.
 
 ## Layout
 
 - `apps/web` (`@hexlode/web`): the TanStack Start app (React 19, Vite+, Nitro), React Flow, Astryx
-  with Tailwind, Motion, jSquash codecs in Web Workers, OPFS, PostHog and Sentry.
-- `apps/*`: other deployables. `packages/*`: shared libraries (`@hexlode/<name>`), exported as
-  TypeScript source from `src/index.ts`. `tooling/typescript-config` and `tooling/vite-config`: the
-  shared tsconfig bases and Vitest project helpers. `crates/*`: the Rust workspace.
+  with Tailwind, Motion, PostHog and Sentry. It runs the browser engine from `@hexlode/core` and
+  `@hexlode/host-browser`.
+- `apps/api` (`@hexlode/api`): Hono on Bun, with Better Auth (`@hexlode/auth`) and Drizzle on
+  Postgres (`@hexlode/database`). Its routes are zod schemas in `@hexlode/api-contract`.
+- `packages/*`: shared libraries (`@hexlode/<name>`), exported as TypeScript source from
+  `src/index.ts`. `@hexlode/format` and `@hexlode/drop` are also built and published to npm.
+  `tooling/typescript-config` and `tooling/vite-config`: the shared tsconfig bases and Vitest
+  project helpers. `crates/*`: the Rust workspace, the native engine and the `hexlode` command.
 - Import boundaries live in the root `vite.config.ts` and lint enforces them: packages never import
   an app, `@hexlode/format` imports no other workspace, `@hexlode/core` imports only
   `@hexlode/format` and no React, and client code never imports server packages.
@@ -43,10 +46,18 @@ CI.
 ## Code
 
 - Each workspace imports its own `src/` with the `#/` prefix, mapped in its `package.json`
-  `imports`. Other workspaces are imported by package name.
+  `imports`, except `apps/api`, `packages/api-contract`, `packages/auth`, `packages/database` and
+  `packages/testing`, which import their own files by relative path (ADR 0022). Other workspaces
+  are imported by package name.
+- Leave out what cannot be finished, and say so: no TODOs, stubs that pretend to work or
+  commented-out code.
+- Validate every input at the boundary (zod in TypeScript, serde plus explicit checks in Rust) and
+  bound every size: bytes, pixels, items, nodes, memory and time.
 - Put web domain code in `apps/web/src/features/<feature>/`. Routes compose features.
-- Keep the engine and node logic in plain TypeScript with no React. Components subscribe to engine
-  events.
+- A node's ports, settings schema and defaults go in the node catalogue in `@hexlode/format`, and
+  its behaviour in `@hexlode/core`, in plain TypeScript with no React. Components subscribe to
+  engine events. A node the native engine lacks is marked browser-only, with a reason, in
+  `packages/conformance/support.json`.
 - Run pixel work, decoding and encoding in Web Workers.
 - Put a feature's limits and defaults in `constants.ts`, its contracts in `types.ts`, and its
   parsing in `validators.ts`.
@@ -68,7 +79,8 @@ CI.
   `apps/web/src/features/seo/constants.ts` or the template in
   `apps/web/src/features/seo/share-card.tsx`; the web app's `seo:build` script renders them
   (ADR 0010). A new indexable page gets an entry in `SEO_PAGES` and uses `pageHead` in its route.
-- Keep secrets in `.env.local`. `.env.example` holds placeholders only.
+- Keep secrets in `apps/web/.env.local`, `apps/api/.env` or the root `.env` for `compose.yaml`.
+  Every `.env.example` holds placeholders only.
 
 ## Tests
 
@@ -80,7 +92,10 @@ CI.
   `.test.ts` in Node, `.browser.test.ts` in real browsers, `.integration.test.ts` against services,
   `.e2e.test.ts` against a production build.
 - Import test APIs from `vite-plus/test` and browser-mode APIs from `vite-plus/test/browser`.
-- Add every new node to the node pair matrix.
+- Add every new node to the node pair matrix, and a node the native engine runs to a conformance
+  case in `packages/conformance/cases/`.
+- Rust tests follow Cargo's layout: a `#[cfg(test)]` module at the end of each file, and
+  integration tests in each crate's `tests/`.
 
 ## UI
 

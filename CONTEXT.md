@@ -1,7 +1,8 @@
 # Hexlode
 
-Hexlode processes images in the browser, through quick tools for single jobs and a Studio for
-building branching pipelines.
+Hexlode processes images through quick tools for single jobs and a Studio for building branching
+pipelines. The same pipeline file also runs as a tool, inside other websites, from the command line
+and on a server.
 
 ## Language
 
@@ -65,10 +66,24 @@ A setting of one node that the pipeline file lists under `tool`, for people who 
 a tool to change without opening the Studio.
 _Avoid_: exposed setting, parameter
 
+**Tool**:
+A pipeline whose file has a `tool`: a title, an optional description and pinned settings. It opens
+in tool mode, which shows only the pinned settings, where a pipeline tool shows every step.
+_Avoid_: widget, app, form
+
+**Requirements**:
+The custom nodes a pipeline file lists under `requires.customNodes`, each by id and SHA-256. A host
+runs only the custom nodes listed there.
+_Avoid_: dependencies, imports
+
 **Custom node**:
 A node whose type is `custom:<sha256>`, run from a WebAssembly module that the pipeline file names
 under `requires`. Only listed custom nodes are allowed.
 _Avoid_: plugin, extension
+
+**Custom node ABI**:
+The exports a custom node's module must have and how a host calls them; version 1 is the only one.
+_Avoid_: plugin API, interface
 
 **Node catalogue**:
 What `@hexlode/format` knows about each built-in node type: its ports, settings schema and
@@ -84,6 +99,11 @@ _Avoid_: share URL, permalink
 **Run**:
 One execution of a pipeline over a set of input items.
 _Avoid_: job, batch, execution
+
+**Server run**:
+A run the API does on uploaded files with the native engine, returning the delivered files as a
+ZIP. Off unless the server turns it on.
+_Avoid_: cloud job, remote run
 
 **Item**:
 One unit that flows through a pipeline: an image, data (JSON or text) or a document (PDF or ICO).
@@ -146,3 +166,134 @@ _Avoid_: download node, sink, export node
 **Delivery**:
 What an Output node hands to the user when its items are complete: a ZIP or files in a folder.
 _Avoid_: download, bundle
+
+### Platform
+
+**Hub**:
+The shared library of published pipelines and custom nodes, served by the API.
+_Avoid_: marketplace, gallery, store
+
+**Hub pipeline**:
+A pipeline file published to the Hub under a slug, with a title, a description and a visibility.
+_Avoid_: listing, post
+
+**Visibility**:
+Who can read a Hub pipeline: public (listed and searchable) or unlisted (opens only by its link).
+_Avoid_: privacy, access level
+
+**Star**:
+A signed-in user's mark on a Hub pipeline; the Hub sorts by star count.
+_Avoid_: like, favourite, bookmark
+
+**Fork**:
+A copy of someone's Hub pipeline published as a new Hub pipeline owned by the user who forked it.
+_Avoid_: clone, duplicate, remix
+
+**Archive**:
+Taking a Hub pipeline or custom node off the Hub by its owner. An archived pipeline answers as
+missing; an archived custom node leaves the list but stays readable by hash, so pipelines that use
+it keep working.
+_Avoid_: delete, unpublish
+
+**Account**:
+A person signed in with GitHub, Google or a passkey, who owns Hub pipelines, custom nodes and API
+keys.
+_Avoid_: user profile, login
+
+**API key**:
+A secret starting `hxl_` that lets a program call the API as its account. Keys are created and
+revoked only from a signed-in session.
+_Avoid_: token, access token
+
+**Say it**:
+Composing a pipeline from a description in words, which the API does with Claude and checks against
+the node catalogue.
+_Avoid_: AI builder, prompt to pipeline, compose (outside the route's name)
+
+**Describe**:
+The Studio's box for Say it, which builds a new pipeline or changes the open one in one undoable
+step.
+_Avoid_: chat, assistant
+
+**Drop**:
+`<hexlode-drop>`, a form field for other websites that runs a pipeline on the visitor's device and
+uploads the processed images instead of the originals.
+_Avoid_: widget, uploader, embed
+
+**Autopilot**:
+Rules that run a saved pipeline on new files in a source folder and write the outputs to an output
+folder, while the Autopilot tab is open or, natively, through `hexlode watch`.
+_Avoid_: watcher, automation, sync
+
+**Rule**:
+One Autopilot entry: a source folder, a saved pipeline and an output folder.
+_Avoid_: job, task, watch
+
+### Engines
+
+**Browser engine**:
+The engine that runs pipelines in browsers, in `@hexlode/core`. It is the reference the native
+engine copies.
+_Avoid_: web engine, JS engine
+
+**Native engine**:
+The engine in Rust that runs pipelines outside a browser: in the `hexlode` command and for server
+runs.
+_Avoid_: Rust engine, CLI engine, server engine
+
+**Conformance case**:
+A pipeline file, input fixtures and the outputs every engine must produce from them, checked on
+decoded files rather than bytes.
+_Avoid_: golden test, snapshot, parity test
+
+**Support table**:
+`support.json` in the conformance package: for every node type, which engines run it and, when one
+does not, why.
+_Avoid_: feature matrix, compatibility list
+
+**Limits**:
+The largest file, pixel count and side a decoder accepts, checked before any pixels are allocated.
+_Avoid_: caps, quotas (a quota is a daily allowance of Say it prompts)
+
+**Header**:
+What a file says about its image before decoding: format, width, height and the orientation still
+to apply.
+_Avoid_: probe, info
+
+**Orientation still to apply**:
+The EXIF orientation (1 to 8) a decoded image still needs to display upright. It is 1 when the
+decoder turned the pixels itself, as for HEIC.
+_Avoid_: rotation, EXIF rotation
+
+**Upright orientation**:
+Orientation 1: pixels that display as they are stored.
+_Avoid_: normal, default rotation
+
+**Metadata part**:
+One kind of metadata an image carries: EXIF, XMP or the colour profile (ICC).
+_Avoid_: tag, block, chunk
+
+**Dropped part**:
+A metadata part that a format cannot hold, left out when the file is written, with a run warning.
+_Avoid_: lost metadata, stripped part
+
+**Strip keep**:
+The settings of Strip metadata: what to remove (everything, location only, or everything except
+the copyright) and whether to keep the colour profile.
+_Avoid_: strip options, strip mode (the mode is one half of it)
+
+**In-place metadata edit**:
+Changing an image's metadata by rewriting its container without decoding or re-encoding the
+pixels.
+_Avoid_: re-tagging, metadata re-encode
+
+### Repository
+
+**Workspace**:
+One package of the monorepo in `apps/`, `packages/` or `tooling/`, with its own `package.json`.
+Not the Studio.
+_Avoid_: project, module, repo
+
+**Catalog**:
+The versions in `pnpm-workspace.yaml` that several workspaces share. Not the node catalogue.
+_Avoid_: shared versions, version list
