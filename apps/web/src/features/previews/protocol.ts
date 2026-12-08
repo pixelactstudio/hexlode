@@ -1,3 +1,4 @@
+import { customNodeManifestSchema, MAX_CUSTOM_NODES, SHA256_HEX } from '@hexlode/format'
 import { z } from 'zod'
 
 /** What the Viewer shows: the output alone, split against a reference, or where they differ. */
@@ -19,6 +20,20 @@ export const previewRequestSchema = z.discriminatedUnion('type', [
       nodes: z.array(z.object({ id: z.string(), type: z.string() }).loose()),
       connections: z.array(z.object({ id: z.string() }).loose()),
     }),
+    /**
+     * The custom nodes the pipeline uses, already checked by the page. A module's bytes come with
+     * the first render that uses it; the worker keeps the compiled module after that.
+     */
+    customNodes: z
+      .array(
+        z.object({
+          sha256: z.string().regex(SHA256_HEX),
+          manifest: customNodeManifestSchema,
+          module: z.instanceof(Uint8Array).optional(),
+        }),
+      )
+      .max(MAX_CUSTOM_NODES)
+      .optional(),
   }),
   /** One node's output from the last render, at the size of the sample, for the Viewer. */
   z.object({

@@ -3,8 +3,11 @@
  * and live previews on the sample image. Plain TypeScript; the page subscribes.
  */
 
+import type { LoadedCustomNode } from '@hexlode/core/custom-nodes'
 import type { NodeRegistry } from '@hexlode/core/engine'
 import type { Pipeline } from '@hexlode/format'
+import type { CustomNodeLoader } from '#/features/custom-nodes/loader'
+import { customNodeLoaderFor } from '#/features/custom-nodes/loaders'
 import { sameGraph } from '#/features/pipelines/graph'
 import {
   createPreviewer,
@@ -32,11 +35,20 @@ export interface PreviewState {
   sampleFile: File | null
   nodes: Record<string, PreviewView>
   error: string | null
+  /** Why the module of a custom node could not be loaded, by its SHA-256. */
+  customNodeErrors: Record<string, string>
 }
 
-export function createStudioSession(registry: NodeRegistry) {
+/**
+ * `customNodes` loads the modules of the custom nodes the pipeline uses, for its runs, its
+ * previews and the inspector. Without one, pipelines that use custom nodes cannot run here.
+ */
+export function createStudioSession(
+  registry: NodeRegistry,
+  customNodes: CustomNodeLoader = customNodeLoaderFor(undefined),
+) {
   const store = createStudioStore(registry)
-  const runs = createRunController({ registry, surface: 'studio' })
+  const runs = createRunController({ registry, surface: 'studio', customNodes })
   const settings = readSettings()
   const viewer = createViewerStore(
     { open: settings.viewerOpen, height: settings.viewerHeight },
@@ -53,6 +65,7 @@ export function createStudioSession(registry: NodeRegistry) {
     sampleFile: null,
     nodes: {},
     error: null,
+    customNodeErrors: {},
   }
 
   const setPreviews = (changes: Partial<PreviewState>) => {
@@ -95,8 +108,18 @@ export function createStudioSession(registry: NodeRegistry) {
   const render = async () => {
     const sample = previews.sample
     if (!previewer || !sample) return
+    const { pipeline, requires } = store.getState()
+    let modules: LoadedCustomNode[]
     try {
-      const result = await previewer.render(store.getState().pipeline)
+      modules = await customNodes.forPipeline(pipeline, requires)
+    } catch (reason) {
+      setPreviews({ error: reason instanceof Error ? reason.message : 'A custom node could not be loaded.' })
+      return
+    }
+    // The previewer may have been dropped while the modules loaded.
+    if (!previewer) return
+    try {
+      const result = await previewer.render(pipeline, modules)
       // A sample cleared or replaced meanwhile makes this render stale.
       if (!result || previews.sample !== sample) return
       const keep = new Set<Blob>()
@@ -121,7 +144,7 @@ export function createStudioSession(registry: NodeRegistry) {
     clearTimeout(timer)
     sentPipeline = store.getState().pipeline
     void render()
-    return runs.setPipeline(sentPipeline)
+    return runs.setPipeline(sentPipeline, store.getState().requires)
   }
 
   const schedule = () => {
@@ -132,9 +155,37 @@ export function createStudioSession(registry: NodeRegistry) {
   /** Whether the pipeline changed since it was last sent, apart from node positions. */
   const unsent = () => !sentPipeline || !sameGraph(store.getState().pipeline, sentPipeline)
 
+  /** Modules being loaded to describe their custom nodes, by SHA-256. */
+  const describing = new Set<string>()
+
+  /**
+   * Loads the modules of custom nodes the store cannot describe yet, such as those of a file just
+   * opened, so their settings and connections show. A module that fails is not asked for again
+   * here; a run or preview still tries, and says why it fails.
+   */
+  const describeCustomNodes = () => {
+    for (const requirement of store.undescribedCustomNodes()) {
+      const { sha256 } = requirement
+      if (describing.has(sha256) || previews.customNodeErrors[sha256]) continue
+      describing.add(sha256)
+      customNodes.load(requirement).then(
+        (loaded) => {
+          describing.delete(sha256)
+          store.describeCustomNodes([loaded])
+        },
+        (reason: unknown) => {
+          describing.delete(sha256)
+          const message = reason instanceof Error ? reason.message : 'The module could not be loaded.'
+          setPreviews({ customNodeErrors: { ...previews.customNodeErrors, [sha256]: message } })
+        },
+      )
+    }
+  }
+
   // Dragging a node changes only positions, which neither previews nor runs depend on.
   let lastPipeline = store.getState().pipeline
   store.subscribe(() => {
+    describeCustomNodes()
     const { pipeline } = store.getState()
     if (sameGraph(pipeline, lastPipeline)) return
     lastPipeline = pipeline

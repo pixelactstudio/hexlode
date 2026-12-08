@@ -11,6 +11,7 @@ import { useState } from 'react'
 import { SOCIAL_PROVIDERS } from '@hexlode/auth/constants'
 
 import { ApiKeysCard } from '#/features/account/api-keys-card'
+import { CustomNodesCard } from '#/features/account/custom-nodes-card'
 import {
   type AuthActionResult,
   addPasskey,
@@ -171,6 +172,7 @@ export function AccountPage({ signInError }: { signInError: string | undefined }
           <>
             <Profile user={session.data} />
             <ApiKeysCard />
+            <CustomNodesCard userId={session.data.id} />
           </>
         ) : (
           <SignIn signInError={signInError} />

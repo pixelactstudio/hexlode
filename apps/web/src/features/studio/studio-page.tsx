@@ -23,6 +23,8 @@ import { describeEstimate } from '@hexlode/core/engine'
 import { useIsApiConfigured } from '#/features/api/api-context'
 import { PublishToHubDialog } from '#/features/hub/publish-to-hub-dialog'
 import type { FolderTarget } from '@hexlode/host-browser'
+import { withCustomNodeTypes } from '#/features/custom-nodes/registry'
+import { useCustomNodeLoader } from '#/features/custom-nodes/use-custom-nodes'
 import { pickOutputFolder } from '#/features/image-input/folder'
 import { productRegistry } from '@hexlode/core/nodes'
 import { useSharePipeline } from '#/features/pipeline-tools/use-share-pipeline'
@@ -63,14 +65,17 @@ import {
 import { ToolDialog } from '#/features/studio/tool-dialog'
 import { useEmbedPipeline } from '#/features/studio/use-embed-pipeline'
 import { createStudioSession, type StudioSession } from '#/features/studio/studio-session'
+import type { CustomNodeChoice } from '#/features/studio/studio-store'
 import { ViewerPanel } from '#/features/studio/viewer-panel'
-import { pipelineShape } from '#/features/usage/pipeline-shape'
+import { analyticsNodeType, pipelineShape } from '#/features/usage/pipeline-shape'
 import { track } from '#/features/usage/usage'
 import { usePageView } from '#/features/usage/use-page-view'
 import { downloadBlob } from '#/lib/download'
 import { formatCount } from '#/lib/format'
 
 const registry = productRegistry
+/** What files and drafts are checked against: every built-in node, and any custom node type. */
+const fileCatalogue = withCustomNodeTypes(registry)
 const NO_PIPELINES: never[] = []
 
 function useWideEnough() {
@@ -125,7 +130,7 @@ function initialPipeline(savedPipelineId: string | undefined) {
   const saved = savedPipelineId ? pipelineStore().get(savedPipelineId) : undefined
   const usable = (pipeline: Parameters<typeof validatePipeline>[0]) => {
     try {
-      validatePipeline(pipeline, registry)
+      validatePipeline(pipeline, fileCatalogue)
       return true
     } catch {
       return false
@@ -235,7 +240,7 @@ function Studio({
     if (request?.after) {
       const added = store.addNodeAfter(type, request.after, position)
       if (added) {
-        track('node_added', { nodeType: type, method })
+        track('node_added', { nodeType: analyticsNodeType(type), method })
         if (added.check.status === 'refused') {
           showToast({ body: added.check.message, type: 'error', uniqueID: 'connection' })
         }
@@ -243,7 +248,13 @@ function Studio({
       return
     }
     const id = store.addNode(type, position)
-    if (id) track('node_added', { nodeType: type, method })
+    if (id) track('node_added', { nodeType: analyticsNodeType(type), method })
+  }
+
+  /** Adds a custom node from the Hub, listing its module in the pipeline. */
+  const addCustomNode = (choice: CustomNodeChoice, method: 'click' | 'search') => {
+    const id = store.addCustomNode(choice, centre())
+    if (id) track('node_added', { nodeType: 'custom', method })
   }
 
   /** Adds an Output after a node, or after the one node nothing follows yet. */
@@ -377,7 +388,7 @@ function Studio({
       return
     }
     store.markSaved(result.id, name)
-    track('pipeline_saved', { pipeline: pipelineShape(studio.pipeline, registry) })
+    track('pipeline_saved', { pipeline: pipelineShape(studio.pipeline, studio.registry) })
     setDialog(null)
     showToast({ body: `Saved “${name}” in this browser.`, uniqueID: 'saved' })
     if (savedPipelineId !== result.id)
@@ -396,7 +407,7 @@ function Studio({
 
   const importFile = async (file: File) => {
     try {
-      const imported = importPipelineFile(await file.text(), registry)
+      const imported = importPipelineFile(await file.text(), fileCatalogue)
       openInTab(imported, null)
       track('pipeline_file', {
         action: 'import',
@@ -596,8 +607,9 @@ function Studio({
             label="Nodes"
           >
             <NodeLibrary
-              registry={registry}
+              registry={studio.registry}
               onAdd={addNode}
+              onAddCustom={addCustomNode}
               hasFiles={hasFiles}
               isCollapsed={libraryCollapsed}
               onCollapsedChange={setLibraryCollapsed}
@@ -625,11 +637,12 @@ function Studio({
                 <NodeInspector
                   key={selected.id}
                   session={session}
-                  registry={registry}
+                  registry={studio.registry}
                   node={selected}
                   run={run}
                   previews={previews}
                   tool={studio.tool}
+                  customNodes={studio.customNodes}
                   onClose={() => store.select(null)}
                 />
               </VStack>
@@ -646,7 +659,7 @@ function Studio({
                 <RunWatchContext value={session.watch}>
                   <StudioCanvas
                     session={session}
-                    registry={registry}
+                    registry={studio.registry}
                     studio={studio}
                     run={run}
                     previews={previews}
@@ -666,7 +679,7 @@ function Studio({
                 }}
               />
               <SampleStrip session={session} run={run} previews={previews} />
-              <ViewerPanel session={session} registry={registry} />
+              <ViewerPanel session={session} registry={studio.registry} />
             </VStack>
           </LayoutContent>
         }
@@ -748,7 +761,7 @@ function Studio({
         name={studio.name}
         pipeline={studio.pipeline}
         tool={studio.tool}
-        registry={registry}
+        registry={studio.registry}
         onSave={(changes) => {
           store.describeTool(changes)
           setDialog(null)
@@ -774,7 +787,8 @@ function Studio({
 }
 
 function StudioClient({ savedPipelineId }: { savedPipelineId?: string }) {
-  const session = useController(() => createStudioSession(registry))
+  const customNodes = useCustomNodeLoader()
+  const session = useController(() => createStudioSession(registry, customNodes))
   const wide = useWideEnough()
   if (!wide) return <NarrowScreen />
   return (

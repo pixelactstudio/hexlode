@@ -7,7 +7,7 @@ import { Handle, type Node, type NodeProps, Position } from '@xyflow/react'
 import { IconTile } from '#/features/app-shell/icon-tile'
 import { FORMAT_LABELS, type ItemFormat, type NodeCategory, type Port } from '@hexlode/format'
 import type { NodeStats } from '#/features/runs/run-stats'
-import { NODE_ICONS, toneOf } from '#/features/studio/node-ui'
+import { iconOf, toneOf } from '#/features/studio/node-ui'
 import {
   ProgressRing,
   TickingCount,
@@ -140,7 +140,7 @@ function RunLine({ stats, activity }: { stats: NodeStats; activity: NodeActivity
 }
 
 export function PipelineNodeView({ id, data, selected }: NodeProps<PipelineFlowNode>) {
-  const icon = NODE_ICONS[data.type]
+  const icon = iconOf(data.type)
   const activity = useNodeActivity(id)
   const dot = status(data)
   const single = data.ports.length === 1

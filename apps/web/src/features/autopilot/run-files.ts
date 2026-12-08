@@ -5,23 +5,31 @@
  */
 import type { NodeRegistry } from "@hexlode/core/engine";
 import type { InputFile } from "@hexlode/core/images";
-import type { Pipeline } from "@hexlode/format";
+import type { Pipeline, PipelineRequirements } from "@hexlode/format";
 import type { FolderTarget } from "@hexlode/host-browser";
 
 import type { PassResult } from "#/features/autopilot/types";
+import type { CustomNodeLoader } from "#/features/custom-nodes/loader";
 import { createRunController, type RunController } from "#/features/runs/run-controller";
 
-export function createFileRunner(registry: NodeRegistry) {
+/** `customNodes` loads the custom nodes a rule's pipeline uses before each run. */
+export function createFileRunner(registry: NodeRegistry, customNodes?: CustomNodeLoader) {
   const controllers = new Map<string, RunController>();
   return {
-    async run(ruleId: string, pipeline: Pipeline, files: InputFile[], output: FolderTarget): Promise<PassResult> {
+    async run(
+      ruleId: string,
+      pipeline: Pipeline,
+      files: InputFile[],
+      output: FolderTarget,
+      requires?: PipelineRequirements,
+    ): Promise<PassResult> {
       let controller = controllers.get(ruleId);
       if (!controller) {
-        controller = createRunController({ registry, surface: "autopilot" });
+        controller = createRunController({ registry, surface: "autopilot", customNodes });
         controllers.set(ruleId, controller);
       }
       await controller.clearFiles();
-      await controller.setPipeline(pipeline);
+      await controller.setPipeline(pipeline, requires);
       await controller.addFiles(files);
       const prepared = controller.getState();
       const refused = prepared.refused.length;

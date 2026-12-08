@@ -12,7 +12,8 @@ import type { Pipeline } from '@hexlode/format'
 import { fileBytes, fileKind } from '@hexlode/core/file-items'
 import { jsquashCodecs } from '@hexlode/core/codecs'
 import { asImage, type ImageItem, imageKind, loadImageItem, type Pixels, pixelsOf, scaleDown } from '@hexlode/core/images'
-import { productRegistry } from '@hexlode/core/nodes'
+import { checkModule, CustomNodeError } from '@hexlode/core/custom-nodes'
+import { type CustomNodeDescription, productRegistry, withCustomNodes } from '@hexlode/core/nodes'
 import { diffPixels } from '#/features/previews/diff'
 import {
   type NodePreview,
@@ -20,7 +21,7 @@ import {
   type PreviewResponse,
   previewRequestSchema,
 } from '#/features/previews/protocol'
-import { displayBlob, fromOwnerPage, offscreenTextRenderer } from '@hexlode/host-browser'
+import { createBrowserCustomNodeService, displayBlob, fromOwnerPage, offscreenTextRenderer } from '@hexlode/host-browser'
 
 const scope = self as unknown as DedicatedWorkerGlobalScope
 const post = (message: PreviewResponse) => scope.postMessage(message)
@@ -28,10 +29,39 @@ const cache = createMemoryStepCache({ budgetBytes: PREVIEW_CACHE_BUDGET_BYTES })
 const thumbnails = new Map<string, Blob>()
 
 type ViewRequest = Extract<PreviewRequest, { type: 'view' }>
+type RenderRequest = Extract<PreviewRequest, { type: 'render' }>
+
+/**
+ * Compiled custom node modules by SHA-256. The page sends each module's bytes once; every render
+ * after that names it. Each call still runs in its own worker with a time limit.
+ */
+const customModules = new Map<string, WebAssembly.Module>()
+const customNodeService = createBrowserCustomNodeService({ modules: customModules })
+/** Module bytes from renders not compiled yet, also from renders a newer one replaced. */
+const arrivedModules = new Map<string, Uint8Array>()
+
+/** Compiles the modules this render brings, checking each hashes to its SHA-256. */
+async function customNodesOf(request: RenderRequest): Promise<CustomNodeDescription[]> {
+  const described: CustomNodeDescription[] = []
+  for (const node of request.customNodes ?? []) {
+    if (!customModules.has(node.sha256)) {
+      const bytes = node.module ?? arrivedModules.get(node.sha256)
+      if (!bytes) throw new Error('A custom node module did not reach the preview.')
+      arrivedModules.delete(node.sha256)
+      const { sha256, module } = await checkModule(bytes)
+      if (sha256 !== node.sha256) {
+        throw new CustomNodeError('hash_mismatch', 'A custom node module does not match its SHA-256.')
+      }
+      customModules.set(sha256, module)
+    }
+    described.push({ sha256: node.sha256, manifest: node.manifest })
+  }
+  return described
+}
 
 let sample: { item: ImageItem; key: string } | undefined
 let sampleCounter = 0
-let pendingRender: Extract<PreviewRequest, { type: 'render' }> | undefined
+let pendingRender: RenderRequest | undefined
 let pendingView: ViewRequest | undefined
 let busy = false
 let viewing = false
@@ -102,10 +132,11 @@ async function setSample(file: Blob, name: string) {
   return item
 }
 
-async function render(pipeline: Pipeline): Promise<NodePreview[]> {
+async function render(request: RenderRequest): Promise<NodePreview[]> {
   if (!sample) return []
   const current = sample
-  const plan = createFlowPlan(pipeline, productRegistry)
+  const pipeline = request.pipeline as unknown as Pipeline
+  const plan = createFlowPlan(pipeline, withCustomNodes(productRegistry, await customNodesOf(request)))
   const previews = new Map<string, NodePreview>()
   const byNode = new Map<string, ImageItem>([[plan.filesId, current.item]])
   const byPort = new Map<string, ImageItem>()
@@ -119,7 +150,12 @@ async function render(pipeline: Pipeline): Promise<NodePreview[]> {
   }
   const deps = {
     plan,
-    services: { codecs: jsquashCodecs, text: offscreenTextRenderer, output: { write: async () => undefined } },
+    services: {
+      codecs: jsquashCodecs,
+      text: offscreenTextRenderer,
+      customNodes: customNodeService,
+      output: { write: async () => undefined },
+    },
     spill: createMemorySpillStore(),
     cache,
     kinds: { image: imageKind, data: fileKind, document: fileKind },
@@ -238,7 +274,7 @@ async function pump() {
     post({
       type: 'render',
       requestId: request.requestId,
-      nodes: await render(request.pipeline as unknown as Pipeline),
+      nodes: await render(request),
     })
   } catch (reason) {
     post({
@@ -282,6 +318,10 @@ scope.onmessage = (event: MessageEvent<unknown>) => {
   if (!parsed.success) return
   const request = parsed.data
   if (request.type === 'render') {
+    // The page sends each module once, so keep it even when a newer render replaces this one.
+    for (const node of request.customNodes ?? []) {
+      if (node.module && !customModules.has(node.sha256)) arrivedModules.set(node.sha256, node.module)
+    }
     if (pendingRender) {
       post({ type: 'render', requestId: pendingRender.requestId, nodes: [], superseded: true })
     }

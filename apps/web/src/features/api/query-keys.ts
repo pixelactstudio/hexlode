@@ -1,4 +1,4 @@
-import type { HubListQuery } from '#/features/api/client'
+import type { HubListQuery, HubNodeQuery } from '#/features/api/client'
 
 /** Query keys for API data, under the API's address so two APIs never share a cache entry. */
 export const apiQueryKeys = {
@@ -8,4 +8,8 @@ export const apiQueryKeys = {
     ['api', baseUrl, 'hub', 'list', query] as const,
   hubPipeline: (baseUrl: string, slug: string) => ['api', baseUrl, 'hub', 'pipeline', slug] as const,
   keys: (baseUrl: string) => ['api', baseUrl, 'keys'] as const,
+  hubNodes: (baseUrl: string) => ['api', baseUrl, 'hub', 'nodes'] as const,
+  hubNodeList: (baseUrl: string, query: Pick<HubNodeQuery, 'q'>) =>
+    ['api', baseUrl, 'hub', 'nodes', 'list', query] as const,
+  ownHubNodes: (baseUrl: string, userId: string) => ['api', baseUrl, 'hub', 'nodes', 'own', userId] as const,
 }

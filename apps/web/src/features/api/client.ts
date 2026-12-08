@@ -5,6 +5,8 @@ import {
   ApiKeyListSchema,
   ComposeResponseSchema,
   CreatedApiKeySchema,
+  HubNodePageSchema,
+  HubNodeSchema,
   HubPipelinePageSchema,
   HubPipelineSchema,
   HubPipelineStarSchema,
@@ -12,6 +14,7 @@ import {
   type CreateApiKeyBody,
   type CreateHubPipelineBody,
   type ForkHubPipelineBody,
+  type HubNodeListQuery,
   type HubPipelineListQuery,
 } from '@hexlode/api-contract/client'
 import { AUTH_BASE_PATH } from '@hexlode/auth/constants'
@@ -34,6 +37,7 @@ import type { ApiClientOptions, ApiRequestOptions, SignedInUser } from '#/featur
 import { sessionResponseSchema } from '#/features/api/validators'
 
 const HUB_PIPELINES_PATH = `${API_VERSION_PREFIX}/hub/pipelines`
+const HUB_NODES_PATH = `${API_VERSION_PREFIX}/hub/nodes`
 const API_KEYS_PATH = `${API_VERSION_PREFIX}/keys`
 const COMPOSE_PATH = `${API_VERSION_PREFIX}/compose`
 
@@ -46,6 +50,9 @@ interface ComposeInput {
 
 /** The list query the client sends; the API fills in the defaults. */
 export type HubListQuery = Partial<Pick<HubPipelineListQuery, 'q' | 'sort' | 'cursor' | 'limit'>>
+
+/** The custom node list query the client sends; the API fills in the defaults. */
+export type HubNodeQuery = Partial<Pick<HubNodeListQuery, 'q' | 'cursor' | 'limit'>>
 
 function urlOf(baseUrl: string, path: string, query: ApiRequestOptions['query'] = {}) {
   const url = new URL(path, baseUrl)
@@ -70,7 +77,7 @@ export function createApiClient({
     schema: Schema,
     options: ApiRequestOptions = {},
   ): Promise<z.output<Schema>> {
-    const { method = 'GET', query, body, signal } = options
+    const { method = 'GET', query, body, form, signal } = options
     const controller = new AbortController()
     let timedOut = false
     const timer = setTimeout(() => {
@@ -89,11 +96,12 @@ export function createApiClient({
       const response = await fetchImpl(urlOf(baseUrl, path, query), {
         method,
         credentials: 'include',
+        // A form sets its own content type, with the boundary between its parts.
         headers:
           body === undefined
             ? { accept: 'application/json' }
             : { accept: 'application/json', 'content-type': 'application/json' },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
         signal: controller.signal,
       })
       status = response.status
@@ -123,6 +131,7 @@ export function createApiClient({
   }
 
   const pipelinePath = (slug: string) => `${HUB_PIPELINES_PATH}/${encodeURIComponent(slug)}`
+  const nodePath = (sha256: string) => `${HUB_NODES_PATH}/${encodeURIComponent(sha256)}`
 
   return {
     baseUrl,
@@ -149,6 +158,19 @@ export function createApiClient({
         request(`${pipelinePath(slug)}/star`, HubPipelineStarSchema, { method: 'DELETE' }),
       fork: (slug: string, body: Partial<ForkHubPipelineBody> = {}) =>
         request(`${pipelinePath(slug)}/fork`, HubPipelineSchema, { method: 'POST', body }),
+      /** Custom nodes: WebAssembly modules addressed by their SHA-256. */
+      nodes: {
+        list: (query: HubNodeQuery, signal?: AbortSignal) =>
+          request(HUB_NODES_PATH, HubNodePageSchema, { query, signal }),
+        get: (sha256: string, signal?: AbortSignal) =>
+          request(nodePath(sha256), HubNodeSchema, { signal }),
+        /** Publishes a module. The API checks it and reads its manifest from it. */
+        upload: (module: Blob, options: Pick<ApiRequestOptions, 'signal' | 'timeoutMs'> = {}) => {
+          const form = new FormData()
+          form.append('module', module, module instanceof File ? module.name : 'node.wasm')
+          return request(HUB_NODES_PATH, HubNodeSchema, { method: 'POST', form, ...options })
+        },
+      },
     },
     /**
      * Composes a pipeline from a description with the API's Say it route, or changes the pipeline

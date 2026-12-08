@@ -7,7 +7,7 @@ import { Fragment } from 'react'
 import type { NodeRegistry } from '@hexlode/core/engine'
 import type { Pipeline } from '@hexlode/format'
 import { pipelineSteps } from '#/features/studio/node-summary'
-import { NODE_ICONS, toneOf } from '#/features/studio/node-ui'
+import { iconOf, toneOf } from '#/features/studio/node-ui'
 
 export function PipelineSteps({
   pipeline,
@@ -21,7 +21,7 @@ export function PipelineSteps({
     <HStack gap={1} vAlign="center" wrap="wrap">
       {steps.map((step, index) => {
         const definition = registry.get(step.type)
-        const icon = NODE_ICONS[step.type]
+        const icon = iconOf(step.type)
         return (
           <Fragment key={step.type}>
             {index > 0 ? <Icon icon={ChevronRight} size="sm" color="secondary" /> : null}
