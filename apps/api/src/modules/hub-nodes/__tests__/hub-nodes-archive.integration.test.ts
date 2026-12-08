@@ -136,3 +136,46 @@ describe("POST /v1/hub/nodes/{sha256}/archive", () => {
     expect(item?.archivedAt).toBeNull();
   });
 });
+
+describe("GET /v1/hub/nodes?scope=mine", () => {
+  it("lists only the caller's own nodes, archived ones included, newest first", async () => {
+    const owner = await signedInPerson();
+    const other = await signedInPerson();
+    const first = await publishedNode(owner);
+    const second = await publishedNode(owner);
+    await publishedNode(other);
+    await call(app, `/v1/hub/nodes/${first.sha256}/archive`, { method: "POST", cookie: owner.cookie });
+
+    const response = await call(app, "/v1/hub/nodes?scope=mine&limit=50", { cookie: owner.cookie });
+    expect(response.status).toBe(200);
+    const body = await readJson(response);
+    const items = body.items as { sha256: string; owner: { id: string }; archivedAt: string | null }[];
+    expect(items.map((item) => item.sha256)).toEqual([second.sha256, first.sha256]);
+    expect(items.every((item) => item.owner.id === owner.id)).toBe(true);
+    expect(items[1]?.archivedAt).toEqual(expect.any(String));
+  });
+
+  it("accepts an API key", async () => {
+    const owner = await signedInPerson();
+    const node = await publishedNode(owner);
+    const key = await apiKeyFor(app, owner);
+    const body = await readJson(await call(app, "/v1/hub/nodes?scope=mine", { apiKey: key }));
+    expect((body.items as { sha256: string }[]).map((item) => item.sha256)).toEqual([node.sha256]);
+  });
+
+  it("answers 401 to anonymous callers", async () => {
+    await expectError(await call(app, "/v1/hub/nodes?scope=mine"), 401, "UNAUTHORIZED");
+  });
+
+  it("keeps listing everyone's nodes that are not archived by default", async () => {
+    const owner = await signedInPerson();
+    const other = await signedInPerson();
+    const name = `Shared ${crypto.randomUUID().slice(0, 8)}`;
+    const mine = await publishedNode(owner, `${name} a`);
+    const theirs = await publishedNode(other, `${name} b`);
+    const body = await readJson(await call(app, `/v1/hub/nodes?q=${encodeURIComponent(name)}`, { cookie: owner.cookie }));
+    expect((body.items as { sha256: string }[]).map((item) => item.sha256).sort()).toEqual(
+      [mine.sha256, theirs.sha256].sort(),
+    );
+  });
+});
