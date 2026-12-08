@@ -150,11 +150,13 @@ mod tests {
                         { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
                         { "id": "jpeg", "type": "convert", "settings": { "format": "jpeg" }, "position": { "x": 0, "y": 0 } },
                         { "id": "png", "type": "optimize-png", "settings": {}, "position": { "x": 0, "y": 0 } },
+                        { "id": "compare", "type": "compare", "settings": {}, "position": { "x": 0, "y": 0 } },
                         { "id": "palette", "type": "palette", "settings": {}, "position": { "x": 0, "y": 0 } }
                     ],
                     "connections": [
                         { "id": "to-jpeg", "source": "files", "sourcePort": "out", "target": "jpeg" },
                         { "id": "to-png", "source": "jpeg", "sourcePort": "out", "target": "png" },
+                        { "id": "to-compare", "source": "files", "sourcePort": "out", "target": "compare" },
                         { "id": "to-palette", "source": "files", "sourcePort": "out", "target": "palette" }
                     ]
                 }
@@ -166,15 +168,15 @@ mod tests {
     #[test]
     fn checks_list_missing_nodes_and_refused_connections() {
         let validation = check(&pipeline(), &Registry::builtin());
-        assert_eq!((validation.nodes, validation.connections), (4, 3));
+        assert_eq!((validation.nodes, validation.connections), (5, 4));
         let missing: Vec<&str> = validation.not_native.iter().map(|node| node.node_type.as_str()).collect();
-        assert_eq!(missing, ["optimize-png", "palette"]);
+        assert_eq!(missing, ["compare", "palette"]);
         let notes: Vec<&str> = validation.connection_notes.iter().map(|note| note.id.as_str()).collect();
         assert_eq!(notes, ["to-png"]);
         assert!(matches!(validation.connection_notes[0].check, ConnectionCheck::Refused { .. }));
         let lines = lines(&validation);
-        assert_eq!(lines[0], "Palettes is valid: 4 nodes, 3 connections.");
-        assert_eq!(lines[1], "Not native yet, so it runs only in the browser: Optimize PNG, Palette.");
+        assert_eq!(lines[0], "Palettes is valid: 5 nodes, 4 connections.");
+        assert_eq!(lines[1], "Not native yet, so it runs only in the browser: Compare, Palette.");
         assert!(lines[2].starts_with("Connection to-png: "));
     }
 
@@ -185,7 +187,7 @@ mod tests {
         assert_eq!(failure.exit, Exit::Pipeline);
         assert_eq!(
             failure.message,
-            "This build cannot run Optimize PNG (optimize-png), Palette (palette). Run the pipeline in the browser instead."
+            "This build cannot run Compare (compare), Palette (palette). Run the pipeline in the browser instead."
         );
     }
 }

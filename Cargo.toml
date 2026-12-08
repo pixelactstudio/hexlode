@@ -16,6 +16,7 @@ hexlode-codecs = { path = "crates/hexlode-codecs" }
 hexlode-engine = { path = "crates/hexlode-engine" }
 hexlode-format = { path = "crates/hexlode-format" }
 
+ab_glyph = "0.2.29"
 assert_cmd = "2.0.16"
 base64 = "0.22.1"
 clap = { version = "4.5.37", features = ["derive"] }
