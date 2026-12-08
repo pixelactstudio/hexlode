@@ -190,9 +190,10 @@ impl FolderRules {
                 return false;
             };
             current.push(part);
-            match fs::symlink_metadata(&current) {
-                Ok(metadata) if !metadata.file_type().is_symlink() => {}
-                _ => return false,
+            let plain = fs::symlink_metadata(&current)
+                .is_ok_and(|metadata| !metadata.file_type().is_symlink());
+            if !plain {
+                return false;
             }
         }
         true

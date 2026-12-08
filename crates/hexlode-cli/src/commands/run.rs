@@ -232,8 +232,6 @@ pub fn command(args: &RunArgs) -> Result<Exit, Failure> {
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
-
     use super::*;
 
     fn inside(allowed: &Path) -> impl Fn(&Path) -> Result<(), Failure> + '_ {
@@ -274,6 +272,6 @@ mod tests {
             .err()
             .unwrap();
         assert_eq!(failure.code, "path_not_allowed");
-        assert_eq!(fs::read_dir(other.path()).unwrap().count(), 0);
+        assert_eq!(std::fs::read_dir(other.path()).unwrap().count(), 0);
     }
 }
