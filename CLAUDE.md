@@ -20,7 +20,10 @@ TanStack Start (React 19, Vite, Nitro), TypeScript, React Flow, Astryx with Tail
 codecs in Web Workers, OPFS, PostHog and Sentry. Drizzle, PostgreSQL and Better Auth are dormant
 until cloud work: keep them compiling and build version 1 features without them.
 
-Use pnpm. The scripts are in `package.json`; `pnpm validate` runs every check.
+Use pnpm. Nothing runs on the local machine: no installs, builds, tests, type checks, linters,
+formatters or dev servers. Every check runs in GitHub Actions, and CI commits formatting fixes and
+lockfiles back to the branch. Commit with hooks disabled. Version 4 work follows
+`docs/platform/contract.md`.
 
 ## Code
 
