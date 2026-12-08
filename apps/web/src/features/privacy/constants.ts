@@ -38,7 +38,12 @@ export const WITH_THE_API = [
   {
     label: 'Your account',
     description:
-      'Signing in is optional. The API keeps the name, email address and picture your sign-in provider shares, so you can publish and manage keys.',
+      'Signing in is optional. The API keeps the name, email address and picture your sign-in provider shares, so you can publish and manage keys. Each sign-in keeps the IP address and browser it came from until you sign out or it expires after 30 days.',
+  },
+  {
+    label: 'Request counts',
+    description:
+      'To limit how often one caller can use it, the API counts requests by IP address, account and API key. The counts are deleted within two hours, and daily Describe counts after a day.',
   },
   {
     label: 'The Hub',
