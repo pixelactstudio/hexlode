@@ -6,7 +6,7 @@
  *
  * Inline styles only: the screenshot is taken from a bare HTML page without the app's CSS.
  */
-import { ShieldCheck, Workflow } from 'lucide-react'
+import { Boxes, ShieldCheck, Workflow } from 'lucide-react'
 import type { ComponentType, CSSProperties, SVGProps } from 'react'
 
 import { BUILT_IN_TOOL_ICONS } from '#/features/built-in-tools/tool-ui'
@@ -34,6 +34,7 @@ const PAGE_ICONS: Record<SeoPage, ComponentType<SVGProps<SVGSVGElement>>> = {
   ...BUILT_IN_TOOL_ICONS,
   home: Workflow,
   studio: Workflow,
+  hub: Boxes,
   privacy: ShieldCheck,
 }
 

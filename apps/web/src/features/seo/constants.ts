@@ -288,6 +288,22 @@ export const SEO_PAGES: Record<SeoPage, SeoPageDefinition> = {
     },
     ...TOOL_FREQUENCY,
   },
+  hub: {
+    path: '/hub',
+    title: 'Hub: image pipelines to run as tools',
+    description:
+      'Browse image pipelines people have published: batch resize, convert, watermark and more. Open one as a tool or change it in the Studio.',
+    card: {
+      eyebrow: 'Hub',
+      title: 'Published pipelines,',
+      accent: 'ready to run.',
+      body: 'Find a pipeline, open it as a tool, or fork it and make it yours.',
+      chips: ['Search', 'Stars', 'Forks', 'Tools'],
+      art: 'icon',
+    },
+    changeFrequency: 'weekly',
+    priority: 0.7,
+  },
   privacy: {
     path: '/privacy',
     title: 'Privacy',

@@ -6,8 +6,10 @@ import { Text } from '@astryxdesign/core/Text'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
+import { useIsApiConfigured } from '#/features/api/api-context'
 import { PageColumn } from '#/features/app-shell/page-column'
 import type { Pipeline } from '#/features/engine/types'
+import { PublishToHubDialog } from '#/features/hub/publish-to-hub-dialog'
 import { productRegistry } from '#/features/nodes/registry'
 import { useSharePipeline } from '#/features/pipeline-tools/use-share-pipeline'
 import { validatePipeline } from '#/features/pipelines/pipeline-file'
@@ -187,6 +189,8 @@ export function PipelineToolPage({ pipelineId }: { pipelineId: string }) {
   usePageView({ page: 'pipeline-tool' })
   const navigate = useNavigate()
   const share = useSharePipeline()
+  const hasApi = useIsApiConfigured()
+  const [publishing, setPublishing] = useState(false)
   const store = pipelineStore()
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
@@ -207,7 +211,8 @@ export function PipelineToolPage({ pipelineId }: { pipelineId: string }) {
   const problem = pipelineProblem(saved.pipeline)
   if (problem) return <Missing title="This pipeline cannot run" description={problem} />
   return (
-    <ToolPageFrame
+    <>
+      <ToolPageFrame
       title={saved.name}
       description="A pipeline saved in this browser, ready for new images."
       actions={
@@ -219,6 +224,14 @@ export function PipelineToolPage({ pipelineId }: { pipelineId: string }) {
             onClick={() => void navigate({ to: '/studio', search: { pipeline: saved.id } })}
           />
           <Button label="Copy link" size="sm" variant="ghost" onClick={() => void share(saved)} />
+          {hasApi ? (
+            <Button
+              label="Publish to the Hub"
+              size="sm"
+              variant="ghost"
+              onClick={() => setPublishing(true)}
+            />
+          ) : null}
         </HStack>
       }
     >
@@ -227,5 +240,9 @@ export function PipelineToolPage({ pipelineId }: { pipelineId: string }) {
         countRun={() => pipelineStore().recordRun(saved.id)}
       />
     </ToolPageFrame>
+      {hasApi ? (
+        <PublishToHubDialog isOpen={publishing} onOpenChange={setPublishing} pipeline={saved} />
+      ) : null}
+    </>
   )
 }

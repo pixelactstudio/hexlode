@@ -5,6 +5,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, HeadContent, Scripts } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 
+import { ApiProvider } from '#/features/api/api-provider'
 import { SiteFrame } from '#/features/app-shell/site-frame'
 import { rootHead } from '#/features/seo/head'
 import { COLOUR_MODE_SCRIPT } from '#/features/theme/colour-mode'
@@ -43,6 +44,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   const mode = useColourMode()
+  const config = Route.useLoaderData()
   return (
     // The inline script sets the colour mode before paint, so the attribute can differ from the
     // server's default.
@@ -60,7 +62,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <body>
         <Theme theme={hexlodeTheme} mode={mode}>
           <LinkProvider component={RouterLink}>
-            <SiteFrame>{children}</SiteFrame>
+            <ApiProvider apiUrl={config?.apiUrl}>
+              <SiteFrame>{children}</SiteFrame>
+            </ApiProvider>
           </LinkProvider>
         </Theme>
         {import.meta.env.DEV ? (
