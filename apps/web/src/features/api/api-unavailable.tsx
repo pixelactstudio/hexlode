@@ -1,7 +1,7 @@
-import { Button } from '@astryxdesign/core/Button'
-import { EmptyState } from '@astryxdesign/core/EmptyState'
+import { Button } from "@astryxdesign/core/Button";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
 
-import { PageColumn } from '#/features/app-shell/page-column'
+import { PageColumn } from "#/features/app-shell/page-column";
 
 /** Shown at Hub and account addresses on a deployment without an API. */
 export function ApiUnavailable() {
@@ -13,5 +13,5 @@ export function ApiUnavailable() {
         actions={<Button label="Go to the tools" variant="secondary" href="/" />}
       />
     </PageColumn>
-  )
+  );
 }

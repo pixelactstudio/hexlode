@@ -73,7 +73,11 @@ fn matches_from_meta(rule: &FilterRule, meta: &ItemMeta) -> Option<bool> {
 }
 
 impl Node for Filter {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Filter"));
         };
@@ -139,16 +143,21 @@ mod tests {
 
     #[test]
     fn dimensions_and_shapes_use_the_displayed_size() {
-        let node = filter(json!([{ "id": "portrait", "field": "orientation", "orientation": "portrait" }]));
+        let node = filter(
+            json!([{ "id": "portrait", "field": "orientation", "orientation": "portrait" }]),
+        );
         assert_eq!(port(&node, pixel_item("a.png", 48, 32, 6)), "portrait");
         assert_eq!(port(&node, pixel_item("a.png", 48, 32, 1)), "else");
-        let square = filter(json!([{ "id": "square", "field": "orientation", "orientation": "square" }]));
+        let square =
+            filter(json!([{ "id": "square", "field": "orientation", "orientation": "square" }]));
         assert_eq!(port(&square, pixel_item("a.png", 8, 8, 1)), "square");
     }
 
     #[test]
     fn file_sizes_need_an_encoded_size() {
-        let node = filter(json!([{ "id": "small", "field": "fileSize", "operator": "less", "kilobytes": 1 }]));
+        let node = filter(
+            json!([{ "id": "small", "field": "fileSize", "operator": "less", "kilobytes": 1 }]),
+        );
         let mut item = pixel_item("a.png", 4, 4, 1);
         assert_eq!(port(&node, item.clone()), "else");
         item.meta.size = Some(1000);

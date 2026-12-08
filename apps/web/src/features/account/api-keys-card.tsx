@@ -1,44 +1,44 @@
-import { AlertDialog } from '@astryxdesign/core/AlertDialog'
-import { Banner } from '@astryxdesign/core/Banner'
-import { Button } from '@astryxdesign/core/Button'
-import { Card } from '@astryxdesign/core/Card'
-import { EmptyState } from '@astryxdesign/core/EmptyState'
-import { List, ListItem } from '@astryxdesign/core/List'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
-import { Skeleton } from '@astryxdesign/core/Skeleton'
-import { HStack, VStack } from '@astryxdesign/core/Stack'
-import { Heading, Text } from '@astryxdesign/core/Text'
-import { TextInput } from '@astryxdesign/core/TextInput'
-import { AnimatePresence, motion } from 'motion/react'
-import { useState } from 'react'
+import { AlertDialog } from "@astryxdesign/core/AlertDialog";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { HStack, VStack } from "@astryxdesign/core/Stack";
+import { Heading, Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
 
 import {
   API_KEY_MAX_PER_USER,
   API_KEY_NAME_MAX_LENGTH,
   type ApiKey,
   type CreatedApiKey,
-} from '@hexlode/api-contract/client'
+} from "@hexlode/api-contract/client";
 
-import { API_KEY_EXPIRY_CHOICES } from '#/features/account/constants'
-import { useApiKeys, useCreateApiKey, useRevokeApiKey } from '#/features/account/queries'
-import { toApiError } from '#/features/api/errors'
+import { API_KEY_EXPIRY_CHOICES } from "#/features/account/constants";
+import { useApiKeys, useCreateApiKey, useRevokeApiKey } from "#/features/account/queries";
+import { toApiError } from "#/features/api/errors";
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
 function keyDescription(key: ApiKey) {
   return [
     `${key.start}…`,
     `created ${formatDate(key.createdAt)}`,
-    key.lastUsedAt ? `last used ${formatDate(key.lastUsedAt)}` : 'never used',
-    key.expiresAt ? `expires ${formatDate(key.expiresAt)}` : 'no expiry',
-  ].join(' · ')
+    key.lastUsedAt ? `last used ${formatDate(key.lastUsedAt)}` : "never used",
+    key.expiresAt ? `expires ${formatDate(key.expiresAt)}` : "no expiry",
+  ].join(" · ");
 }
 
 /** The new key, once: the API keeps only its hash. */
 function NewKey({ created, onDismiss }: { created: CreatedApiKey; onDismiss: () => void }) {
-  const [copied, setCopied] = useState<boolean | null>(null)
+  const [copied, setCopied] = useState<boolean | null>(null);
   return (
     <Banner
       status="success"
@@ -51,15 +51,15 @@ function NewKey({ created, onDismiss }: { created: CreatedApiKey; onDismiss: () 
         <TextInput label="API key" isLabelHidden value={created.plaintext} onChange={() => undefined} />
         <HStack gap={2} vAlign="center">
           <Button
-            label={copied ? 'Copied' : 'Copy key'}
+            label={copied ? "Copied" : "Copy key"}
             size="sm"
             variant="secondary"
             clickAction={async () => {
               try {
-                await navigator.clipboard.writeText(created.plaintext)
-                setCopied(true)
+                await navigator.clipboard.writeText(created.plaintext);
+                setCopied(true);
               } catch {
-                setCopied(false)
+                setCopied(false);
               }
             }}
           />
@@ -71,27 +71,27 @@ function NewKey({ created, onDismiss }: { created: CreatedApiKey; onDismiss: () 
         </HStack>
       </VStack>
     </Banner>
-  )
+  );
 }
 
 function CreateKeyForm({ isFull, onCreated }: { isFull: boolean; onCreated: (created: CreatedApiKey) => void }) {
-  const create = useCreateApiKey()
-  const [name, setName] = useState('')
-  const [expiry, setExpiry] = useState<string>('never')
-  const trimmed = name.trim()
-  const days = API_KEY_EXPIRY_CHOICES.find((choice) => choice.value === expiry)?.days ?? null
+  const create = useCreateApiKey();
+  const [name, setName] = useState("");
+  const [expiry, setExpiry] = useState<string>("never");
+  const trimmed = name.trim();
+  const days = API_KEY_EXPIRY_CHOICES.find((choice) => choice.value === expiry)?.days ?? null;
   const submit = () => {
-    if (!trimmed || isFull) return
+    if (!trimmed || isFull) return;
     create.mutate(
       { name: trimmed, expiresInDays: days },
       {
         onSuccess: (created) => {
-          setName('')
-          onCreated(created)
+          setName("");
+          onCreated(created);
         },
       },
-    )
-  }
+    );
+  };
   return (
     <VStack gap={3}>
       <HStack gap={3} vAlign="end" wrap="wrap">
@@ -129,7 +129,7 @@ function CreateKeyForm({ isFull, onCreated }: { isFull: boolean; onCreated: (cre
         </Text>
       ) : null}
     </VStack>
-  )
+  );
 }
 
 /**
@@ -137,11 +137,11 @@ function CreateKeyForm({ isFull, onCreated }: { isFull: boolean; onCreated: (cre
  * key once, and revoking with a confirmation.
  */
 export function ApiKeysCard() {
-  const keys = useApiKeys()
-  const revoke = useRevokeApiKey()
-  const [created, setCreated] = useState<CreatedApiKey | null>(null)
-  const [revoking, setRevoking] = useState<ApiKey | null>(null)
-  const items = keys.data?.items ?? []
+  const keys = useApiKeys();
+  const revoke = useRevokeApiKey();
+  const [created, setCreated] = useState<CreatedApiKey | null>(null);
+  const [revoking, setRevoking] = useState<ApiKey | null>(null);
+  const items = keys.data?.items ?? [];
 
   return (
     <Card padding={5}>
@@ -157,9 +157,9 @@ export function ApiKeysCard() {
             <motion.div
               key={created.key.id}
               initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
+              animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
               className="overflow-hidden"
             >
               <NewKey created={created} onDismiss={() => setCreated(null)} />
@@ -205,17 +205,17 @@ export function ApiKeysCard() {
       <AlertDialog
         isOpen={revoking !== null}
         onOpenChange={(open) => {
-          if (!open) setRevoking(null)
+          if (!open) setRevoking(null);
         }}
-        title={`Revoke “${revoking?.name ?? ''}”?`}
+        title={`Revoke “${revoking?.name ?? ""}”?`}
         description="Anything that uses this key stops working at once. This cannot be undone."
         actionLabel="Revoke key"
         actionVariant="destructive"
         onAction={() => {
-          if (revoking) revoke.mutate(revoking.id)
-          setRevoking(null)
+          if (revoking) revoke.mutate(revoking.id);
+          setRevoking(null);
         }}
       />
     </Card>
-  )
+  );
 }

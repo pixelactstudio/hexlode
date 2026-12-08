@@ -26,7 +26,11 @@ fn box_radii(sigma: f64) -> [usize; PASSES] {
     );
     let mut radii = [0; PASSES];
     for (pass, radius) in radii.iter_mut().enumerate() {
-        let width = if (pass as f64) < lower_count { lower } else { upper };
+        let width = if (pass as f64) < lower_count {
+            lower
+        } else {
+            upper
+        };
         *radius = js_round(((width - 1.0) / 2.0).max(0.0)) as usize;
     }
     radii
@@ -114,7 +118,11 @@ pub(crate) fn gaussian_blur(pixels: &Pixels, sigma: f64) -> Pixels {
         for y in 0..height {
             let at = (y * width + x) * 4;
             let alpha = line[y * 4 + 3];
-            let scale = if alpha > 0.0 { 255.0 / f64::from(alpha) } else { 0.0 };
+            let scale = if alpha > 0.0 {
+                255.0 / f64::from(alpha)
+            } else {
+                0.0
+            };
             data[at] = clamped(f64::from(line[y * 4]) * scale);
             data[at + 1] = clamped(f64::from(line[y * 4 + 1]) * scale);
             data[at + 2] = clamped(f64::from(line[y * 4 + 2]) * scale);
@@ -133,7 +141,11 @@ pub(crate) fn gaussian_blur(pixels: &Pixels, sigma: f64) -> Pixels {
 pub(crate) fn sharpen(pixels: &Pixels, sigma: f64, amount: f64) -> Pixels {
     let blurred = gaussian_blur(pixels, sigma);
     let mut data = Vec::with_capacity(pixels.data.len());
-    for (pixel, soft) in pixels.data.chunks_exact(4).zip(blurred.data.chunks_exact(4)) {
+    for (pixel, soft) in pixels
+        .data
+        .chunks_exact(4)
+        .zip(blurred.data.chunks_exact(4))
+    {
         for channel in 0..3 {
             let value = f64::from(pixel[channel]);
             data.push(clamped(value + (value - f64::from(soft[channel])) * amount));
@@ -177,7 +189,9 @@ mod tests {
     #[test]
     fn a_box_pass_averages_neighbours() {
         // One pass of radius 1 over 0, 90, 0 with repeated edges.
-        let from = [0.0, 0.0, 0.0, 255.0, 90.0, 0.0, 0.0, 255.0, 0.0, 0.0, 0.0, 255.0];
+        let from = [
+            0.0, 0.0, 0.0, 255.0, 90.0, 0.0, 0.0, 255.0, 0.0, 0.0, 0.0, 255.0,
+        ];
         let mut to = [0f32; 12];
         box_line(&from, &mut to, 3, 1);
         let rounded: Vec<u8> = to.iter().map(|value| clamped(f64::from(*value))).collect();

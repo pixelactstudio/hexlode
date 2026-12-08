@@ -1,3 +1,3 @@
-import { describePairMatrix } from './node-pair-matrix'
+import { describePairMatrix } from "./node-pair-matrix";
 
-describePairMatrix(3)
+describePairMatrix(3);

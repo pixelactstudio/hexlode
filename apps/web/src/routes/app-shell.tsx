@@ -1,6 +1,6 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { SITE_NAME } from '#/features/seo/constants'
+import { SITE_NAME } from "#/features/seo/constants";
 
 /**
  * The offline app shell (ADR 0015). The server renders only the root route here, the frame without
@@ -8,12 +8,12 @@ import { SITE_NAME } from '#/features/seo/constants'
  * serves it offline for any page it has no copy of, such as a pipeline tool; the router then
  * renders that page in the browser. Opened directly, it sends the visitor home.
  */
-export const Route = createFileRoute('/app-shell')({
+export const Route = createFileRoute("/app-shell")({
   ssr: false,
   head: () => ({
-    meta: [{ title: SITE_NAME }, { name: 'robots', content: 'noindex, nofollow' }],
+    meta: [{ title: SITE_NAME }, { name: "robots", content: "noindex, nofollow" }],
   }),
   beforeLoad: () => {
-    throw redirect({ to: '/', replace: true })
+    throw redirect({ to: "/", replace: true });
   },
-})
+});

@@ -34,7 +34,11 @@ fn dimension(value: Option<u32>) -> Value {
 pub struct Inspect;
 
 impl Node for Inspect {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Inspect"));
         };
@@ -42,7 +46,10 @@ impl Node for Inspect {
         let metadata = &image.metadata;
         let block = metadata.exif.as_deref();
         let tag = |tag: u16| block.and_then(|block| exif::summary_text(block, tag));
-        let camera: Vec<String> = [tag(exif::MAKE_TAG), tag(exif::MODEL_TAG)].into_iter().flatten().collect();
+        let camera: Vec<String> = [tag(exif::MAKE_TAG), tag(exif::MODEL_TAG)]
+            .into_iter()
+            .flatten()
+            .collect();
         let (width, height) = item.meta.display_size();
         let fields = BTreeMap::from([
             ("format".to_owned(), Value::from(item.meta.format.label())),
@@ -51,16 +58,29 @@ impl Node for Inspect {
             ("size".to_owned(), size(item.meta.size)),
             (
                 "camera".to_owned(),
-                if camera.is_empty() { Value::Null } else { Value::from(camera.join(" ")) },
+                if camera.is_empty() {
+                    Value::Null
+                } else {
+                    Value::from(camera.join(" "))
+                },
             ),
             (
                 "dateTaken".to_owned(),
-                text(block.and_then(|block| exif::exif_ifd_summary_text(block, exif::DATE_TAKEN_TAG))),
+                text(
+                    block
+                        .and_then(|block| exif::exif_ifd_summary_text(block, exif::DATE_TAKEN_TAG)),
+                ),
             ),
-            ("location".to_owned(), yes_no(block.is_some_and(exif::has_gps))),
+            (
+                "location".to_owned(),
+                yes_no(block.is_some_and(exif::has_gps)),
+            ),
             ("copyright".to_owned(), text(tag(exif::COPYRIGHT_TAG))),
             ("artist".to_owned(), text(tag(exif::ARTIST_TAG))),
-            ("orientation".to_owned(), Value::from(exif::orientation(block))),
+            (
+                "orientation".to_owned(),
+                Value::from(exif::orientation(block)),
+            ),
             ("colourProfile".to_owned(), yes_no(metadata.icc.is_some())),
             ("xmp".to_owned(), yes_no(metadata.xmp.is_some())),
         ]);
@@ -82,14 +102,21 @@ fn saved_percent(meta: &ItemMeta) -> Value {
 pub struct Compare;
 
 impl Node for Compare {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Compare"));
         };
         image_of(&item, "Compare")?;
         let meta = &item.meta;
         let fields = BTreeMap::from([
-            ("sourceFormat".to_owned(), Value::from(meta.source.format.label())),
+            (
+                "sourceFormat".to_owned(),
+                Value::from(meta.source.format.label()),
+            ),
             ("format".to_owned(), Value::from(meta.format.label())),
             ("sourceSize".to_owned(), Value::from(meta.source.size)),
             ("size".to_owned(), size(meta.size)),
@@ -116,7 +143,9 @@ mod tests {
         events
             .iter()
             .find_map(|event| match event {
-                RunEvent::NodeRecord { record, .. } => Some((record.name.clone(), record.fields.clone())),
+                RunEvent::NodeRecord { record, .. } => {
+                    Some((record.name.clone(), record.fields.clone()))
+                }
                 _ => None,
             })
             .unwrap()
@@ -132,7 +161,10 @@ mod tests {
         let (name, fields) = record(&harness);
         assert_eq!(name, "trip/a.png");
         assert_eq!(fields["format"], "PNG");
-        assert_eq!((fields["width"].clone(), fields["height"].clone()), (Value::from(32), Value::from(48)));
+        assert_eq!(
+            (fields["width"].clone(), fields["height"].clone()),
+            (Value::from(32), Value::from(48))
+        );
         assert_eq!(fields["size"], Value::Null);
         assert_eq!(fields["camera"], Value::Null);
         assert_eq!(fields["location"], "No");
@@ -158,7 +190,9 @@ mod tests {
     #[test]
     fn compare_without_an_encoded_size_records_null() {
         let harness = Harness::new();
-        harness.run(&Compare, pixel_item("a.png", 4, 2, 1), None).unwrap();
+        harness
+            .run(&Compare, pixel_item("a.png", 4, 2, 1), None)
+            .unwrap();
         let (_, fields) = record(&harness);
         assert_eq!(fields["savedPercent"], Value::Null);
         assert_eq!(fields["size"], Value::Null);

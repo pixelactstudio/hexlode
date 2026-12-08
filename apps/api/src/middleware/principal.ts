@@ -55,7 +55,9 @@ export function resolvePrincipal(database: Database): MiddlewareHandler<AppEnv> 
     const credential = readApiKeyCredential(c.req.raw.headers, API_KEY_HEADER);
     c.set(
       "principal",
-      credential ? await principalFromApiKey(auth, database, credential) : await principalFromSession(auth, c.req.raw.headers),
+      credential
+        ? await principalFromApiKey(auth, database, credential)
+        : await principalFromSession(auth, c.req.raw.headers),
     );
     await next();
   });

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { assignWorkerDatabase, quoteIdentifier, TEMPLATE_DATABASE_URL_VARIABLE, workerDatabaseUrl } from "../worker-database";
+import {
+  assignWorkerDatabase,
+  quoteIdentifier,
+  TEMPLATE_DATABASE_URL_VARIABLE,
+  workerDatabaseUrl,
+} from "../worker-database";
 
 describe("workerDatabaseUrl", () => {
   it("names the worker database after the template and the process", () => {

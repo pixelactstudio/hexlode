@@ -23,7 +23,9 @@ export const UNIT_TEST_FILES = ["src/**/__tests__/**/*.test.ts"];
 const NOT_UNIT_TEST_FILES = TEST_FILE_KINDS.flatMap(testFiles);
 
 /** Plain logic tests in Node: every `.test.ts` that names no other kind. */
-export function unitProject(options: Omit<ProjectTestOptions, "name" | "include"> = {}): TestProjectInlineConfiguration {
+export function unitProject(
+  options: Omit<ProjectTestOptions, "name" | "include"> = {},
+): TestProjectInlineConfiguration {
   return {
     extends: true,
     test: {

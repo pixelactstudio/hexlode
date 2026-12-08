@@ -1,106 +1,103 @@
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it } from "vite-plus/test";
 
-import { productRegistry } from '@hexlode/core/nodes'
-import { validatePipeline } from '@hexlode/format'
-import { QUICK_TOOL_DEFINITIONS, quickToolPipeline } from '#/features/quick-tools/tools'
+import { productRegistry } from "@hexlode/core/nodes";
+import { validatePipeline } from "@hexlode/format";
+import { QUICK_TOOL_DEFINITIONS, quickToolPipeline } from "#/features/quick-tools/tools";
 
 const settingsOf = (pipeline: ReturnType<typeof quickToolPipeline>, type: string) =>
-  pipeline.nodes.find((node) => node.type === type)?.settings
+  pipeline.nodes.find((node) => node.type === type)?.settings;
 
-describe('quick tool pipelines', () => {
-  it.each(Object.keys(QUICK_TOOL_DEFINITIONS))('%s builds a valid fixed pipeline', (tool) => {
-    const definition = QUICK_TOOL_DEFINITIONS[tool as keyof typeof QUICK_TOOL_DEFINITIONS]
-    const pipeline = quickToolPipeline(tool as never, definition.defaults as never)
-    expect(() => validatePipeline(pipeline, productRegistry)).not.toThrow()
-    expect(pipeline.nodes.map((node) => node.type).at(0)).toBe('files')
-    expect(pipeline.nodes.map((node) => node.type).at(-1)).toBe('output')
-  })
+describe("quick tool pipelines", () => {
+  it.each(Object.keys(QUICK_TOOL_DEFINITIONS))("%s builds a valid fixed pipeline", (tool) => {
+    const definition = QUICK_TOOL_DEFINITIONS[tool as keyof typeof QUICK_TOOL_DEFINITIONS];
+    const pipeline = quickToolPipeline(tool as never, definition.defaults as never);
+    expect(() => validatePipeline(pipeline, productRegistry)).not.toThrow();
+    expect(pipeline.nodes.map((node) => node.type).at(0)).toBe("files");
+    expect(pipeline.nodes.map((node) => node.type).at(-1)).toBe("output");
+  });
 
-  it('Convert encodes to the chosen format with its quality', () => {
-    const pipeline = quickToolPipeline('convert', { format: 'avif', quality: 45, lossless: false })
-    expect(settingsOf(pipeline, 'convert')).toEqual({
-      format: 'avif',
+  it("Convert encodes to the chosen format with its quality", () => {
+    const pipeline = quickToolPipeline("convert", { format: "avif", quality: 45, lossless: false });
+    expect(settingsOf(pipeline, "convert")).toEqual({
+      format: "avif",
       avif: { quality: 45, lossless: false },
-    })
-  })
+    });
+  });
 
-  it('Compress by quality keeps each format and applies the quality to every lossy encoder', () => {
-    const pipeline = quickToolPipeline('compress', {
-      mode: 'quality',
+  it("Compress by quality keeps each format and applies the quality to every lossy encoder", () => {
+    const pipeline = quickToolPipeline("compress", {
+      mode: "quality",
       quality: 60,
       targetKilobytes: 200,
-      format: 'original',
-    })
-    expect(settingsOf(pipeline, 'convert')).toMatchObject({
-      format: 'original',
+      format: "original",
+    });
+    expect(settingsOf(pipeline, "convert")).toMatchObject({
+      format: "original",
       keepSmaller: true,
       jpeg: { quality: 60 },
       webp: { quality: 60 },
       avif: { quality: 60 },
       jxl: { quality: 60 },
       png: { optimisationLevel: 3 },
-    })
-  })
+    });
+  });
 
-  it('Compress by target size uses Compress to size', () => {
-    const pipeline = quickToolPipeline('compress', {
-      mode: 'target',
+  it("Compress by target size uses Compress to size", () => {
+    const pipeline = quickToolPipeline("compress", {
+      mode: "target",
       quality: 60,
       targetKilobytes: 150,
-      format: 'webp',
-    })
-    expect(settingsOf(pipeline, 'compress-to-size')).toEqual({
+      format: "webp",
+    });
+    expect(settingsOf(pipeline, "compress-to-size")).toEqual({
       targetKilobytes: 150,
-      format: 'webp',
-    })
-  })
+      format: "webp",
+    });
+  });
 
-  it('Resize and Strip metadata pass their settings through', () => {
+  it("Resize and Strip metadata pass their settings through", () => {
     expect(
       settingsOf(
-        quickToolPipeline('resize', {
-          mode: 'width',
+        quickToolPipeline("resize", {
+          mode: "width",
           width: 800,
           height: 600,
           percent: 50,
           longestEdge: 1920,
-          fit: 'fit',
-          method: 'lanczos3',
+          fit: "fit",
+          method: "lanczos3",
           allowUpscale: false,
         }),
-        'resize',
+        "resize",
       ),
-    ).toMatchObject({ mode: 'width', width: 800 })
+    ).toMatchObject({ mode: "width", width: 800 });
     expect(
-      settingsOf(
-        quickToolPipeline('strip-metadata', { mode: 'location', keepColourProfile: true }),
-        'strip-metadata',
-      ),
-    ).toEqual({ mode: 'location', keepColourProfile: true })
-  })
+      settingsOf(quickToolPipeline("strip-metadata", { mode: "location", keepColourProfile: true }), "strip-metadata"),
+    ).toEqual({ mode: "location", keepColourProfile: true });
+  });
 
-  it('Crop and Rotate pass their settings to their nodes', () => {
+  it("Crop and Rotate pass their settings to their nodes", () => {
     expect(
       settingsOf(
-        quickToolPipeline('crop', {
-          aspect: '4:5',
+        quickToolPipeline("crop", {
+          aspect: "4:5",
           customWidth: 1,
           customHeight: 1,
-          position: 'top',
+          position: "top",
         }),
-        'crop',
+        "crop",
       ),
-    ).toEqual({ aspect: '4:5', customWidth: 1, customHeight: 1, position: 'top' })
+    ).toEqual({ aspect: "4:5", customWidth: 1, customHeight: 1, position: "top" });
     expect(
       settingsOf(
-        quickToolPipeline('rotate', {
+        quickToolPipeline("rotate", {
           auto: false,
           rotate: 270,
           flipHorizontal: true,
           flipVertical: false,
         }),
-        'rotate',
+        "rotate",
       ),
-    ).toEqual({ auto: false, rotate: 270, flipHorizontal: true, flipVertical: false })
-  })
-})
+    ).toEqual({ auto: false, rotate: 270, flipHorizontal: true, flipVertical: false });
+  });
+});

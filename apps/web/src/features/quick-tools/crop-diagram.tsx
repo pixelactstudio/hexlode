@@ -1,22 +1,22 @@
-import { HStack, VStack } from '@astryxdesign/core/Stack'
-import { Text } from '@astryxdesign/core/Text'
+import { HStack, VStack } from "@astryxdesign/core/Stack";
+import { Text } from "@astryxdesign/core/Text";
 
-import { planCrop } from '@hexlode/core/nodes'
-import type { CropToolSettings } from '#/features/quick-tools/tools'
+import { planCrop } from "@hexlode/core/nodes";
+import type { CropToolSettings } from "#/features/quick-tools/tools";
 
 /** Photo shapes the diagram draws the crop on, in pixels. */
 const SAMPLES = [
-  { label: 'Landscape', width: 3000, height: 2000 },
-  { label: 'Portrait', width: 2000, height: 3000 },
-] as const
+  { label: "Landscape", width: 3000, height: 2000 },
+  { label: "Portrait", width: 2000, height: 3000 },
+] as const;
 
 /** Longest side of each drawing, in CSS pixels. */
-const DRAWN = 96
+const DRAWN = 96;
 
 /** A small rectangle in the shape of an aspect ratio, for the ratio buttons. */
 export function AspectShape({ ratio }: { ratio: number }) {
-  const width = ratio >= 1 ? 14 : Math.max(5, 14 * ratio)
-  const height = ratio >= 1 ? Math.max(5, 14 / ratio) : 14
+  const width = ratio >= 1 ? 14 : Math.max(5, 14 * ratio);
+  const height = ratio >= 1 ? Math.max(5, 14 / ratio) : 14;
   return (
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none">
       <rect
@@ -29,7 +29,7 @@ export function AspectShape({ ratio }: { ratio: number }) {
         strokeWidth="1.5"
       />
     </svg>
-  )
+  );
 }
 
 /** What the crop keeps from a landscape and a portrait photo. */
@@ -37,16 +37,16 @@ export function CropDiagram({ settings }: { settings: CropToolSettings }) {
   return (
     <HStack gap={4} vAlign="end">
       {SAMPLES.map((sample) => {
-        const scale = DRAWN / Math.max(sample.width, sample.height)
-        const width = sample.width * scale
-        const height = sample.height * scale
-        const kept = planCrop(settings, sample.width, sample.height)
+        const scale = DRAWN / Math.max(sample.width, sample.height);
+        const width = sample.width * scale;
+        const height = sample.height * scale;
+        const kept = planCrop(settings, sample.width, sample.height);
         const box = {
           x: kept.x * scale,
           y: kept.y * scale,
           width: kept.width * scale,
           height: kept.height * scale,
-        }
+        };
         return (
           <VStack key={sample.label} gap={1.5} hAlign="center">
             <svg
@@ -84,19 +84,12 @@ export function CropDiagram({ settings }: { settings: CropToolSettings }) {
                 stroke="currentColor"
                 strokeWidth="1.5"
               />
-              <rect
-                x="0.5"
-                y="0.5"
-                width={width - 1}
-                height={height - 1}
-                rx="4"
-                className="stroke-border-strong"
-              />
+              <rect x="0.5" y="0.5" width={width - 1} height={height - 1} rx="4" className="stroke-border-strong" />
             </svg>
             <Text type="supporting">{sample.label}</Text>
           </VStack>
-        )
+        );
       })}
     </HStack>
-  )
+  );
 }

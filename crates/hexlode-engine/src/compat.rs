@@ -135,10 +135,15 @@ pub fn files_accepts(pipeline: &ValidPipeline) -> ItemTypeSet {
         if connection.source != files_id {
             continue;
         }
-        let Some(target) = graph.nodes.iter().position(|node| node.id == connection.target) else {
+        let Some(target) = graph
+            .nodes
+            .iter()
+            .position(|node| node.id == connection.target)
+        else {
             continue;
         };
-        let produced = pipeline.settings[files].produces(ItemTypeSet::EMPTY, &connection.source_port);
+        let produced =
+            pipeline.settings[files].produces(ItemTypeSet::EMPTY, &connection.source_port);
         accepted = accepted.union(produced.intersect(accepts_of(&pipeline.settings[target])));
     }
     accepted
@@ -172,7 +177,10 @@ mod tests {
     #[test]
     fn narrowing_connections_explain_themselves() {
         let valid = pipeline(
-            json!([node("f", "files", json!({})), node("o", "optimize-png", json!({}))]),
+            json!([
+                node("f", "files", json!({})),
+                node("o", "optimize-png", json!({}))
+            ]),
             json!([link("c", "f", "out", "o")]),
         );
         let analysis = analyse(&valid);
@@ -213,10 +221,17 @@ mod tests {
         let valid = pipeline(
             json!([
                 node("f", "files", json!({})),
-                node("filter", "filter", json!({ "rules": [{ "id": "png", "field": "format", "formats": ["png"] }] })),
+                node(
+                    "filter",
+                    "filter",
+                    json!({ "rules": [{ "id": "png", "field": "format", "formats": ["png"] }] })
+                ),
                 node("o", "output", json!({})),
             ]),
-            json!([link("1", "f", "out", "filter"), link("2", "filter", "else", "o")]),
+            json!([
+                link("1", "f", "out", "filter"),
+                link("2", "filter", "else", "o")
+            ]),
         );
         let analysis = analyse(&valid);
         let png = analysis.outputs[&(1, "png".to_owned())];

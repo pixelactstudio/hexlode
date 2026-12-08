@@ -3,8 +3,8 @@
 //! like the Studio's events.
 
 use std::collections::BTreeMap;
-use std::sync::mpsc::Sender;
 use std::sync::Mutex;
+use std::sync::mpsc::Sender;
 
 use hexlode_format::ItemFormat;
 use serde::Serialize;
@@ -211,7 +211,10 @@ mod tests {
         let (sender, receiver) = mpsc::channel();
         let sink = channel_sink(sender);
         sink(&RunEvent::ItemFinished { index: 3 });
-        assert_eq!(receiver.recv().unwrap(), RunEvent::ItemFinished { index: 3 });
+        assert_eq!(
+            receiver.recv().unwrap(),
+            RunEvent::ItemFinished { index: 3 }
+        );
         drop(receiver);
         sink(&RunEvent::ItemFinished { index: 4 });
     }

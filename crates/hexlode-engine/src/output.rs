@@ -227,7 +227,10 @@ impl DirectoryOutput {
             .canonicalize()
             .map_err(|error| OutputError::io("open", root, &error))?;
         if !root.is_dir() {
-            return Err(OutputError::new(format!("{} is not a folder.", root.display())));
+            return Err(OutputError::new(format!(
+                "{} is not a folder.",
+                root.display()
+            )));
         }
         let stamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -391,7 +394,12 @@ impl Drop for DirectoryOutput {
 mod tests {
     use super::*;
 
-    fn save<'a>(node_id: &'a str, name: &'a str, bytes: &'a [u8], order: &'a [u64]) -> SavedFile<'a> {
+    fn save<'a>(
+        node_id: &'a str,
+        name: &'a str,
+        bytes: &'a [u8],
+        order: &'a [u64],
+    ) -> SavedFile<'a> {
         SavedFile {
             node_id,
             name,
@@ -408,7 +416,11 @@ mod tests {
         store.write(save("out", "a.png", b"1", &[0, 1])).unwrap();
         store.write(save("out", "a.png", b"333", &[0])).unwrap();
         let delivery = store.deliver("out").unwrap();
-        let names: Vec<_> = delivery.files.iter().map(|file| file.name.as_str()).collect();
+        let names: Vec<_> = delivery
+            .files
+            .iter()
+            .map(|file| file.name.as_str())
+            .collect();
         assert_eq!(names, ["a.png", "a-2.png", "b.png"]);
         assert_eq!(delivery.bytes, 6);
         assert_eq!(store.files("out")[0], ("a.png".to_owned(), b"333".to_vec()));

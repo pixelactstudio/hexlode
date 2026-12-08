@@ -33,7 +33,11 @@ struct Item {
 
 impl Item {
     fn capacity(&self) -> usize {
-        self.ranges.iter().flatten().map(|&(_, length)| length).sum()
+        self.ranges
+            .iter()
+            .flatten()
+            .map(|&(_, length)| length)
+            .sum()
     }
 }
 
@@ -56,7 +60,8 @@ fn metadata_item_types(bytes: &[u8], iinf: &BoxRange) -> HashMap<u32, Part> {
             continue;
         };
         let id_size: u8 = if version == 2 { 2 } else { 4 };
-        let Some(id) = read_sized(bytes, infe.start + 4, id_size).and_then(|id| u32::try_from(id).ok())
+        let Some(id) =
+            read_sized(bytes, infe.start + 4, id_size).and_then(|id| u32::try_from(id).ok())
         else {
             continue;
         };
@@ -89,8 +94,10 @@ fn metadata_items(bytes: &[u8], format: Format) -> Result<Vec<Item>, CodecError>
     let Some(children) = meta_children(bytes) else {
         return Ok(Vec::new());
     };
-    let (Some(iinf), Some(iloc)) = (isobmff::find(&children, b"iinf"), isobmff::find(&children, b"iloc"))
-    else {
+    let (Some(iinf), Some(iloc)) = (
+        isobmff::find(&children, b"iinf"),
+        isobmff::find(&children, b"iloc"),
+    ) else {
         return Ok(Vec::new());
     };
     let idat = isobmff::find(&children, b"idat");
@@ -104,12 +111,19 @@ fn metadata_items(bytes: &[u8], format: Format) -> Result<Vec<Item>, CodecError>
     let offset_size = sizes >> 4;
     let length_size = sizes & 0xf;
     let base_offset_size = more_sizes >> 4;
-    let index_size = if matches!(version, 1 | 2) { more_sizes & 0xf } else { 0 };
+    let index_size = if matches!(version, 1 | 2) {
+        more_sizes & 0xf
+    } else {
+        0
+    };
     if ![offset_size, length_size, base_offset_size, index_size]
         .into_iter()
         .all(valid_field_size)
     {
-        return Err(CodecError::corrupt(format, "the item locations use an unknown field size"));
+        return Err(CodecError::corrupt(
+            format,
+            "the item locations use an unknown field size",
+        ));
     }
     at += 2;
     let wide = version >= 2;
@@ -145,7 +159,10 @@ fn metadata_items(bytes: &[u8], format: Format) -> Result<Vec<Item>, CodecError>
             continue;
         };
         if extent_count > MAX_EXTENTS || items.len() == MAX_METADATA_ITEMS {
-            return Err(CodecError::corrupt(format, "the file has too many metadata items"));
+            return Err(CodecError::corrupt(
+                format,
+                "the file has too many metadata items",
+            ));
         }
         let mut extents = Vec::with_capacity(extent_count);
         for _ in 0..extent_count {
@@ -176,9 +193,14 @@ fn metadata_items(bytes: &[u8], format: Format) -> Result<Vec<Item>, CodecError>
 
 /// Whether every range lies inside the file, and together they are no larger than it.
 fn ranges_fit(bytes: &[u8], items: &[Item]) -> bool {
-    let inside = items.iter().flat_map(|item| item.ranges.iter().flatten()).all(|&(offset, length)| {
-        offset.checked_add(length).is_some_and(|end| end <= bytes.len())
-    });
+    let inside = items
+        .iter()
+        .flat_map(|item| item.ranges.iter().flatten())
+        .all(|&(offset, length)| {
+            offset
+                .checked_add(length)
+                .is_some_and(|end| end <= bytes.len())
+        });
     let total = items
         .iter()
         .map(Item::capacity)
@@ -194,7 +216,10 @@ fn colour_profile(bytes: &[u8]) -> Option<Vec<u8>> {
         .into_iter()
         .find(|property| {
             property.is(b"colr")
-                && matches!(bytes.get(property.start..property.start + 4), Some(b"prof" | b"rICC"))
+                && matches!(
+                    bytes.get(property.start..property.start + 4),
+                    Some(b"prof" | b"rICC")
+                )
         })
         .map(|colr| colr.payload(bytes))
         .filter(|payload| payload.len() > 4)
@@ -212,7 +237,10 @@ fn bytes_of(bytes: &[u8], ranges: &[(usize, usize)]) -> Vec<u8> {
 pub(crate) fn read(bytes: &[u8], format: Format) -> Result<Metadata, CodecError> {
     let items = metadata_items(bytes, format)?;
     if !ranges_fit(bytes, &items) {
-        return Err(CodecError::corrupt(format, "a metadata item lies outside the file"));
+        return Err(CodecError::corrupt(
+            format,
+            "a metadata item lies outside the file",
+        ));
     }
     let mut metadata = Metadata::default();
     for item in &items {
@@ -225,7 +253,11 @@ pub(crate) fn read(bytes: &[u8], format: Format) -> Result<Metadata, CodecError>
                 let Some(offset) = be32(&data, 0) else {
                     continue;
                 };
-                let exif = clamped(&data, 4usize.saturating_add(to_usize(u64::from(offset))), data.len());
+                let exif = clamped(
+                    &data,
+                    4usize.saturating_add(to_usize(u64::from(offset))),
+                    data.len(),
+                );
                 // Items blanked by an earlier strip hold zeros, not a TIFF block.
                 if matches!(exif.first(), Some(b'I' | b'M')) {
                     metadata.exif = Some(exif.to_vec());
@@ -256,7 +288,11 @@ fn fill_item(output: &mut [u8], ranges: &[(usize, usize)], data: &[u8], filler: 
 
 /// Rewrites the EXIF and XMP items in place. A part with no item large enough is dropped, and so
 /// is a colour profile other than the file's own.
-pub(crate) fn write(bytes: &[u8], metadata: &Metadata, format: Format) -> Result<Written, CodecError> {
+pub(crate) fn write(
+    bytes: &[u8],
+    metadata: &Metadata,
+    format: Format,
+) -> Result<Written, CodecError> {
     let items = metadata_items(bytes, format)?;
     if items.iter().any(|item| item.ranges.is_none()) {
         return Err(CodecError::Unsupported {
@@ -265,24 +301,35 @@ pub(crate) fn write(bytes: &[u8], metadata: &Metadata, format: Format) -> Result
         });
     }
     if !ranges_fit(bytes, &items) {
-        return Err(CodecError::corrupt(format, "a metadata item lies outside the file"));
+        return Err(CodecError::corrupt(
+            format,
+            "a metadata item lies outside the file",
+        ));
     }
     let mut output = bytes.to_vec();
     let mut dropped = Vec::new();
     if metadata.icc.is_some() && colour_profile(bytes) != metadata.icc {
         dropped.push(MetadataPart::Icc);
     }
-    for (part, name) in [(Part::Exif, MetadataPart::Exif), (Part::Xmp, MetadataPart::Xmp)] {
+    for (part, name) in [
+        (Part::Exif, MetadataPart::Exif),
+        (Part::Xmp, MetadataPart::Xmp),
+    ] {
         let (value, filler) = match part {
             Part::Exif => (
-                metadata.exif.as_ref().map(|exif| [[0u8; 4].as_slice(), exif.as_slice()].concat()),
+                metadata
+                    .exif
+                    .as_ref()
+                    .map(|exif| [[0u8; 4].as_slice(), exif.as_slice()].concat()),
                 0,
             ),
             Part::Xmp => (metadata.xmp.clone(), b' '),
         };
         let existing: Vec<&Item> = items.iter().filter(|item| item.part == part).collect();
         let target = value.as_ref().and_then(|value| {
-            existing.iter().position(|item| item.capacity() >= value.len())
+            existing
+                .iter()
+                .position(|item| item.capacity() >= value.len())
         });
         if value.is_some() && target.is_none() {
             dropped.push(name);
@@ -292,7 +339,12 @@ pub(crate) fn write(bytes: &[u8], metadata: &Metadata, format: Format) -> Result
                 (Some(value), Some(target)) if target == index => value.as_slice(),
                 _ => &[],
             };
-            fill_item(&mut output, item.ranges.as_deref().unwrap_or_default(), data, filler);
+            fill_item(
+                &mut output,
+                item.ranges.as_deref().unwrap_or_default(),
+                data,
+                filler,
+            );
         }
     }
     Ok(Written {

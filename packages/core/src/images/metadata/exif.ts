@@ -3,7 +3,7 @@
  * IFD as they were and drops the thumbnail IFD, the maker note and the interoperability IFD,
  * whose internal offsets cannot be relocated safely.
  */
-import type { ExifSummary } from '#/images/metadata/types'
+import type { ExifSummary } from "#/images/metadata/types";
 
 const TYPE_SIZES: Record<number, number> = {
   1: 1,
@@ -18,7 +18,7 @@ const TYPE_SIZES: Record<number, number> = {
   10: 8,
   11: 4,
   12: 8,
-}
+};
 
 export const TAGS = {
   make: 0x010f,
@@ -31,179 +31,171 @@ export const TAGS = {
   dateTaken: 0x9003,
   makerNote: 0x927c,
   interopIfd: 0xa005,
-} as const
+} as const;
 
-const POINTER_TAGS = new Set<number>([TAGS.exifIfd, TAGS.gpsIfd, TAGS.interopIfd])
+const POINTER_TAGS = new Set<number>([TAGS.exifIfd, TAGS.gpsIfd, TAGS.interopIfd]);
 
 export interface ExifEntry {
-  tag: number
-  type: number
-  count: number
+  tag: number;
+  type: number;
+  count: number;
   /** The raw value bytes in the block's byte order. */
-  value: Uint8Array
+  value: Uint8Array;
 }
 
 export interface ExifBlock {
-  littleEndian: boolean
-  ifd0: ExifEntry[]
-  exif: ExifEntry[]
-  gps: ExifEntry[]
+  littleEndian: boolean;
+  ifd0: ExifEntry[];
+  exif: ExifEntry[];
+  gps: ExifEntry[];
 }
 
 function view(bytes: Uint8Array) {
-  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 }
 
 function readIfd(bytes: Uint8Array, offset: number, littleEndian: boolean): ExifEntry[] {
-  const data = view(bytes)
-  if (offset <= 0 || offset + 2 > bytes.length) return []
-  const count = data.getUint16(offset, littleEndian)
-  const entries: ExifEntry[] = []
+  const data = view(bytes);
+  if (offset <= 0 || offset + 2 > bytes.length) return [];
+  const count = data.getUint16(offset, littleEndian);
+  const entries: ExifEntry[] = [];
   for (let index = 0; index < count; index += 1) {
-    const at = offset + 2 + index * 12
-    if (at + 12 > bytes.length) break
-    const tag = data.getUint16(at, littleEndian)
-    const type = data.getUint16(at + 2, littleEndian)
-    const valueCount = data.getUint32(at + 4, littleEndian)
-    const size = (TYPE_SIZES[type] ?? 0) * valueCount
-    if (size === 0) continue
-    const start = size <= 4 ? at + 8 : data.getUint32(at + 8, littleEndian)
-    if (start + size > bytes.length) continue
-    entries.push({ tag, type, count: valueCount, value: bytes.slice(start, start + size) })
+    const at = offset + 2 + index * 12;
+    if (at + 12 > bytes.length) break;
+    const tag = data.getUint16(at, littleEndian);
+    const type = data.getUint16(at + 2, littleEndian);
+    const valueCount = data.getUint32(at + 4, littleEndian);
+    const size = (TYPE_SIZES[type] ?? 0) * valueCount;
+    if (size === 0) continue;
+    const start = size <= 4 ? at + 8 : data.getUint32(at + 8, littleEndian);
+    if (start + size > bytes.length) continue;
+    entries.push({ tag, type, count: valueCount, value: bytes.slice(start, start + size) });
   }
-  return entries
+  return entries;
 }
 
 export function readExifBlock(bytes: Uint8Array): ExifBlock | null {
-  if (bytes.length < 8) return null
-  const order = String.fromCharCode(bytes[0], bytes[1])
-  if (order !== 'II' && order !== 'MM') return null
-  const littleEndian = order === 'II'
-  const data = view(bytes)
-  if (data.getUint16(2, littleEndian) !== 42) return null
-  const ifd0 = readIfd(bytes, data.getUint32(4, littleEndian), littleEndian)
+  if (bytes.length < 8) return null;
+  const order = String.fromCharCode(bytes[0], bytes[1]);
+  if (order !== "II" && order !== "MM") return null;
+  const littleEndian = order === "II";
+  const data = view(bytes);
+  if (data.getUint16(2, littleEndian) !== 42) return null;
+  const ifd0 = readIfd(bytes, data.getUint32(4, littleEndian), littleEndian);
   const pointer = (tag: number) => {
-    const entry = ifd0.find((candidate) => candidate.tag === tag)
-    return entry ? view(entry.value).getUint32(0, littleEndian) : 0
-  }
+    const entry = ifd0.find((candidate) => candidate.tag === tag);
+    return entry ? view(entry.value).getUint32(0, littleEndian) : 0;
+  };
   return {
     littleEndian,
     ifd0,
     exif: readIfd(bytes, pointer(TAGS.exifIfd), littleEndian),
     gps: readIfd(bytes, pointer(TAGS.gpsIfd), littleEndian),
-  }
+  };
 }
 
 export function writeExifBlock(block: ExifBlock): Uint8Array {
-  const { littleEndian } = block
-  const exif = block.exif.filter(
-    (entry) => entry.tag !== TAGS.makerNote && !POINTER_TAGS.has(entry.tag),
-  )
-  const gps = block.gps
-  const ifd0 = block.ifd0.filter((entry) => !POINTER_TAGS.has(entry.tag))
+  const { littleEndian } = block;
+  const exif = block.exif.filter((entry) => entry.tag !== TAGS.makerNote && !POINTER_TAGS.has(entry.tag));
+  const gps = block.gps;
+  const ifd0 = block.ifd0.filter((entry) => !POINTER_TAGS.has(entry.tag));
   const pointerEntry = (tag: number): ExifEntry => ({
     tag,
     type: 4,
     count: 1,
     value: new Uint8Array(4),
-  })
-  if (exif.length > 0) ifd0.push(pointerEntry(TAGS.exifIfd))
-  if (gps.length > 0) ifd0.push(pointerEntry(TAGS.gpsIfd))
-  ifd0.sort((a, b) => a.tag - b.tag)
+  });
+  if (exif.length > 0) ifd0.push(pointerEntry(TAGS.exifIfd));
+  if (gps.length > 0) ifd0.push(pointerEntry(TAGS.gpsIfd));
+  ifd0.sort((a, b) => a.tag - b.tag);
 
-  const ifds = [ifd0, exif, gps].filter((entries) => entries.length > 0)
+  const ifds = [ifd0, exif, gps].filter((entries) => entries.length > 0);
   const extra = (entries: ExifEntry[]) =>
     entries.reduce(
-      (total, entry) =>
-        total + (entry.value.length > 4 ? entry.value.length + (entry.value.length % 2) : 0),
+      (total, entry) => total + (entry.value.length > 4 ? entry.value.length + (entry.value.length % 2) : 0),
       0,
-    )
-  const ifdSize = (entries: ExifEntry[]) => 2 + entries.length * 12 + 4
-  const total = 8 + ifds.reduce((sum, entries) => sum + ifdSize(entries) + extra(entries), 0)
-  const bytes = new Uint8Array(total)
-  const data = view(bytes)
-  bytes.set(littleEndian ? [0x49, 0x49] : [0x4d, 0x4d])
-  data.setUint16(2, 42, littleEndian)
-  data.setUint32(4, 8, littleEndian)
+    );
+  const ifdSize = (entries: ExifEntry[]) => 2 + entries.length * 12 + 4;
+  const total = 8 + ifds.reduce((sum, entries) => sum + ifdSize(entries) + extra(entries), 0);
+  const bytes = new Uint8Array(total);
+  const data = view(bytes);
+  bytes.set(littleEndian ? [0x49, 0x49] : [0x4d, 0x4d]);
+  data.setUint16(2, 42, littleEndian);
+  data.setUint32(4, 8, littleEndian);
 
-  const offsets = new Map<ExifEntry[], number>()
-  let cursor = 8
+  const offsets = new Map<ExifEntry[], number>();
+  let cursor = 8;
   for (const entries of ifds) {
-    offsets.set(entries, cursor)
-    cursor += ifdSize(entries) + extra(entries)
+    offsets.set(entries, cursor);
+    cursor += ifdSize(entries) + extra(entries);
   }
   for (const entry of ifd0) {
-    const target = entry.tag === TAGS.exifIfd ? exif : entry.tag === TAGS.gpsIfd ? gps : null
+    const target = entry.tag === TAGS.exifIfd ? exif : entry.tag === TAGS.gpsIfd ? gps : null;
     if (target) {
-      const value = new Uint8Array(4)
-      new DataView(value.buffer).setUint32(0, offsets.get(target) ?? 0, littleEndian)
-      entry.value = value
+      const value = new Uint8Array(4);
+      new DataView(value.buffer).setUint32(0, offsets.get(target) ?? 0, littleEndian);
+      entry.value = value;
     }
   }
   for (const entries of ifds) {
-    const start = offsets.get(entries) as number
-    let dataCursor = start + ifdSize(entries)
-    data.setUint16(start, entries.length, littleEndian)
+    const start = offsets.get(entries) as number;
+    let dataCursor = start + ifdSize(entries);
+    data.setUint16(start, entries.length, littleEndian);
     entries.forEach((entry, index) => {
-      const at = start + 2 + index * 12
-      data.setUint16(at, entry.tag, littleEndian)
-      data.setUint16(at + 2, entry.type, littleEndian)
-      data.setUint32(at + 4, entry.count, littleEndian)
+      const at = start + 2 + index * 12;
+      data.setUint16(at, entry.tag, littleEndian);
+      data.setUint16(at + 2, entry.type, littleEndian);
+      data.setUint32(at + 4, entry.count, littleEndian);
       if (entry.value.length <= 4) {
-        bytes.set(entry.value, at + 8)
+        bytes.set(entry.value, at + 8);
       } else {
-        data.setUint32(at + 8, dataCursor, littleEndian)
-        bytes.set(entry.value, dataCursor)
-        dataCursor += entry.value.length + (entry.value.length % 2)
+        data.setUint32(at + 8, dataCursor, littleEndian);
+        bytes.set(entry.value, dataCursor);
+        dataCursor += entry.value.length + (entry.value.length % 2);
       }
-    })
-    data.setUint32(start + 2 + entries.length * 12, 0, littleEndian)
+    });
+    data.setUint32(start + 2 + entries.length * 12, 0, littleEndian);
   }
-  return bytes
+  return bytes;
 }
 
 function text(entry: ExifEntry | undefined) {
-  if (!entry || entry.type !== 2) return null
-  const end = entry.value.indexOf(0)
-  const value = new TextDecoder('latin1').decode(
-    end === -1 ? entry.value : entry.value.subarray(0, end),
-  )
-  return value.trim() || null
+  if (!entry || entry.type !== 2) return null;
+  const end = entry.value.indexOf(0);
+  const value = new TextDecoder("latin1").decode(end === -1 ? entry.value : entry.value.subarray(0, end));
+  return value.trim() || null;
 }
 
 function numbers(entry: ExifEntry | undefined, littleEndian: boolean) {
-  if (!entry) return []
-  const data = view(entry.value)
-  const values: number[] = []
+  if (!entry) return [];
+  const data = view(entry.value);
+  const values: number[] = [];
   for (let index = 0; index < entry.count; index += 1) {
-    if (entry.type === 3) values.push(data.getUint16(index * 2, littleEndian))
-    else if (entry.type === 4) values.push(data.getUint32(index * 4, littleEndian))
+    if (entry.type === 3) values.push(data.getUint16(index * 2, littleEndian));
+    else if (entry.type === 4) values.push(data.getUint32(index * 4, littleEndian));
     else if (entry.type === 5) {
-      const denominator = data.getUint32(index * 8 + 4, littleEndian)
-      values.push(denominator === 0 ? 0 : data.getUint32(index * 8, littleEndian) / denominator)
+      const denominator = data.getUint32(index * 8 + 4, littleEndian);
+      values.push(denominator === 0 ? 0 : data.getUint32(index * 8, littleEndian) / denominator);
     }
   }
-  return values
+  return values;
 }
 
 function coordinate(block: ExifBlock, valueTag: number, refTag: number, negative: string) {
-  const find = (tag: number) => block.gps.find((entry) => entry.tag === tag)
-  const [degrees, minutes = 0, seconds = 0] = numbers(find(valueTag), block.littleEndian)
-  if (degrees === undefined) return null
-  const value = degrees + minutes / 60 + seconds / 3600
-  return text(find(refTag)) === negative ? -value : value
+  const find = (tag: number) => block.gps.find((entry) => entry.tag === tag);
+  const [degrees, minutes = 0, seconds = 0] = numbers(find(valueTag), block.littleEndian);
+  if (degrees === undefined) return null;
+  const value = degrees + minutes / 60 + seconds / 3600;
+  return text(find(refTag)) === negative ? -value : value;
 }
 
 export function parseExif(bytes: Uint8Array | undefined): ExifSummary {
-  const block = bytes ? readExifBlock(bytes) : null
-  const find = (entries: ExifEntry[] | undefined, tag: number) =>
-    entries?.find((entry) => entry.tag === tag)
-  const latitude = block ? coordinate(block, 2, 1, 'S') : null
-  const longitude = block ? coordinate(block, 4, 3, 'W') : null
+  const block = bytes ? readExifBlock(bytes) : null;
+  const find = (entries: ExifEntry[] | undefined, tag: number) => entries?.find((entry) => entry.tag === tag);
+  const latitude = block ? coordinate(block, 2, 1, "S") : null;
+  const longitude = block ? coordinate(block, 4, 3, "W") : null;
   return {
-    orientation: block
-      ? (numbers(find(block.ifd0, TAGS.orientation), block.littleEndian)[0] ?? 1)
-      : 1,
+    orientation: block ? (numbers(find(block.ifd0, TAGS.orientation), block.littleEndian)[0] ?? 1) : 1,
     make: text(find(block?.ifd0, TAGS.make)),
     model: text(find(block?.ifd0, TAGS.model)),
     artist: text(find(block?.ifd0, TAGS.artist)),
@@ -211,18 +203,18 @@ export function parseExif(bytes: Uint8Array | undefined): ExifSummary {
     dateTaken: text(find(block?.exif, TAGS.dateTaken)),
     hasGps: (block?.gps.length ?? 0) > 0,
     location: latitude !== null && longitude !== null ? { latitude, longitude } : null,
-  }
+  };
 }
 
 /** Returns a copy with the orientation tag set. Adds the tag when it is missing. */
 export function setExifOrientation(bytes: Uint8Array, orientation: number) {
-  const block = readExifBlock(bytes)
-  if (!block) return bytes
-  const value = new Uint8Array(2)
-  new DataView(value.buffer).setUint16(0, orientation, block.littleEndian)
-  const entry: ExifEntry = { tag: TAGS.orientation, type: 3, count: 1, value }
-  const ifd0 = [...block.ifd0.filter((candidate) => candidate.tag !== TAGS.orientation), entry]
-  return writeExifBlock({ ...block, ifd0 })
+  const block = readExifBlock(bytes);
+  if (!block) return bytes;
+  const value = new Uint8Array(2);
+  new DataView(value.buffer).setUint16(0, orientation, block.littleEndian);
+  const entry: ExifEntry = { tag: TAGS.orientation, type: 3, count: 1, value };
+  const ifd0 = [...block.ifd0.filter((candidate) => candidate.tag !== TAGS.orientation), entry];
+  return writeExifBlock({ ...block, ifd0 });
 }
 
 /**
@@ -230,55 +222,49 @@ export function setExifOrientation(bytes: Uint8Array, orientation: number) {
  * the maker note and thumbnail survive. For pixels a decoder has already turned upright.
  */
 export function withUprightOrientation(bytes: Uint8Array) {
-  if (parseExif(bytes).orientation === 1) return bytes
-  const copy = bytes.slice()
-  const data = view(copy)
-  const littleEndian = copy[0] === 0x49
-  const ifd0 = data.getUint32(4, littleEndian)
-  const count = data.getUint16(ifd0, littleEndian)
+  if (parseExif(bytes).orientation === 1) return bytes;
+  const copy = bytes.slice();
+  const data = view(copy);
+  const littleEndian = copy[0] === 0x49;
+  const ifd0 = data.getUint32(4, littleEndian);
+  const count = data.getUint16(ifd0, littleEndian);
   for (let index = 0; index < count; index += 1) {
-    const at = ifd0 + 2 + index * 12
+    const at = ifd0 + 2 + index * 12;
     if (data.getUint16(at, littleEndian) === TAGS.orientation) {
-      data.setUint16(at + 8, 1, littleEndian)
+      data.setUint16(at + 8, 1, littleEndian);
     }
   }
-  return copy
+  return copy;
 }
 
 /** EXIF text is ASCII by the standard; readers commonly take Latin-1, so © survives. */
 function textValue(text: string) {
-  const latin1 = [...text].every((character) => (character.codePointAt(0) ?? 0) <= 0xff)
+  const latin1 = [...text].every((character) => (character.codePointAt(0) ?? 0) <= 0xff);
   const encoded = latin1
     ? Uint8Array.from([...text], (character) => character.codePointAt(0) ?? 0)
-    : new TextEncoder().encode(text)
-  const value = new Uint8Array(encoded.length + 1)
-  value.set(encoded)
-  return value
+    : new TextEncoder().encode(text);
+  const value = new Uint8Array(encoded.length + 1);
+  value.set(encoded);
+  return value;
 }
 
 /**
  * Returns an EXIF block with the given text fields of IFD0 set, keeping everything else. Builds
  * a new block when there is none. Fields left undefined are not touched.
  */
-export function setExifText(
-  bytes: Uint8Array | undefined,
-  fields: Partial<Record<'artist' | 'copyright', string>>,
-) {
+export function setExifText(bytes: Uint8Array | undefined, fields: Partial<Record<"artist" | "copyright", string>>) {
   const block: ExifBlock = (bytes && readExifBlock(bytes)) || {
     littleEndian: false,
     ifd0: [],
     exif: [],
     gps: [],
-  }
-  let ifd0 = block.ifd0
+  };
+  let ifd0 = block.ifd0;
   for (const [name, text] of Object.entries(fields)) {
-    if (text === undefined) continue
-    const tag = TAGS[name as 'artist' | 'copyright']
-    const value = textValue(text)
-    ifd0 = [
-      ...ifd0.filter((entry) => entry.tag !== tag),
-      { tag, type: 2, count: value.length, value },
-    ]
+    if (text === undefined) continue;
+    const tag = TAGS[name as "artist" | "copyright"];
+    const value = textValue(text);
+    ifd0 = [...ifd0.filter((entry) => entry.tag !== tag), { tag, type: 2, count: value.length, value }];
   }
-  return writeExifBlock({ ...block, ifd0 })
+  return writeExifBlock({ ...block, ifd0 });
 }

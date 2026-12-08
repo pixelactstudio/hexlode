@@ -16,9 +16,16 @@ export const ApiKeyParamsSchema = z
 export const CreateApiKeyBodySchema = z
   .object({
     name: z.string().trim().min(1).max(API_KEY_NAME_MAX_LENGTH).openapi({ example: "Build server" }),
-    expiresInDays: z.number().int().min(API_KEY_EXPIRY_DAYS_MIN).max(API_KEY_EXPIRY_DAYS_MAX).nullable().default(null).openapi({
-      description: "Days until the key stops working; null keeps it until it is revoked.",
-    }),
+    expiresInDays: z
+      .number()
+      .int()
+      .min(API_KEY_EXPIRY_DAYS_MIN)
+      .max(API_KEY_EXPIRY_DAYS_MAX)
+      .nullable()
+      .default(null)
+      .openapi({
+        description: "Days until the key stops working; null keeps it until it is revoked.",
+      }),
   })
   .strict()
   .openapi("CreateApiKeyBody");

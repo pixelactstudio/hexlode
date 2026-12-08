@@ -20,7 +20,11 @@ impl Convert {
 }
 
 impl Node for Convert {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Convert"));
         };
@@ -40,9 +44,10 @@ impl Node for Convert {
         let encoded = encode_image(&item, image, &encoder, context)?;
         let keep_original = original
             && self.settings.keep_smaller
-            && image.encoded.as_ref().is_some_and(|bytes| {
-                encoded.meta.size.unwrap_or(0) >= bytes.len() as u64
-            });
+            && image
+                .encoded
+                .as_ref()
+                .is_some_and(|bytes| encoded.meta.size.unwrap_or(0) >= bytes.len() as u64);
         if keep_original {
             return Ok(vec![NodeResult::out(item)]);
         }

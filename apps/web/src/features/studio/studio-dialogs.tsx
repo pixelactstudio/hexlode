@@ -1,30 +1,30 @@
-import { Button } from '@astryxdesign/core/Button'
-import { Card } from '@astryxdesign/core/Card'
-import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
-import { Divider } from '@astryxdesign/core/Divider'
-import { EmptyState } from '@astryxdesign/core/EmptyState'
-import { Icon } from '@astryxdesign/core/Icon'
-import { Kbd } from '@astryxdesign/core/Kbd'
-import { List, ListItem } from '@astryxdesign/core/List'
-import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
-import { NumberInput } from '@astryxdesign/core/NumberInput'
-import { HStack, VStack } from '@astryxdesign/core/Stack'
-import { Heading, Text } from '@astryxdesign/core/Text'
-import { TextInput } from '@astryxdesign/core/TextInput'
-import { FilePlus, FolderOpen, History, Upload } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { GIGABYTE, type NodeRegistry } from '@hexlode/core/engine'
-import { MAX_PIPELINE_NAME_LENGTH } from '@hexlode/format'
-import { SAVE_NOTICE } from '#/features/pipelines/constants'
-import type { RecoverableDraft } from '#/features/pipelines/draft'
-import { availableTemplates } from '#/features/pipelines/templates'
-import type { SavedPipeline, Template } from '#/features/pipelines/types'
-import { engineRuntime } from '#/features/runs/engine-runtime'
-import { MAX_STEP_CACHE_GIGABYTES, MIN_STEP_CACHE_GIGABYTES } from '#/features/settings/constants'
-import { readSettings, writeSettings } from '#/features/settings/settings'
-import { PipelineSteps } from '#/features/studio/pipeline-steps'
-import { track } from '#/features/usage/usage'
-import { formatAge, formatBytes } from '#/lib/format'
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { Divider } from "@astryxdesign/core/Divider";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Icon } from "@astryxdesign/core/Icon";
+import { Kbd } from "@astryxdesign/core/Kbd";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
+import { NumberInput } from "@astryxdesign/core/NumberInput";
+import { HStack, VStack } from "@astryxdesign/core/Stack";
+import { Heading, Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { FilePlus, FolderOpen, History, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
+import { GIGABYTE, type NodeRegistry } from "@hexlode/core/engine";
+import { MAX_PIPELINE_NAME_LENGTH } from "@hexlode/format";
+import { SAVE_NOTICE } from "#/features/pipelines/constants";
+import type { RecoverableDraft } from "#/features/pipelines/draft";
+import { availableTemplates } from "#/features/pipelines/templates";
+import type { SavedPipeline, Template } from "#/features/pipelines/types";
+import { engineRuntime } from "#/features/runs/engine-runtime";
+import { MAX_STEP_CACHE_GIGABYTES, MIN_STEP_CACHE_GIGABYTES } from "#/features/settings/constants";
+import { readSettings, writeSettings } from "#/features/settings/settings";
+import { PipelineSteps } from "#/features/studio/pipeline-steps";
+import { track } from "#/features/usage/usage";
+import { formatAge, formatBytes } from "#/lib/format";
 
 export function TemplatePicker({
   isOpen,
@@ -38,21 +38,21 @@ export function TemplatePicker({
   onImport,
   onOpenSaved,
 }: {
-  isOpen: boolean
-  onOpenChange: (open: boolean) => void
-  registry: NodeRegistry
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  registry: NodeRegistry;
   /** The browser has saved pipelines to open. */
-  hasSaved: boolean
+  hasSaved: boolean;
   /** Unsaved changes from another tab, possibly closed, to continue with. */
-  recovery: RecoverableDraft | null
-  onRecover: (draft: RecoverableDraft) => void
-  onDiscardRecovery: () => void
-  onChoose: (template: Template) => void
-  onImport: () => void
-  onOpenSaved: () => void
+  recovery: RecoverableDraft | null;
+  onRecover: (draft: RecoverableDraft) => void;
+  onDiscardRecovery: () => void;
+  onChoose: (template: Template) => void;
+  onImport: () => void;
+  onOpenSaved: () => void;
 }) {
-  const templates = availableTemplates(registry)
-  const blank = templates.find((template) => template.id === 'blank')
+  const templates = availableTemplates(registry);
+  const blank = templates.find((template) => template.id === "blank");
   return (
     <Dialog isOpen={isOpen} onOpenChange={onOpenChange} width={640}>
       <DialogHeader
@@ -82,7 +82,7 @@ export function TemplatePicker({
         ) : null}
         <List hasDividers>
           {templates
-            .filter((template) => template.id !== 'blank')
+            .filter((template) => template.id !== "blank")
             .map((template) => (
               <ListItem
                 key={template.id}
@@ -99,11 +99,7 @@ export function TemplatePicker({
         </List>
         <HStack gap={2} vAlign="center" wrap="wrap">
           {blank ? (
-            <Button
-              label="Start blank"
-              icon={<Icon icon={FilePlus} size="sm" />}
-              onClick={() => onChoose(blank)}
-            />
+            <Button label="Start blank" icon={<Icon icon={FilePlus} size="sm" />} onClick={() => onChoose(blank)} />
           ) : null}
           <Button
             label="Import a .hexlode file"
@@ -122,33 +118,33 @@ export function TemplatePicker({
         </HStack>
       </VStack>
     </Dialog>
-  )
+  );
 }
 
 const GUIDE_STEPS = [
-  ['Add images', 'Drop images on the canvas, or select the Files node.'],
-  ['Connect steps', 'Drag from the right edge of a node to the left edge of the next one.'],
-  ['Adjust', 'Select a node to change its settings. Each node previews the first image.'],
-  ['Run', 'Press Run. Every Output node collects its results into a ZIP.'],
-] as const
+  ["Add images", "Drop images on the canvas, or select the Files node."],
+  ["Connect steps", "Drag from the right edge of a node to the left edge of the next one."],
+  ["Adjust", "Select a node to change its settings. Each node previews the first image."],
+  ["Run", "Press Run. Every Output node collects its results into a ZIP."],
+] as const;
 
 const SHORTCUTS = [
-  ['Add a node at the pointer', 'tab'],
-  ['Find a node', 'mod+k'],
-  ['Select all', 'mod+a'],
-  ['Move the selection', 'left+right+up+down'],
-  ['Duplicate the selection', 'mod+d'],
-  ['Delete the selection', 'delete'],
-  ['Tidy layout', 'l'],
-  ['Frame the selection or all', 'f'],
-  ['Show or hide the minimap', 'm'],
-  ['Undo', 'mod+z'],
-  ['Redo', 'mod+shift+z'],
-  ['Save', 'mod+s'],
-  ['Open or close the Viewer', 'v'],
-  ['Compare in the Viewer', 'c'],
-  ['Fit the image, or show it at 100%', '0'],
-] as const
+  ["Add a node at the pointer", "tab"],
+  ["Find a node", "mod+k"],
+  ["Select all", "mod+a"],
+  ["Move the selection", "left+right+up+down"],
+  ["Duplicate the selection", "mod+d"],
+  ["Delete the selection", "delete"],
+  ["Tidy layout", "l"],
+  ["Frame the selection or all", "f"],
+  ["Show or hide the minimap", "m"],
+  ["Undo", "mod+z"],
+  ["Redo", "mod+shift+z"],
+  ["Save", "mod+s"],
+  ["Open or close the Viewer", "v"],
+  ["Compare in the Viewer", "c"],
+  ["Fit the image, or show it at 100%", "0"],
+] as const;
 
 /** How the Studio works, in four steps, and its shortcuts. */
 export function StudioHelp() {
@@ -182,12 +178,11 @@ export function StudioHelp() {
           </HStack>
         ))}
         <Text type="supporting">
-          Right-click a node, a connection or the canvas for more. Hold Shift to get the
-          browser&apos;s own menu.
+          Right-click a node, a connection or the canvas for more. Hold Shift to get the browser&apos;s own menu.
         </Text>
       </VStack>
     </VStack>
-  )
+  );
 }
 
 export function SaveDialog({
@@ -196,16 +191,16 @@ export function SaveDialog({
   name,
   onSave,
 }: {
-  isOpen: boolean
-  onOpenChange: (open: boolean) => void
-  name: string
-  onSave: (name: string) => void
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  name: string;
+  onSave: (name: string) => void;
 }) {
-  const [value, setValue] = useState(name)
+  const [value, setValue] = useState(name);
   useEffect(() => {
-    if (isOpen) setValue(name)
-  }, [isOpen, name])
-  const trimmed = value.trim()
+    if (isOpen) setValue(name);
+  }, [isOpen, name]);
+  const trimmed = value.trim();
   return (
     <Dialog isOpen={isOpen} onOpenChange={onOpenChange} purpose="form" width={440}>
       <DialogHeader title="Save pipeline" onOpenChange={onOpenChange} />
@@ -219,16 +214,11 @@ export function SaveDialog({
         <Text type="supporting">{SAVE_NOTICE}</Text>
         <HStack gap={2} hAlign="end">
           <Button label="Cancel" variant="ghost" onClick={() => onOpenChange(false)} />
-          <Button
-            label="Save"
-            variant="primary"
-            isDisabled={!trimmed}
-            onClick={() => onSave(trimmed)}
-          />
+          <Button label="Save" variant="primary" isDisabled={!trimmed} onClick={() => onSave(trimmed)} />
         </HStack>
       </VStack>
     </Dialog>
-  )
+  );
 }
 
 export function OpenDialog({
@@ -238,11 +228,11 @@ export function OpenDialog({
   onOpen,
   onDelete,
 }: {
-  isOpen: boolean
-  onOpenChange: (open: boolean) => void
-  pipelines: SavedPipeline[]
-  onOpen: (pipeline: SavedPipeline) => void
-  onDelete: (pipeline: SavedPipeline) => void
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  pipelines: SavedPipeline[];
+  onOpen: (pipeline: SavedPipeline) => void;
+  onDelete: (pipeline: SavedPipeline) => void;
 }) {
   return (
     <Dialog isOpen={isOpen} onOpenChange={onOpenChange} width={520}>
@@ -266,50 +256,35 @@ export function OpenDialog({
                 label={pipeline.name}
                 description={`${pipeline.pipeline.nodes.length} nodes · saved ${new Date(pipeline.updatedAt).toLocaleString()}`}
                 onClick={() => onOpen(pipeline)}
-                endContent={
-                  <Button
-                    label="Delete"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => onDelete(pipeline)}
-                  />
-                }
+                endContent={<Button label="Delete" size="sm" variant="ghost" onClick={() => onDelete(pipeline)} />}
               />
             ))}
           </List>
         )}
       </VStack>
     </Dialog>
-  )
+  );
 }
 
-export function SettingsDialog({
-  isOpen,
-  onOpenChange,
-}: {
-  isOpen: boolean
-  onOpenChange: (open: boolean) => void
-}) {
-  const [budget, setBudget] = useState(() => readSettings().stepCacheGigabytes)
-  const [used, setUsed] = useState<number | null>(null)
+export function SettingsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
+  const [budget, setBudget] = useState(() => readSettings().stepCacheGigabytes);
+  const [used, setUsed] = useState<number | null>(null);
   useEffect(() => {
-    if (!isOpen) return
-    setBudget(readSettings().stepCacheGigabytes)
-    void engineRuntime().then(({ index }) => setUsed(index?.usedBytes() ?? 0))
-  }, [isOpen])
+    if (!isOpen) return;
+    setBudget(readSettings().stepCacheGigabytes);
+    void engineRuntime().then(({ index }) => setUsed(index?.usedBytes() ?? 0));
+  }, [isOpen]);
   return (
     <Dialog isOpen={isOpen} onOpenChange={onOpenChange} width={480}>
       <DialogHeader title="Settings" onOpenChange={onOpenChange} />
       <VStack gap={4} padding={4}>
         <Heading level={3}>Step cache</Heading>
         <Text type="supporting">
-          The Studio keeps each node's last results so that changing one node runs only that node
-          and the nodes after it. When the cache is full, the oldest results are deleted.
+          The Studio keeps each node's last results so that changing one node runs only that node and the nodes after
+          it. When the cache is full, the oldest results are deleted.
         </Text>
         <MetadataList>
-          <MetadataListItem label="In use">
-            {used === null ? '…' : formatBytes(used)}
-          </MetadataListItem>
+          <MetadataListItem label="In use">{used === null ? "…" : formatBytes(used)}</MetadataListItem>
         </MetadataList>
         <NumberInput
           label="Size limit"
@@ -325,29 +300,29 @@ export function SettingsDialog({
             label="Clear the step cache"
             variant="destructive"
             clickAction={async () => {
-              const { index } = await engineRuntime()
-              await index?.clear()
-              setUsed(0)
-              track('step_cache_changed', { action: 'clear' })
+              const { index } = await engineRuntime();
+              await index?.clear();
+              setUsed(0);
+              track("step_cache_changed", { action: "clear" });
             }}
           />
           <Button
             label="Save"
             variant="primary"
             clickAction={async () => {
-              const saved = writeSettings({ stepCacheGigabytes: budget })
-              const { index } = await engineRuntime()
-              await index?.setBudget(saved.stepCacheGigabytes * GIGABYTE)
-              setUsed(index?.usedBytes() ?? 0)
-              track('step_cache_changed', {
-                action: 'budget',
+              const saved = writeSettings({ stepCacheGigabytes: budget });
+              const { index } = await engineRuntime();
+              await index?.setBudget(saved.stepCacheGigabytes * GIGABYTE);
+              setUsed(index?.usedBytes() ?? 0);
+              track("step_cache_changed", {
+                action: "budget",
                 budgetGigabytes: saved.stepCacheGigabytes,
-              })
-              onOpenChange(false)
+              });
+              onOpenChange(false);
             }}
           />
         </HStack>
       </VStack>
     </Dialog>
-  )
+  );
 }

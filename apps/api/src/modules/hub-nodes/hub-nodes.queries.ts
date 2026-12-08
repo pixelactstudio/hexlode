@@ -8,9 +8,7 @@ import { hubNode, user } from "@hexlode/database/schema";
 
 import { containsPattern, decodeCursor, encodeCursor } from "../../lib/cursor";
 
-const NodeCursorSchema = z
-  .object({ c: z.string().min(1).max(40), s: z.string().regex(/^[0-9a-f]{64}$/) })
-  .strict();
+const NodeCursorSchema = z.object({ c: z.string().min(1).max(40), s: z.string().regex(/^[0-9a-f]{64}$/) }).strict();
 
 /** Everything about a node except its module bytes, which only the download reads. */
 const metadataColumns = {
@@ -61,6 +59,10 @@ export async function findNode(database: Database, sha256: string): Promise<HubN
 
 /** A node's module by its hash, archived or not, for the same reason. */
 export async function findNodeModule(database: Database, sha256: string): Promise<Uint8Array | null> {
-  const [row] = await database.select({ module: hubNode.module }).from(hubNode).where(eq(hubNode.sha256, sha256)).limit(1);
+  const [row] = await database
+    .select({ module: hubNode.module })
+    .from(hubNode)
+    .where(eq(hubNode.sha256, sha256))
+    .limit(1);
   return row?.module ?? null;
 }

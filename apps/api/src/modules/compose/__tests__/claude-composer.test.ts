@@ -77,7 +77,9 @@ describe("createClaudeComposer", () => {
     expect(call?.params).not.toHaveProperty("tools");
     expect(call?.params).not.toHaveProperty("tool_choice");
     expect(call?.options?.signal).toBe(signal);
-    expect(sentMessages(0)).toEqual([{ role: "user", content: JSON.stringify({ description: PROMPT, currentPipeline: null }) }]);
+    expect(sentMessages(0)).toEqual([
+      { role: "user", content: JSON.stringify({ description: PROMPT, currentPipeline: null }) },
+    ]);
     expect(fake.constructorOptions).toEqual([{ apiKey: "test-key", maxRetries: 1, timeout: 70_000 }]);
   });
 
@@ -106,8 +108,14 @@ describe("createClaudeComposer", () => {
   });
 
   it("gives up after a second refused answer", async () => {
-    fake.answers.push(modelMessage(answerWithUnknownPort()), modelMessage("not json at all"), modelMessage(validAnswer()));
-    const error = await composeFailure(composer().compose({ prompt: PROMPT, current: null }, new AbortController().signal));
+    fake.answers.push(
+      modelMessage(answerWithUnknownPort()),
+      modelMessage("not json at all"),
+      modelMessage(validAnswer()),
+    );
+    const error = await composeFailure(
+      composer().compose({ prompt: PROMPT, current: null }, new AbortController().signal),
+    );
 
     expect(error.failure).toBe("invalid");
     expect(error.stats).toMatchObject({ attempts: 2, invalidAnswers: 2 });
@@ -124,14 +132,18 @@ describe("createClaudeComposer", () => {
 
   it("stops at once when the model declines the description", async () => {
     fake.answers.push(modelMessage("", "refusal"), modelMessage(validAnswer()));
-    const error = await composeFailure(composer().compose({ prompt: PROMPT, current: null }, new AbortController().signal));
+    const error = await composeFailure(
+      composer().compose({ prompt: PROMPT, current: null }, new AbortController().signal),
+    );
     expect(error.failure).toBe("refused");
     expect(fake.calls).toHaveLength(1);
   });
 
   it("reports the model's API failing as unavailable, with its status", async () => {
     fake.answers.push(new FakeApiError(529));
-    const error = await composeFailure(composer().compose({ prompt: PROMPT, current: null }, new AbortController().signal));
+    const error = await composeFailure(
+      composer().compose({ prompt: PROMPT, current: null }, new AbortController().signal),
+    );
     expect(error.failure).toBe("unavailable");
     expect(error.upstreamStatus).toBe(529);
   });

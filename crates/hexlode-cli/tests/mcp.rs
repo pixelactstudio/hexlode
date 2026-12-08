@@ -24,9 +24,7 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 fn convert_pipeline() -> String {
-    let node = |id: &str, node_type: &str, settings: Value| {
-        json!({ "id": id, "type": node_type, "settings": settings, "position": { "x": 0, "y": 0 } })
-    };
+    let node = |id: &str, node_type: &str, settings: Value| json!({ "id": id, "type": node_type, "settings": settings, "position": { "x": 0, "y": 0 } });
     json!({
         "format": "hexlode-pipeline",
         "version": 2,
@@ -83,7 +81,8 @@ impl Client {
             for line in BufReader::new(stdout).lines() {
                 let Ok(line) = line else { break };
                 // Every line on stdout must be a JSON-RPC message.
-                let message: Value = serde_json::from_str(&line).expect("stdout carries only JSON-RPC");
+                let message: Value =
+                    serde_json::from_str(&line).expect("stdout carries only JSON-RPC");
                 if sender.send(message).is_err() {
                     break;
                 }
@@ -123,7 +122,10 @@ impl Client {
 
     /// Calls a tool and returns its result.
     fn call(&mut self, tool: &str, arguments: Value) -> Value {
-        let response = self.request("tools/call", json!({ "name": tool, "arguments": arguments }));
+        let response = self.request(
+            "tools/call",
+            json!({ "name": tool, "arguments": arguments }),
+        );
         assert!(response.get("error").is_none(), "{response}");
         response["result"].clone()
     }
@@ -135,7 +137,10 @@ impl Client {
             if let Some(status) = self.child.try_wait().unwrap() {
                 return status;
             }
-            assert!(Instant::now() < deadline, "the server did not stop when stdin closed");
+            assert!(
+                Instant::now() < deadline,
+                "the server did not stop when stdin closed"
+            );
             thread::sleep(Duration::from_millis(50));
         }
     }
@@ -165,10 +170,27 @@ fn mcp_lists_checks_runs_and_inspects_inside_the_allowed_folder() {
 
     let listed = client.request("tools/list", json!({}));
     let tools = listed["result"]["tools"].as_array().unwrap();
-    let names: Vec<&str> = tools.iter().map(|tool| tool["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["list_nodes", "validate_pipeline", "run_pipeline", "inspect_image"]);
-    let run_tool = tools.iter().find(|tool| tool["name"] == "run_pipeline").unwrap();
-    assert_eq!(run_tool["inputSchema"]["required"], json!(["pipeline", "inputs", "output"]));
+    let names: Vec<&str> = tools
+        .iter()
+        .map(|tool| tool["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "list_nodes",
+            "validate_pipeline",
+            "run_pipeline",
+            "inspect_image"
+        ]
+    );
+    let run_tool = tools
+        .iter()
+        .find(|tool| tool["name"] == "run_pipeline")
+        .unwrap();
+    assert_eq!(
+        run_tool["inputSchema"]["required"],
+        json!(["pipeline", "inputs", "output"])
+    );
 
     let nodes = client.call("list_nodes", json!({}));
     let convert = nodes["structuredContent"]["nodes"]
@@ -181,13 +203,19 @@ fn mcp_lists_checks_runs_and_inspects_inside_the_allowed_folder() {
     assert_eq!(convert["native"], true);
     assert!(convert["settingsSchema"]["properties"]["format"].is_object());
 
-    let validation = client.call("validate_pipeline", json!({ "pipeline": convert_pipeline() }));
+    let validation = client.call(
+        "validate_pipeline",
+        json!({ "pipeline": convert_pipeline() }),
+    );
     assert_eq!(validation["isError"], false);
     assert_eq!(validation["structuredContent"]["valid"], true);
     assert_eq!(validation["structuredContent"]["nodes"], 3);
     let refused = client.call("validate_pipeline", json!({ "pipeline": "{ not json" }));
     assert_eq!(refused["isError"], true);
-    assert_eq!(refused["structuredContent"]["error"]["code"], "not_pipeline_file");
+    assert_eq!(
+        refused["structuredContent"]["error"]["code"],
+        "not_pipeline_file"
+    );
 
     let run = client.call(
         "run_pipeline",
@@ -200,7 +228,10 @@ fn mcp_lists_checks_runs_and_inspects_inside_the_allowed_folder() {
     let delivered = PathBuf::from(result["delivered"][0]["path"].as_str().unwrap());
     assert_eq!(delivered.file_name().unwrap(), "photo.webp");
     let decoded = inspect_file(&fs::read(&delivered).unwrap(), &ItemLimits::default()).unwrap();
-    assert_eq!((decoded.format, decoded.width, decoded.height), (ItemFormat::Webp, 48, 32));
+    assert_eq!(
+        (decoded.format, decoded.width, decoded.height),
+        (ItemFormat::Webp, 48, 32)
+    );
 
     let inspected = client.call("inspect_image", json!({ "path": text(&photo) }));
     assert_eq!(inspected["structuredContent"]["format"], "jpeg");
@@ -216,21 +247,33 @@ fn mcp_lists_checks_runs_and_inspects_inside_the_allowed_folder() {
         }),
     );
     assert_eq!(escape["isError"], true);
-    assert_eq!(escape["structuredContent"]["error"]["code"], "path_not_allowed");
+    assert_eq!(
+        escape["structuredContent"]["error"]["code"],
+        "path_not_allowed"
+    );
     assert!(!allowed.path().join("escaped").exists());
     let escape = client.call(
         "run_pipeline",
         json!({ "pipeline": convert_pipeline(), "inputs": [text(&photo)], "output": text(&outside.path().join("out")) }),
     );
-    assert_eq!(escape["structuredContent"]["error"]["code"], "path_not_allowed");
+    assert_eq!(
+        escape["structuredContent"]["error"]["code"],
+        "path_not_allowed"
+    );
     assert!(!outside.path().join("out").exists());
     let escape = client.call(
         "inspect_image",
         json!({ "path": text(&allowed.path().join("..").join(outside.path().file_name().unwrap()).join("photo.jpg")) }),
     );
-    assert_eq!(escape["structuredContent"]["error"]["code"], "path_not_allowed");
+    assert_eq!(
+        escape["structuredContent"]["error"]["code"],
+        "path_not_allowed"
+    );
 
-    let unknown = client.request("tools/call", json!({ "name": "delete_everything", "arguments": {} }));
+    let unknown = client.request(
+        "tools/call",
+        json!({ "name": "delete_everything", "arguments": {} }),
+    );
     assert!(unknown["error"].is_object());
 
     assert_eq!(client.close().code(), Some(0));
@@ -248,5 +291,9 @@ fn mcp_refuses_allowed_folders_that_do_not_exist() {
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
     assert!(output.stdout.is_empty());
-    assert!(String::from_utf8(output.stderr).unwrap().contains("cannot be allowed"));
+    assert!(
+        String::from_utf8(output.stderr)
+            .unwrap()
+            .contains("cannot be allowed")
+    );
 }

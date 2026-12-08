@@ -75,7 +75,8 @@ impl Default for ResizeSettings {
 impl ResizeSettings {
     pub(crate) fn parse(fields: Fields<'_>) -> Result<Self, SettingsError> {
         let defaults = Self::default();
-        let dimension = |key: &str, default: u32| fields.integer(key, default, 1, MAX_RESIZE_DIMENSION);
+        let dimension =
+            |key: &str, default: u32| fields.integer(key, default, 1, MAX_RESIZE_DIMENSION);
         Ok(Self {
             mode: fields.choice("mode", defaults.mode, ResizeMode::parse)?,
             longest_edge: dimension("longestEdge", defaults.longest_edge)?,
@@ -183,7 +184,11 @@ impl AspectSettings {
         if self.aspect == Aspect::Custom {
             return self.custom_width / self.custom_height;
         }
-        let mut parts = self.aspect.as_str().split(':').map(|part| part.parse::<f64>());
+        let mut parts = self
+            .aspect
+            .as_str()
+            .split(':')
+            .map(|part| part.parse::<f64>());
         match (parts.next(), parts.next()) {
             (Some(Ok(width)), Some(Ok(height))) => width / height,
             _ => 1.0,
@@ -395,7 +400,8 @@ mod tests {
         assert!(ResizeSettings::parse(fields(&json!({ "width": 16_384 }))).is_err());
         assert!(ResizeSettings::parse(fields(&json!({ "percent": 0.5 }))).is_err());
         assert!(ResizeSettings::parse(fields(&json!({ "mode": "cover" }))).is_err());
-        let settings = ResizeSettings::parse(fields(&json!({ "mode": "box", "fit": "fill" }))).unwrap();
+        let settings =
+            ResizeSettings::parse(fields(&json!({ "mode": "box", "fit": "fill" }))).unwrap();
         assert_eq!(settings.mode, ResizeMode::Box);
         assert_eq!(settings.fit, ResizeFit::Fill);
     }
@@ -427,7 +433,9 @@ mod tests {
     fn rotate_takes_only_quarter_turns() {
         assert!(RotateSettings::parse(fields(&json!({ "rotate": 45 }))).is_err());
         assert_eq!(
-            RotateSettings::parse(fields(&json!({ "rotate": 270 }))).unwrap().rotate,
+            RotateSettings::parse(fields(&json!({ "rotate": 270 })))
+                .unwrap()
+                .rotate,
             270
         );
     }

@@ -16,7 +16,10 @@ pub fn fixture(name: &str) -> Vec<u8> {
 
 /// The RGBA pixel at `x`, `y`.
 pub fn pixel(image: &Image, x: u32, y: u32) -> [u8; 4] {
-    assert!(x < image.width && y < image.height, "({x}, {y}) is outside the image");
+    assert!(
+        x < image.width && y < image.height,
+        "({x}, {y}) is outside the image"
+    );
     let at = (y as usize * image.width as usize + x as usize) * 4;
     let mut value = [0; 4];
     value.copy_from_slice(&image.pixels[at..at + 4]);
@@ -68,8 +71,14 @@ pub fn assert_halves(image: &Image, tolerance: u8, alpha: bool) {
     assert_near(image, 6, 24, RED, tolerance);
     assert_near(image, 42, 24, BLUE, tolerance);
     if alpha {
-        assert!(pixel(image, 6, 4)[3] <= tolerance, "the top left should be transparent");
-        assert!(pixel(image, 42, 4)[3] <= tolerance, "the top right should be transparent");
+        assert!(
+            pixel(image, 6, 4)[3] <= tolerance,
+            "the top left should be transparent"
+        );
+        assert!(
+            pixel(image, 42, 4)[3] <= tolerance,
+            "the top right should be transparent"
+        );
     } else {
         assert_near(image, 6, 4, RED, tolerance);
         assert_near(image, 42, 4, BLUE, tolerance);
@@ -115,8 +124,11 @@ pub fn webp_chunks(bytes: &[u8]) -> Vec<([u8; 4], Vec<u8>)> {
     let mut offset = 12;
     while offset + 8 <= bytes.len() {
         let kind: [u8; 4] = bytes[offset..offset + 4].try_into().expect("four bytes");
-        let length = u32::from_le_bytes(bytes[offset + 4..offset + 8].try_into().expect("four bytes"))
-            as usize;
+        let length = u32::from_le_bytes(
+            bytes[offset + 4..offset + 8]
+                .try_into()
+                .expect("four bytes"),
+        ) as usize;
         let end = (offset + 8 + length).min(bytes.len());
         found.push((kind, bytes[offset + 8..end].to_vec()));
         offset += 8 + length + length % 2;
@@ -129,7 +141,11 @@ pub fn riff(chunks: &[(&[u8; 4], &[u8])]) -> Vec<u8> {
     let mut body = b"WEBP".to_vec();
     for (kind, data) in chunks {
         body.extend_from_slice(*kind);
-        body.extend_from_slice(&u32::try_from(data.len()).expect("small chunk").to_le_bytes());
+        body.extend_from_slice(
+            &u32::try_from(data.len())
+                .expect("small chunk")
+                .to_le_bytes(),
+        );
         body.extend_from_slice(data);
         if data.len() % 2 == 1 {
             body.push(0);

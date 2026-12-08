@@ -218,7 +218,8 @@ mod tests {
         assert_eq!(settings.logo, None);
         let null = json!({ "logo": null });
         assert!(ImageWatermarkSettings::parse(Fields::new(&null).unwrap()).is_ok());
-        let logo = json!({ "logo": { "name": "logo.png", "data": "AAAA", "width": 10, "height": 4 } });
+        let logo =
+            json!({ "logo": { "name": "logo.png", "data": "AAAA", "width": 10, "height": 4 } });
         let settings = ImageWatermarkSettings::parse(Fields::new(&logo).unwrap()).unwrap();
         assert_eq!(settings.logo.map(|logo| logo.width), Some(10));
         let missing = json!({ "logo": { "name": "logo.png", "data": "AAAA", "width": 10 } });

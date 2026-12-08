@@ -53,8 +53,9 @@ pub fn read_header(bytes: &[u8]) -> Result<Header, CodecError> {
 }
 
 pub(crate) fn inspect(bytes: &[u8]) -> Result<Inspected, CodecError> {
-    let format = sniff(bytes)
-        .ok_or_else(|| CodecError::Corrupt("the file is not an image in a supported format".into()))?;
+    let format = sniff(bytes).ok_or_else(|| {
+        CodecError::Corrupt("the file is not an image in a supported format".into())
+    })?;
     let mut metadata = metadata::read_as(format, bytes)?;
     let exif_orientation = exif::orientation(metadata.exif.as_deref());
     let (size, orientation) = match format {
@@ -69,7 +70,9 @@ pub(crate) fn inspect(bytes: &[u8]) -> Result<Inspected, CodecError> {
             if codestream_orientation == 1 {
                 (size, exif_orientation)
             } else {
-                metadata.exif = metadata.exif.map(|block| exif::with_upright_orientation(&block));
+                metadata.exif = metadata
+                    .exif
+                    .map(|block| exif::with_upright_orientation(&block));
                 (size, 1)
             }
         }
@@ -116,13 +119,16 @@ fn png(bytes: &[u8]) -> Result<Size, CodecError> {
 /// Whether a `tRNS` chunk comes before the image data.
 fn png_has_transparency(bytes: &[u8]) -> bool {
     let mut offset: usize = 8;
-    while let (Some(length), Some(kind)) = (be32(bytes, offset), bytes.get(offset + 4..offset + 8)) {
+    while let (Some(length), Some(kind)) = (be32(bytes, offset), bytes.get(offset + 4..offset + 8))
+    {
         match kind {
             b"tRNS" => return true,
             b"IDAT" | b"IEND" => return false,
             _ => {}
         }
-        offset = offset.saturating_add(12).saturating_add(crate::bytes::usize_of(length));
+        offset = offset
+            .saturating_add(12)
+            .saturating_add(crate::bytes::usize_of(length));
     }
     false
 }
@@ -157,7 +163,8 @@ fn jpeg(bytes: &[u8]) -> Result<Size, CodecError> {
             if length < 7 {
                 return Err(malformed(Format::Jpeg));
             }
-            let (Some(height), Some(width)) = (be16(bytes, offset + 3), be16(bytes, offset + 5)) else {
+            let (Some(height), Some(width)) = (be16(bytes, offset + 3), be16(bytes, offset + 5))
+            else {
                 return Err(truncated(Format::Jpeg));
             };
             return Ok(Size {
@@ -275,10 +282,17 @@ fn heic(bytes: &[u8]) -> Result<Size, CodecError> {
     })
 }
 
-fn apply_property(bytes: &[u8], property: &BoxRange, size: Option<(u32, u32)>) -> Option<(u32, u32)> {
+fn apply_property(
+    bytes: &[u8],
+    property: &BoxRange,
+    size: Option<(u32, u32)>,
+) -> Option<(u32, u32)> {
     let length = property.end.saturating_sub(property.start);
     if property.is(b"ispe") && length >= 12 {
-        return Some((be32(bytes, property.start + 4)?, be32(bytes, property.start + 8)?));
+        return Some((
+            be32(bytes, property.start + 4)?,
+            be32(bytes, property.start + 8)?,
+        ));
     }
     let current = size?;
     if property.is(b"clap") && length >= 16 {
@@ -322,7 +336,8 @@ fn jxl(bytes: &[u8]) -> Result<(Size, u32), CodecError> {
 }
 
 fn qoi(bytes: &[u8]) -> Result<Size, CodecError> {
-    let (Some(width), Some(height), Some(channels)) = (be32(bytes, 4), be32(bytes, 8), u8_at(bytes, 12))
+    let (Some(width), Some(height), Some(channels)) =
+        (be32(bytes, 4), be32(bytes, 8), u8_at(bytes, 12))
     else {
         return Err(truncated(Format::Qoi));
     };
@@ -336,7 +351,8 @@ fn qoi(bytes: &[u8]) -> Result<Size, CodecError> {
 /// The logical screen size. The first frame is drawn on a transparent screen, so the image has
 /// alpha when that frame has a transparent colour or does not cover the screen.
 fn gif(bytes: &[u8]) -> Result<Size, CodecError> {
-    let (Some(width), Some(height), Some(packed)) = (le16(bytes, 6), le16(bytes, 8), u8_at(bytes, 10))
+    let (Some(width), Some(height), Some(packed)) =
+        (le16(bytes, 6), le16(bytes, 8), u8_at(bytes, 10))
     else {
         return Err(truncated(Format::Gif));
     };
@@ -362,11 +378,17 @@ fn gif(bytes: &[u8]) -> Result<Size, CodecError> {
                 }
             }
             0x2c => {
-                let frame = (le16(bytes, at + 1), le16(bytes, at + 3), le16(bytes, at + 5), le16(bytes, at + 7));
+                let frame = (
+                    le16(bytes, at + 1),
+                    le16(bytes, at + 3),
+                    le16(bytes, at + 5),
+                    le16(bytes, at + 7),
+                );
                 let (Some(left), Some(top), Some(frame_width), Some(frame_height)) = frame else {
                     return Err(truncated(Format::Gif));
                 };
-                let covers = left == 0 && top == 0 && frame_width >= width && frame_height >= height;
+                let covers =
+                    left == 0 && top == 0 && frame_width >= width && frame_height >= height;
                 return Ok(Size {
                     width: u32::from(width),
                     height: u32::from(height),
@@ -392,7 +414,10 @@ fn bmp(bytes: &[u8]) -> Result<Size, CodecError> {
             .decode_headers()
             .map_err(|error| CodecError::corrupt(Format::Bmp, format!("{error:?}")))?;
         let (width, height) = decoder.dimensions().ok_or_else(|| malformed(Format::Bmp))?;
-        let has_alpha = matches!(decoder.colorspace(), Some(ColorSpace::RGBA | ColorSpace::LumaA));
+        let has_alpha = matches!(
+            decoder.colorspace(),
+            Some(ColorSpace::RGBA | ColorSpace::LumaA)
+        );
         Ok(Size {
             width: u32::try_from(width).map_err(|_| malformed(Format::Bmp))?,
             height: u32::try_from(height).map_err(|_| malformed(Format::Bmp))?,
@@ -435,7 +460,11 @@ fn tiff(bytes: &[u8]) -> Result<Size, CodecError> {
 pub(crate) fn tiff_orientation(bytes: &[u8]) -> u16 {
     tiff::decoder::Decoder::new(Cursor::new(bytes))
         .ok()
-        .and_then(|mut decoder| decoder.find_tag_unsigned::<u16>(tiff::tags::Tag::Orientation).ok())
+        .and_then(|mut decoder| {
+            decoder
+                .find_tag_unsigned::<u16>(tiff::tags::Tag::Orientation)
+                .ok()
+        })
         .flatten()
         .filter(|orientation| (1..=8).contains(orientation))
         .unwrap_or(1)

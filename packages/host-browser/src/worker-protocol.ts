@@ -1,11 +1,11 @@
 /**
  * Messages between the main thread and engine workers. Both sides validate what they receive.
  */
-import { customNodeManifestSchema, MAX_CUSTOM_NODES, pipelineSchema, SHA256_HEX } from '@hexlode/format'
-import { z } from 'zod'
+import { customNodeManifestSchema, MAX_CUSTOM_NODES, pipelineSchema, SHA256_HEX } from "@hexlode/format";
+import { z } from "zod";
 
 const meta = z.object({
-  kind: z.enum(['image', 'data', 'document']),
+  kind: z.enum(["image", "data", "document"]),
   format: z.string(),
   name: z.string(),
   size: z.number().optional(),
@@ -18,11 +18,11 @@ const meta = z.object({
     width: z.number().optional(),
     height: z.number().optional(),
   }),
-})
+});
 
-export const workerRequestSchema = z.discriminatedUnion('type', [
+export const workerRequestSchema = z.discriminatedUnion("type", [
   z.object({
-    type: z.literal('begin'),
+    type: z.literal("begin"),
     runId: z.string().min(1),
     pipeline: pipelineSchema,
     stepCache: z.boolean(),
@@ -39,7 +39,7 @@ export const workerRequestSchema = z.discriminatedUnion('type', [
       .optional(),
   }),
   z.object({
-    type: z.literal('source'),
+    type: z.literal("source"),
     taskId: z.string().min(1),
     source: z.object({
       index: z.number().int().nonnegative(),
@@ -48,8 +48,8 @@ export const workerRequestSchema = z.discriminatedUnion('type', [
       file: z.custom<Blob>((value) => value instanceof Blob),
     }),
   }),
-  z.object({ type: z.literal('combining'), taskId: z.string().min(1), nodeId: z.string().min(1) }),
-])
+  z.object({ type: z.literal("combining"), taskId: z.string().min(1), nodeId: z.string().min(1) }),
+]);
 
 const stepCacheEntry = z.object({
   nodeType: z.string(),
@@ -62,23 +62,23 @@ const stepCacheEntry = z.object({
       input: z.number().int().nonnegative().optional(),
     }),
   ),
-})
+});
 
-export const workerResponseSchema = z.discriminatedUnion('type', [
+export const workerResponseSchema = z.discriminatedUnion("type", [
   z.object({
-    type: z.literal('event'),
+    type: z.literal("event"),
     taskId: z.string(),
     event: z.object({ type: z.string() }).loose(),
   }),
-  z.object({ type: z.literal('cache-used'), key: z.string() }),
+  z.object({ type: z.literal("cache-used"), key: z.string() }),
   z.object({
-    type: z.literal('cache-stored'),
+    type: z.literal("cache-stored"),
     key: z.string(),
     bytes: z.number().nonnegative(),
     entry: stepCacheEntry,
   }),
   z.object({
-    type: z.literal('output'),
+    type: z.literal("output"),
     written: z.object({
       nodeId: z.string(),
       name: z.string(),
@@ -87,9 +87,9 @@ export const workerResponseSchema = z.discriminatedUnion('type', [
       source: z.number().int().nonnegative().optional(),
     }),
   }),
-  z.object({ type: z.literal('done'), taskId: z.string() }),
-  z.object({ type: z.literal('failed'), taskId: z.string(), message: z.string() }),
-])
+  z.object({ type: z.literal("done"), taskId: z.string() }),
+  z.object({ type: z.literal("failed"), taskId: z.string(), message: z.string() }),
+]);
 
-export type WorkerRequest = z.infer<typeof workerRequestSchema>
-export type WorkerResponse = z.infer<typeof workerResponseSchema>
+export type WorkerRequest = z.infer<typeof workerRequestSchema>;
+export type WorkerResponse = z.infer<typeof workerResponseSchema>;

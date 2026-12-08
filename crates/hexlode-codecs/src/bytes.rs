@@ -62,7 +62,9 @@ pub(crate) fn clamped(bytes: &[u8], start: usize, end: usize) -> &[u8] {
 /// The index of the first `value` at or after `from`.
 pub(crate) fn find(bytes: &[u8], value: u8, from: usize) -> Option<usize> {
     let rest = bytes.get(from..)?;
-    rest.iter().position(|&byte| byte == value).map(|index| from + index)
+    rest.iter()
+        .position(|&byte| byte == value)
+        .map(|index| from + index)
 }
 
 /// Whether `bytes` holds `prefix` at `at`.

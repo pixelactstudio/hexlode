@@ -2,13 +2,8 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": [
-        "vite.config.ts",
-        "tooling/vite-config/src/env-access-lint-plugin.mjs"
-      ],
-      "ignore": [
-        "commitlint.config.js"
-      ]
+      "entry": ["vite.config.ts", "tooling/vite-config/src/env-access-lint-plugin.mjs"],
+      "ignore": ["commitlint.config.js"]
     },
     "apps/web": {
       "entry": [
@@ -21,16 +16,8 @@
         "src/features/offline/service-worker.ts",
         "src/**/__tests__/**/*.{ts,tsx}"
       ],
-      "project": [
-        "*.{ts,mjs}",
-        "scripts/**/*.{mjs,ts,tsx}",
-        "src/**/*.{ts,tsx}"
-      ],
-      "ignore": [
-        "src/routeTree.gen.ts",
-        "src/features/theme/hexlode.js",
-        "src/features/theme/*.d.ts"
-      ],
+      "project": ["*.{ts,mjs}", "scripts/**/*.{mjs,ts,tsx}", "src/**/*.{ts,tsx}"],
+      "ignore": ["src/routeTree.gen.ts", "src/features/theme/hexlode.js", "src/features/theme/*.d.ts"],
       "vite": false,
       "vitest": false
     },
@@ -38,34 +25,15 @@
       "entry": ["src/index.ts", "src/**/*.worker.ts", "src/**/__tests__/**/*.ts"]
     },
     "tooling/*": {
-      "entry": [
-        "vite.config.ts",
-        "src/**/*.{ts,mjs}"
-      ]
+      "entry": ["vite.config.ts", "src/**/*.{ts,mjs}"]
     },
     "packages/format": {
-      "entry": [
-        "src/index.ts",
-        "scripts/*.ts",
-        "src/**/__tests__/**/*.ts"
-      ],
-      "project": [
-        "scripts/**/*.ts",
-        "src/**/*.ts"
-      ]
+      "entry": ["src/index.ts", "scripts/*.ts", "src/**/__tests__/**/*.ts"],
+      "project": ["scripts/**/*.ts", "src/**/*.ts"]
     },
     "packages/core": {
-      "entry": [
-        "src/index.ts",
-        "src/*/index.ts",
-        "src/images/codecs.ts",
-        "scripts/*.mjs",
-        "src/**/__tests__/**/*.ts"
-      ],
-      "project": [
-        "scripts/**/*.mjs",
-        "src/**/*.ts"
-      ]
+      "entry": ["src/index.ts", "src/*/index.ts", "src/images/codecs.ts", "scripts/*.mjs", "src/**/__tests__/**/*.ts"],
+      "project": ["scripts/**/*.mjs", "src/**/*.ts"]
     },
     "packages/host-browser": {
       "entry": [
@@ -75,33 +43,18 @@
         "src/**/*.worker.ts",
         "src/**/__tests__/**/*.ts"
       ],
-      "project": [
-        "src/**/*.ts"
-      ]
+      "project": ["src/**/*.ts"]
     },
     "packages/conformance": {
-      "entry": [
-        "src/**/__tests__/**/*.ts"
-      ],
-      "project": [
-        "src/**/*.ts"
-      ]
+      "entry": ["src/**/__tests__/**/*.ts"],
+      "project": ["src/**/*.ts"]
     },
     "packages/drop": {
-      "entry": [
-        "src/index.ts",
-        "src/drop.worker.ts",
-        "src/**/__tests__/**/*.ts"
-      ],
-      "project": [
-        "src/**/*.ts"
-      ]
+      "entry": ["src/index.ts", "src/drop.worker.ts", "src/**/__tests__/**/*.ts"],
+      "project": ["src/**/*.ts"]
     },
     "packages/*": {
-      "entry": [
-        "src/index.ts",
-        "src/**/__tests__/**/*.ts"
-      ]
+      "entry": ["src/index.ts", "src/**/__tests__/**/*.ts"]
     }
   }
 }

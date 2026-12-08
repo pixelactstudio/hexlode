@@ -4,31 +4,31 @@
  * this file into one classic script and writes the build's precache list into it. It keeps the
  * app working offline.
  */
-import type { PrecacheManifest } from '#/features/offline/worker'
-import { createOfflineWorker } from '#/features/offline/worker'
+import type { PrecacheManifest } from "#/features/offline/worker";
+import { createOfflineWorker } from "#/features/offline/worker";
 
-declare const __HEXLODE_PRECACHE__: PrecacheManifest
+declare const __HEXLODE_PRECACHE__: PrecacheManifest;
 
-const scope = self as unknown as ServiceWorkerGlobalScope
+const scope = self as unknown as ServiceWorkerGlobalScope;
 
 const offline = createOfflineWorker(__HEXLODE_PRECACHE__, {
   caches: scope.caches,
   fetch: (input, init) => scope.fetch(input, init),
   origin: scope.location.origin,
-  clients: () => scope.clients.matchAll({ type: 'window', includeUncontrolled: true }),
-})
+  clients: () => scope.clients.matchAll({ type: "window", includeUncontrolled: true }),
+});
 
 // A new build takes over as soon as it has its files. Tabs still running the earlier build keep
 // loading its files from the earlier cache until they close.
-scope.addEventListener('install', (event) => {
-  event.waitUntil(offline.install().then(() => scope.skipWaiting()))
-})
+scope.addEventListener("install", (event) => {
+  event.waitUntil(offline.install().then(() => scope.skipWaiting()));
+});
 
-scope.addEventListener('activate', (event) => {
-  event.waitUntil(offline.activate().then(() => scope.clients.claim()))
-})
+scope.addEventListener("activate", (event) => {
+  event.waitUntil(offline.activate().then(() => scope.clients.claim()));
+});
 
-scope.addEventListener('fetch', (event) => {
-  const response = offline.respond(event.request, (promise) => event.waitUntil(promise))
-  if (response) event.respondWith(response)
-})
+scope.addEventListener("fetch", (event) => {
+  const response = offline.respond(event.request, (promise) => event.waitUntil(promise));
+  if (response) event.respondWith(response);
+});

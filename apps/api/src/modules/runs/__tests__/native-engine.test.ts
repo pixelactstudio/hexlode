@@ -44,7 +44,15 @@ describe("nativeEngineFromAddon", () => {
   });
 
   it("refuses results that do not match the binding's shape", async () => {
-    const engine = nativeEngineFromAddon(addon({ status: "complete", elapsedMs: 1, outputs: [{ path: "a", bytes: "abc", format: "png" }], warnings: [], failures: [] }));
+    const engine = nativeEngineFromAddon(
+      addon({
+        status: "complete",
+        elapsedMs: 1,
+        outputs: [{ path: "a", bytes: "abc", format: "png" }],
+        warnings: [],
+        failures: [],
+      }),
+    );
     await expect(engine.run("{}", [], OPTIONS)).rejects.toThrow();
   });
 });

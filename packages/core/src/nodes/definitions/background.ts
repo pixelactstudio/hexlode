@@ -1,24 +1,22 @@
-import { rgbaOf } from '#/images/colour'
-import { flatten } from '#/images/compose'
-import { asImage, codecsOf, pixelsOf, withPixels } from '#/images/image-item'
-import { hasTransparency } from '#/images/pixel-ops'
-import { backgroundEntry } from '@hexlode/format'
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/engine/cost'
-import { defineNode } from '#/nodes/define-node'
+import { rgbaOf } from "#/images/colour";
+import { flatten } from "#/images/compose";
+import { asImage, codecsOf, pixelsOf, withPixels } from "#/images/image-item";
+import { hasTransparency } from "#/images/pixel-ops";
+import { backgroundEntry } from "@hexlode/format";
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "#/engine/cost";
+import { defineNode } from "#/nodes/define-node";
 
 export const backgroundNode = defineNode(backgroundEntry, {
-  simulate: (_settings, meta) => [{ port: 'out', meta }],
+  simulate: (_settings, meta) => [{ port: "out", meta }],
   cost: (_settings, meta) =>
-    meta.format === 'jpeg'
-      ? { ms: 0, encodes: 0, needsPixels: false }
-      : pixelCost(meta, PIXEL_OP_MS_PER_MEGAPIXEL),
+    meta.format === "jpeg" ? { ms: 0, encodes: 0, needsPixels: false } : pixelCost(meta, PIXEL_OP_MS_PER_MEGAPIXEL),
   async run(input, settings, context) {
-    if (input.mode !== 'each') throw new Error('Background runs per item.')
-    const item = asImage(input.item)
+    if (input.mode !== "each") throw new Error("Background runs per item.");
+    const item = asImage(input.item);
     // JPEG has no transparency to replace.
-    if (item.meta.format === 'jpeg') return [{ port: 'out', item }]
-    const pixels = await pixelsOf(item, codecsOf(context))
-    if (!hasTransparency(pixels)) return [{ port: 'out', item }]
-    return [{ port: 'out', item: withPixels(item, flatten(pixels, rgbaOf(settings.colour))) }]
+    if (item.meta.format === "jpeg") return [{ port: "out", item }];
+    const pixels = await pixelsOf(item, codecsOf(context));
+    if (!hasTransparency(pixels)) return [{ port: "out", item }];
+    return [{ port: "out", item: withPixels(item, flatten(pixels, rgbaOf(settings.colour))) }];
   },
-})
+});

@@ -35,14 +35,22 @@ impl PixelArt {
 }
 
 impl Node for PixelArt {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Pixel-art upscale"));
         };
         let image = image_of(&item, "Pixel-art upscale")?;
         let scale = self.settings.scale;
-        let longest = u64::from(item.meta.width.unwrap_or(0).max(item.meta.height.unwrap_or(0)))
-            * u64::from(scale);
+        let longest = u64::from(
+            item.meta
+                .width
+                .unwrap_or(0)
+                .max(item.meta.height.unwrap_or(0)),
+        ) * u64::from(scale);
         if longest > u64::from(MAX_RESIZE_DIMENSION) {
             return Err(NodeError::new(
                 codes::INVALID_DIMENSIONS,
@@ -78,9 +86,19 @@ mod tests {
 
     #[test]
     fn enlarges_into_blocks() {
-        let (_, item) =
-            only_output(Harness::new().run(&node(3, PixelArtMethod::Nearest), pixel_item("a.png", 4, 2, 6), None).unwrap());
-        assert_eq!((item.meta.width, item.meta.height, item.meta.orientation), (Some(12), Some(6), Some(6)));
+        let (_, item) = only_output(
+            Harness::new()
+                .run(
+                    &node(3, PixelArtMethod::Nearest),
+                    pixel_item("a.png", 4, 2, 6),
+                    None,
+                )
+                .unwrap(),
+        );
+        assert_eq!(
+            (item.meta.width, item.meta.height, item.meta.orientation),
+            (Some(12), Some(6), Some(6))
+        );
         let pixels = item.image().unwrap().pixels.get().unwrap().clone();
         assert_eq!(pixels.pixel(5, 5), Some([255, 0, 0, 255]));
         assert_eq!(pixels.pixel(6, 0), Some([0, 0, 255, 255]));
@@ -88,8 +106,15 @@ mod tests {
 
     #[test]
     fn smooth_keeps_source_colours() {
-        let (_, item) =
-            only_output(Harness::new().run(&node(4, PixelArtMethod::Smooth), pixel_item("a.png", 4, 2, 1), None).unwrap());
+        let (_, item) = only_output(
+            Harness::new()
+                .run(
+                    &node(4, PixelArtMethod::Smooth),
+                    pixel_item("a.png", 4, 2, 1),
+                    None,
+                )
+                .unwrap(),
+        );
         assert_eq!((item.meta.width, item.meta.height), (Some(16), Some(8)));
         let pixels = item.image().unwrap().pixels.get().unwrap().clone();
         let red_or_blue = pixels
@@ -102,7 +127,11 @@ mod tests {
     #[test]
     fn results_past_the_limit_fail_with_the_browser_message() {
         let error = Harness::new()
-            .run(&node(2, PixelArtMethod::Nearest), pixel_item("a.png", 9_000, 1, 1), None)
+            .run(
+                &node(2, PixelArtMethod::Nearest),
+                pixel_item("a.png", 9_000, 1, 1),
+                None,
+            )
             .unwrap_err();
         assert_eq!(error.code, codes::INVALID_DIMENSIONS);
         assert_eq!(

@@ -121,7 +121,8 @@ export function encodeWasmModule(spec: WasmModuleSpec): Uint8Array<ArrayBuffer> 
   bytes.push(...section(3, vector(spec.functions.map((_, index) => unsigned(imports.length + index)))));
   if (spec.memory) {
     const { minimum, maximum } = spec.memory;
-    const limits = maximum === undefined ? [0x00, ...unsigned(minimum)] : [0x01, ...unsigned(minimum), ...unsigned(maximum)];
+    const limits =
+      maximum === undefined ? [0x00, ...unsigned(minimum)] : [0x01, ...unsigned(minimum), ...unsigned(maximum)];
     bytes.push(...section(5, vector([limits])));
   }
   const exports = spec.functions.flatMap((fn, index) =>
@@ -136,10 +137,17 @@ export function encodeWasmModule(spec: WasmModuleSpec): Uint8Array<ArrayBuffer> 
   });
   bytes.push(...section(10, vector(bodies)));
   if (spec.data && spec.data.length > 0) {
-    const segments = spec.data.map(({ offset, bytes: data }) => [0x00, ...i32(offset), OP.end, ...unsigned(data.length), ...data]);
+    const segments = spec.data.map(({ offset, bytes: data }) => [
+      0x00,
+      ...i32(offset),
+      OP.end,
+      ...unsigned(data.length),
+      ...data,
+    ]);
     bytes.push(...section(11, vector(segments)));
   }
-  if (spec.label !== undefined) bytes.push(...section(0, [...text("hexlode-test"), ...new TextEncoder().encode(spec.label)]));
+  if (spec.label !== undefined)
+    bytes.push(...section(0, [...text("hexlode-test"), ...new TextEncoder().encode(spec.label)]));
   return new Uint8Array(bytes);
 }
 
@@ -202,25 +210,72 @@ function processBody(behaviour: ProcessBehaviour, alloc: number): { body: number
   // Locals: 0 settings pointer, 1 settings length, 2 width, 3 height, 4 rgba pointer,
   // 5 rgba length, 6 output pointer, 7 byte index.
   const body = [
-    ...get(5), ...i32(8), OP.i32Add, OP.call, ...unsigned(alloc), ...set(6),
-    ...get(6), ...get(2), OP.i32Store, 0x02, 0x00,
-    ...get(6), ...get(3), OP.i32Store, 0x02, 0x04,
-    ...i32(0), ...set(7),
-    OP.block, OP.emptyBlock,
-    OP.loop, OP.emptyBlock,
-    ...get(7), ...get(5), OP.i32GeU, OP.brIf, 1,
-    ...get(6), ...get(7), OP.i32Add,
-    ...get(4), ...get(7), OP.i32Add, OP.i32Load8U, 0x00, 0x00,
+    ...get(5),
+    ...i32(8),
+    OP.i32Add,
+    OP.call,
+    ...unsigned(alloc),
+    ...set(6),
+    ...get(6),
+    ...get(2),
+    OP.i32Store,
+    0x02,
+    0x00,
+    ...get(6),
+    ...get(3),
+    OP.i32Store,
+    0x02,
+    0x04,
+    ...i32(0),
+    ...set(7),
+    OP.block,
+    OP.emptyBlock,
+    OP.loop,
+    OP.emptyBlock,
+    ...get(7),
+    ...get(5),
+    OP.i32GeU,
+    OP.brIf,
+    1,
+    ...get(6),
+    ...get(7),
+    OP.i32Add,
+    ...get(4),
+    ...get(7),
+    OP.i32Add,
+    OP.i32Load8U,
+    0x00,
+    0x00,
     // The mask is 0 for alpha (every fourth byte) and 255 for red, green and blue.
-    ...i32(0), ...i32(255), ...get(7), ...i32(3), OP.i32And, ...i32(3), OP.i32Eq, OP.select,
+    ...i32(0),
+    ...i32(255),
+    ...get(7),
+    ...i32(3),
+    OP.i32And,
+    ...i32(3),
+    OP.i32Eq,
+    OP.select,
     OP.i32Xor,
-    OP.i32Store8, 0x00, 0x08,
-    ...get(7), ...i32(1), OP.i32Add, ...set(7),
-    OP.br, 0,
+    OP.i32Store8,
+    0x00,
+    0x08,
+    ...get(7),
+    ...i32(1),
+    OP.i32Add,
+    ...set(7),
+    OP.br,
+    0,
     OP.end,
     OP.end,
-    ...get(6), OP.i64ExtendI32U, ...i64(32n), OP.i64Shl,
-    ...get(5), ...i32(8), OP.i32Add, OP.i64ExtendI32U, OP.i64Or,
+    ...get(6),
+    OP.i64ExtendI32U,
+    ...i64(32n),
+    OP.i64Shl,
+    ...get(5),
+    ...i32(8),
+    OP.i32Add,
+    OP.i64ExtendI32U,
+    OP.i64Or,
   ];
   return { body, locals: [I32, I32] };
 }
@@ -248,9 +303,25 @@ export function customNodeModule(options: CustomNodeModuleOptions = {}): Uint8Ar
       results: [I32],
       locals: [I32],
       body: [
-        ...get(0), ...i32(65535), OP.i32Add, ...i32(16), OP.i32ShrU,
-        OP.memoryGrow, 0x00, OP.localTee, 1, ...i32(-1), OP.i32Eq,
-        OP.if, I32, ...i32(0), OP.else, ...get(1), ...i32(16), OP.i32Shl, OP.end,
+        ...get(0),
+        ...i32(65535),
+        OP.i32Add,
+        ...i32(16),
+        OP.i32ShrU,
+        OP.memoryGrow,
+        0x00,
+        OP.localTee,
+        1,
+        ...i32(-1),
+        OP.i32Eq,
+        OP.if,
+        I32,
+        ...i32(0),
+        OP.else,
+        ...get(1),
+        ...i32(16),
+        OP.i32Shl,
+        OP.end,
       ],
       export: exported("hexlode_alloc"),
     },
@@ -274,7 +345,8 @@ export function customNodeModule(options: CustomNodeModuleOptions = {}): Uint8Ar
     },
   ];
   const data: { offset: number; bytes: Uint8Array }[] = [{ offset: MANIFEST_OFFSET, bytes: manifest }];
-  if (typeof behaviour === "object" && "output" in behaviour) data.push({ offset: OUTPUT_OFFSET, bytes: behaviour.output });
+  if (typeof behaviour === "object" && "output" in behaviour)
+    data.push({ offset: OUTPUT_OFFSET, bytes: behaviour.output });
   return encodeWasmModule({
     imports,
     functions,

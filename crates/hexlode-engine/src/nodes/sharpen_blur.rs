@@ -67,7 +67,11 @@ impl SharpenBlur {
 }
 
 impl Node for SharpenBlur {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Sharpen / Blur"));
         };
@@ -82,9 +86,14 @@ impl Node for SharpenBlur {
             return Ok(vec![NodeResult::out(with_pixels(&item, image, result))]);
         }
         // The area is measured on the upright image, so turn it upright first.
-        let upright = stored.as_ref().clone().apply_orientation(item.meta.orientation());
+        let upright = stored
+            .as_ref()
+            .clone()
+            .apply_orientation(item.meta.orientation());
         let result = effect_in_area(upright, settings);
-        Ok(vec![NodeResult::out(with_upright_pixels(&item, image, result))])
+        Ok(vec![NodeResult::out(with_upright_pixels(
+            &item, image, result,
+        ))])
     }
 }
 
@@ -95,7 +104,11 @@ mod tests {
     use crate::source::tests::pixel_item;
     use hexlode_format::catalogue::colour::PercentArea;
 
-    fn settings(effect: SharpenEffect, region: EffectRegion, area: PercentArea) -> SharpenBlurSettings {
+    fn settings(
+        effect: SharpenEffect,
+        region: EffectRegion,
+        area: PercentArea,
+    ) -> SharpenBlurSettings {
         SharpenBlurSettings {
             effect,
             radius: 2.0,
@@ -106,13 +119,23 @@ mod tests {
     }
 
     fn reds(pixels: &Pixels, y: u32) -> Vec<u8> {
-        (0..pixels.width).map(|x| pixels.pixel(x, y).unwrap()[0]).collect()
+        (0..pixels.width)
+            .map(|x| pixels.pixel(x, y).unwrap()[0])
+            .collect()
     }
 
     #[test]
     fn blurring_softens_the_middle_edge() {
-        let node = SharpenBlur::new(settings(SharpenEffect::Blur, EffectRegion::Whole, PercentArea::default()));
-        let (_, item) = only_output(Harness::new().run(&node, pixel_item("a.png", 12, 2, 1), None).unwrap());
+        let node = SharpenBlur::new(settings(
+            SharpenEffect::Blur,
+            EffectRegion::Whole,
+            PercentArea::default(),
+        ));
+        let (_, item) = only_output(
+            Harness::new()
+                .run(&node, pixel_item("a.png", 12, 2, 1), None)
+                .unwrap(),
+        );
         let pixels = item.image().unwrap().pixels.get().unwrap().clone();
         let row = reds(&pixels, 0);
         // Far from the edge the colours stay; next to it they mix.
@@ -132,8 +155,15 @@ mod tests {
             height: 50.0,
         };
         let node = SharpenBlur::new(settings(SharpenEffect::Blur, EffectRegion::Area, area));
-        let (_, item) = only_output(Harness::new().run(&node, pixel_item("a.png", 12, 2, 6), None).unwrap());
-        assert_eq!((item.meta.width, item.meta.height, item.meta.orientation), (Some(2), Some(12), Some(1)));
+        let (_, item) = only_output(
+            Harness::new()
+                .run(&node, pixel_item("a.png", 12, 2, 6), None)
+                .unwrap(),
+        );
+        assert_eq!(
+            (item.meta.width, item.meta.height, item.meta.orientation),
+            (Some(2), Some(12), Some(1))
+        );
         let pixels = item.image().unwrap().pixels.get().unwrap().clone();
         // The area is the top half, rows 0 to 5: row 5 reads blue below it and mixes.
         assert!(pixels.pixel(0, 5).unwrap()[2] > 0);
@@ -151,17 +181,28 @@ mod tests {
             height: 10.0,
         };
         let upright = crate::source::tests::halves(4, 2);
-        let result = effect_in_area(upright.clone(), &settings(SharpenEffect::Blur, EffectRegion::Area, area));
+        let result = effect_in_area(
+            upright.clone(),
+            &settings(SharpenEffect::Blur, EffectRegion::Area, area),
+        );
         assert_eq!(result, upright);
     }
 
     #[test]
     fn sharpening_by_nothing_passes_the_item_on() {
-        let mut no_amount = settings(SharpenEffect::Sharpen, EffectRegion::Whole, PercentArea::default());
+        let mut no_amount = settings(
+            SharpenEffect::Sharpen,
+            EffectRegion::Whole,
+            PercentArea::default(),
+        );
         no_amount.amount = 0.0;
         let item = pixel_item("a.png", 4, 2, 6);
         let cell = item.image().unwrap().pixels.clone();
-        let (_, same) = only_output(Harness::new().run(&SharpenBlur::new(no_amount), item, None).unwrap());
+        let (_, same) = only_output(
+            Harness::new()
+                .run(&SharpenBlur::new(no_amount), item, None)
+                .unwrap(),
+        );
         assert!(std::sync::Arc::ptr_eq(&cell, &same.image().unwrap().pixels));
         assert_eq!(same.meta.orientation, Some(6));
     }

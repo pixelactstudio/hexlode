@@ -17,9 +17,6 @@ export default defineConfig({
   worker: { format: "es" },
   test: {
     passWithNoTests: true,
-    projects: [
-      unitProject(),
-      browserProject({ name: "browser", include: testFiles("browser"), testTimeout: 60_000 }),
-    ],
+    projects: [unitProject(), browserProject({ name: "browser", include: testFiles("browser"), testTimeout: 60_000 })],
   },
 });

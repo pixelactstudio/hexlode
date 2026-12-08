@@ -99,7 +99,11 @@ describe("pipeline links", () => {
 
   it.each(["", "#"])("say %j has no pipeline in it", async (hash) => {
     await expect(readPipelineLink(hash)).rejects.toThrow(
-      expect.objectContaining({ name: "PipelineFileError", code: "link_empty", message: "This link has no pipeline in it." }),
+      expect.objectContaining({
+        name: "PipelineFileError",
+        code: "link_empty",
+        message: "This link has no pipeline in it.",
+      }),
     );
   });
 
@@ -125,7 +129,11 @@ describe("pipeline links", () => {
   });
 
   it("refuse a bad pin like a pipeline file", async () => {
-    const named = { name: "Pins", pipeline: WEB_READY, tool: { title: "T", pinned: [{ node: "n0", setting: "nope" }] } };
+    const named = {
+      name: "Pins",
+      pipeline: WEB_READY,
+      tool: { title: "T", pinned: [{ node: "n0", setting: "nope" }] },
+    };
     const payload = await pipelineLinkPayload(named);
     await expect(readPipelineLink(`#${payload}`)).rejects.toThrow(expect.objectContaining({ code: "invalid_pin" }));
   });
@@ -139,7 +147,9 @@ describe("pipeline links", () => {
 
   it("call a link that unpacks to text that is not UTF-8 damaged", async () => {
     const packed = new Uint8Array(
-      await new Response(new Blob([new Uint8Array([0xff, 0xfe, 0xfd])]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer(),
+      await new Response(
+        new Blob([new Uint8Array([0xff, 0xfe, 0xfd])]).stream().pipeThrough(new CompressionStream("deflate-raw")),
+      ).arrayBuffer(),
     );
     await expect(readPipelineLink(`#1.${bytesToBase64Url(packed)}`)).rejects.toThrow(
       expect.objectContaining({ code: "link_damaged" }),

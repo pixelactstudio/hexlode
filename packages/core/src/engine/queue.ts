@@ -8,19 +8,19 @@ export async function runQueue<T>(
   process: (item: T) => Promise<void>,
   shouldStop: () => boolean,
 ) {
-  let next = 0
-  const errors: unknown[] = []
+  let next = 0;
+  const errors: unknown[] = [];
   const lane = async () => {
     while (next < items.length && !shouldStop()) {
-      const item = items[next]
-      next += 1
+      const item = items[next];
+      next += 1;
       try {
-        await process(item)
+        await process(item);
       } catch (reason) {
-        errors.push(reason)
+        errors.push(reason);
       }
     }
-  }
-  await Promise.all(Array.from({ length: Math.max(1, concurrency) }, lane))
-  return errors
+  };
+  await Promise.all(Array.from({ length: Math.max(1, concurrency) }, lane));
+  return errors;
 }

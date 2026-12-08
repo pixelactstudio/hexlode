@@ -5,7 +5,15 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 
 import type { relationalDb } from "@hexlode/database/client";
-import { account, apikey, authRateLimit, passkey as passkeyTable, session, user, verification } from "@hexlode/database/schema";
+import {
+  account,
+  apikey,
+  authRateLimit,
+  passkey as passkeyTable,
+  session,
+  user,
+  verification,
+} from "@hexlode/database/schema";
 
 import {
   API_KEY_MAX_EXPIRY_DAYS,

@@ -41,8 +41,16 @@ fn sample(pixels: &Pixels) -> Vec<Colour> {
 fn widest_channel(colours: &[Colour]) -> (usize, i32) {
     let mut best = (0, -1);
     for channel in 0..3 {
-        let low = colours.iter().map(|colour| colour[channel]).min().unwrap_or(255);
-        let high = colours.iter().map(|colour| colour[channel]).max().unwrap_or(0);
+        let low = colours
+            .iter()
+            .map(|colour| colour[channel])
+            .min()
+            .unwrap_or(255);
+        let high = colours
+            .iter()
+            .map(|colour| colour[channel])
+            .max()
+            .unwrap_or(0);
         let range = i32::from(high) - i32::from(low);
         if range > best.1 {
             best = (channel, range);
@@ -108,7 +116,11 @@ pub(crate) fn extract_palette(pixels: &Pixels, count: usize) -> Vec<PaletteColou
     for colours in &boxes {
         let length = colours.len() as f64;
         let average = |channel: usize| {
-            colours.iter().map(|colour| f64::from(colour[channel])).sum::<f64>() / length
+            colours
+                .iter()
+                .map(|colour| f64::from(colour[channel]))
+                .sum::<f64>()
+                / length
         };
         let hex = hex_of(average(0), average(1), average(2));
         match shares.iter_mut().find(|(known, _)| *known == hex) {
@@ -142,18 +154,36 @@ mod tests {
     }
 
     fn summary(palette: &[PaletteColour]) -> Vec<(&str, f64)> {
-        palette.iter().map(|colour| (colour.hex.as_str(), colour.share)).collect()
+        palette
+            .iter()
+            .map(|colour| (colour.hex.as_str(), colour.share))
+            .collect()
     }
 
     #[test]
     fn halves_give_two_colours_in_equal_shares() {
-        let halves = image(4, 2, |x, _| if x < 2 { [255, 0, 0, 255] } else { [0, 0, 255, 255] });
-        assert_eq!(summary(&extract_palette(&halves, 6)), [("#0000ff", 0.5), ("#ff0000", 0.5)]);
+        let halves = image(4, 2, |x, _| {
+            if x < 2 {
+                [255, 0, 0, 255]
+            } else {
+                [0, 0, 255, 255]
+            }
+        });
+        assert_eq!(
+            summary(&extract_palette(&halves, 6)),
+            [("#0000ff", 0.5), ("#ff0000", 0.5)]
+        );
     }
 
     #[test]
     fn one_colour_averages_the_image() {
-        let halves = image(4, 2, |x, _| if x < 2 { [255, 0, 0, 255] } else { [0, 0, 255, 255] });
+        let halves = image(4, 2, |x, _| {
+            if x < 2 {
+                [255, 0, 0, 255]
+            } else {
+                [0, 0, 255, 255]
+            }
+        });
         assert_eq!(summary(&extract_palette(&halves, 1)), [("#800080", 1.0)]);
     }
 
@@ -164,7 +194,10 @@ mod tests {
             1 => [10, 10, 10, 255],
             _ => [200, 200, 200, 255],
         });
-        assert_eq!(summary(&extract_palette(&pixels, 4)), [("#c8c8c8", 0.6667), ("#0a0a0a", 0.3333)]);
+        assert_eq!(
+            summary(&extract_palette(&pixels, 4)),
+            [("#c8c8c8", 0.6667), ("#0a0a0a", 0.3333)]
+        );
         let clear = image(2, 2, |_, _| [5, 5, 5, 127]);
         assert!(extract_palette(&clear, 4).is_empty());
     }
@@ -179,7 +212,13 @@ mod tests {
     #[test]
     fn large_images_are_sampled() {
         // 256 by 256 is 65,536 pixels: every second pixel in each direction is read.
-        let pixels = image(256, 256, |x, _| if x % 2 == 0 { [0, 0, 0, 255] } else { [255, 255, 255, 255] });
+        let pixels = image(256, 256, |x, _| {
+            if x % 2 == 0 {
+                [0, 0, 0, 255]
+            } else {
+                [255, 255, 255, 255]
+            }
+        });
         assert_eq!(sample(&pixels).len(), 16_384);
         assert_eq!(summary(&extract_palette(&pixels, 2)), [("#000000", 1.0)]);
     }

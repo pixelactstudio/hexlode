@@ -22,7 +22,11 @@ impl Background {
 }
 
 impl Node for Background {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Background"));
         };
@@ -54,7 +58,11 @@ mod tests {
 
     #[test]
     fn transparency_takes_the_colour() {
-        let (_, item) = only_output(Harness::new().run(&background("#00ff00"), alpha_item(), None).unwrap());
+        let (_, item) = only_output(
+            Harness::new()
+                .run(&background("#00ff00"), alpha_item(), None)
+                .unwrap(),
+        );
         let pixels = item.image().unwrap().pixels.get().unwrap().clone();
         // The top half was clear; the bottom half keeps its colours.
         assert_eq!(pixels.pixel(0, 0), Some([0, 255, 0, 255]));
@@ -67,7 +75,11 @@ mod tests {
     fn opaque_images_pass_on() {
         let item = png_item();
         let cell = item.image().unwrap().pixels.clone();
-        let (_, same) = only_output(Harness::new().run(&background("#ffffff"), item, None).unwrap());
+        let (_, same) = only_output(
+            Harness::new()
+                .run(&background("#ffffff"), item, None)
+                .unwrap(),
+        );
         assert!(std::sync::Arc::ptr_eq(&cell, &same.image().unwrap().pixels));
     }
 }

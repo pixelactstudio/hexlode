@@ -64,17 +64,17 @@ Custom nodes are not supported yet.
 
 ## Attributes
 
-| Attribute       | Meaning                                                                                 |
-| --------------- | --------------------------------------------------------------------------------------- |
-| `pipeline`      | A pipeline link, or the URL of a `.hexlode` file (fetched without cookies, up to 2 MB). |
-| `name`          | The form field name for the processed files.                                            |
+| Attribute       | Meaning                                                                                      |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| `pipeline`      | A pipeline link, or the URL of a `.hexlode` file (fetched without cookies, up to 2 MB).      |
+| `name`          | The form field name for the processed files.                                                 |
 | `accept`        | File types to take, as for `<input type="file">`. Defaults to the image types Hexlode reads. |
-| `multiple`      | Take several files at once.                                                             |
-| `max-files`     | Files per drop with `multiple` (default 10, at most 100).                               |
-| `max-file-size` | Bytes per file, or with `KB` or `MB` (default 25 MB, at most 100 MB).                   |
-| `required`      | The form needs at least one processed file.                                             |
-| `disabled`      | Takes no files and is left out of the form.                                             |
-| `label`         | The button text (default "Choose images").                                              |
+| `multiple`      | Take several files at once.                                                                  |
+| `max-files`     | Files per drop with `multiple` (default 10, at most 100).                                    |
+| `max-file-size` | Bytes per file, or with `KB` or `MB` (default 25 MB, at most 100 MB).                        |
+| `required`      | The form needs at least one processed file.                                                  |
+| `disabled`      | Takes no files and is left out of the form.                                                  |
+| `label`         | The button text (default "Choose images").                                                   |
 
 Each image may have up to 50 megapixels.
 

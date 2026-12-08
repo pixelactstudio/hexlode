@@ -1,32 +1,26 @@
 /** Settings forms for node batches 2 and 3. */
-import { Button } from '@astryxdesign/core/Button'
-import { FileInput } from '@astryxdesign/core/FileInput'
-import { Grid } from '@astryxdesign/core/Grid'
-import { NumberInput } from '@astryxdesign/core/NumberInput'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
-import { Selector } from '@astryxdesign/core/Selector'
-import { Slider } from '@astryxdesign/core/Slider'
-import { HStack, VStack } from '@astryxdesign/core/Stack'
-import { Switch } from '@astryxdesign/core/Switch'
-import { Text } from '@astryxdesign/core/Text'
-import { TextInput } from '@astryxdesign/core/TextInput'
-import { type ReactNode, useEffect, useState } from 'react'
+import { Button } from "@astryxdesign/core/Button";
+import { FileInput } from "@astryxdesign/core/FileInput";
+import { Grid } from "@astryxdesign/core/Grid";
+import { NumberInput } from "@astryxdesign/core/NumberInput";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Slider } from "@astryxdesign/core/Slider";
+import { HStack, VStack } from "@astryxdesign/core/Stack";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { type ReactNode, useEffect, useState } from "react";
 
-import { CANDIDATE_FORMATS, type Logo, MAX_LOGO_BYTES, MAX_RESIZE_DIMENSION } from '@hexlode/format'
-import { AspectFields, Field, FORMAT_OPTIONS } from '#/features/quick-tools/settings-panels'
-import type { CropToolSettings } from '#/features/quick-tools/tools'
-import { LOGO_ACCEPT, readLogo } from '#/features/studio/logo'
-import {
-  ColourField,
-  type EditorProps,
-  MoreOptions,
-  PositionField,
-} from '#/features/studio/settings-fields'
+import { CANDIDATE_FORMATS, type Logo, MAX_LOGO_BYTES, MAX_RESIZE_DIMENSION } from "@hexlode/format";
+import { AspectFields, Field, FORMAT_OPTIONS } from "#/features/quick-tools/settings-panels";
+import type { CropToolSettings } from "#/features/quick-tools/tools";
+import { LOGO_ACCEPT, readLogo } from "#/features/studio/logo";
+import { ColourField, type EditorProps, MoreOptions, PositionField } from "#/features/studio/settings-fields";
 
-type Editor = (props: EditorProps) => ReactNode
+type Editor = (props: EditorProps) => ReactNode;
 
-const formatLabel = (format: string) =>
-  FORMAT_OPTIONS.find((option) => option.value === format)?.label ?? format
+const formatLabel = (format: string) => FORMAT_OPTIONS.find((option) => option.value === format)?.label ?? format;
 
 /** A segmented choice with a visible label. */
 function Choice({
@@ -38,13 +32,13 @@ function Choice({
   disabledMessage,
   hint,
 }: {
-  label: string
-  value: unknown
-  options: { value: string; label: string }[]
-  onChange: (value: string) => void
-  isDisabled?: boolean
-  disabledMessage?: string
-  hint?: string
+  label: string;
+  value: unknown;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+  isDisabled?: boolean;
+  disabledMessage?: string;
+  hint?: string;
 }) {
   return (
     <Field label={label} hint={hint}>
@@ -60,7 +54,7 @@ function Choice({
         ))}
       </SegmentedControl>
     </Field>
-  )
+  );
 }
 
 /** A percentage slider that shows its value. */
@@ -74,14 +68,14 @@ function Percent({
   disabledMessage,
   description,
 }: {
-  label: string
-  value: unknown
-  onChange: (value: number) => void
-  min?: number
-  max?: number
-  isDisabled?: boolean
-  disabledMessage?: string
-  description?: string
+  label: string;
+  value: unknown;
+  onChange: (value: number) => void;
+  min?: number;
+  max?: number;
+  isDisabled?: boolean;
+  disabledMessage?: string;
+  description?: string;
 }) {
   return (
     <Slider
@@ -96,7 +90,7 @@ function Percent({
       isDisabled={isDisabled}
       disabledMessage={disabledMessage}
     />
-  )
+  );
 }
 
 const DeduplicateEditor: Editor = ({ settings, onChange, isDisabled }) => (
@@ -105,15 +99,15 @@ const DeduplicateEditor: Editor = ({ settings, onChange, isDisabled }) => (
       label="Find"
       value={settings.mode}
       options={[
-        { value: 'near', label: 'Near duplicates' },
-        { value: 'exact', label: 'Exact duplicates' },
+        { value: "near", label: "Near duplicates" },
+        { value: "exact", label: "Exact duplicates" },
       ]}
       onChange={(mode) => onChange({ mode })}
       isDisabled={isDisabled}
       hint={
-        settings.mode === 'near'
-          ? 'Finds copies that were resized, re-saved or lightly edited.'
-          : 'Finds images with identical pixels, whatever their format or metadata.'
+        settings.mode === "near"
+          ? "Finds copies that were resized, re-saved or lightly edited."
+          : "Finds images with identical pixels, whatever their format or metadata."
       }
     />
     <Percent
@@ -122,15 +116,15 @@ const DeduplicateEditor: Editor = ({ settings, onChange, isDisabled }) => (
       max={30}
       value={settings.difference}
       onChange={(difference) => onChange({ difference })}
-      isDisabled={isDisabled || settings.mode !== 'near'}
+      isDisabled={isDisabled || settings.mode !== "near"}
       disabledMessage="Exact duplicates must match every pixel."
     />
     <Choice
       label="Keep"
       value={settings.keep}
       options={[
-        { value: 'first', label: 'The first' },
-        { value: 'largest', label: 'The largest' },
+        { value: "first", label: "The first" },
+        { value: "largest", label: "The largest" },
       ]}
       onChange={(keep) => onChange({ keep })}
       isDisabled={isDisabled}
@@ -139,7 +133,7 @@ const DeduplicateEditor: Editor = ({ settings, onChange, isDisabled }) => (
       Waits for every image. Duplicates leave by the Duplicates output, so connect it to keep them.
     </Text>
   </VStack>
-)
+);
 
 const AutoTrimEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
@@ -162,10 +156,10 @@ const AutoTrimEditor: Editor = ({ settings, onChange, isDisabled }) => (
       isDisabled={isDisabled}
     />
   </VStack>
-)
+);
 
 const PadEditor: Editor = ({ settings, onChange, isDisabled }) => {
-  const isBlur = settings.fill === 'blur'
+  const isBlur = settings.fill === "blur";
   return (
     <VStack gap={4}>
       <AspectFields
@@ -177,8 +171,8 @@ const PadEditor: Editor = ({ settings, onChange, isDisabled }) => {
         label="Fill"
         value={settings.fill}
         options={[
-          { value: 'colour', label: 'Colour' },
-          { value: 'blur', label: 'Blurred image' },
+          { value: "colour", label: "Colour" },
+          { value: "blur", label: "Blurred image" },
         ]}
         onChange={(fill) => onChange({ fill })}
         isDisabled={isDisabled}
@@ -206,8 +200,8 @@ const PadEditor: Editor = ({ settings, onChange, isDisabled }) => {
         isDisabled={isDisabled}
       />
     </VStack>
-  )
-}
+  );
+};
 
 const PixelArtEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
@@ -215,9 +209,9 @@ const PixelArtEditor: Editor = ({ settings, onChange, isDisabled }) => (
       label="Scale"
       value={settings.scale}
       options={[
-        { value: '2', label: '2x' },
-        { value: '3', label: '3x' },
-        { value: '4', label: '4x' },
+        { value: "2", label: "2x" },
+        { value: "3", label: "3x" },
+        { value: "4", label: "4x" },
       ]}
       onChange={(scale) => onChange({ scale: Number(scale) })}
       isDisabled={isDisabled}
@@ -226,23 +220,23 @@ const PixelArtEditor: Editor = ({ settings, onChange, isDisabled }) => (
       label="Edges"
       value={settings.method}
       options={[
-        { value: 'nearest', label: 'Hard pixels' },
-        { value: 'smooth', label: 'Smooth diagonals' },
+        { value: "nearest", label: "Hard pixels" },
+        { value: "smooth", label: "Smooth diagonals" },
       ]}
       onChange={(method) => onChange({ method })}
       isDisabled={isDisabled}
       hint="Smooth diagonals round off stair steps but never blend colours."
     />
   </VStack>
-)
+);
 
 const SplitEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
     <HStack gap={2}>
-      {(['columns', 'rows'] as const).map((key) => (
+      {(["columns", "rows"] as const).map((key) => (
         <NumberInput
           key={key}
-          label={key === 'columns' ? 'Columns' : 'Rows'}
+          label={key === "columns" ? "Columns" : "Rows"}
           min={1}
           max={20}
           isIntegerOnly
@@ -253,17 +247,15 @@ const SplitEditor: Editor = ({ settings, onChange, isDisabled }) => (
         />
       ))}
     </HStack>
-    <Text type="supporting">
-      Tiles are numbered left to right, top to bottom. Photos are turned upright first.
-    </Text>
+    <Text type="supporting">Tiles are numbered left to right, top to bottom. Photos are turned upright first.</Text>
   </VStack>
-)
+);
 
 const ADJUSTMENTS = [
-  { key: 'brightness', label: 'Brightness' },
-  { key: 'contrast', label: 'Contrast' },
-  { key: 'saturation', label: 'Saturation' },
-] as const
+  { key: "brightness", label: "Brightness" },
+  { key: "contrast", label: "Contrast" },
+  { key: "saturation", label: "Saturation" },
+] as const;
 
 const AdjustEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
@@ -292,10 +284,10 @@ const AdjustEditor: Editor = ({ settings, onChange, isDisabled }) => (
       isDisabled={isDisabled}
     />
   </VStack>
-)
+);
 
 const FiltersEditor: Editor = ({ settings, onChange, isDisabled }) => {
-  const isDuotone = settings.filter === 'duotone'
+  const isDuotone = settings.filter === "duotone";
   return (
     <VStack gap={4}>
       <Selector
@@ -303,10 +295,10 @@ const FiltersEditor: Editor = ({ settings, onChange, isDisabled }) => {
         value={String(settings.filter)}
         onChange={(filter) => onChange({ filter })}
         options={[
-          { value: 'grayscale', label: 'Grayscale' },
-          { value: 'sepia', label: 'Sepia' },
-          { value: 'duotone', label: 'Duotone' },
-          { value: 'invert', label: 'Invert' },
+          { value: "grayscale", label: "Grayscale" },
+          { value: "sepia", label: "Sepia" },
+          { value: "duotone", label: "Duotone" },
+          { value: "invert", label: "Invert" },
         ]}
         isDisabled={isDisabled}
       />
@@ -316,10 +308,10 @@ const FiltersEditor: Editor = ({ settings, onChange, isDisabled }) => {
         onChange={(strength) => onChange({ strength })}
         isDisabled={isDisabled}
       />
-      {(['shadows', 'highlights'] as const).map((key) => (
+      {(["shadows", "highlights"] as const).map((key) => (
         <ColourField
           key={key}
-          label={key === 'shadows' ? 'Shadows' : 'Highlights'}
+          label={key === "shadows" ? "Shadows" : "Highlights"}
           value={String(settings[key])}
           onChange={(value) => onChange({ [key]: value })}
           isDisabled={isDisabled || !isDuotone}
@@ -327,35 +319,35 @@ const FiltersEditor: Editor = ({ settings, onChange, isDisabled }) => {
         />
       ))}
     </VStack>
-  )
-}
+  );
+};
 
 const AREA_FIELDS = [
-  { key: 'x', label: 'From left' },
-  { key: 'y', label: 'From top' },
-  { key: 'width', label: 'Width' },
-  { key: 'height', label: 'Height' },
-] as const
+  { key: "x", label: "From left" },
+  { key: "y", label: "From top" },
+  { key: "width", label: "Width" },
+  { key: "height", label: "Height" },
+] as const;
 
 const SharpenBlurEditor: Editor = ({ settings, onChange, isDisabled }) => {
-  const isBlur = settings.effect === 'blur'
-  const area = settings.area as Record<string, number>
-  const isWhole = settings.region === 'whole'
+  const isBlur = settings.effect === "blur";
+  const area = settings.area as Record<string, number>;
+  const isWhole = settings.region === "whole";
   return (
     <VStack gap={4}>
       <Choice
         label="Effect"
         value={settings.effect}
         options={[
-          { value: 'sharpen', label: 'Sharpen' },
-          { value: 'blur', label: 'Blur' },
+          { value: "sharpen", label: "Sharpen" },
+          { value: "blur", label: "Blur" },
         ]}
         onChange={(effect) => onChange({ effect })}
         isDisabled={isDisabled}
       />
       <NumberInput
         label="Radius"
-        description={isBlur ? 'How far the blur spreads.' : 'The size of the detail to sharpen.'}
+        description={isBlur ? "How far the blur spreads." : "The size of the detail to sharpen."}
         units="px"
         min={0.5}
         max={100}
@@ -377,8 +369,8 @@ const SharpenBlurEditor: Editor = ({ settings, onChange, isDisabled }) => {
         label="Apply to"
         value={settings.region}
         options={[
-          { value: 'whole', label: 'Whole image' },
-          { value: 'area', label: 'An area' },
+          { value: "whole", label: "Whole image" },
+          { value: "area", label: "An area" },
         ]}
         onChange={(region) => onChange({ region })}
         isDisabled={isDisabled}
@@ -400,8 +392,8 @@ const SharpenBlurEditor: Editor = ({ settings, onChange, isDisabled }) => {
         ))}
       </Grid>
     </VStack>
-  )
-}
+  );
+};
 
 const BackgroundEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
@@ -413,10 +405,10 @@ const BackgroundEditor: Editor = ({ settings, onChange, isDisabled }) => (
     />
     <Text type="supporting">JPEG images have no transparency, so they pass through unchanged.</Text>
   </VStack>
-)
+);
 
 const TextWatermarkEditor: Editor = ({ settings, onChange, isDisabled }) => {
-  const isTile = settings.tile === true
+  const isTile = settings.tile === true;
   return (
     <VStack gap={4}>
       <TextInput
@@ -457,7 +449,7 @@ const TextWatermarkEditor: Editor = ({ settings, onChange, isDisabled }) => {
         value={String(settings.position)}
         onChange={(position) => onChange({ position })}
         isDisabled={isDisabled || isTile}
-        hint={isTile ? 'Repeated text covers the whole image.' : undefined}
+        hint={isTile ? "Repeated text covers the whole image." : undefined}
       />
       <MoreOptions>
         <Selector
@@ -465,9 +457,9 @@ const TextWatermarkEditor: Editor = ({ settings, onChange, isDisabled }) => {
           value={String(settings.font)}
           onChange={(font) => onChange({ font })}
           options={[
-            { value: 'sans-serif', label: 'Sans serif' },
-            { value: 'serif', label: 'Serif' },
-            { value: 'monospace', label: 'Monospace' },
+            { value: "sans-serif", label: "Sans serif" },
+            { value: "serif", label: "Serif" },
+            { value: "monospace", label: "Monospace" },
           ]}
           isDisabled={isDisabled}
         />
@@ -499,13 +491,13 @@ const TextWatermarkEditor: Editor = ({ settings, onChange, isDisabled }) => {
         />
       </MoreOptions>
     </VStack>
-  )
-}
+  );
+};
 
 function LogoField({ settings, onChange, isDisabled }: EditorProps) {
-  const logo = settings.logo as Logo | null
-  const [error, setError] = useState<string | null>(null)
-  const [isLoading, setLoading] = useState(false)
+  const logo = settings.logo as Logo | null;
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setLoading] = useState(false);
   if (logo) {
     return (
       <Field label="Logo">
@@ -522,7 +514,7 @@ function LogoField({ settings, onChange, isDisabled }: EditorProps) {
           />
         </HStack>
       </Field>
-    )
+    );
   }
   return (
     <FileInput
@@ -534,25 +526,25 @@ function LogoField({ settings, onChange, isDisabled }: EditorProps) {
       value={null}
       isLoading={isLoading}
       onChange={async (file) => {
-        if (!file || Array.isArray(file)) return
-        setError(null)
-        setLoading(true)
+        if (!file || Array.isArray(file)) return;
+        setError(null);
+        setLoading(true);
         try {
-          onChange({ logo: await readLogo(file) })
+          onChange({ logo: await readLogo(file) });
         } catch (reason) {
-          setError(reason instanceof Error ? reason.message : 'This logo could not be read.')
+          setError(reason instanceof Error ? reason.message : "This logo could not be read.");
         } finally {
-          setLoading(false)
+          setLoading(false);
         }
       }}
-      status={error ? { type: 'error', message: error } : undefined}
+      status={error ? { type: "error", message: error } : undefined}
       isDisabled={isDisabled}
     />
-  )
+  );
 }
 
 const ImageWatermarkEditor: Editor = (props) => {
-  const { settings, onChange, isDisabled } = props
+  const { settings, onChange, isDisabled } = props;
   return (
     <VStack gap={4}>
       <LogoField {...props} />
@@ -587,26 +579,26 @@ const ImageWatermarkEditor: Editor = (props) => {
         />
       </MoreOptions>
     </VStack>
-  )
-}
+  );
+};
 
 const BorderEditor: Editor = ({ settings, onChange, isDisabled }) => {
-  const units = settings.unit === 'pixels' ? 'px' : '%'
+  const units = settings.unit === "pixels" ? "px" : "%";
   return (
     <VStack gap={4}>
       <Choice
         label="Measure in"
         value={settings.unit}
         options={[
-          { value: 'percent', label: 'Percent' },
-          { value: 'pixels', label: 'Pixels' },
+          { value: "percent", label: "Percent" },
+          { value: "pixels", label: "Pixels" },
         ]}
         onChange={(unit) => onChange({ unit })}
         isDisabled={isDisabled}
         hint={
-          settings.unit === 'pixels'
-            ? 'The same size on every image.'
-            : 'Percent of each image’s shorter edge, so mixed sizes look alike.'
+          settings.unit === "pixels"
+            ? "The same size on every image."
+            : "Percent of each image’s shorter edge, so mixed sizes look alike."
         }
       />
       <NumberInput
@@ -640,8 +632,8 @@ const BorderEditor: Editor = ({ settings, onChange, isDisabled }) => {
         label="Outside the corners"
         value={settings.corners}
         options={[
-          { value: 'transparent', label: 'Transparent' },
-          { value: 'colour', label: 'Colour' },
+          { value: "transparent", label: "Transparent" },
+          { value: "colour", label: "Colour" },
         ]}
         onChange={(corners) => onChange({ corners })}
         isDisabled={isDisabled || Number(settings.radius) === 0}
@@ -652,12 +644,12 @@ const BorderEditor: Editor = ({ settings, onChange, isDisabled }) => {
         label="Corner colour"
         value={String(settings.cornerColour)}
         onChange={(cornerColour) => onChange({ cornerColour })}
-        isDisabled={isDisabled || settings.corners !== 'colour' || Number(settings.radius) === 0}
+        isDisabled={isDisabled || settings.corners !== "colour" || Number(settings.radius) === 0}
         disabledMessage="Choose Colour outside the corners."
       />
     </VStack>
-  )
-}
+  );
+};
 
 const SetCopyrightEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
@@ -675,14 +667,14 @@ const SetCopyrightEditor: Editor = ({ settings, onChange, isDisabled }) => (
       isDisabled={isDisabled}
     />
     <Text type="supporting">
-      Written into the EXIF fields without re-encoding. Empty fields leave what the file has. AVIF,
-      HEIC and QOI cannot take new fields.
+      Written into the EXIF fields without re-encoding. Empty fields leave what the file has. AVIF, HEIC and QOI cannot
+      take new fields.
     </Text>
   </VStack>
-)
+);
 
 const BestFormatEditor: Editor = ({ settings, onChange, isDisabled }) => {
-  const formats = settings.formats as string[]
+  const formats = settings.formats as string[];
   return (
     <VStack gap={4}>
       <Field label="Try" hint="Each format is encoded once; the smallest file is kept.">
@@ -694,8 +686,8 @@ const BestFormatEditor: Editor = ({ settings, onChange, isDisabled }) => {
               label={formatLabel(format)}
               value={formats.includes(format)}
               onChange={(on) => {
-                const next = on ? [...formats, format] : formats.filter((entry) => entry !== format)
-                if (next.length > 0) onChange({ formats: next })
+                const next = on ? [...formats, format] : formats.filter((entry) => entry !== format);
+                if (next.length > 0) onChange({ formats: next });
               }}
               isDisabled={isDisabled}
             />
@@ -719,45 +711,43 @@ const BestFormatEditor: Editor = ({ settings, onChange, isDisabled }) => {
         isDisabled={isDisabled}
       />
     </VStack>
-  )
-}
+  );
+};
 
 /** Widths as a comma-separated list, kept as typed until it reads as valid widths. */
 function WidthsField({ settings, onChange, isDisabled }: EditorProps) {
-  const widths = settings.widths as number[]
-  const [text, setText] = useState(widths.join(', '))
-  useEffect(() => setText(widths.join(', ')), [widths])
+  const widths = settings.widths as number[];
+  const [text, setText] = useState(widths.join(", "));
+  useEffect(() => setText(widths.join(", ")), [widths]);
   const parse = (value: string) => {
-    const parts = value.split(/[\s,]+/).filter(Boolean)
-    const numbers = parts.map(Number)
+    const parts = value.split(/[\s,]+/).filter(Boolean);
+    const numbers = parts.map(Number);
     const valid =
       parts.length > 0 &&
       parts.length <= 12 &&
-      numbers.every((n) => Number.isInteger(n) && n >= 16 && n <= MAX_RESIZE_DIMENSION)
-    return valid ? numbers : null
-  }
+      numbers.every((n) => Number.isInteger(n) && n >= 16 && n <= MAX_RESIZE_DIMENSION);
+    return valid ? numbers : null;
+  };
   return (
     <TextInput
       label="Widths"
       description="In pixels, separated by commas. Widths larger than an image become its own width."
       value={text}
       onChange={(value) => {
-        setText(value)
-        const parsed = parse(value)
-        if (parsed) onChange({ widths: parsed })
+        setText(value);
+        const parsed = parse(value);
+        if (parsed) onChange({ widths: parsed });
       }}
       status={
-        parse(text)
-          ? undefined
-          : { type: 'error', message: `Use 1 to 12 widths from 16 to ${MAX_RESIZE_DIMENSION}.` }
+        parse(text) ? undefined : { type: "error", message: `Use 1 to 12 widths from 16 to ${MAX_RESIZE_DIMENSION}.` }
       }
       isDisabled={isDisabled}
     />
-  )
+  );
 }
 
 const ResponsiveSetEditor: Editor = (props) => {
-  const { settings, onChange, isDisabled } = props
+  const { settings, onChange, isDisabled } = props;
   return (
     <VStack gap={4}>
       <WidthsField {...props} />
@@ -766,8 +756,8 @@ const ResponsiveSetEditor: Editor = (props) => {
         value={String(settings.format)}
         onChange={(format) => onChange({ format })}
         options={[
-          { value: 'original', label: 'Same as input' },
-          ...['webp', 'avif', 'jpeg', 'png'].map((format) => ({
+          { value: "original", label: "Same as input" },
+          ...["webp", "avif", "jpeg", "png"].map((format) => ({
             value: format,
             label: formatLabel(format),
           })),
@@ -781,7 +771,7 @@ const ResponsiveSetEditor: Editor = (props) => {
         value={Number(settings.quality)}
         valueDisplay="text"
         onChange={(quality: number) => onChange({ quality })}
-        isDisabled={isDisabled || settings.format === 'png'}
+        isDisabled={isDisabled || settings.format === "png"}
         disabledMessage="PNG is lossless."
       />
       <TextInput
@@ -799,8 +789,8 @@ const ResponsiveSetEditor: Editor = (props) => {
         isDisabled={isDisabled}
       />
     </VStack>
-  )
-}
+  );
+};
 
 const FaviconEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
@@ -808,8 +798,8 @@ const FaviconEditor: Editor = ({ settings, onChange, isDisabled }) => (
       label="Non-square images"
       value={settings.fit}
       options={[
-        { value: 'contain', label: 'Fit inside' },
-        { value: 'cover', label: 'Fill and crop' },
+        { value: "contain", label: "Fit inside" },
+        { value: "cover", label: "Fill and crop" },
       ]}
       onChange={(fit) => onChange({ fit })}
       isDisabled={isDisabled}
@@ -827,9 +817,7 @@ const FaviconEditor: Editor = ({ settings, onChange, isDisabled }) => (
       onChange={(background) => onChange({ background })}
       isDisabled={isDisabled}
     />
-    <Text type="supporting">
-      The background fills the Apple and maskable icons, which cannot be transparent.
-    </Text>
+    <Text type="supporting">The background fills the Apple and maskable icons, which cannot be transparent.</Text>
     <MoreOptions>
       <TextInput
         label="App name"
@@ -853,25 +841,25 @@ const FaviconEditor: Editor = ({ settings, onChange, isDisabled }) => (
       />
     </MoreOptions>
   </VStack>
-)
+);
 
 const PlaceholderEditor: Editor = ({ settings, onChange, isDisabled }) => {
-  const isBlurhash = settings.method === 'blurhash'
+  const isBlurhash = settings.method === "blurhash";
   return (
     <VStack gap={4}>
       <Choice
         label="Code"
         value={settings.method}
         options={[
-          { value: 'data-uri', label: 'Data URI' },
-          { value: 'blurhash', label: 'BlurHash' },
+          { value: "data-uri", label: "Data URI" },
+          { value: "blurhash", label: "BlurHash" },
         ]}
         onChange={(method) => onChange({ method })}
         isDisabled={isDisabled}
         hint={
           isBlurhash
-            ? 'A short string; the site needs a BlurHash decoder to show it.'
-            : 'A tiny WebP that works in any img tag or CSS background.'
+            ? "A short string; the site needs a BlurHash decoder to show it."
+            : "A tiny WebP that works in any img tag or CSS background."
         }
       />
       <Slider
@@ -886,10 +874,10 @@ const PlaceholderEditor: Editor = ({ settings, onChange, isDisabled }) => {
         disabledMessage="BlurHash sets its detail with components."
       />
       <HStack gap={2}>
-        {(['componentsX', 'componentsY'] as const).map((key) => (
+        {(["componentsX", "componentsY"] as const).map((key) => (
           <NumberInput
             key={key}
-            label={key === 'componentsX' ? 'Across' : 'Down'}
+            label={key === "componentsX" ? "Across" : "Down"}
             min={1}
             max={9}
             isIntegerOnly
@@ -902,8 +890,8 @@ const PlaceholderEditor: Editor = ({ settings, onChange, isDisabled }) => {
         ))}
       </HStack>
     </VStack>
-  )
-}
+  );
+};
 
 const PaletteEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
@@ -920,14 +908,14 @@ const PaletteEditor: Editor = ({ settings, onChange, isDisabled }) => (
       label="Save as"
       value={settings.format}
       options={[
-        { value: 'json', label: 'JSON' },
-        { value: 'css', label: 'CSS variables' },
+        { value: "json", label: "JSON" },
+        { value: "css", label: "CSS variables" },
       ]}
       onChange={(format) => onChange({ format })}
       isDisabled={isDisabled}
     />
   </VStack>
-)
+);
 
 const ContactSheetEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
@@ -958,8 +946,8 @@ const ContactSheetEditor: Editor = ({ settings, onChange, isDisabled }) => (
       label="Images"
       value={settings.fit}
       options={[
-        { value: 'contain', label: 'Fit inside' },
-        { value: 'cover', label: 'Fill and crop' },
+        { value: "contain", label: "Fit inside" },
+        { value: "cover", label: "Fill and crop" },
       ]}
       onChange={(fit) => onChange({ fit })}
       isDisabled={isDisabled}
@@ -974,7 +962,7 @@ const ContactSheetEditor: Editor = ({ settings, onChange, isDisabled }) => (
       label="Format"
       value={String(settings.format)}
       onChange={(format) => onChange({ format })}
-      options={['jpeg', 'png', 'webp'].map((format) => ({
+      options={["jpeg", "png", "webp"].map((format) => ({
         value: format,
         label: formatLabel(format),
       }))}
@@ -1018,10 +1006,10 @@ const ContactSheetEditor: Editor = ({ settings, onChange, isDisabled }) => (
     </MoreOptions>
     <Text type="supporting">Waits for every image, then makes one sheet or more.</Text>
   </VStack>
-)
+);
 
 const ImagesToPdfEditor: Editor = ({ settings, onChange, isDisabled }) => {
-  const isImageSize = settings.pageSize === 'image'
+  const isImageSize = settings.pageSize === "image";
   return (
     <VStack gap={4}>
       <Selector
@@ -1029,9 +1017,9 @@ const ImagesToPdfEditor: Editor = ({ settings, onChange, isDisabled }) => {
         value={String(settings.pageSize)}
         onChange={(pageSize) => onChange({ pageSize })}
         options={[
-          { value: 'a4', label: 'A4' },
-          { value: 'letter', label: 'Letter' },
-          { value: 'image', label: 'The size of each image' },
+          { value: "a4", label: "A4" },
+          { value: "letter", label: "Letter" },
+          { value: "image", label: "The size of each image" },
         ]}
         isDisabled={isDisabled}
       />
@@ -1039,9 +1027,9 @@ const ImagesToPdfEditor: Editor = ({ settings, onChange, isDisabled }) => {
         label="Orientation"
         value={settings.orientation}
         options={[
-          { value: 'auto', label: 'Auto' },
-          { value: 'portrait', label: 'Portrait' },
-          { value: 'landscape', label: 'Landscape' },
+          { value: "auto", label: "Auto" },
+          { value: "portrait", label: "Portrait" },
+          { value: "landscape", label: "Landscape" },
         ]}
         onChange={(orientation) => onChange({ orientation })}
         isDisabled={isDisabled || isImageSize}
@@ -1062,8 +1050,8 @@ const ImagesToPdfEditor: Editor = ({ settings, onChange, isDisabled }) => {
         label="Images"
         value={settings.compression}
         options={[
-          { value: 'jpeg', label: 'JPEG' },
-          { value: 'lossless', label: 'Lossless' },
+          { value: "jpeg", label: "JPEG" },
+          { value: "lossless", label: "Lossless" },
         ]}
         onChange={(compression) => onChange({ compression })}
         isDisabled={isDisabled}
@@ -1076,7 +1064,7 @@ const ImagesToPdfEditor: Editor = ({ settings, onChange, isDisabled }) => {
         value={Number(settings.quality)}
         valueDisplay="text"
         onChange={(quality: number) => onChange({ quality })}
-        isDisabled={isDisabled || settings.compression === 'lossless'}
+        isDisabled={isDisabled || settings.compression === "lossless"}
         disabledMessage="Lossless images have no quality setting."
       />
       <TextInput
@@ -1086,29 +1074,29 @@ const ImagesToPdfEditor: Editor = ({ settings, onChange, isDisabled }) => {
         isDisabled={isDisabled}
       />
     </VStack>
-  )
-}
+  );
+};
 
 /** Settings forms for node batches 2 and 3, by node type. */
 export const LATER_EDITORS: Record<string, Editor> = {
   deduplicate: DeduplicateEditor,
-  'auto-trim': AutoTrimEditor,
+  "auto-trim": AutoTrimEditor,
   pad: PadEditor,
-  'pixel-art': PixelArtEditor,
+  "pixel-art": PixelArtEditor,
   split: SplitEditor,
   adjust: AdjustEditor,
   filters: FiltersEditor,
-  'sharpen-blur': SharpenBlurEditor,
+  "sharpen-blur": SharpenBlurEditor,
   background: BackgroundEditor,
-  'text-watermark': TextWatermarkEditor,
-  'image-watermark': ImageWatermarkEditor,
+  "text-watermark": TextWatermarkEditor,
+  "image-watermark": ImageWatermarkEditor,
   border: BorderEditor,
-  'set-copyright': SetCopyrightEditor,
-  'best-format': BestFormatEditor,
-  'responsive-set': ResponsiveSetEditor,
+  "set-copyright": SetCopyrightEditor,
+  "best-format": BestFormatEditor,
+  "responsive-set": ResponsiveSetEditor,
   favicon: FaviconEditor,
   placeholder: PlaceholderEditor,
   palette: PaletteEditor,
-  'contact-sheet': ContactSheetEditor,
-  'images-to-pdf': ImagesToPdfEditor,
-}
+  "contact-sheet": ContactSheetEditor,
+  "images-to-pdf": ImagesToPdfEditor,
+};

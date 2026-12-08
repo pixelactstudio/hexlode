@@ -2,11 +2,7 @@ import { API_VERSION_PREFIX } from "../constants";
 import { defineContractRoute } from "../lib/contract-route";
 import { OPENAPI_TAG_NAMES, SESSION_OR_KEY_SECURITY } from "../lib/openapi-tags";
 import { errorResponses, jsonBody, jsonContent } from "../lib/responses";
-import {
-  HubPipelinePageSchema,
-  HubPipelineSchema,
-  HubPipelineStarSchema,
-} from "./hub-pipelines.responses";
+import { HubPipelinePageSchema, HubPipelineSchema, HubPipelineStarSchema } from "./hub-pipelines.responses";
 import {
   CreateHubPipelineBodySchema,
   ForkHubPipelineBodySchema,
@@ -39,7 +35,8 @@ export const hubPipelinesGetRoute = defineContractRoute(HUB_PIPELINES_BASE_PATH,
   path: "/{slug}",
   tags,
   summary: "Get a pipeline",
-  description: "Returns a public or unlisted pipeline by its slug. Archived pipelines answer 404 to all but their owner.",
+  description:
+    "Returns a public or unlisted pipeline by its slug. Archived pipelines answer 404 to all but their owner.",
   operationId: "hubPipelinesGet",
   request: { params: HubPipelineSlugParamsSchema },
   responses: {

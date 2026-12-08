@@ -74,7 +74,9 @@ export interface AppOptions {
 }
 
 function defaultComposer(): Composer | null {
-  return env.ANTHROPIC_API_KEY ? createClaudeComposer({ apiKey: env.ANTHROPIC_API_KEY, model: env.COMPOSE_MODEL }) : null;
+  return env.ANTHROPIC_API_KEY
+    ? createClaudeComposer({ apiKey: env.ANTHROPIC_API_KEY, model: env.COMPOSE_MODEL })
+    : null;
 }
 
 export function createApp(options: AppOptions = {}) {

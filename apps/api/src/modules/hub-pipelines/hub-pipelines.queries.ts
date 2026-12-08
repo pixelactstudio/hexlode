@@ -28,9 +28,8 @@ function starredBy(callerId: string | null): SQL<boolean> {
  * Hub keeps them, so they can never disagree with what the pipeline opens as.
  */
 const isToolColumn = sql<boolean>`(${hubPipeline.pipeline} -> 'tool') is not null`.mapWith(Boolean);
-const nodeCountColumn = sql<number>`coalesce(jsonb_array_length(${hubPipeline.pipeline} -> 'pipeline' -> 'nodes'), 0)`.mapWith(
-  Number,
-);
+const nodeCountColumn =
+  sql<number>`coalesce(jsonb_array_length(${hubPipeline.pipeline} -> 'pipeline' -> 'nodes'), 0)`.mapWith(Number);
 
 const summaryColumns = {
   id: hubPipeline.id,
@@ -117,7 +116,8 @@ export async function listPipelines(
   const last = page.at(-1);
   return {
     rows: page,
-    nextCursor: rows.length > query.limit && last ? encodeCursor({ k: "recent", c: last.createdAtText, i: last.id }) : null,
+    nextCursor:
+      rows.length > query.limit && last ? encodeCursor({ k: "recent", c: last.createdAtText, i: last.id }) : null,
   };
 }
 

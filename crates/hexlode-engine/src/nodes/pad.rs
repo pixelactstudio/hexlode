@@ -48,7 +48,10 @@ pub fn plan_pad(settings: &PadSettings, width: u32, height: u32) -> Option<PadPl
     let inner_height = h + margin * 2.0;
     // Narrower than the ratio: add width. Otherwise add height.
     let (size_width, size_height) = if inner_width / inner_height < ratio {
-        (inner_width.max(js_round(inner_height * ratio)), inner_height)
+        (
+            inner_width.max(js_round(inner_height * ratio)),
+            inner_height,
+        )
     } else {
         (inner_width, inner_height.max(js_round(inner_width / ratio)))
     };
@@ -58,7 +61,8 @@ pub fn plan_pad(settings: &PadSettings, width: u32, height: u32) -> Option<PadPl
         return None;
     }
     let (size_width, size_height) = (size_width as u32, size_height as u32);
-    let (inner_width, inner_height, margin) = (inner_width as u32, inner_height as u32, margin as u32);
+    let (inner_width, inner_height, margin) =
+        (inner_width as u32, inner_height as u32, margin as u32);
     let (x, y) = settings
         .aspect
         .position
@@ -72,7 +76,12 @@ pub fn plan_pad(settings: &PadSettings, width: u32, height: u32) -> Option<PadPl
 }
 
 /// Scales with the triangle filter, refusing sizes whose pixels would pass the memory limit.
-fn bounded_scale(pixels: &Pixels, width: u32, height: u32, limits: &ItemLimits) -> Result<Pixels, NodeError> {
+fn bounded_scale(
+    pixels: &Pixels,
+    width: u32,
+    height: u32,
+    limits: &ItemLimits,
+) -> Result<Pixels, NodeError> {
     if u64::from(width) * u64::from(height) * 4 > limits.max_decode_bytes {
         return Err(NodeError::new(
             codes::INVALID_DIMENSIONS,
@@ -83,7 +92,12 @@ fn bounded_scale(pixels: &Pixels, width: u32, height: u32, limits: &ItemLimits) 
 }
 
 /// The image scaled to cover the canvas, blurred (`blurredFill`).
-fn blurred_fill(pixels: &Pixels, width: u32, height: u32, limits: &ItemLimits) -> Result<Pixels, NodeError> {
+fn blurred_fill(
+    pixels: &Pixels,
+    width: u32,
+    height: u32,
+    limits: &ItemLimits,
+) -> Result<Pixels, NodeError> {
     let shrink = (BLUR_FILL_EDGE / f64::from(width.max(height))).min(1.0);
     // Both are at most the canvas size.
     let small_width = js_round(f64::from(width) * shrink).max(1.0) as u32;
@@ -118,7 +132,11 @@ impl Pad {
 }
 
 impl Node for Pad {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Pad / Extend"));
         };
@@ -134,18 +152,31 @@ impl Node for Pad {
         if plan.width == width && plan.height == height {
             return Ok(vec![NodeResult::out(item)]);
         }
-        let (canvas_width, canvas_height) =
-            checked_size(context.limits(), u64::from(plan.width), u64::from(plan.height))?;
+        let (canvas_width, canvas_height) = checked_size(
+            context.limits(),
+            u64::from(plan.width),
+            u64::from(plan.height),
+        )?;
         let pixels = pixels_of(image, context)?
             .as_ref()
             .clone()
             .apply_orientation(item.meta.orientation());
         let mut base = match self.settings.fill {
             PadFill::Blur => blurred_fill(&pixels, canvas_width, canvas_height, context.limits())?,
-            PadFill::Colour => canvas(canvas_width, canvas_height, rgba_of(&self.settings.colour)?)?,
+            PadFill::Colour => {
+                canvas(canvas_width, canvas_height, rgba_of(&self.settings.colour)?)?
+            }
         };
-        draw_over(&mut base, &pixels, i64::from(plan.x), i64::from(plan.y), 1.0);
-        Ok(vec![NodeResult::out(with_upright_pixels(&item, image, base))])
+        draw_over(
+            &mut base,
+            &pixels,
+            i64::from(plan.x),
+            i64::from(plan.y),
+            1.0,
+        );
+        Ok(vec![NodeResult::out(with_upright_pixels(
+            &item, image, base,
+        ))])
     }
 }
 
@@ -173,22 +204,86 @@ mod tests {
 
     #[test]
     fn plans_add_width_or_height() {
-        let square = plan_pad(&settings(Aspect::Square, Position::Center, PadFill::Colour, 0.0), 48, 32).unwrap();
-        assert_eq!(square, PadPlan { width: 48, height: 48, x: 0, y: 8 });
-        let left = plan_pad(&settings(Aspect::Square, Position::TopLeft, PadFill::Colour, 0.0), 32, 48).unwrap();
-        assert_eq!(left, PadPlan { width: 48, height: 48, x: 0, y: 0 });
-        let right = plan_pad(&settings(Aspect::Square, Position::Right, PadFill::Colour, 0.0), 32, 48).unwrap();
-        assert_eq!(right, PadPlan { width: 48, height: 48, x: 16, y: 0 });
+        let square = plan_pad(
+            &settings(Aspect::Square, Position::Center, PadFill::Colour, 0.0),
+            48,
+            32,
+        )
+        .unwrap();
+        assert_eq!(
+            square,
+            PadPlan {
+                width: 48,
+                height: 48,
+                x: 0,
+                y: 8
+            }
+        );
+        let left = plan_pad(
+            &settings(Aspect::Square, Position::TopLeft, PadFill::Colour, 0.0),
+            32,
+            48,
+        )
+        .unwrap();
+        assert_eq!(
+            left,
+            PadPlan {
+                width: 48,
+                height: 48,
+                x: 0,
+                y: 0
+            }
+        );
+        let right = plan_pad(
+            &settings(Aspect::Square, Position::Right, PadFill::Colour, 0.0),
+            32,
+            48,
+        )
+        .unwrap();
+        assert_eq!(
+            right,
+            PadPlan {
+                width: 48,
+                height: 48,
+                x: 16,
+                y: 0
+            }
+        );
         // A 10% margin of the longer edge (5) on every side, then square.
-        let margin = plan_pad(&settings(Aspect::Square, Position::Center, PadFill::Colour, 10.0), 48, 32).unwrap();
-        assert_eq!(margin, PadPlan { width: 58, height: 58, x: 5, y: 13 });
+        let margin = plan_pad(
+            &settings(Aspect::Square, Position::Center, PadFill::Colour, 10.0),
+            48,
+            32,
+        )
+        .unwrap();
+        assert_eq!(
+            margin,
+            PadPlan {
+                width: 58,
+                height: 58,
+                x: 5,
+                y: 13
+            }
+        );
     }
 
     #[test]
     fn colour_padding_places_the_upright_image() {
-        let node = Pad::new(settings(Aspect::Square, Position::Center, PadFill::Colour, 0.0));
-        let (_, item) = only_output(Harness::new().run(&node, pixel_item("a.png", 48, 32, 1), None).unwrap());
-        assert_eq!((item.meta.width, item.meta.height, item.meta.orientation), (Some(48), Some(48), Some(1)));
+        let node = Pad::new(settings(
+            Aspect::Square,
+            Position::Center,
+            PadFill::Colour,
+            0.0,
+        ));
+        let (_, item) = only_output(
+            Harness::new()
+                .run(&node, pixel_item("a.png", 48, 32, 1), None)
+                .unwrap(),
+        );
+        assert_eq!(
+            (item.meta.width, item.meta.height, item.meta.orientation),
+            (Some(48), Some(48), Some(1))
+        );
         let pixels = item.image().unwrap().pixels.get().unwrap().clone();
         assert_eq!(pixels.pixel(24, 0), Some([0, 255, 0, 255]));
         assert_eq!(pixels.pixel(4, 8), Some([255, 0, 0, 255]));
@@ -199,9 +294,21 @@ mod tests {
     #[test]
     fn padding_turns_tagged_images_upright() {
         // Stored 48 by 32 with orientation 6: upright 32 wide and 48 tall, red on top.
-        let node = Pad::new(settings(Aspect::Square, Position::Center, PadFill::Colour, 0.0));
-        let (_, item) = only_output(Harness::new().run(&node, pixel_item("a.png", 48, 32, 6), None).unwrap());
-        assert_eq!((item.meta.width, item.meta.height, item.meta.orientation), (Some(48), Some(48), Some(1)));
+        let node = Pad::new(settings(
+            Aspect::Square,
+            Position::Center,
+            PadFill::Colour,
+            0.0,
+        ));
+        let (_, item) = only_output(
+            Harness::new()
+                .run(&node, pixel_item("a.png", 48, 32, 6), None)
+                .unwrap(),
+        );
+        assert_eq!(
+            (item.meta.width, item.meta.height, item.meta.orientation),
+            (Some(48), Some(48), Some(1))
+        );
         let pixels = item.image().unwrap().pixels.get().unwrap().clone();
         assert_eq!(pixels.pixel(0, 24), Some([0, 255, 0, 255]));
         assert_eq!(pixels.pixel(24, 4), Some([255, 0, 0, 255]));
@@ -210,8 +317,17 @@ mod tests {
 
     #[test]
     fn blurred_fills_cover_the_canvas() {
-        let node = Pad::new(settings(Aspect::Square, Position::Center, PadFill::Blur, 0.0));
-        let (_, item) = only_output(Harness::new().run(&node, pixel_item("a.png", 48, 32, 1), None).unwrap());
+        let node = Pad::new(settings(
+            Aspect::Square,
+            Position::Center,
+            PadFill::Blur,
+            0.0,
+        ));
+        let (_, item) = only_output(
+            Harness::new()
+                .run(&node, pixel_item("a.png", 48, 32, 1), None)
+                .unwrap(),
+        );
         let pixels = item.image().unwrap().pixels.get().unwrap().clone();
         assert_eq!((pixels.width, pixels.height), (48, 48));
         assert!(!pixels.has_transparency());
@@ -225,7 +341,12 @@ mod tests {
 
     #[test]
     fn images_with_the_ratio_pass_on() {
-        let node = Pad::new(settings(Aspect::Square, Position::Center, PadFill::Colour, 0.0));
+        let node = Pad::new(settings(
+            Aspect::Square,
+            Position::Center,
+            PadFill::Colour,
+            0.0,
+        ));
         let item = pixel_item("a.png", 16, 16, 1);
         let cell = item.image().unwrap().pixels.clone();
         let (_, same) = only_output(Harness::new().run(&node, item, None).unwrap());
@@ -236,7 +357,9 @@ mod tests {
     fn canvases_past_the_limits_fail() {
         let mut wide = settings(Aspect::Custom, Position::Center, PadFill::Colour, 0.0);
         wide.aspect.custom_width = 1_000.0;
-        let error = Harness::new().run(&Pad::new(wide), pixel_item("a.png", 48, 32, 1), None).unwrap_err();
+        let error = Harness::new()
+            .run(&Pad::new(wide), pixel_item("a.png", 48, 32, 1), None)
+            .unwrap_err();
         assert_eq!(error.code, codes::INVALID_DIMENSIONS);
     }
 }

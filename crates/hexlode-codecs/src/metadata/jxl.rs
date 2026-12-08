@@ -15,10 +15,15 @@ pub(crate) struct JxlBox<'a> {
 pub(crate) fn boxes(bytes: &[u8]) -> Vec<JxlBox<'_>> {
     let mut found = Vec::new();
     let mut offset: usize = 0;
-    while offset.checked_add(8).is_some_and(|header| header <= bytes.len()) {
+    while offset
+        .checked_add(8)
+        .is_some_and(|header| header <= bytes.len())
+    {
         let (Some(size), Some(kind)) = (
             be32(bytes, offset),
-            bytes.get(offset + 4..offset + 8).and_then(|kind| <[u8; 4]>::try_from(kind).ok()),
+            bytes
+                .get(offset + 4..offset + 8)
+                .and_then(|kind| <[u8; 4]>::try_from(kind).ok()),
         ) else {
             break;
         };
@@ -84,7 +89,10 @@ fn codestream(bytes: &[u8]) -> Result<Vec<u8>, CodecError> {
         .flat_map(|part| clamped(part.data, 4, part.data.len()).iter().copied())
         .collect();
     if parts.is_empty() {
-        return Err(CodecError::corrupt(Format::Jxl, "the container has no codestream"));
+        return Err(CodecError::corrupt(
+            Format::Jxl,
+            "the container has no codestream",
+        ));
     }
     Ok(parts)
 }
@@ -101,7 +109,11 @@ fn push_box(output: &mut Vec<u8>, kind: &[u8; 4], parts: &[&[u8]]) {
 /// Rewrites the file as a bare codestream, or as a container when there is EXIF or XMP to hold.
 /// JPEG XL keeps its colour profile in the codestream, so a separate profile cannot be added.
 pub(crate) fn write(bytes: &[u8], metadata: &Metadata) -> Result<Written, CodecError> {
-    let dropped = if metadata.icc.is_some() { vec![MetadataPart::Icc] } else { Vec::new() };
+    let dropped = if metadata.icc.is_some() {
+        vec![MetadataPart::Icc]
+    } else {
+        Vec::new()
+    };
     let stream = codestream(bytes)?;
     if metadata.exif.is_none() && metadata.xmp.is_none() {
         return Ok(Written {
@@ -116,9 +128,17 @@ pub(crate) fn write(bytes: &[u8], metadata: &Metadata) -> Result<Written, CodecE
     }
     let mut output = Vec::with_capacity(stream.len() + 64);
     output.extend_from_slice(&JXL_CONTAINER_SIGNATURE);
-    push_box(&mut output, b"ftyp", &[b"jxl ".as_slice(), [0u8; 4].as_slice(), b"jxl ".as_slice()]);
+    push_box(
+        &mut output,
+        b"ftyp",
+        &[b"jxl ".as_slice(), [0u8; 4].as_slice(), b"jxl ".as_slice()],
+    );
     if let Some(exif) = &metadata.exif {
-        push_box(&mut output, b"Exif", &[[0u8; 4].as_slice(), exif.as_slice()]);
+        push_box(
+            &mut output,
+            b"Exif",
+            &[[0u8; 4].as_slice(), exif.as_slice()],
+        );
     }
     if let Some(xmp) = &metadata.xmp {
         push_box(&mut output, b"xml ", &[xmp.as_slice()]);

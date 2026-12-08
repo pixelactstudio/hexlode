@@ -1,17 +1,13 @@
-import type { ImageFormat } from '#/engine/types'
+import type { ImageFormat } from "#/engine/types";
 
-export type SupportedImageFormat = ImageFormat
+export type SupportedImageFormat = ImageFormat;
 
 export interface ImageInfo {
-  format: SupportedImageFormat
-  mimeType: string
-  width: number
-  height: number
-  estimatedDecodeBytes: number
+  format: SupportedImageFormat;
+  mimeType: string;
+  width: number;
+  height: number;
+  estimatedDecodeBytes: number;
 }
 
-export type ImageValidationErrorCode =
-  | 'file_too_large'
-  | 'invalid_dimensions'
-  | 'mime_mismatch'
-  | 'unsupported_format'
+export type ImageValidationErrorCode = "file_too_large" | "invalid_dimensions" | "mime_mismatch" | "unsupported_format";

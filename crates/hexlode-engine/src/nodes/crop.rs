@@ -3,10 +3,10 @@
 
 use hexlode_format::catalogue::AspectSettings;
 
+use super::resize::CropArea;
 use crate::error::NodeError;
 use crate::image::{image_of, pixels_of, with_upright_pixels};
 use crate::node::{Node, NodeContext, NodeInput, NodeResult};
-use super::resize::CropArea;
 
 /// The largest area with the settings' aspect ratio, placed at its position (`planCrop`).
 pub fn plan_crop(settings: &AspectSettings, width: u32, height: u32) -> CropArea {
@@ -14,9 +14,10 @@ pub fn plan_crop(settings: &AspectSettings, width: u32, height: u32) -> CropArea
     let rounded = |value: f64| value.round().clamp(0.0, f64::from(u32::MAX)) as u32;
     let crop_width = rounded(f64::from(height) * ratio).min(width).max(1);
     let crop_height = rounded(f64::from(crop_width) / ratio).min(height).max(1);
-    let (x, y) = settings
-        .position
-        .place(width.saturating_sub(crop_width), height.saturating_sub(crop_height));
+    let (x, y) = settings.position.place(
+        width.saturating_sub(crop_width),
+        height.saturating_sub(crop_height),
+    );
     CropArea {
         x,
         y,
@@ -38,13 +39,20 @@ impl Crop {
 }
 
 impl Node for Crop {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Crop"));
         };
         let image = image_of(&item, "Crop")?;
         let orientation = item.meta.orientation();
-        let upright = pixels_of(image, context)?.as_ref().clone().apply_orientation(orientation);
+        let upright = pixels_of(image, context)?
+            .as_ref()
+            .clone()
+            .apply_orientation(orientation);
         let area = plan_crop(&self.settings, upright.width, upright.height);
         let unchanged =
             orientation == 1 && area.width == upright.width && area.height == upright.height;
@@ -52,7 +60,9 @@ impl Node for Crop {
             return Ok(vec![NodeResult::out(item)]);
         }
         let cropped = upright.crop(area.x, area.y, area.width, area.height);
-        Ok(vec![NodeResult::out(with_upright_pixels(&item, image, cropped))])
+        Ok(vec![NodeResult::out(with_upright_pixels(
+            &item, image, cropped,
+        ))])
     }
 }
 
@@ -75,7 +85,10 @@ mod tests {
     #[test]
     fn plans_the_largest_area() {
         let square = plan_crop(&settings(Aspect::Square, Position::Center), 48, 32);
-        assert_eq!((square.x, square.y, square.width, square.height), (8, 0, 32, 32));
+        assert_eq!(
+            (square.x, square.y, square.width, square.height),
+            (8, 0, 32, 32)
+        );
         let left = plan_crop(&settings(Aspect::Square, Position::Left), 48, 32);
         assert_eq!(left.x, 0);
         let right = plan_crop(&settings(Aspect::Square, Position::BottomRight), 48, 32);
@@ -87,8 +100,15 @@ mod tests {
     #[test]
     fn crops_upright_pixels_and_resets_the_orientation() {
         let node = Crop::new(settings(Aspect::Square, Position::Center));
-        let (_, item) = only_output(Harness::new().run(&node, pixel_item("a.png", 48, 32, 6), None).unwrap());
-        assert_eq!((item.meta.width, item.meta.height, item.meta.orientation), (Some(32), Some(32), Some(1)));
+        let (_, item) = only_output(
+            Harness::new()
+                .run(&node, pixel_item("a.png", 48, 32, 6), None)
+                .unwrap(),
+        );
+        assert_eq!(
+            (item.meta.width, item.meta.height, item.meta.orientation),
+            (Some(32), Some(32), Some(1))
+        );
         let pixels = item.image().unwrap().pixels.get().unwrap().clone();
         // Turned a quarter clockwise, the red left half is on top.
         assert_eq!(pixels.pixel(16, 4).unwrap(), [255, 0, 0, 255]);

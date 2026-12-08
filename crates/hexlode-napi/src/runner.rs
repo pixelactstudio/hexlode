@@ -131,12 +131,19 @@ pub fn run(
     options: &CheckedOptions,
 ) -> Result<RunOutcome, BoundaryError> {
     check_pipeline_size(pipeline_json.len())?;
-    check_files(files.iter().map(|file| (file.name.as_str(), file.bytes.len())))?;
+    check_files(
+        files
+            .iter()
+            .map(|file| (file.name.as_str(), file.bytes.len())),
+    )?;
     let pipeline = PipelineFile::import(pipeline_json).map_err(|error| invalid_pipeline(&error))?;
     let engine = Engine::builtin();
     let missing = engine.registry().missing(&pipeline);
     if !missing.is_empty() {
-        return Err(BoundaryError::new(codes::UNSUPPORTED_NODES, missing.join(", ")));
+        return Err(BoundaryError::new(
+            codes::UNSUPPORTED_NODES,
+            missing.join(", "),
+        ));
     }
 
     let item_limits = ItemLimits {
@@ -146,14 +153,15 @@ pub fn run(
     };
     let mut sources = Vec::with_capacity(files.len());
     for (index, file) in files.into_iter().enumerate() {
-        let source = SourceItem::from_bytes(file.bytes, &file.name, &item_limits).map_err(|error| {
-            let code = if error.code == item_codes::INVALID_DIMENSIONS {
-                codes::IMAGE_TOO_LARGE
-            } else {
-                codes::INVALID_FILE
-            };
-            BoundaryError::new(code, format!("File {index}: {}", error.message))
-        })?;
+        let source =
+            SourceItem::from_bytes(file.bytes, &file.name, &item_limits).map_err(|error| {
+                let code = if error.code == item_codes::INVALID_DIMENSIONS {
+                    codes::IMAGE_TOO_LARGE
+                } else {
+                    codes::INVALID_FILE
+                };
+                BoundaryError::new(code, format!("File {index}: {}", error.message))
+            })?;
         sources.push(source);
     }
 
@@ -178,7 +186,11 @@ pub fn run(
     let mut outputs = Vec::new();
     let mut total: u64 = 0;
     for delivery in &report.deliveries {
-        let folder = several.then(|| NameResolver::new().resolve(&delivery.node_id).replace('/', "-"));
+        let folder = several.then(|| {
+            NameResolver::new()
+                .resolve(&delivery.node_id)
+                .replace('/', "-")
+        });
         for (name, bytes) in store.files(&delivery.node_id) {
             total = total.saturating_add(bytes.len() as u64);
             if total > MAX_OUTPUT_BYTES {
@@ -204,8 +216,16 @@ pub fn run(
         status: status_name(report.status),
         elapsed_ms: report.ms,
         outputs,
-        warnings: report.warnings.into_iter().map(issue_from_warning).collect(),
-        failures: report.failures.into_iter().map(issue_from_failure).collect(),
+        warnings: report
+            .warnings
+            .into_iter()
+            .map(issue_from_warning)
+            .collect(),
+        failures: report
+            .failures
+            .into_iter()
+            .map(issue_from_failure)
+            .collect(),
     })
 }
 
@@ -275,13 +295,20 @@ mod tests {
     fn resize_then_convert_delivers_decodable_files_of_the_new_size_and_format() {
         let outcome = run(
             &resize_then_convert(),
-            vec![file("photo.jpg", PHOTO_JPG), file("trip/photo.png", PHOTO_PNG)],
+            vec![
+                file("photo.jpg", PHOTO_JPG),
+                file("trip/photo.png", PHOTO_PNG),
+            ],
             &options(),
         )
         .unwrap();
         assert_eq!(outcome.status, "complete");
         assert!(outcome.failures.is_empty(), "{:?}", outcome.failures);
-        let paths: Vec<&str> = outcome.outputs.iter().map(|output| output.path.as_str()).collect();
+        let paths: Vec<&str> = outcome
+            .outputs
+            .iter()
+            .map(|output| output.path.as_str())
+            .collect();
         assert_eq!(paths, ["photo.webp", "trip/photo.webp"]);
         for output in &outcome.outputs {
             assert_eq!(output.format, "webp");
@@ -304,7 +331,11 @@ mod tests {
             &json!([link("a", "files", "first"), link("b", "files", "second")]),
         );
         let outcome = run(&text, vec![file("photo.png", PHOTO_PNG)], &options()).unwrap();
-        let mut paths: Vec<&str> = outcome.outputs.iter().map(|output| output.path.as_str()).collect();
+        let mut paths: Vec<&str> = outcome
+            .outputs
+            .iter()
+            .map(|output| output.path.as_str())
+            .collect();
         paths.sort_unstable();
         assert_eq!(paths, ["first/photo.png", "second/photo.png"]);
         assert!(outcome.outputs.iter().all(|output| output.format == "png"));
@@ -327,10 +358,18 @@ mod tests {
 
     #[test]
     fn damaged_pipelines_are_refused_with_the_format_code() {
-        let error = run("{\"format\":\"hexlode-pipeline\"", vec![file("a.png", PHOTO_PNG)], &options())
-            .unwrap_err();
+        let error = run(
+            "{\"format\":\"hexlode-pipeline\"",
+            vec![file("a.png", PHOTO_PNG)],
+            &options(),
+        )
+        .unwrap_err();
         assert_eq!(error.code, codes::INVALID_PIPELINE);
-        assert!(error.message.contains("not_pipeline_file"), "{}", error.message);
+        assert!(
+            error.message.contains("not_pipeline_file"),
+            "{}",
+            error.message
+        );
     }
 
     #[test]
@@ -352,19 +391,35 @@ mod tests {
             max_pixels: 1_535,
             ..options()
         };
-        let error = run(&resize_then_convert(), vec![file("a.png", PHOTO_PNG)], &small).unwrap_err();
+        let error = run(
+            &resize_then_convert(),
+            vec![file("a.png", PHOTO_PNG)],
+            &small,
+        )
+        .unwrap_err();
         assert_eq!(error.code, codes::IMAGE_TOO_LARGE);
         let exact = CheckedOptions {
             max_pixels: 1_536,
             ..options()
         };
-        assert!(run(&resize_then_convert(), vec![file("a.png", PHOTO_PNG)], &exact).is_ok());
+        assert!(
+            run(
+                &resize_then_convert(),
+                vec![file("a.png", PHOTO_PNG)],
+                &exact
+            )
+            .is_ok()
+        );
     }
 
     #[test]
     fn unsafe_names_are_refused_even_when_called_directly() {
-        let error = run(&resize_then_convert(), vec![file("../a.png", PHOTO_PNG)], &options())
-            .unwrap_err();
+        let error = run(
+            &resize_then_convert(),
+            vec![file("../a.png", PHOTO_PNG)],
+            &options(),
+        )
+        .unwrap_err();
         assert_eq!(error.code, codes::INVALID_FILE_NAME);
     }
 

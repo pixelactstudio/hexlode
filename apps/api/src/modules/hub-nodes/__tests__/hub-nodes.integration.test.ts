@@ -8,7 +8,15 @@ import { type CustomNodeModuleOptions, customNodeModule, INVERT_MANIFEST } from 
 import { assertNoSensitiveFields, expectExactKeys, requireResponseRecord } from "@hexlode/testing/assertions";
 
 import type { TestApp, TestPerson } from "../../../__tests__/harness";
-import { apiKeyFor, AUTHOR_KEYS, call, createTestApp, NODE_KEYS, readJson, signedInPerson } from "../../../__tests__/harness";
+import {
+  apiKeyFor,
+  AUTHOR_KEYS,
+  call,
+  createTestApp,
+  NODE_KEYS,
+  readJson,
+  signedInPerson,
+} from "../../../__tests__/harness";
 
 let app: TestApp;
 
@@ -34,7 +42,11 @@ function sha256Of(bytes: Uint8Array) {
 }
 
 async function upload(person: TestPerson, module = wasmModule()) {
-  const response = await call(app, "/v1/hub/nodes", { method: "POST", cookie: person.cookie, body: uploadForm(module) });
+  const response = await call(app, "/v1/hub/nodes", {
+    method: "POST",
+    cookie: person.cookie,
+    body: uploadForm(module),
+  });
   expect(response.status).toBe(201);
   return readJson(response);
 }
@@ -67,7 +79,10 @@ describe("POST /v1/hub/nodes", () => {
       owner: { id: owner.id, name: "Lin" },
       manifest: INVERT_MANIFEST,
     });
-    const [row] = await db.select().from(hubNode).where(eq(hubNode.sha256, sha256Of(module)));
+    const [row] = await db
+      .select()
+      .from(hubNode)
+      .where(eq(hubNode.sha256, sha256Of(module)));
     expect(row?.module).toEqual(module);
     expect(row?.manifest).toEqual(INVERT_MANIFEST);
     expect(row?.manifestVerified).toBe(true);
@@ -85,9 +100,16 @@ describe("POST /v1/hub/nodes", () => {
     const other = await signedInPerson();
     const module = wasmModule();
     await upload(owner, module);
-    const response = await call(app, "/v1/hub/nodes", { method: "POST", cookie: other.cookie, body: uploadForm(module) });
+    const response = await call(app, "/v1/hub/nodes", {
+      method: "POST",
+      cookie: other.cookie,
+      body: uploadForm(module),
+    });
     await expectError(response, 409, "NODE_EXISTS");
-    const [row] = await db.select({ ownerId: hubNode.ownerId }).from(hubNode).where(eq(hubNode.sha256, sha256Of(module)));
+    const [row] = await db
+      .select({ ownerId: hubNode.ownerId })
+      .from(hubNode)
+      .where(eq(hubNode.sha256, sha256Of(module)));
     expect(row?.ownerId).toBe(owner.id);
   });
 
@@ -95,7 +117,11 @@ describe("POST /v1/hub/nodes", () => {
     const owner = await signedInPerson();
     const form = uploadForm(wasmModule());
     form.set("manifest", JSON.stringify({ ...INVERT_MANIFEST, name: "Something else" }));
-    await expectError(await call(app, "/v1/hub/nodes", { method: "POST", cookie: owner.cookie, body: form }), 400, "VALIDATION_FAILED");
+    await expectError(
+      await call(app, "/v1/hub/nodes", { method: "POST", cookie: owner.cookie, body: form }),
+      400,
+      "VALIDATION_FAILED",
+    );
   });
 
   it.each([
@@ -106,13 +132,23 @@ describe("POST /v1/hub/nodes", () => {
     ["bad_signature", () => wasmModule({ wrongManifestSignature: true })],
     ["abi_version", () => wasmModule({ abiVersion: 2 })],
     ["bad_manifest", () => wasmModule({ manifest: "{not json" })],
-    ["bad_manifest", () => wasmModule({ manifest: { ...INVERT_MANIFEST, settings: { type: "object", properties: { x: { type: "array" } } } } })],
+    [
+      "bad_manifest",
+      () =>
+        wasmModule({
+          manifest: { ...INVERT_MANIFEST, settings: { type: "object", properties: { x: { type: "array" } } } },
+        }),
+    ],
     ["out_of_memory", () => wasmModule({ memory: { minimum: 8193 } })],
     ["timeout", () => wasmModule({ manifestLoops: true })],
   ])("refuses a module that fails the %s check with 400 and stores nothing", async (check, build) => {
     const owner = await signedInPerson();
     const before = await db.$count(hubNode);
-    const response = await call(app, "/v1/hub/nodes", { method: "POST", cookie: owner.cookie, body: uploadForm(build()) });
+    const response = await call(app, "/v1/hub/nodes", {
+      method: "POST",
+      cookie: owner.cookie,
+      body: uploadForm(build()),
+    });
     const error = await expectError(response, 400, "INVALID_MODULE");
     expect(error.details).toEqual({ code: check });
     expect(await db.$count(hubNode)).toBe(before);
@@ -121,7 +157,11 @@ describe("POST /v1/hub/nodes", () => {
   it("refuses anonymous callers and uploads without a module, storing nothing", async () => {
     const owner = await signedInPerson();
     const before = await db.$count(hubNode);
-    await expectError(await call(app, "/v1/hub/nodes", { method: "POST", body: uploadForm(wasmModule()) }), 401, "UNAUTHORIZED");
+    await expectError(
+      await call(app, "/v1/hub/nodes", { method: "POST", body: uploadForm(wasmModule()) }),
+      401,
+      "UNAUTHORIZED",
+    );
     await expectError(
       await call(app, "/v1/hub/nodes", { method: "POST", cookie: owner.cookie, body: new FormData() }),
       400,

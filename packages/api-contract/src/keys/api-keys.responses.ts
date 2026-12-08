@@ -6,7 +6,9 @@ export const ApiKeySchema = z
   .object({
     id: z.string(),
     name: z.string(),
-    start: z.string().openapi({ description: "The first characters of the key, to tell keys apart.", example: "hxl_a1B2c3" }),
+    start: z
+      .string()
+      .openapi({ description: "The first characters of the key, to tell keys apart.", example: "hxl_a1B2c3" }),
     createdAt: timestampSchema,
     expiresAt: timestampSchema.nullable(),
     lastUsedAt: timestampSchema.nullable(),
@@ -14,7 +16,10 @@ export const ApiKeySchema = z
   .strict()
   .openapi("ApiKey");
 
-export const ApiKeyListSchema = z.object({ items: z.array(ApiKeySchema) }).strict().openapi("ApiKeyList");
+export const ApiKeyListSchema = z
+  .object({ items: z.array(ApiKeySchema) })
+  .strict()
+  .openapi("ApiKeyList");
 
 export const CreatedApiKeySchema = z
   .object({

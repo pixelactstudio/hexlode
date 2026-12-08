@@ -20,7 +20,9 @@ fn outside(path: &str) -> Failure {
     Failure::new(
         Exit::Usage,
         "path_not_allowed",
-        format!("{path} is outside the folders this server may use. Start it with --allow for that folder."),
+        format!(
+            "{path} is outside the folders this server may use. Start it with --allow for that folder."
+        ),
     )
 }
 
@@ -94,7 +96,11 @@ impl AllowedRoots {
             if !inside {
                 outside(path)
             } else if error.kind() == io::ErrorKind::NotFound {
-                Failure::new(Exit::Input, "input_missing", format!("{path} does not exist."))
+                Failure::new(
+                    Exit::Input,
+                    "input_missing",
+                    format!("{path} does not exist."),
+                )
             } else {
                 Failure::new(
                     Exit::Input,
@@ -113,7 +119,11 @@ impl AllowedRoots {
     pub fn folder(&self, path: &str) -> Result<PathBuf, Failure> {
         let candidate = self.checked_text(path)?;
         let resolved = resolve(&candidate).map_err(|error| {
-            Failure::new(Exit::Output, "output_failed", format!("{path} cannot be used: {error}"))
+            Failure::new(
+                Exit::Output,
+                "output_failed",
+                format!("{path} cannot be used: {error}"),
+            )
         })?;
         if !self.contains(&resolved) {
             return Err(outside(path));
@@ -139,15 +149,37 @@ mod tests {
         fs::write(allowed.path().join("a.png"), b"x").unwrap();
         fs::write(other.path().join("b.png"), b"x").unwrap();
         let roots = AllowedRoots::new(&[allowed.path().to_path_buf()]).unwrap();
-        let inside = roots.existing(&text(&allowed.path().join("a.png"))).unwrap();
+        let inside = roots
+            .existing(&text(&allowed.path().join("a.png")))
+            .unwrap();
         assert_eq!(inside, allowed.path().canonicalize().unwrap().join("a.png"));
-        let failure = roots.existing(&text(&other.path().join("b.png"))).unwrap_err();
+        let failure = roots
+            .existing(&text(&other.path().join("b.png")))
+            .unwrap_err();
         assert_eq!(failure.code, "path_not_allowed");
-        let sneaky = allowed.path().join("..").join(other.path().file_name().unwrap()).join("b.png");
-        assert_eq!(roots.existing(&text(&sneaky)).unwrap_err().code, "path_not_allowed");
-        assert_eq!(roots.existing("relative/a.png").unwrap_err().code, "invalid_path");
-        assert_eq!(roots.folder(&text(&other.path().join("new"))).unwrap_err().code, "path_not_allowed");
-        let new = roots.folder(&text(&allowed.path().join("out/nested"))).unwrap();
+        let sneaky = allowed
+            .path()
+            .join("..")
+            .join(other.path().file_name().unwrap())
+            .join("b.png");
+        assert_eq!(
+            roots.existing(&text(&sneaky)).unwrap_err().code,
+            "path_not_allowed"
+        );
+        assert_eq!(
+            roots.existing("relative/a.png").unwrap_err().code,
+            "invalid_path"
+        );
+        assert_eq!(
+            roots
+                .folder(&text(&other.path().join("new")))
+                .unwrap_err()
+                .code,
+            "path_not_allowed"
+        );
+        let new = roots
+            .folder(&text(&allowed.path().join("out/nested")))
+            .unwrap();
         assert!(new.starts_with(allowed.path().canonicalize().unwrap()));
     }
 
@@ -155,7 +187,10 @@ mod tests {
     fn without_allowed_folders_every_path_is_refused() {
         let roots = AllowedRoots::new(&[]).unwrap();
         assert!(roots.is_empty());
-        assert_eq!(roots.existing("/tmp").unwrap_err().code, "no_allowed_folders");
+        assert_eq!(
+            roots.existing("/tmp").unwrap_err().code,
+            "no_allowed_folders"
+        );
         assert!(AllowedRoots::new(&[PathBuf::from("/no/such/folder")]).is_err());
     }
 
@@ -165,11 +200,24 @@ mod tests {
         let allowed = tempfile::tempdir().unwrap();
         let other = tempfile::tempdir().unwrap();
         fs::write(other.path().join("secret.png"), b"x").unwrap();
-        std::os::unix::fs::symlink(other.path().join("secret.png"), allowed.path().join("link.png")).unwrap();
+        std::os::unix::fs::symlink(
+            other.path().join("secret.png"),
+            allowed.path().join("link.png"),
+        )
+        .unwrap();
         std::os::unix::fs::symlink(other.path(), allowed.path().join("elsewhere")).unwrap();
         let roots = AllowedRoots::new(&[allowed.path().to_path_buf()]).unwrap();
-        assert_eq!(roots.existing(&text(&allowed.path().join("link.png"))).unwrap_err().code, "path_not_allowed");
+        assert_eq!(
+            roots
+                .existing(&text(&allowed.path().join("link.png")))
+                .unwrap_err()
+                .code,
+            "path_not_allowed"
+        );
         let through = allowed.path().join("elsewhere/out");
-        assert_eq!(roots.folder(&text(&through)).unwrap_err().code, "path_not_allowed");
+        assert_eq!(
+            roots.folder(&text(&through)).unwrap_err().code,
+            "path_not_allowed"
+        );
     }
 }

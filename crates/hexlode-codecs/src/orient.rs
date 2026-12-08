@@ -14,7 +14,11 @@ pub fn apply(image: Image, orientation: u16) -> Image {
     let width = image.width as usize;
     let height = image.height as usize;
     let swaps = orientation >= 5;
-    let (out_width, out_height) = if swaps { (height, width) } else { (width, height) };
+    let (out_width, out_height) = if swaps {
+        (height, width)
+    } else {
+        (width, height)
+    };
     let mut pixels = vec![0; image.pixels.len()];
     for y in 0..out_height {
         for x in 0..out_width {
@@ -72,7 +76,11 @@ mod tests {
         ];
         for (orientation, width, height, expected) in cases {
             let turned = apply(numbered(), orientation);
-            assert_eq!((turned.width, turned.height), (width, height), "{orientation}");
+            assert_eq!(
+                (turned.width, turned.height),
+                (width, height),
+                "{orientation}"
+            );
             assert_eq!(reds(&turned), expected, "orientation {orientation}");
         }
     }

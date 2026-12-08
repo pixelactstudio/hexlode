@@ -134,7 +134,8 @@ pub(crate) fn scale(
     height: u32,
     method: ResizeMethod,
 ) -> Result<Pixels, NodeError> {
-    let failed = |detail: String| NodeError::new(codes::CODEC_FAILED, format!("Resizing failed: {detail}"));
+    let failed =
+        |detail: String| NodeError::new(codes::CODEC_FAILED, format!("Resizing failed: {detail}"));
     let source = ImageRef::new(pixels.width, pixels.height, &pixels.data, PixelType::U8x4)
         .map_err(|error| failed(error.to_string()))?;
     let mut target = ResizedImage::new(width, height, PixelType::U8x4);
@@ -159,7 +160,11 @@ impl Resize {
 }
 
 impl Node for Resize {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Resize"));
         };
@@ -210,15 +215,70 @@ mod tests {
     #[test]
     fn plans_match_the_browser() {
         let fit = ResizeFit::Fit;
-        assert_eq!(size(plan_resize(&settings(ResizeMode::LongestEdge, fit, false), 48, 32)), (24, 16));
-        assert_eq!(size(plan_resize(&settings(ResizeMode::Width, fit, false), 48, 32)), (20, 13));
-        assert_eq!(size(plan_resize(&settings(ResizeMode::Height, fit, false), 48, 32)), (30, 20));
-        assert_eq!(size(plan_resize(&settings(ResizeMode::Percent, fit, false), 48, 32)), (24, 16));
-        assert_eq!(size(plan_resize(&settings(ResizeMode::Box, fit, false), 48, 32)), (20, 13));
-        assert_eq!(size(plan_resize(&settings(ResizeMode::Box, ResizeFit::Exact, false), 48, 10)), (20, 10));
-        assert_eq!(size(plan_resize(&settings(ResizeMode::Width, fit, false), 10, 10)), (10, 10));
-        assert_eq!(size(plan_resize(&settings(ResizeMode::Width, fit, true), 10, 10)), (20, 20));
-        assert_eq!(size(plan_resize(&settings(ResizeMode::Width, fit, false), 4000, 1)), (20, 1));
+        assert_eq!(
+            size(plan_resize(
+                &settings(ResizeMode::LongestEdge, fit, false),
+                48,
+                32
+            )),
+            (24, 16)
+        );
+        assert_eq!(
+            size(plan_resize(
+                &settings(ResizeMode::Width, fit, false),
+                48,
+                32
+            )),
+            (20, 13)
+        );
+        assert_eq!(
+            size(plan_resize(
+                &settings(ResizeMode::Height, fit, false),
+                48,
+                32
+            )),
+            (30, 20)
+        );
+        assert_eq!(
+            size(plan_resize(
+                &settings(ResizeMode::Percent, fit, false),
+                48,
+                32
+            )),
+            (24, 16)
+        );
+        assert_eq!(
+            size(plan_resize(&settings(ResizeMode::Box, fit, false), 48, 32)),
+            (20, 13)
+        );
+        assert_eq!(
+            size(plan_resize(
+                &settings(ResizeMode::Box, ResizeFit::Exact, false),
+                48,
+                10
+            )),
+            (20, 10)
+        );
+        assert_eq!(
+            size(plan_resize(
+                &settings(ResizeMode::Width, fit, false),
+                10,
+                10
+            )),
+            (10, 10)
+        );
+        assert_eq!(
+            size(plan_resize(&settings(ResizeMode::Width, fit, true), 10, 10)),
+            (20, 20)
+        );
+        assert_eq!(
+            size(plan_resize(
+                &settings(ResizeMode::Width, fit, false),
+                4000,
+                1
+            )),
+            (20, 1)
+        );
     }
 
     #[test]
@@ -239,7 +299,10 @@ mod tests {
     #[test]
     fn stored_plans_swap_for_quarter_turns() {
         let item = pixel_item("a.png", 48, 32, 6);
-        let plan = plan_stored_resize(&settings(ResizeMode::Width, ResizeFit::Fit, false), &item.meta);
+        let plan = plan_stored_resize(
+            &settings(ResizeMode::Width, ResizeFit::Fit, false),
+            &item.meta,
+        );
         // Displayed 32 wide, scaled to 20 wide: 20 by 30 upright, 30 by 20 stored.
         assert_eq!(size(plan), (30, 20));
     }
@@ -247,8 +310,15 @@ mod tests {
     #[test]
     fn resizing_scales_the_pixels() {
         let node = Resize::new(settings(ResizeMode::LongestEdge, ResizeFit::Fit, false));
-        let (_, item) = only_output(Harness::new().run(&node, pixel_item("a.png", 48, 32, 1), None).unwrap());
-        assert_eq!((item.meta.width, item.meta.height, item.meta.size), (Some(24), Some(16), None));
+        let (_, item) = only_output(
+            Harness::new()
+                .run(&node, pixel_item("a.png", 48, 32, 1), None)
+                .unwrap(),
+        );
+        assert_eq!(
+            (item.meta.width, item.meta.height, item.meta.size),
+            (Some(24), Some(16), None)
+        );
         let pixels = item.image().unwrap().pixels.get().unwrap().clone();
         assert_eq!((pixels.width, pixels.height), (24, 16));
         // The left half stays red, the right half blue.

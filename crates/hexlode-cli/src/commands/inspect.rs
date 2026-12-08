@@ -72,7 +72,11 @@ fn read_bounded(path: &Path, max_bytes: u64) -> Result<Vec<u8>, Failure> {
         Failure::new(
             Exit::Input,
             "file_too_large",
-            format!("{} is larger than {}.", path.display(), human_bytes(max_bytes)),
+            format!(
+                "{} is larger than {}.",
+                path.display(),
+                human_bytes(max_bytes)
+            ),
         )
     };
     let file = File::open(path).map_err(unreadable)?;
@@ -89,7 +93,9 @@ fn read_bounded(path: &Path, max_bytes: u64) -> Result<Vec<u8>, Failure> {
     }
     // The file may grow while it is read, so the read is bounded too.
     let mut bytes = Vec::new();
-    file.take(max_bytes + 1).read_to_end(&mut bytes).map_err(unreadable)?;
+    file.take(max_bytes + 1)
+        .read_to_end(&mut bytes)
+        .map_err(unreadable)?;
     if bytes.len() as u64 > max_bytes {
         return Err(too_large());
     }
@@ -155,7 +161,9 @@ pub fn lines(inspection: &Inspection) -> Vec<String> {
         ("ICC profile", metadata.icc_bytes),
     ]
     .into_iter()
-    .filter_map(|(name, bytes)| bytes.map(|bytes| format!("{name} ({})", human_bytes(bytes as u64))))
+    .filter_map(|(name, bytes)| {
+        bytes.map(|bytes| format!("{name} ({})", human_bytes(bytes as u64)))
+    })
     .collect();
     if blocks.is_empty() {
         lines.push("Metadata: none.".to_owned());
@@ -239,8 +247,12 @@ mod tests {
     #[test]
     fn missing_folders_and_oversized_files_are_input_failures() {
         let folder = tempfile::tempdir().unwrap();
-        let failure = inspect_path(&folder.path().join("nope.png"), &ItemLimits::default()).unwrap_err();
-        assert_eq!((failure.exit, failure.code.as_str()), (Exit::Input, "input_missing"));
+        let failure =
+            inspect_path(&folder.path().join("nope.png"), &ItemLimits::default()).unwrap_err();
+        assert_eq!(
+            (failure.exit, failure.code.as_str()),
+            (Exit::Input, "input_missing")
+        );
         let failure = inspect_path(folder.path(), &ItemLimits::default()).unwrap_err();
         assert_eq!(failure.code, "input_unreadable");
         let path = folder.path().join("big.png");

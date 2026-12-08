@@ -28,7 +28,9 @@ fn fields(artist: &str, copyright: &str) -> MetadataFields {
 }
 
 fn contains(haystack: &[u8], needle: &[u8]) -> bool {
-    haystack.windows(needle.len()).any(|window| window == needle)
+    haystack
+        .windows(needle.len())
+        .any(|window| window == needle)
 }
 
 /// Everything from the JPEG start-of-scan marker on: the compressed image data.
@@ -43,17 +45,38 @@ fn jpeg_scan(bytes: &[u8]) -> &[u8] {
 
 #[test]
 fn files_without_metadata_read_empty() {
-    for name in ["plain.jpg", "photo.png", "photo.webp", "alpha.webp", "photo.jxl", "photo.avif", "photo.qoi"] {
-        assert_eq!(metadata::read(&fixture(name)), Ok(Metadata::default()), "{name}");
+    for name in [
+        "plain.jpg",
+        "photo.png",
+        "photo.webp",
+        "alpha.webp",
+        "photo.jxl",
+        "photo.avif",
+        "photo.qoi",
+    ] {
+        assert_eq!(
+            metadata::read(&fixture(name)),
+            Ok(Metadata::default()),
+            "{name}"
+        );
     }
     assert_eq!(metadata::read(TRANSPARENT_GIF), Ok(Metadata::default()));
-    assert_eq!(metadata::read(&bmp(&[&[[0, 0, 0]]])), Ok(Metadata::default()));
-    assert_eq!(metadata::read(&tiff(1, 1, 1, &[[0, 0, 0]])), Ok(Metadata::default()));
+    assert_eq!(
+        metadata::read(&bmp(&[&[[0, 0, 0]]])),
+        Ok(Metadata::default())
+    );
+    assert_eq!(
+        metadata::read(&tiff(1, 1, 1, &[[0, 0, 0]])),
+        Ok(Metadata::default())
+    );
 }
 
 #[test]
 fn reading_unknown_bytes_fails() {
-    assert!(matches!(metadata::read(b"hello"), Err(CodecError::Corrupt(_))));
+    assert!(matches!(
+        metadata::read(b"hello"),
+        Err(CodecError::Corrupt(_))
+    ));
 }
 
 #[test]
@@ -76,7 +99,8 @@ fn strip_all_removes_everything() {
 
 #[test]
 fn strip_all_keeps_a_turned_orientation() {
-    let stripped = metadata::strip(&fixture("oriented.jpg"), &keep(StripMode::All)).expect("strips");
+    let stripped =
+        metadata::strip(&fixture("oriented.jpg"), &keep(StripMode::All)).expect("strips");
     let summary = parse_exif(metadata::read(&stripped).expect("reads").exif.as_deref());
     assert_eq!(summary.orientation, 6);
     assert_eq!(summary.make, None);
@@ -99,7 +123,10 @@ fn strip_copyright_keeps_only_the_copyright() {
 #[test]
 fn the_colour_profile_goes_only_when_asked() {
     let source = fixture("grid.heic");
-    let icc = metadata::read(&source).expect("reads").icc.expect("a profile");
+    let icc = metadata::read(&source)
+        .expect("reads")
+        .icc
+        .expect("a profile");
     let kept = metadata::stripped(
         &metadata::read(&source).expect("reads"),
         &keep(StripMode::All),
@@ -166,8 +193,16 @@ fn metadata_is_added_to_png_webp_and_jxl() {
         assert_photo_exif(read.exif.as_deref(), 1, true);
         assert_eq!(read, wanted, "{name}");
         let header = read_header(&written.bytes).expect(name);
-        assert_eq!((header.format, header.width, header.height), (format, 48, 32), "{name}");
-        assert_eq!(decoded(&written.bytes).image, decoded(&source).image, "{name}");
+        assert_eq!(
+            (header.format, header.width, header.height),
+            (format, 48, 32),
+            "{name}"
+        );
+        assert_eq!(
+            decoded(&written.bytes).image,
+            decoded(&source).image,
+            "{name}"
+        );
     }
 }
 
@@ -198,10 +233,17 @@ fn animated_webp_keeps_its_frames() {
     let kinds: Vec<&[u8; 4]> = chunks.iter().map(|(kind, _)| kind).collect();
     assert_eq!(kinds, [b"VP8X", b"ANIM", b"ANMF", b"ANMF"]);
     assert_eq!(chunks[0].1[0], 0x02);
-    let kept: Vec<_> = chunks.iter().filter(|(kind, _)| kind == b"ANMF").cloned().collect();
+    let kept: Vec<_> = chunks
+        .iter()
+        .filter(|(kind, _)| kind == b"ANMF")
+        .cloned()
+        .collect();
     assert_eq!(kept, frames);
     let header = read_header(&stripped.bytes).expect("header");
-    assert_eq!((header.format, header.width, header.height), (Format::Webp, 48, 32));
+    assert_eq!(
+        (header.format, header.width, header.height),
+        (Format::Webp, 48, 32)
+    );
     let tagged = metadata::write(
         &stripped.bytes,
         &Metadata {
@@ -210,7 +252,14 @@ fn animated_webp_keeps_its_frames() {
         },
     )
     .expect("writes");
-    assert_photo_exif(metadata::read(&tagged.bytes).expect("reads").exif.as_deref(), 1, true);
+    assert_photo_exif(
+        metadata::read(&tagged.bytes)
+            .expect("reads")
+            .exif
+            .as_deref(),
+        1,
+        true,
+    );
     assert_eq!(webp_chunks(&tagged.bytes)[0].1[0], 0x02 | 0x08);
 }
 
@@ -268,12 +317,18 @@ fn heic_location_strip_happens_in_place() {
     assert_eq!(written.dropped, Vec::new());
     assert_eq!(written.bytes.len(), source.len());
     assert_photo_exif(
-        metadata::read(&written.bytes).expect("reads").exif.as_deref(),
+        metadata::read(&written.bytes)
+            .expect("reads")
+            .exif
+            .as_deref(),
         1,
         false,
     );
     let header = read_header(&written.bytes).expect("header");
-    assert_eq!((header.format, header.width, header.height), (Format::Heic, 48, 32));
+    assert_eq!(
+        (header.format, header.width, header.height),
+        (Format::Heic, 48, 32)
+    );
     assert_eq!(decoded(&written.bytes).image, decoded(&source).image);
     let bare = metadata::write(&source, &Metadata::default()).expect("writes");
     assert_eq!(metadata::read(&bare.bytes), Ok(Metadata::default()));
@@ -314,7 +369,11 @@ fn set_changes_artist_and_copyright() {
         let updated = metadata::set(&source, &fields("Ada", "")).expect(name);
         let summary = parse_exif(metadata::read(&updated).expect(name).exif.as_deref());
         assert_eq!(summary.artist.as_deref(), Some("Ada"), "{name}");
-        assert_eq!(summary.copyright.as_deref(), Some("(c) 2026 Ada Example"), "{name}");
+        assert_eq!(
+            summary.copyright.as_deref(),
+            Some("(c) 2026 Ada Example"),
+            "{name}"
+        );
         assert_eq!(summary.make.as_deref(), Some("Hexlode Test"), "{name}");
         assert!(summary.has_gps, "{name}");
         assert_eq!(decoded(&updated).image, decoded(&source).image, "{name}");
@@ -328,7 +387,11 @@ fn set_creates_exif_when_there_is_none() {
             .expect(name);
         let summary = parse_exif(metadata::read(&updated).expect(name).exif.as_deref());
         assert_eq!(summary.artist.as_deref(), Some("Grace Hopper"), "{name}");
-        assert_eq!(summary.copyright.as_deref(), Some("(c) 2026 Grace"), "{name}");
+        assert_eq!(
+            summary.copyright.as_deref(),
+            Some("(c) 2026 Grace"),
+            "{name}"
+        );
         assert_eq!(summary.orientation, 1, "{name}");
     }
 }
@@ -379,7 +442,11 @@ fn full_box(kind: &[u8; 4], version: u8, body: &[u8]) -> Vec<u8> {
 /// An `iinf` with an EXIF item 1 and an XMP item 2, and the `ftyp` and `hdlr` around it.
 fn avif_head() -> (Vec<u8>, Vec<u8>, Vec<u8>) {
     let infe = |id: u16, kind: &[u8; 4], extra: &[u8]| {
-        full_box(b"infe", 2, &[be16(id).as_slice(), &be16(0), kind, &[0u8], extra].concat())
+        full_box(
+            b"infe",
+            2,
+            &[be16(id).as_slice(), &be16(0), kind, &[0u8], extra].concat(),
+        )
     };
     let iinf = full_box(
         b"iinf",
@@ -445,7 +512,11 @@ fn avif_with_metadata(layout: Layout, exif: &[u8], xmp: &[u8]) -> Vec<u8> {
             }
         }
         let version = u8::from(layout != Layout::Whole);
-        let iloc = full_box(b"iloc", version, &[[0x44u8, 0x00].as_slice(), &be16(2), &entries].concat());
+        let iloc = full_box(
+            b"iloc",
+            version,
+            &[[0x44u8, 0x00].as_slice(), &be16(2), &entries].concat(),
+        );
         let idat = if layout == Layout::Idat {
             boxed(b"idat", &data)
         } else {
@@ -487,7 +558,11 @@ fn avif_metadata_items_are_read_and_cleared_in_place() {
 
         let bare = metadata::write(&file, &Metadata::default()).expect("writes");
         assert_eq!(bare.bytes.len(), file.len(), "{layout:?}");
-        assert_eq!(metadata::read(&bare.bytes), Ok(Metadata::default()), "{layout:?}");
+        assert_eq!(
+            metadata::read(&bare.bytes),
+            Ok(Metadata::default()),
+            "{layout:?}"
+        );
         assert!(!contains(&bare.bytes, b"Ada Example"), "{layout:?}");
         assert!(!contains(&bare.bytes, b"GPSLatitude"), "{layout:?}");
     }

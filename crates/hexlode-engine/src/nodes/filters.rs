@@ -21,7 +21,11 @@ impl Filters {
 }
 
 impl Node for Filters {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Filters"));
         };
@@ -55,12 +59,23 @@ mod tests {
             strength,
             ..FiltersSettings::default()
         });
-        only_output(Harness::new().run(&node, pixel_item("a.png", 4, 2, 1), None).unwrap()).1
+        only_output(
+            Harness::new()
+                .run(&node, pixel_item("a.png", 4, 2, 1), None)
+                .unwrap(),
+        )
+        .1
     }
 
     #[test]
     fn grayscale_keeps_the_luma() {
-        let pixels = run(FilterLook::Grayscale, 100.0).image().unwrap().pixels.get().unwrap().clone();
+        let pixels = run(FilterLook::Grayscale, 100.0)
+            .image()
+            .unwrap()
+            .pixels
+            .get()
+            .unwrap()
+            .clone();
         // Red: 0.2126 * 255 = 54.2. Blue: 0.0722 * 255 = 18.4.
         assert_eq!(pixels.pixel(0, 0), Some([54, 54, 54, 255]));
         assert_eq!(pixels.pixel(3, 0), Some([18, 18, 18, 255]));
@@ -68,7 +83,13 @@ mod tests {
 
     #[test]
     fn duotone_maps_luma_between_the_colours() {
-        let pixels = run(FilterLook::Duotone, 100.0).image().unwrap().pixels.get().unwrap().clone();
+        let pixels = run(FilterLook::Duotone, 100.0)
+            .image()
+            .unwrap()
+            .pixels
+            .get()
+            .unwrap()
+            .clone();
         // Red has luma 54.2, t = 0.2126, between #1e1b4b and #fbbf24:
         // 30 + 221 t = 77.0, 27 + 164 t = 61.9, 75 - 39 t = 66.7.
         assert_eq!(pixels.pixel(0, 0), Some([77, 62, 67, 255]));

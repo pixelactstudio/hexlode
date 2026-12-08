@@ -130,7 +130,12 @@ pub(crate) fn read_block(bytes: &[u8]) -> Option<Block> {
         return None;
     }
     let mut budget = Budget(bytes.len().saturating_mul(2));
-    let ifd0 = read_ifd(bytes, u32_in(bytes, 4, little_endian)?, little_endian, &mut budget);
+    let ifd0 = read_ifd(
+        bytes,
+        u32_in(bytes, 4, little_endian)?,
+        little_endian,
+        &mut budget,
+    );
     let pointer = |tag: u16| {
         ifd0.iter()
             .find(|entry| entry.tag == tag)
@@ -150,12 +155,20 @@ pub(crate) fn read_block(bytes: &[u8]) -> Option<Block> {
 }
 
 fn put_u16(bytes: &mut [u8], at: usize, value: u16, little_endian: bool) {
-    let encoded = if little_endian { value.to_le_bytes() } else { value.to_be_bytes() };
+    let encoded = if little_endian {
+        value.to_le_bytes()
+    } else {
+        value.to_be_bytes()
+    };
     bytes[at..at + 2].copy_from_slice(&encoded);
 }
 
 fn put_u32(bytes: &mut [u8], at: usize, value: u32, little_endian: bool) {
-    let encoded = if little_endian { value.to_le_bytes() } else { value.to_be_bytes() };
+    let encoded = if little_endian {
+        value.to_le_bytes()
+    } else {
+        value.to_be_bytes()
+    };
     bytes[at..at + 4].copy_from_slice(&encoded);
 }
 
@@ -209,7 +222,11 @@ pub(crate) fn write_block(block: &Block) -> Vec<u8> {
     gps.truncate(MAX_IFD_ENTRIES);
 
     let footprint = |entries: &[Entry]| {
-        if entries.is_empty() { 0 } else { ifd_size(entries) + extra_size(entries) }
+        if entries.is_empty() {
+            0
+        } else {
+            ifd_size(entries) + extra_size(entries)
+        }
     };
     let ifd0_at = 8;
     let exif_at = ifd0_at + footprint(&ifd0);
@@ -258,7 +275,11 @@ pub(crate) fn write_block(block: &Block) -> Vec<u8> {
 /// A text value, read as Latin-1 up to its first NUL and trimmed. `None` when empty.
 fn text(entry: Option<&Entry>) -> Option<String> {
     let entry = entry.filter(|entry| entry.kind == TYPE_ASCII)?;
-    let end = entry.value.iter().position(|&byte| byte == 0).unwrap_or(entry.value.len());
+    let end = entry
+        .value
+        .iter()
+        .position(|&byte| byte == 0)
+        .unwrap_or(entry.value.len());
     let value: String = entry.value[..end].iter().copied().map(char::from).collect();
     let trimmed = value.trim();
     (!trimmed.is_empty()).then(|| trimmed.to_owned())
@@ -310,11 +331,13 @@ fn coordinate(block: &Block, value_tag: u16, ref_tag: u16, negative: &str) -> Op
     let minutes = values.get(1).copied().unwrap_or(0.0);
     let seconds = values.get(2).copied().unwrap_or(0.0);
     let value = degrees + minutes / 60.0 + seconds / 3600.0;
-    Some(if text(find(&block.gps, ref_tag)).as_deref() == Some(negative) {
-        -value
-    } else {
-        value
-    })
+    Some(
+        if text(find(&block.gps, ref_tag)).as_deref() == Some(negative) {
+            -value
+        } else {
+            value
+        },
+    )
 }
 
 /// A latitude and longitude in decimal degrees, south and west negative.
@@ -364,10 +387,12 @@ pub fn parse_exif(bytes: Option<&[u8]>) -> ExifSummary {
         copyright: text(find(&block.ifd0, TAG_COPYRIGHT)),
         date_taken: text(find(&block.exif, TAG_DATE_TAKEN)),
         has_gps: !block.gps.is_empty(),
-        location: latitude.zip(longitude).map(|(latitude, longitude)| Location {
-            latitude,
-            longitude,
-        }),
+        location: latitude
+            .zip(longitude)
+            .map(|(latitude, longitude)| Location {
+                latitude,
+                longitude,
+            }),
     }
 }
 
@@ -381,7 +406,9 @@ fn orientation_of(block: &Block) -> u16 {
 
 /// The orientation an EXIF block states, 1 when it states none.
 pub(crate) fn orientation(bytes: Option<&[u8]>) -> u16 {
-    bytes.and_then(read_block).map_or(1, |block| orientation_of(&block))
+    bytes
+        .and_then(read_block)
+        .map_or(1, |block| orientation_of(&block))
 }
 
 /// Whether an entry is an orientation other than the default, which stripping keeps so photos
@@ -442,7 +469,9 @@ pub(crate) fn with_upright_orientation(bytes: &[u8]) -> Vec<u8> {
 /// characters beyond Latin-1 is stored as UTF-8. The value ends with a NUL.
 fn text_value(text: &str) -> Vec<u8> {
     let mut value: Vec<u8> = if text.chars().all(|character| u32::from(character) <= 0xff) {
-        text.chars().map(|character| u32::from(character) as u8).collect()
+        text.chars()
+            .map(|character| u32::from(character) as u8)
+            .collect()
     } else {
         text.as_bytes().to_vec()
     };

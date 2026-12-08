@@ -94,7 +94,10 @@ pub(crate) fn can_encode(format: ItemFormat) -> bool {
 /// Reads a file's format, size and orientation without decoding its pixels.
 pub(crate) fn probe(bytes: &[u8]) -> Result<Probe, NodeError> {
     let sniffed = codecs::sniff(bytes).ok_or_else(|| {
-        NodeError::new(codes::UNSUPPORTED_FORMAT, "This file is not an image Hexlode can read.")
+        NodeError::new(
+            codes::UNSUPPORTED_FORMAT,
+            "This file is not an image Hexlode can read.",
+        )
     })?;
     let Some(format) = item_format(&sniffed) else {
         return Err(NodeError::new(
@@ -135,7 +138,10 @@ pub(crate) fn decode(bytes: &[u8], limits: &ItemLimits) -> Result<Pixels, NodeEr
         ));
     }
     Pixels::new(width, height, pixels).ok_or_else(|| {
-        NodeError::new(codes::CODEC_FAILED, "The decoder returned pixels of the wrong size.")
+        NodeError::new(
+            codes::CODEC_FAILED,
+            "The decoder returned pixels of the wrong size.",
+        )
     })
 }
 

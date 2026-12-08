@@ -1,17 +1,17 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute } from "@tanstack/react-router";
 
-import { sitemapXml } from '#/features/seo/files'
+import { sitemapXml } from "#/features/seo/files";
 
-export const Route = createFileRoute('/sitemap.xml')({
+export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: () =>
         new Response(sitemapXml(), {
           headers: {
-            'content-type': 'application/xml; charset=utf-8',
-            'cache-control': 'public, max-age=3600',
+            "content-type": "application/xml; charset=utf-8",
+            "cache-control": "public, max-age=3600",
           },
         }),
     },
   },
-})
+});

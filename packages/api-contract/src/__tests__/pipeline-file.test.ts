@@ -68,7 +68,10 @@ describe("PipelineFileSchema", () => {
 
   it("checks the tool and requires blocks with the format's schemas", () => {
     const file = validFile();
-    expect(issuesOf({ ...file, tool: { title: "", pinned: [] } })).toContainEqual({ path: "tool.title", code: "too_small" });
+    expect(issuesOf({ ...file, tool: { title: "", pinned: [] } })).toContainEqual({
+      path: "tool.title",
+      code: "too_small",
+    });
     expect(issuesOf({ ...file, requires: { customNodes: [{ id: "custom", sha256: "nope" }] } })).toContainEqual({
       path: "requires.customNodes.0.sha256",
       code: "invalid_format",

@@ -9,17 +9,17 @@ OpenAPI document still describes it. A caller needs a signed-in session or an AP
 
 ## The limits
 
-| Limit | Value | Where |
-|---|---|---|
-| Images per run | 20 | `@hexlode/api-contract/runs/runs.constants` |
-| Bytes per image | 25 MB | same |
-| Bytes per run | 100 MB, plus the pipeline file | same, and the body limit |
-| Pixels per image | 50 million | same, checked by the engine from the file's header |
-| Run time | 60 seconds | same, enforced by the engine |
-| Runs per caller per hour | 60 | same, counted in the `rate_limit` table |
-| Runs per process at once | 2 | `apps/api/src/constants.ts` |
-| Runs per caller at once | 1 | same |
-| Threads and memory per run | 2 threads, 1 GB of decoded pixels | same |
+| Limit                      | Value                             | Where                                              |
+| -------------------------- | --------------------------------- | -------------------------------------------------- |
+| Images per run             | 20                                | `@hexlode/api-contract/runs/runs.constants`        |
+| Bytes per image            | 25 MB                             | same                                               |
+| Bytes per run              | 100 MB, plus the pipeline file    | same, and the body limit                           |
+| Pixels per image           | 50 million                        | same, checked by the engine from the file's header |
+| Run time                   | 60 seconds                        | same, enforced by the engine                       |
+| Runs per caller per hour   | 60                                | same, counted in the `rate_limit` table            |
+| Runs per process at once   | 2                                 | `apps/api/src/constants.ts`                        |
+| Runs per caller at once    | 1                                 | same                                               |
+| Threads and memory per run | 2 threads, 1 GB of decoded pixels | same                                               |
 
 The binding checks every argument again with ceilings of its own (counts, sizes, names, numbers and
 the pipeline), so a bug in the API cannot hand the engine an unbounded run.

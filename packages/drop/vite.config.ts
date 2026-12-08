@@ -53,7 +53,9 @@ export default defineConfig({
       {
         name: "hexlode-drop:worker-file",
         transform(code: string) {
-          return code.includes(WORKER_SOURCE_FILE) ? code.replaceAll(WORKER_SOURCE_PATTERN, `$1./${WORKER_BUILD_FILE}$1`) : null;
+          return code.includes(WORKER_SOURCE_FILE)
+            ? code.replaceAll(WORKER_SOURCE_PATTERN, `$1./${WORKER_BUILD_FILE}$1`)
+            : null;
         },
       },
     ],

@@ -37,7 +37,11 @@ const BASE64: GeneralPurpose = GeneralPurpose::new(
 
 /// Decodes the logo kept in the settings (`logoPixels`).
 fn decode_logo(logo: &Logo, context: &NodeContext<'_>) -> Result<Arc<Pixels>, NodeError> {
-    let text: String = logo.data.chars().filter(|character| !character.is_ascii_whitespace()).collect();
+    let text: String = logo
+        .data
+        .chars()
+        .filter(|character| !character.is_ascii_whitespace())
+        .collect();
     let bytes = BASE64
         .decode(text.as_bytes())
         .map_err(|_| NodeError::new(codes::DAMAGED, "The watermark logo is not valid base64."))?;
@@ -63,14 +67,21 @@ impl ImageWatermark {
 }
 
 impl Node for ImageWatermark {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Image watermark"));
         };
         let image = image_of(&item, "Image watermark")?;
         let settings = &self.settings;
         let Some(logo) = &settings.logo else {
-            context.warn(NO_LOGO, "No logo is chosen, so images pass through unchanged.");
+            context.warn(
+                NO_LOGO,
+                "No logo is chosen, so images pass through unchanged.",
+            );
             return Ok(vec![NodeResult::out(item)]);
         };
         if settings.opacity == 0.0 {
@@ -96,7 +107,8 @@ impl Node for ImageWatermark {
             Arc::new(scale(&logo, width, height, ResizeMethod::Lanczos3)?)
         };
         let margin = js_round((settings.margin / 100.0) * image_width.min(image_height)) as i64;
-        let spare = |side: u32, used: u32| (i64::from(side) - i64::from(used) - margin * 2).max(0) as u32;
+        let spare =
+            |side: u32, used: u32| (i64::from(side) - i64::from(used) - margin * 2).max(0) as u32;
         let (x, y) = settings
             .position
             .place(spare(base.width, width), spare(base.height, height));
@@ -107,7 +119,9 @@ impl Node for ImageWatermark {
             i64::from(y) + margin,
             settings.opacity / 100.0,
         );
-        Ok(vec![NodeResult::out(with_upright_pixels(&item, image, base))])
+        Ok(vec![NodeResult::out(with_upright_pixels(
+            &item, image, base,
+        ))])
     }
 }
 
@@ -153,7 +167,11 @@ mod tests {
         // The image is 4 by 2 upright; 50% of 4 is 2, the logo's own width, so it is not scaled.
         let node = ImageWatermark::new(settings(Some(logo()), 50.0, 100.0));
         let harness = Harness::new();
-        let (_, item) = only_output(harness.run(&node, pixel_item("a.png", 4, 2, 1), None).unwrap());
+        let (_, item) = only_output(
+            harness
+                .run(&node, pixel_item("a.png", 4, 2, 1), None)
+                .unwrap(),
+        );
         let pixels = item.image().unwrap().pixels.get().unwrap().clone();
         assert_eq!(pixels.pixel(0, 0), Some([255, 255, 255, 255]));
         assert_eq!(pixels.pixel(1, 0), Some([255, 0, 0, 255]));
@@ -164,7 +182,11 @@ mod tests {
     #[test]
     fn opacity_blends_the_logo() {
         let node = ImageWatermark::new(settings(Some(logo()), 50.0, 50.0));
-        let (_, item) = only_output(Harness::new().run(&node, pixel_item("a.png", 4, 2, 1), None).unwrap());
+        let (_, item) = only_output(
+            Harness::new()
+                .run(&node, pixel_item("a.png", 4, 2, 1), None)
+                .unwrap(),
+        );
         let pixels = item.image().unwrap().pixels.get().unwrap().clone();
         // White at half opacity over red: 255, 127.5 and 127.5, rounded to even.
         assert_eq!(pixels.pixel(0, 0), Some([255, 128, 128, 255]));
@@ -177,7 +199,11 @@ mod tests {
         bottom_right.margin = 25.0;
         // 8 by 8 upright: the logo is 2 by 1, the margin 2, so it sits at (4, 5).
         let node = ImageWatermark::new(bottom_right);
-        let (_, item) = only_output(Harness::new().run(&node, pixel_item("a.png", 8, 8, 1), None).unwrap());
+        let (_, item) = only_output(
+            Harness::new()
+                .run(&node, pixel_item("a.png", 8, 8, 1), None)
+                .unwrap(),
+        );
         let pixels = item.image().unwrap().pixels.get().unwrap().clone();
         assert_eq!(pixels.pixel(4, 5), Some([255, 255, 255, 255]));
         assert_eq!(pixels.pixel(5, 5), Some([0, 0, 255, 255]));
@@ -199,7 +225,9 @@ mod tests {
         let mut damaged = logo();
         damaged.data = "not base64!".to_owned();
         let node = ImageWatermark::new(settings(Some(damaged), 20.0, 80.0));
-        let error = Harness::new().run(&node, pixel_item("a.png", 4, 2, 1), None).unwrap_err();
+        let error = Harness::new()
+            .run(&node, pixel_item("a.png", 4, 2, 1), None)
+            .unwrap_err();
         assert_eq!(error.code, codes::DAMAGED);
     }
 }

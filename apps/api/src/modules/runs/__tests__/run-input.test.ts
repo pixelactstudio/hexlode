@@ -30,7 +30,18 @@ describe("isSafeFileName", () => {
   });
 
   it("refuses empty, absolute, escaping, control and over-long names", () => {
-    for (const name of ["", "/etc/passwd", "../a.png", "a/../../b.png", "a//b.png", "./a.png", "a\\b.png", "a\u0000.png", "a\n.png", "é".repeat(128)]) {
+    for (const name of [
+      "",
+      "/etc/passwd",
+      "../a.png",
+      "a/../../b.png",
+      "a//b.png",
+      "./a.png",
+      "a\\b.png",
+      "a\u0000.png",
+      "a\n.png",
+      "é".repeat(128),
+    ]) {
       expect(isSafeFileName(name), JSON.stringify(name)).toBe(false);
     }
   });
@@ -65,7 +76,10 @@ describe("readPipelineText", () => {
     expect(await readPipelineText(new File([text], "p.hexlode"))).toBe(text);
     expect(await readPipelineText(text)).toBe(text);
     const large = "x".repeat(PIPELINE_FILE_MAX_BYTES + 1);
-    await expect(readPipelineText(new File([large], "p.hexlode"))).rejects.toMatchObject({ status: 413, code: "PIPELINE_TOO_LARGE" });
+    await expect(readPipelineText(new File([large], "p.hexlode"))).rejects.toMatchObject({
+      status: 413,
+      code: "PIPELINE_TOO_LARGE",
+    });
     await expect(readPipelineText(large)).rejects.toMatchObject({ status: 413, code: "PIPELINE_TOO_LARGE" });
   });
 });

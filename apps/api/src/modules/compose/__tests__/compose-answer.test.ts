@@ -73,19 +73,32 @@ describe("checkComposeAnswer", () => {
   });
 
   it("keeps a tool whose pins name settings the nodes have", () => {
-    const tool = { title: "Shrink", description: null, pinned: [{ node: "resize", setting: "longestEdge", label: "Longest edge" }] };
+    const tool = {
+      title: "Shrink",
+      description: null,
+      pinned: [{ node: "resize", setting: "longestEdge", label: "Longest edge" }],
+    };
     const result = check(validAnswer({ tool }));
     if (!result.ok) throw new Error("refused");
-    expect(result.file.tool).toEqual({ title: "Shrink", pinned: [{ node: "resize", setting: "longestEdge", label: "Longest edge" }] });
+    expect(result.file.tool).toEqual({
+      title: "Shrink",
+      pinned: [{ node: "resize", setting: "longestEdge", label: "Longest edge" }],
+    });
   });
 
   it("refuses a pin of a setting the node does not have", () => {
-    const tool = { title: "Shrink", description: null, pinned: [{ node: "resize", setting: "colourfulness", label: null }] };
+    const tool = {
+      title: "Shrink",
+      description: null,
+      pinned: [{ node: "resize", setting: "colourfulness", label: null }],
+    };
     expect(errorsOf(check(validAnswer({ tool })))).toEqual([expect.stringContaining("pins a setting")]);
   });
 
   it("refuses text that is not JSON", () => {
-    expect(errorsOf(check("Here is your pipeline: files -> resize"))).toEqual([expect.stringContaining("not a JSON object")]);
+    expect(errorsOf(check("Here is your pipeline: files -> resize"))).toEqual([
+      expect.stringContaining("not a JSON object"),
+    ]);
   });
 
   it("refuses an answer missing fields of the format", () => {
@@ -117,7 +130,11 @@ describe("checkComposeAnswer", () => {
 
   it("refuses a connection whose items the target never accepts", () => {
     const answer = validAnswer({
-      nodes: nodesOf(validAnswer(), { id: "pdf", type: "images-to-pdf", settings: "{}" }, { id: "after", type: "resize", settings: "{}" }),
+      nodes: nodesOf(
+        validAnswer(),
+        { id: "pdf", type: "images-to-pdf", settings: "{}" },
+        { id: "after", type: "resize", settings: "{}" },
+      ),
     });
     const connections = [
       ...answer.connections,
@@ -171,7 +188,11 @@ describe("checkComposeAnswer", () => {
 
   it("bounds the reasons it sends back", () => {
     const answer = validAnswer();
-    const nodes = Array.from({ length: 40 }, (_, index) => ({ id: `n${index}`, type: "resize", settings: "{\"width\":-1}" }));
+    const nodes = Array.from({ length: 40 }, (_, index) => ({
+      id: `n${index}`,
+      type: "resize",
+      settings: '{"width":-1}',
+    }));
     const errors = errorsOf(check({ ...answer, nodes: [...answer.nodes, ...nodes] }));
     expect(errors).toHaveLength(12);
     for (const error of errors) expect(error.length).toBeLessThanOrEqual(240);

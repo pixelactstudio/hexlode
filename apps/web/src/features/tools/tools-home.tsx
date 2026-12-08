@@ -1,20 +1,20 @@
-import { Button } from '@astryxdesign/core/Button'
-import { Icon } from '@astryxdesign/core/Icon'
-import { List, ListItem } from '@astryxdesign/core/List'
-import { HStack, VStack } from '@astryxdesign/core/Stack'
-import { Heading, Text } from '@astryxdesign/core/Text'
-import { ArrowRight, Workflow } from 'lucide-react'
-import { useSyncExternalStore } from 'react'
+import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { HStack, VStack } from "@astryxdesign/core/Stack";
+import { Heading, Text } from "@astryxdesign/core/Text";
+import { ArrowRight, Workflow } from "lucide-react";
+import { useSyncExternalStore } from "react";
 
-import { PAGE_WIDTH } from '#/features/app-shell/constants'
-import { IconTile } from '#/features/app-shell/icon-tile'
-import { pipelineStore } from '#/features/pipelines/storage'
-import type { SavedPipeline } from '#/features/pipelines/types'
-import { groupedTools } from '#/features/tools/catalogue'
-import type { ToolEntry } from '#/features/tools/types'
+import { PAGE_WIDTH } from "#/features/app-shell/constants";
+import { IconTile } from "#/features/app-shell/icon-tile";
+import { pipelineStore } from "#/features/pipelines/storage";
+import type { SavedPipeline } from "#/features/pipelines/types";
+import { groupedTools } from "#/features/tools/catalogue";
+import type { ToolEntry } from "#/features/tools/types";
 
-const GROUPS = groupedTools()
-const NO_PIPELINES: SavedPipeline[] = []
+const GROUPS = groupedTools();
+const NO_PIPELINES: SavedPipeline[] = [];
 
 function GroupHeading({ label }: { label: string }) {
   return (
@@ -23,7 +23,7 @@ function GroupHeading({ label }: { label: string }) {
         {label}
       </Text>
     </span>
-  )
+  );
 }
 
 function ToolItem({ entry }: { entry: ToolEntry }) {
@@ -34,14 +34,14 @@ function ToolItem({ entry }: { entry: ToolEntry }) {
       href={entry.href}
       startContent={<IconTile icon={entry.icon} size="sm" />}
     />
-  )
+  );
 }
 
 /** Pipelines saved in this browser, as tools of their own. Only the browser knows them. */
 function SavedTools() {
-  const store = pipelineStore()
-  const saved = useSyncExternalStore(store.subscribe, store.list, () => NO_PIPELINES)
-  if (saved.length === 0) return null
+  const store = pipelineStore();
+  const saved = useSyncExternalStore(store.subscribe, store.list, () => NO_PIPELINES);
+  if (saved.length === 0) return null;
   return (
     <List density="compact" header={<GroupHeading label="Your tools" />}>
       {saved.map((pipeline) => (
@@ -54,7 +54,7 @@ function SavedTools() {
         />
       ))}
     </List>
-  )
+  );
 }
 
 /**
@@ -70,8 +70,8 @@ export function ToolsHome() {
             Image tools that run in your browser
           </Heading>
           <Text type="large" color="secondary" justify="center" textWrap="balance">
-            Convert, compress and fix whole batches of images on your device. Chain the steps into a
-            pipeline in the Studio when one tool is not enough.
+            Convert, compress and fix whole batches of images on your device. Chain the steps into a pipeline in the
+            Studio when one tool is not enough.
           </Text>
           <HStack gap={2} wrap="wrap" hAlign="center">
             <Button
@@ -94,5 +94,5 @@ export function ToolsHome() {
         </nav>
       </VStack>
     </span>
-  )
+  );
 }

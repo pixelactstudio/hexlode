@@ -1,7 +1,7 @@
 //! Rename: names files from a template such as `{name}-{width}w`. Output numbers duplicate names.
 
-use hexlode_format::catalogue::RenameSettings;
 use hexlode_format::ItemKind;
+use hexlode_format::catalogue::RenameSettings;
 
 use crate::error::NodeError;
 use crate::item::ItemMeta;
@@ -60,7 +60,11 @@ pub fn render_name(meta: &ItemMeta, settings: &RenameSettings) -> String {
 }
 
 impl Node for Rename {
-    fn run(&self, input: NodeInput<'_>, _context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        _context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(mut item) = input else {
             return Err(NodeError::wrong_item("Rename"));
         };
@@ -72,8 +76,8 @@ impl Node for Rename {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hexlode_format::ItemFormat;
     use crate::item::SourceMeta;
+    use hexlode_format::ItemFormat;
 
     fn meta(name: &str, kind: ItemKind, format: ItemFormat, orientation: u16) -> ItemMeta {
         ItemMeta {
@@ -105,7 +109,10 @@ mod tests {
     fn templates_fill_tokens_with_the_displayed_size() {
         let photo = meta("trip/Beach Day.jpg", ItemKind::Image, ItemFormat::Webp, 6);
         assert_eq!(
-            render_name(&photo, &settings("{name}-{width}x{height}-{format}", false, false)),
+            render_name(
+                &photo,
+                &settings("{name}-{width}x{height}-{format}", false, false)
+            ),
             "trip/Beach Day-32x48-webp.webp"
         );
         assert_eq!(
@@ -117,7 +124,10 @@ mod tests {
     #[test]
     fn unsafe_characters_and_empty_results() {
         let photo = meta("a.png", ItemKind::Image, ItemFormat::Png, 1);
-        assert_eq!(render_name(&photo, &settings("x/y:z", false, false)), "x-y-z.png");
+        assert_eq!(
+            render_name(&photo, &settings("x/y:z", false, false)),
+            "x-y-z.png"
+        );
         assert_eq!(render_name(&photo, &settings("   ", false, false)), "a.png");
         assert_eq!(render_name(&photo, &settings("", false, true)), "a.png");
     }
@@ -125,10 +135,19 @@ mod tests {
     #[test]
     fn other_items_keep_their_extension() {
         let data = meta("palette.json", ItemKind::Data, ItemFormat::Json, 1);
-        assert_eq!(render_name(&data, &settings("{name}-{width}", false, false)), "palette-0.json");
+        assert_eq!(
+            render_name(&data, &settings("{name}-{width}", false, false)),
+            "palette-0.json"
+        );
         let bare = meta("notes", ItemKind::Data, ItemFormat::Text, 1);
-        assert_eq!(render_name(&bare, &settings("{name}", false, false)), "notes.text");
+        assert_eq!(
+            render_name(&bare, &settings("{name}", false, false)),
+            "notes.text"
+        );
         let hidden = meta(".env", ItemKind::Data, ItemFormat::Text, 1);
-        assert_eq!(render_name(&hidden, &settings("{name}", false, false)), ".env.text");
+        assert_eq!(
+            render_name(&hidden, &settings("{name}", false, false)),
+            ".env.text"
+        );
     }
 }

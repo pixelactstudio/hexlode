@@ -78,7 +78,8 @@ pub fn missing_nodes(pipeline: &ValidPipeline, registry: &Registry) -> Vec<Missi
         .missing(pipeline)
         .into_iter()
         .map(|node_type| MissingNode {
-            label: node_info(&node_type).map_or_else(|| node_type.clone(), |info| info.label.to_owned()),
+            label: node_info(&node_type)
+                .map_or_else(|| node_type.clone(), |info| info.label.to_owned()),
             node_type,
         })
         .collect()
@@ -107,13 +108,22 @@ pub fn lines(validation: &Validation) -> Vec<String> {
         validation.name, validation.nodes, validation.connections
     )];
     if !validation.not_native.is_empty() {
-        let names: Vec<&str> = validation.not_native.iter().map(|node| node.label.as_str()).collect();
-        lines.push(format!("Not native yet, so it runs only in the browser: {}.", names.join(", ")));
+        let names: Vec<&str> = validation
+            .not_native
+            .iter()
+            .map(|node| node.label.as_str())
+            .collect();
+        lines.push(format!(
+            "Not native yet, so it runs only in the browser: {}.",
+            names.join(", ")
+        ));
     }
     for note in &validation.connection_notes {
         let text = match &note.check {
             ConnectionCheck::Ok => continue,
-            ConnectionCheck::Narrows { message, .. } | ConnectionCheck::Refused { message } => message,
+            ConnectionCheck::Narrows { message, .. } | ConnectionCheck::Refused { message } => {
+                message
+            }
         };
         lines.push(format!("Connection {}: {text}", note.id));
     }
@@ -176,14 +186,28 @@ mod tests {
     fn checks_list_missing_nodes_and_refused_connections() {
         let validation = check(&pipeline(), &registry());
         assert_eq!((validation.nodes, validation.connections), (4, 3));
-        let missing: Vec<&str> = validation.not_native.iter().map(|node| node.node_type.as_str()).collect();
+        let missing: Vec<&str> = validation
+            .not_native
+            .iter()
+            .map(|node| node.node_type.as_str())
+            .collect();
         assert_eq!(missing, ["optimize-png", "palette"]);
-        let notes: Vec<&str> = validation.connection_notes.iter().map(|note| note.id.as_str()).collect();
+        let notes: Vec<&str> = validation
+            .connection_notes
+            .iter()
+            .map(|note| note.id.as_str())
+            .collect();
         assert_eq!(notes, ["to-png"]);
-        assert!(matches!(validation.connection_notes[0].check, ConnectionCheck::Refused { .. }));
+        assert!(matches!(
+            validation.connection_notes[0].check,
+            ConnectionCheck::Refused { .. }
+        ));
         let lines = lines(&validation);
         assert_eq!(lines[0], "Palettes is valid: 4 nodes, 3 connections.");
-        assert_eq!(lines[1], "Not native yet, so it runs only in the browser: Optimize PNG, Palette.");
+        assert_eq!(
+            lines[1],
+            "Not native yet, so it runs only in the browser: Optimize PNG, Palette."
+        );
         assert!(lines[2].starts_with("Connection to-png: "));
     }
 

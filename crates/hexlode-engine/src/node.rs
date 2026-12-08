@@ -59,8 +59,11 @@ impl NodeResult {
 /// shared by every worker thread.
 pub trait Node: Send + Sync {
     /// Processes an item (or, for combining nodes, every item) and returns the results.
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>)
-    -> Result<Vec<NodeResult>, NodeError>;
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError>;
 }
 
 /// What a node may use while it runs (`NodeContext`).

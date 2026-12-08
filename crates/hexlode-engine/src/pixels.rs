@@ -77,7 +77,9 @@ impl Pixels {
         let (w, h) = (self.width as usize, self.height as usize);
         match degrees {
             90 => self.remap(self.height, self.width, |x, y| (h - 1 - x) * w + y),
-            180 => self.remap(self.width, self.height, |x, y| (h - 1 - y) * w + (w - 1 - x)),
+            180 => self.remap(self.width, self.height, |x, y| {
+                (h - 1 - y) * w + (w - 1 - x)
+            }),
             270 => self.remap(self.height, self.width, |x, y| x * w + (w - 1 - y)),
             _ => self,
         }

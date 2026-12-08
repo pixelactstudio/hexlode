@@ -1,45 +1,45 @@
-import { Banner } from '@astryxdesign/core/Banner'
-import { Button } from '@astryxdesign/core/Button'
-import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
-import { RadioList, RadioListItem } from '@astryxdesign/core/RadioList'
-import { Skeleton } from '@astryxdesign/core/Skeleton'
-import { HStack, VStack } from '@astryxdesign/core/Stack'
-import { Text } from '@astryxdesign/core/Text'
-import { TextArea } from '@astryxdesign/core/TextArea'
-import { TextInput } from '@astryxdesign/core/TextInput'
-import { useEffect, useState } from 'react'
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { HStack, VStack } from "@astryxdesign/core/Stack";
+import { Text } from "@astryxdesign/core/Text";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { useEffect, useState } from "react";
 
 import {
   HUB_PIPELINE_DESCRIPTION_MAX_LENGTH,
   HUB_PIPELINE_TITLE_MAX_LENGTH,
   type HubPipeline,
   type HubPipelineVisibility,
-} from '@hexlode/api-contract/client'
+} from "@hexlode/api-contract/client";
 
-import { useApi } from '#/features/api/api-context'
-import { toApiError } from '#/features/api/errors'
-import { useSession } from '#/features/api/session'
-import { HUB_VISIBILITY_DESCRIPTIONS, HUB_VISIBILITY_LABELS } from '#/features/hub/constants'
-import { usePublishPipeline } from '#/features/hub/queries'
-import type { NamedPipeline } from '@hexlode/format'
+import { useApi } from "#/features/api/api-context";
+import { toApiError } from "#/features/api/errors";
+import { useSession } from "#/features/api/session";
+import { HUB_VISIBILITY_DESCRIPTIONS, HUB_VISIBILITY_LABELS } from "#/features/hub/constants";
+import { usePublishPipeline } from "#/features/hub/queries";
+import type { NamedPipeline } from "@hexlode/format";
 
 function isVisibility(value: string): value is HubPipelineVisibility {
-  return value === 'public' || value === 'unlisted'
+  return value === "public" || value === "unlisted";
 }
 
 /** The published pipeline's address, with a way to copy it and to open it. */
 function PublishedLink({ published, onDone }: { published: HubPipeline; onDone: () => void }) {
-  const url = `${window.location.origin}/hub/${published.slug}`
-  const [copied, setCopied] = useState<boolean | null>(null)
+  const url = `${window.location.origin}/hub/${published.slug}`;
+  const [copied, setCopied] = useState<boolean | null>(null);
   return (
     <VStack gap={4}>
       <Banner
         status="success"
-        title={published.visibility === 'public' ? 'Published to the Hub' : 'Published, unlisted'}
+        title={published.visibility === "public" ? "Published to the Hub" : "Published, unlisted"}
         description={
-          published.visibility === 'public'
-            ? 'Anyone can find it in the Hub and open it from this link.'
-            : 'Only people with this link can open it.'
+          published.visibility === "public"
+            ? "Anyone can find it in the Hub and open it from this link."
+            : "Only people with this link can open it."
         }
       />
       <TextInput label="Link" value={url} onChange={() => undefined} />
@@ -52,20 +52,20 @@ function PublishedLink({ published, onDone }: { published: HubPipeline; onDone: 
         <Button label="Done" variant="ghost" onClick={onDone} />
         <Button label="Open" variant="secondary" href={`/hub/${published.slug}`} />
         <Button
-          label={copied ? 'Copied' : 'Copy link'}
+          label={copied ? "Copied" : "Copy link"}
           variant="primary"
           clickAction={async () => {
             try {
-              await navigator.clipboard.writeText(url)
-              setCopied(true)
+              await navigator.clipboard.writeText(url);
+              setCopied(true);
             } catch {
-              setCopied(false)
+              setCopied(false);
             }
           }}
         />
       </HStack>
     </VStack>
-  )
+  );
 }
 
 function PublishForm({
@@ -73,15 +73,15 @@ function PublishForm({
   onPublished,
   onCancel,
 }: {
-  pipeline: NamedPipeline
-  onPublished: (published: HubPipeline) => void
-  onCancel: () => void
+  pipeline: NamedPipeline;
+  onPublished: (published: HubPipeline) => void;
+  onCancel: () => void;
 }) {
-  const publish = usePublishPipeline()
-  const [title, setTitle] = useState(pipeline.name.slice(0, HUB_PIPELINE_TITLE_MAX_LENGTH))
-  const [description, setDescription] = useState('')
-  const [visibility, setVisibility] = useState<HubPipelineVisibility>('public')
-  const trimmed = title.trim()
+  const publish = usePublishPipeline();
+  const [title, setTitle] = useState(pipeline.name.slice(0, HUB_PIPELINE_TITLE_MAX_LENGTH));
+  const [description, setDescription] = useState("");
+  const [visibility, setVisibility] = useState<HubPipelineVisibility>("public");
+  const trimmed = title.trim();
   return (
     <VStack gap={4}>
       <TextInput
@@ -104,10 +104,10 @@ function PublishForm({
         label="Visibility"
         value={visibility}
         onChange={(next) => {
-          if (isVisibility(next)) setVisibility(next)
+          if (isVisibility(next)) setVisibility(next);
         }}
       >
-        {(['public', 'unlisted'] as const).map((value) => (
+        {(["public", "unlisted"] as const).map((value) => (
           <RadioListItem
             key={value}
             value={value}
@@ -132,23 +132,25 @@ function PublishForm({
         />
       </HStack>
     </VStack>
-  )
+  );
 }
 
 function DialogBody({ pipeline, onOpenChange }: { pipeline: NamedPipeline; onOpenChange: (open: boolean) => void }) {
-  const session = useSession()
-  const [published, setPublished] = useState<HubPipeline | null>(null)
-  if (published) return <PublishedLink published={published} onDone={() => onOpenChange(false)} />
+  const session = useSession();
+  const [published, setPublished] = useState<HubPipeline | null>(null);
+  if (published) return <PublishedLink published={published} onDone={() => onOpenChange(false)} />;
   if (session.isPending) {
     return (
       <VStack gap={3}>
         <Skeleton width="100%" height={32} />
         <Skeleton width="100%" height={72} index={1} />
       </VStack>
-    )
+    );
   }
   if (session.isError) {
-    return <Banner status="error" title="Could not check your account" description={toApiError(session.error).message} />
+    return (
+      <Banner status="error" title="Could not check your account" description={toApiError(session.error).message} />
+    );
   }
   if (!session.data) {
     return (
@@ -159,9 +161,9 @@ function DialogBody({ pipeline, onOpenChange }: { pipeline: NamedPipeline; onOpe
           <Button label="Sign in" variant="primary" href="/account" target="_blank" />
         </HStack>
       </VStack>
-    )
+    );
   }
-  return <PublishForm pipeline={pipeline} onPublished={setPublished} onCancel={() => onOpenChange(false)} />
+  return <PublishForm pipeline={pipeline} onPublished={setPublished} onCancel={() => onOpenChange(false)} />;
 }
 
 /**
@@ -174,17 +176,17 @@ export function PublishToHubDialog({
   onOpenChange,
   pipeline,
 }: {
-  isOpen: boolean
-  onOpenChange: (open: boolean) => void
-  pipeline: NamedPipeline
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  pipeline: NamedPipeline;
 }) {
-  const api = useApi()
+  const api = useApi();
   // A fresh form each time the dialog opens.
-  const [openCount, setOpenCount] = useState(0)
+  const [openCount, setOpenCount] = useState(0);
   useEffect(() => {
-    if (isOpen) setOpenCount((value) => value + 1)
-  }, [isOpen])
-  if (!api) return null
+    if (isOpen) setOpenCount((value) => value + 1);
+  }, [isOpen]);
+  if (!api) return null;
   return (
     <Dialog isOpen={isOpen} onOpenChange={onOpenChange} purpose="form" width={480}>
       <DialogHeader title="Publish to the Hub" subtitle={pipeline.name} onOpenChange={onOpenChange} />
@@ -192,5 +194,5 @@ export function PublishToHubDialog({
         {isOpen ? <DialogBody key={openCount} pipeline={pipeline} onOpenChange={onOpenChange} /> : null}
       </VStack>
     </Dialog>
-  )
+  );
 }

@@ -15,7 +15,9 @@ pub(crate) const INVALID_COLOUR: &str = "invalid_colour";
 pub(crate) fn rgba_of(hex: &str) -> Result<Rgba, NodeError> {
     let invalid = || NodeError::new(INVALID_COLOUR, format!("{hex} is not a colour."));
     let digits = hex.strip_prefix('#').ok_or_else(invalid)?;
-    if !(digits.len() == 6 || digits.len() == 8) || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+    if !(digits.len() == 6 || digits.len() == 8)
+        || !digits.bytes().all(|byte| byte.is_ascii_hexdigit())
+    {
         return Err(invalid());
     }
     let byte = |at: usize| {
@@ -31,7 +33,12 @@ pub(crate) fn rgba_of(hex: &str) -> Result<Rgba, NodeError> {
 /// `#rrggbb` from channel values, each rounded with `Math.round` (`hexOf`).
 pub(crate) fn hex_of(red: f64, green: f64, blue: f64) -> String {
     let channel = |value: f64| js_round(value).clamp(0.0, 255.0) as u8;
-    format!("#{:02x}{:02x}{:02x}", channel(red), channel(green), channel(blue))
+    format!(
+        "#{:02x}{:02x}{:02x}",
+        channel(red),
+        channel(green),
+        channel(blue)
+    )
 }
 
 /// Relative luminance weights of sRGB (Rec. 709), applied to the stored values (`lumaOf`).
@@ -51,7 +58,11 @@ pub(crate) fn clamped(value: f64) -> u8 {
 /// `Math.round`: the nearest integer, with halves rounded up.
 pub(crate) fn js_round(value: f64) -> f64 {
     let floor = value.floor();
-    if value - floor >= 0.5 { floor + 1.0 } else { floor }
+    if value - floor >= 0.5 {
+        floor + 1.0
+    } else {
+        floor
+    }
 }
 
 /// A number as `JSON.stringify` writes it: whole numbers without a fraction, and `null` for

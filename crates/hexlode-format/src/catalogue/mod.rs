@@ -782,7 +782,10 @@ mod tests {
         for combining in ["deduplicate", "contact-sheet", "images-to-pdf"] {
             assert_eq!(node_info(combining).unwrap().mode, NodeMode::All);
         }
-        assert_eq!(node_info("rename").unwrap().private_settings.to_vec(), ["template"]);
+        assert_eq!(
+            node_info("rename").unwrap().private_settings.to_vec(),
+            ["template"]
+        );
         assert!(node_info("remove-background").is_none());
     }
 

@@ -28,7 +28,11 @@ impl StripMetadata {
 }
 
 impl Node for StripMetadata {
-    fn run(&self, input: NodeInput<'_>, _context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        _context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Strip metadata"));
         };
@@ -72,7 +76,11 @@ mod tests {
             mode: StripMode::Location,
             keep_colour_profile: true,
         });
-        let (_, item) = only_output(Harness::new().run(&node, pixel_item("a.png", 4, 4, 6), None).unwrap());
+        let (_, item) = only_output(
+            Harness::new()
+                .run(&node, pixel_item("a.png", 4, 4, 6), None)
+                .unwrap(),
+        );
         let image = item.image().unwrap();
         assert_eq!(image.pending_strip.len(), 1);
         assert_eq!(image.pending_strip[0].mode, StripMode::Location);

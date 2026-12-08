@@ -89,7 +89,8 @@ export function createHubNodeRoutes(database: Database) {
         })
         .onConflictDoNothing({ target: hubNode.sha256 })
         .returning({ sha256: hubNode.sha256 });
-      if (!inserted) throw new ConflictError("NODE_EXISTS", "A custom node with these exact bytes is already published");
+      if (!inserted)
+        throw new ConflictError("NODE_EXISTS", "A custom node with these exact bytes is already published");
 
       const row = await findNode(database, sha256);
       if (!row) throw new NotFoundError("Custom node");

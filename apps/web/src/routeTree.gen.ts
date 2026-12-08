@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as AppShellRouteImport } from './routes/app-shell'
 import { Route as AutopilotRouteImport } from './routes/autopilot'
 import { Route as CompressRouteImport } from './routes/compress'
@@ -24,12 +25,19 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StripMetadataRouteImport } from './routes/strip-metadata'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as HubIndexRouteImport } from './routes/hub.index'
+import { Route as HubSlugRouteImport } from './routes/hub.$slug'
 import { Route as ToolsPipelineIdRouteImport } from './routes/tools.$pipelineId'
 import { Route as ToolsSharedRouteImport } from './routes/tools.shared'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppShellRoute = AppShellRouteImport.update({
@@ -102,6 +110,16 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HubIndexRoute = HubIndexRouteImport.update({
+  id: '/hub/',
+  path: '/hub/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HubSlugRoute = HubSlugRouteImport.update({
+  id: '/hub/$slug',
+  path: '/hub/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsPipelineIdRoute = ToolsPipelineIdRouteImport.update({
   id: '/tools/$pipelineId',
   path: '/tools/$pipelineId',
@@ -115,6 +133,7 @@ const ToolsSharedRoute = ToolsSharedRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/app-shell': typeof AppShellRoute
   '/autopilot': typeof AutopilotRoute
   '/compress': typeof CompressRoute
@@ -129,11 +148,14 @@ export interface FileRoutesByFullPath {
   '/strip-metadata': typeof StripMetadataRoute
   '/studio': typeof StudioRoute
   '/api/health': typeof ApiHealthRoute
+  '/hub/$slug': typeof HubSlugRoute
   '/tools/$pipelineId': typeof ToolsPipelineIdRoute
   '/tools/shared': typeof ToolsSharedRoute
+  '/hub/': typeof HubIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/app-shell': typeof AppShellRoute
   '/autopilot': typeof AutopilotRoute
   '/compress': typeof CompressRoute
@@ -148,12 +170,15 @@ export interface FileRoutesByTo {
   '/strip-metadata': typeof StripMetadataRoute
   '/studio': typeof StudioRoute
   '/api/health': typeof ApiHealthRoute
+  '/hub/$slug': typeof HubSlugRoute
   '/tools/$pipelineId': typeof ToolsPipelineIdRoute
   '/tools/shared': typeof ToolsSharedRoute
+  '/hub': typeof HubIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/app-shell': typeof AppShellRoute
   '/autopilot': typeof AutopilotRoute
   '/compress': typeof CompressRoute
@@ -168,13 +193,16 @@ export interface FileRoutesById {
   '/strip-metadata': typeof StripMetadataRoute
   '/studio': typeof StudioRoute
   '/api/health': typeof ApiHealthRoute
+  '/hub/$slug': typeof HubSlugRoute
   '/tools/$pipelineId': typeof ToolsPipelineIdRoute
   '/tools/shared': typeof ToolsSharedRoute
+  '/hub/': typeof HubIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/account'
     | '/app-shell'
     | '/autopilot'
     | '/compress'
@@ -189,11 +217,14 @@ export interface FileRouteTypes {
     | '/strip-metadata'
     | '/studio'
     | '/api/health'
+    | '/hub/$slug'
     | '/tools/$pipelineId'
     | '/tools/shared'
+    | '/hub/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/account'
     | '/app-shell'
     | '/autopilot'
     | '/compress'
@@ -208,11 +239,14 @@ export interface FileRouteTypes {
     | '/strip-metadata'
     | '/studio'
     | '/api/health'
+    | '/hub/$slug'
     | '/tools/$pipelineId'
     | '/tools/shared'
+    | '/hub'
   id:
     | '__root__'
     | '/'
+    | '/account'
     | '/app-shell'
     | '/autopilot'
     | '/compress'
@@ -227,12 +261,15 @@ export interface FileRouteTypes {
     | '/strip-metadata'
     | '/studio'
     | '/api/health'
+    | '/hub/$slug'
     | '/tools/$pipelineId'
     | '/tools/shared'
+    | '/hub/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
   AppShellRoute: typeof AppShellRoute
   AutopilotRoute: typeof AutopilotRoute
   CompressRoute: typeof CompressRoute
@@ -247,8 +284,10 @@ export interface RootRouteChildren {
   StripMetadataRoute: typeof StripMetadataRoute
   StudioRoute: typeof StudioRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  HubSlugRoute: typeof HubSlugRoute
   ToolsPipelineIdRoute: typeof ToolsPipelineIdRoute
   ToolsSharedRoute: typeof ToolsSharedRoute
+  HubIndexRoute: typeof HubIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -258,6 +297,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app-shell': {
@@ -358,6 +404,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/hub/': {
+      id: '/hub/'
+      path: '/hub'
+      fullPath: '/hub/'
+      preLoaderRoute: typeof HubIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hub/$slug': {
+      id: '/hub/$slug'
+      path: '/hub/$slug'
+      fullPath: '/hub/$slug'
+      preLoaderRoute: typeof HubSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools/$pipelineId': {
       id: '/tools/$pipelineId'
       path: '/tools/$pipelineId'
@@ -377,6 +437,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRoute,
   AppShellRoute: AppShellRoute,
   AutopilotRoute: AutopilotRoute,
   CompressRoute: CompressRoute,
@@ -391,19 +452,11 @@ const rootRouteChildren: RootRouteChildren = {
   StripMetadataRoute: StripMetadataRoute,
   StudioRoute: StudioRoute,
   ApiHealthRoute: ApiHealthRoute,
+  HubSlugRoute: HubSlugRoute,
   ToolsPipelineIdRoute: ToolsPipelineIdRoute,
   ToolsSharedRoute: ToolsSharedRoute,
+  HubIndexRoute: HubIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

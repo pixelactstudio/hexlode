@@ -200,7 +200,9 @@ impl Engine {
             plan: &plan,
             control: RunControl::new(
                 options.cancel.clone(),
-                limits.timeout.and_then(|timeout| started.checked_add(timeout)),
+                limits
+                    .timeout
+                    .and_then(|timeout| started.checked_add(timeout)),
             ),
             limits: options.item_limits,
             spill: Spill::new(options.memory_budget),
@@ -354,7 +356,10 @@ impl Collector {
             })
             .collect();
         Self {
-            names: sources.iter().map(|source| source.name().to_owned()).collect(),
+            names: sources
+                .iter()
+                .map(|source| source.name().to_owned())
+                .collect(),
             state: Mutex::new(CollectorState {
                 counts,
                 ..CollectorState::default()
@@ -467,24 +472,27 @@ impl Flow<'_> {
 
     /// Every source, then every combining node, delivering as soon as each Output node can.
     fn run_all(&self, sources: &[SourceItem]) -> (Vec<Delivery>, Option<String>) {
-        sources
-            .par_iter()
-            .enumerate()
-            .for_each(|(index, source)| {
-                if self.control.stopped() {
-                    return;
-                }
-                self.run_source(index, source);
-                if !self.control.stopped() {
-                    self.emit(RunEvent::ItemFinished { index });
-                }
-            });
+        sources.par_iter().enumerate().for_each(|(index, source)| {
+            if self.control.stopped() {
+                return;
+            }
+            self.run_source(index, source);
+            if !self.control.stopped() {
+                self.emit(RunEvent::ItemFinished { index });
+            }
+        });
         let mut deliveries = Vec::new();
         let mut delivered = HashSet::new();
         let mut finished = HashSet::new();
         let mut error = None;
         if !self.control.stopped() {
-            self.deliver_ready(false, &finished, &mut delivered, &mut deliveries, &mut error);
+            self.deliver_ready(
+                false,
+                &finished,
+                &mut delivered,
+                &mut deliveries,
+                &mut error,
+            );
         }
         for (position, &node) in self.plan.combining.iter().enumerate() {
             if self.control.stopped() {
@@ -492,7 +500,13 @@ impl Flow<'_> {
             }
             self.run_combining(node, position);
             finished.insert(node);
-            self.deliver_ready(false, &finished, &mut delivered, &mut deliveries, &mut error);
+            self.deliver_ready(
+                false,
+                &finished,
+                &mut delivered,
+                &mut deliveries,
+                &mut error,
+            );
         }
         self.deliver_ready(true, &finished, &mut delivered, &mut deliveries, &mut error);
         (deliveries, error)
@@ -575,13 +589,27 @@ impl Flow<'_> {
         let loaded = match item.get() {
             Ok(loaded) => loaded,
             Err(error) => {
-                self.emit_item(node, source, ItemStatus::Failed, (None, None), 0.0, Some(&error));
+                self.emit_item(
+                    node,
+                    source,
+                    ItemStatus::Failed,
+                    (None, None),
+                    0.0,
+                    Some(&error),
+                );
                 return;
             }
         };
         if planned.combining {
             if let Err(error) = self.spill.put(node, item.order.clone(), &loaded) {
-                self.emit_item(node, source, ItemStatus::Failed, (None, None), 0.0, Some(&error));
+                self.emit_item(
+                    node,
+                    source,
+                    ItemStatus::Failed,
+                    (None, None),
+                    0.0,
+                    Some(&error),
+                );
             }
             return;
         }
@@ -604,7 +632,14 @@ impl Flow<'_> {
             Ok(results) => results,
             Err(error) => {
                 let ms = elapsed_ms(started);
-                self.emit_item(node, source, ItemStatus::Failed, (bytes_in, None), ms, Some(&error));
+                self.emit_item(
+                    node,
+                    source,
+                    ItemStatus::Failed,
+                    (bytes_in, None),
+                    ms,
+                    Some(&error),
+                );
                 return;
             }
         };
@@ -613,7 +648,14 @@ impl Flow<'_> {
             NodeResult::Passed { .. } => None,
         }));
         let ms = elapsed_ms(started);
-        self.emit_item(node, source, ItemStatus::Processed, (bytes_in, bytes_out), ms, None);
+        self.emit_item(
+            node,
+            source,
+            ItemStatus::Processed,
+            (bytes_in, bytes_out),
+            ms,
+            None,
+        );
         for (index, result) in results.into_iter().enumerate() {
             if let NodeResult::Output { port, item: made } = result {
                 let mut order = item.order.clone();
@@ -645,7 +687,10 @@ impl Flow<'_> {
         if results.len() > self.limits.max_outputs {
             return Err(NodeError::new(
                 codes::TOO_MANY_OUTPUTS,
-                format!("A node may make at most {} items from one item.", self.limits.max_outputs),
+                format!(
+                    "A node may make at most {} items from one item.",
+                    self.limits.max_outputs
+                ),
             ));
         }
         Ok(results)
@@ -663,23 +708,32 @@ impl Flow<'_> {
             items: &mut items,
             count: waiting.len(),
         };
-        let results = self.run_node(node, input, None, &order).and_then(|results| {
-            let invalid = results.iter().any(|result| {
+        let results = self
+            .run_node(node, input, None, &order)
+            .and_then(|results| {
+                let invalid = results.iter().any(|result| {
                 matches!(result, NodeResult::Passed { input, .. } if *input >= waiting.len())
             });
-            if invalid {
-                return Err(NodeError::new(
-                    codes::WRONG_ITEM,
-                    "A node passed on an item it did not receive.",
-                ));
-            }
-            Ok(results)
-        });
+                if invalid {
+                    return Err(NodeError::new(
+                        codes::WRONG_ITEM,
+                        "A node passed on an item it did not receive.",
+                    ));
+                }
+                Ok(results)
+            });
         let results = match results {
             Ok(results) => results,
             Err(error) => {
                 let ms = elapsed_ms(started);
-                self.emit_item(node, None, ItemStatus::Failed, (None, None), ms, Some(&error));
+                self.emit_item(
+                    node,
+                    None,
+                    ItemStatus::Failed,
+                    (None, None),
+                    ms,
+                    Some(&error),
+                );
                 return;
             }
         };
@@ -688,7 +742,14 @@ impl Flow<'_> {
             NodeResult::Passed { input, .. } => &waiting[*input].item.meta,
         }));
         let ms = elapsed_ms(started);
-        self.emit_item(node, None, ItemStatus::Processed, (None, bytes_out), ms, None);
+        self.emit_item(
+            node,
+            None,
+            ItemStatus::Processed,
+            (None, bytes_out),
+            ms,
+            None,
+        );
         for (index, result) in results.into_iter().enumerate() {
             // A passed input keeps its order, so it keeps the source it came from.
             let (port, item) = match result {
@@ -699,7 +760,10 @@ impl Flow<'_> {
                 }
                 NodeResult::Passed { port, input } => {
                     let entry = &waiting[input];
-                    (port, ItemRef::ready(entry.item.clone(), entry.order.clone()))
+                    (
+                        port,
+                        ItemRef::ready(entry.item.clone(), entry.order.clone()),
+                    )
                 }
             };
             self.forward(node, &port, &item);

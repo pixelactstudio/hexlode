@@ -42,9 +42,9 @@ export function defineRoute<Route extends RouteConfig>(route: Route, handler: Ro
 }
 
 /** Binds a contract route to the API with the middleware that guards it, which runs before validation. */
-export function implementRoute<Route extends ContractRouteConfig, const Middleware extends readonly MiddlewareHandler<AppEnv>[]>(
-  contract: ContractRoute<Route>,
-  middleware: Middleware,
-): Route & { middleware: [...Middleware] } {
+export function implementRoute<
+  Route extends ContractRouteConfig,
+  const Middleware extends readonly MiddlewareHandler<AppEnv>[],
+>(contract: ContractRoute<Route>, middleware: Middleware): Route & { middleware: [...Middleware] } {
   return { ...contract.route, middleware: [...middleware] };
 }

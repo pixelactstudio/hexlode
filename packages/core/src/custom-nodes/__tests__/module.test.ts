@@ -73,15 +73,19 @@ describe("inspectModule", () => {
 
   it("refuses manifests that are not JSON, lie outside memory or break the schema", async () => {
     await expect(inspectModule(customNodeModule({ manifest: "{not json" }))).rejects.toEqual(refused("bad_manifest"));
-    await expect(
-      inspectModule(customNodeModule({ manifestAt: { pointer: 65_530, length: 100 } })),
-    ).rejects.toEqual(refused("bad_manifest"));
-    await expect(
-      inspectModule(customNodeModule({ manifest: { ...INVERT_MANIFEST, settings: { type: "object", properties: { x: { type: "array" } } } } })),
-    ).rejects.toEqual(refused("bad_manifest"));
-    await expect(inspectModule(customNodeModule({ manifest: { ...INVERT_MANIFEST, version: "latest" } }))).rejects.toEqual(
+    await expect(inspectModule(customNodeModule({ manifestAt: { pointer: 65_530, length: 100 } }))).rejects.toEqual(
       refused("bad_manifest"),
     );
+    await expect(
+      inspectModule(
+        customNodeModule({
+          manifest: { ...INVERT_MANIFEST, settings: { type: "object", properties: { x: { type: "array" } } } },
+        }),
+      ),
+    ).rejects.toEqual(refused("bad_manifest"));
+    await expect(
+      inspectModule(customNodeModule({ manifest: { ...INVERT_MANIFEST, version: "latest" } })),
+    ).rejects.toEqual(refused("bad_manifest"));
   });
 
   it("names the failing part of a manifest in the message", async () => {

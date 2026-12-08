@@ -49,7 +49,11 @@ impl Spill {
             ));
         }
         state.bytes = total;
-        state.waiting.entry(node).or_default().push(Waiting { order, item });
+        state
+            .waiting
+            .entry(node)
+            .or_default()
+            .push(Waiting { order, item });
         Ok(())
     }
 
@@ -77,14 +81,25 @@ mod tests {
     #[test]
     fn items_come_back_in_order_within_the_budget() {
         let spill = Spill::new(Some(10));
-        spill.put(3, vec![1], &encoded_item("b.png", b"1234")).unwrap();
-        spill.put(3, vec![0, 2], &encoded_item("a.png", b"1234")).unwrap();
-        let error = spill.put(3, vec![2], &encoded_item("c.png", b"1234")).unwrap_err();
+        spill
+            .put(3, vec![1], &encoded_item("b.png", b"1234"))
+            .unwrap();
+        spill
+            .put(3, vec![0, 2], &encoded_item("a.png", b"1234"))
+            .unwrap();
+        let error = spill
+            .put(3, vec![2], &encoded_item("c.png", b"1234"))
+            .unwrap_err();
         assert_eq!(error.code, codes::MEMORY_BUDGET);
         let waiting = spill.take(3);
-        let names: Vec<_> = waiting.iter().map(|entry| entry.item.meta.name.as_str()).collect();
+        let names: Vec<_> = waiting
+            .iter()
+            .map(|entry| entry.item.meta.name.as_str())
+            .collect();
         assert_eq!(names, ["a.png", "b.png"]);
-        spill.put(3, vec![2], &encoded_item("c.png", b"1234")).unwrap();
+        spill
+            .put(3, vec![2], &encoded_item("c.png", b"1234"))
+            .unwrap();
         assert!(spill.take(4).is_empty());
     }
 }

@@ -85,7 +85,11 @@ pub struct FileResult {
 
 /// One line of `--json` output.
 #[derive(Debug, Serialize)]
-#[serde(tag = "type", rename_all = "kebab-case", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "type",
+    rename_all = "kebab-case",
+    rename_all_fields = "camelCase"
+)]
 pub enum WatchLine<'a> {
     /// Watching started.
     Watching {
@@ -248,7 +252,14 @@ impl Intake {
         if self.is_known(&name, seen) {
             return true;
         }
-        self.waiting.insert(path, Waiting { name, seen, since: now });
+        self.waiting.insert(
+            path,
+            Waiting {
+                name,
+                seen,
+                since: now,
+            },
+        );
         true
     }
 
@@ -300,19 +311,20 @@ impl Intake {
     fn settle(&mut self, now: Instant) {
         let settle = self.settle;
         let mut ready: Vec<(String, PathBuf)> = Vec::new();
-        self.waiting.retain(|path, waiting| match Signature::read(path) {
-            None => false,
-            Some(signature) if signature != waiting.seen => {
-                waiting.seen = signature;
-                waiting.since = now;
-                true
-            }
-            Some(_) if now.duration_since(waiting.since) >= settle => {
-                ready.push((waiting.name.clone(), path.clone()));
-                true
-            }
-            Some(_) => true,
-        });
+        self.waiting
+            .retain(|path, waiting| match Signature::read(path) {
+                None => false,
+                Some(signature) if signature != waiting.seen => {
+                    waiting.seen = signature;
+                    waiting.since = now;
+                    true
+                }
+                Some(_) if now.duration_since(waiting.since) >= settle => {
+                    ready.push((waiting.name.clone(), path.clone()));
+                    true
+                }
+                Some(_) => true,
+            });
         ready.sort_unstable();
         for (_, path) in ready {
             if self.queue.len() >= MAX_QUEUED {
@@ -377,9 +389,10 @@ struct RunSettings {
 
 impl Session {
     fn label(&self, node_id: &str) -> String {
-        self.labels
-            .get(node_id)
-            .map_or_else(|| node_id.to_owned(), |label| format!("{label} ({node_id})"))
+        self.labels.get(node_id).map_or_else(
+            || node_id.to_owned(),
+            |label| format!("{label} ({node_id})"),
+        )
     }
 
     fn words(&self, result: &FileResult) -> Vec<String> {
@@ -404,7 +417,10 @@ impl Session {
                 lines.push(format!("done: {} -> {delivered}", result.name));
             }
             FileStatus::Refused => {
-                let message = result.message.as_deref().unwrap_or("it is not an image Hexlode takes");
+                let message = result
+                    .message
+                    .as_deref()
+                    .unwrap_or("it is not an image Hexlode takes");
                 lines.push(format!("refused: {}: {message}", result.name));
             }
             FileStatus::Stopped => lines.push(format!("stopped: {}", result.name)),
@@ -439,7 +455,11 @@ impl Session {
 
     /// Runs one batch and reports each file. Returns the files whose result is final, so the
     /// session remembers them.
-    fn run(&mut self, batch: Vec<Ready>, out: &Output) -> Result<Vec<(String, Signature)>, Failure> {
+    fn run(
+        &mut self,
+        batch: Vec<Ready>,
+        out: &Output,
+    ) -> Result<Vec<(String, Signature)>, Failure> {
         let limits = ItemLimits::default();
         let mut finished = Vec::new();
         let mut sources = Vec::new();
@@ -513,7 +533,10 @@ impl Session {
                 .deliveries
                 .iter()
                 .flat_map(|delivery| {
-                    let folder = delivery.folder.clone().unwrap_or_else(|| self.output.clone());
+                    let folder = delivery
+                        .folder
+                        .clone()
+                        .unwrap_or_else(|| self.output.clone());
                     delivery
                         .files
                         .iter()
@@ -541,7 +564,11 @@ impl Session {
                 finished.push((file.name, file.signature));
             }
         }
-        for failure in report.failures.iter().filter(|failure| failure.source.is_none()) {
+        for failure in report
+            .failures
+            .iter()
+            .filter(|failure| failure.source.is_none())
+        {
             out.line(&WatchLine::Failed(failure), || {
                 vec![format!(
                     "failed: the combined items at {}: {}",
@@ -550,12 +577,18 @@ impl Session {
                 )]
             });
         }
-        for refused in report.deliveries.iter().flat_map(|delivery| &delivery.refused) {
+        for refused in report
+            .deliveries
+            .iter()
+            .flat_map(|delivery| &delivery.refused)
+        {
             let line = WatchLine::Refused {
                 name: &refused.name,
                 reason: &refused.reason,
             };
-            out.line(&line, || vec![format!("refused: {}: {}", refused.name, refused.reason)]);
+            out.line(&line, || {
+                vec![format!("refused: {}: {}", refused.name, refused.reason)]
+            });
         }
         if let Some(error) = &report.error {
             out.warn(&format!("the delivery failed: {error}"));
@@ -607,13 +640,19 @@ fn folders(args: &WatchArgs) -> Result<(PathBuf, PathBuf, Vec<PathBuf>), Failure
         Failure::new(
             Exit::Output,
             "output_failed",
-            format!("{} cannot be the output folder: {error}", args.output.display()),
+            format!(
+                "{} cannot be the output folder: {error}",
+                args.output.display()
+            ),
         )
     })?;
     let mut excluded = Vec::with_capacity(args.exclude.len());
     for folder in &args.exclude {
         let resolved = resolve(folder).map_err(|error| {
-            usage("exclude_invalid", format!("{} cannot be excluded: {error}", folder.display()))
+            usage(
+                "exclude_invalid",
+                format!("{} cannot be excluded: {error}", folder.display()),
+            )
         })?;
         if resolved == root || !resolved.starts_with(&root) {
             return Err(usage(
@@ -627,7 +666,9 @@ fn folders(args: &WatchArgs) -> Result<(PathBuf, PathBuf, Vec<PathBuf>), Failure
         }
         excluded.push(resolved);
     }
-    if output == root || (output.starts_with(&root) && !excluded.iter().any(|folder| output.starts_with(folder))) {
+    if output == root
+        || (output.starts_with(&root) && !excluded.iter().any(|folder| output.starts_with(folder)))
+    {
         return Err(usage(
             "output_inside_folder",
             format!(
@@ -676,7 +717,11 @@ pub fn command(args: &WatchArgs) -> Result<Exit, Failure> {
 
     let (sender, receiver) = mpsc::channel::<DebounceEventResult>();
     let mut watcher = new_debouncer(DEBOUNCE, None, sender).map_err(|error| {
-        Failure::new(Exit::Internal, "watch_failed", format!("The folder cannot be watched: {error}"))
+        Failure::new(
+            Exit::Internal,
+            "watch_failed",
+            format!("The folder cannot be watched: {error}"),
+        )
     })?;
     let mode = if args.recursive {
         RecursiveMode::Recursive
@@ -705,7 +750,9 @@ pub fn command(args: &WatchArgs) -> Result<Exit, Failure> {
     // file that lands during this scan is either in the baseline as it is, or changes after it.
     let mut existing = Vec::new();
     if intake.rules.scan(&root, MAX_REMEMBERED, &mut existing) {
-        out.warn(&format!("the folder holds more than {MAX_REMEMBERED} files; only the first are tracked."));
+        out.warn(&format!(
+            "the folder holds more than {MAX_REMEMBERED} files; only the first are tracked."
+        ));
     }
     let now = Instant::now();
     for (path, name) in existing {
@@ -770,7 +817,10 @@ fn save_state(args: &WatchArgs, done: &Remembered, root: &Path, out: &Output) {
     if let Some(path) = &args.state
         && let Err(error) = done.save(path, root)
     {
-        out.warn(&format!("the state file {} could not be written: {error}", path.display()));
+        out.warn(&format!(
+            "the state file {} could not be written: {error}",
+            path.display()
+        ));
     }
 }
 
@@ -790,7 +840,11 @@ fn watch_loop(
             Ok(report) => intake.take(report, Instant::now(), out),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => {
-                return Err(Failure::new(Exit::Internal, "watch_failed", "The watcher stopped."));
+                return Err(Failure::new(
+                    Exit::Internal,
+                    "watch_failed",
+                    "The watcher stopped.",
+                ));
             }
         }
         for report in receiver.try_iter().take(MAX_REPORTS_PER_TICK) {
@@ -835,7 +889,14 @@ mod tests {
     fn tree() -> (tempfile::TempDir, PathBuf) {
         let folder = tempfile::tempdir().unwrap();
         let root = folder.path().canonicalize().unwrap();
-        for file in ["a.png", "notes.txt", ".hidden.png", "2024/b.jpg", "done/c.png", ".cache/d.png"] {
+        for file in [
+            "a.png",
+            "notes.txt",
+            ".hidden.png",
+            "2024/b.jpg",
+            "done/c.png",
+            ".cache/d.png",
+        ] {
             let path = root.join(file);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, b"x").unwrap();
@@ -845,7 +906,12 @@ mod tests {
 
     fn rules(root: &Path, recursive: bool) -> FolderRules {
         let inputs = InputRules::new(&[], None, usize::MAX).unwrap();
-        FolderRules::new(root.to_path_buf(), recursive, vec![root.join("done")], inputs)
+        FolderRules::new(
+            root.to_path_buf(),
+            recursive,
+            vec![root.join("done")],
+            inputs,
+        )
     }
 
     #[test]
@@ -861,7 +927,10 @@ mod tests {
     fn names_are_paths_inside_the_folder() {
         let (_folder, root) = tree();
         let rules = rules(&root, true);
-        assert_eq!(rules.name_of(&root.join("2024/b.jpg")).as_deref(), Some("2024/b.jpg"));
+        assert_eq!(
+            rules.name_of(&root.join("2024/b.jpg")).as_deref(),
+            Some("2024/b.jpg")
+        );
         assert_eq!(rules.name_of(&root.join("done/c.png")), None);
         assert_eq!(rules.name_of(&root.join(".cache/d.png")), None);
         assert_eq!(rules.name_of(&root.join("notes.txt")), None);
@@ -937,7 +1006,14 @@ mod tests {
         assert_eq!(json["status"], "done");
         assert_eq!(json["outputs"][0], "/out/a.webp");
         assert!(json.get("code").is_none());
-        let json = serde_json::to_value(WatchLine::Stopped { files: 2, failed: 1 }).unwrap();
-        assert_eq!((json["type"].as_str(), json["files"].as_u64()), (Some("stopped"), Some(2)));
+        let json = serde_json::to_value(WatchLine::Stopped {
+            files: 2,
+            failed: 1,
+        })
+        .unwrap();
+        assert_eq!(
+            (json["type"].as_str(), json["files"].as_u64()),
+            (Some("stopped"), Some(2))
+        );
     }
 }

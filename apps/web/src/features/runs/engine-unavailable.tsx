@@ -1,26 +1,26 @@
-import { Center } from '@astryxdesign/core/Center'
-import { EmptyState } from '@astryxdesign/core/EmptyState'
-import { Icon } from '@astryxdesign/core/Icon'
-import { Lock, MonitorX } from 'lucide-react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { Center } from "@astryxdesign/core/Center";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Icon } from "@astryxdesign/core/Icon";
+import { Lock, MonitorX } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
 
-import { engineProblem } from '#/features/runs/engine-runtime'
-import { track } from '#/features/usage/usage'
+import { engineProblem } from "#/features/runs/engine-runtime";
+import { track } from "#/features/usage/usage";
 
 const MESSAGES = {
   insecure: {
     icon: Lock,
-    title: 'Open Hexlode over HTTPS',
+    title: "Open Hexlode over HTTPS",
     description:
-      'This page was opened over plain HTTP, so the browser turns off the private storage Hexlode processes images in. Open it over HTTPS, or at localhost on this computer.',
+      "This page was opened over plain HTTP, so the browser turns off the private storage Hexlode processes images in. Open it over HTTPS, or at localhost on this computer.",
   },
   unsupported: {
     icon: MonitorX,
-    title: 'This browser cannot run Hexlode',
+    title: "This browser cannot run Hexlode",
     description:
-      'Hexlode needs Web Workers and the Origin Private File System. Use a current Chrome, Edge, Firefox or Safari.',
+      "Hexlode needs Web Workers and the Origin Private File System. Use a current Chrome, Edge, Firefox or Safari.",
   },
-}
+};
 
 /**
  * Renders its children, and swaps them for an explanation once the browser turns out unable to
@@ -28,14 +28,14 @@ const MESSAGES = {
  * the check.
  */
 export function EngineGate({ children }: { children: ReactNode }) {
-  const [problem, setProblem] = useState<ReturnType<typeof engineProblem>>(null)
+  const [problem, setProblem] = useState<ReturnType<typeof engineProblem>>(null);
   useEffect(() => {
-    const found = engineProblem()
-    setProblem(found)
-    if (found) track('engine_unavailable', { reason: found })
-  }, [])
-  if (problem === null) return children
-  const message = MESSAGES[problem]
+    const found = engineProblem();
+    setProblem(found);
+    if (found) track("engine_unavailable", { reason: found });
+  }, []);
+  if (problem === null) return children;
+  const message = MESSAGES[problem];
   return (
     <Center height="100%" minHeight={400}>
       <EmptyState
@@ -44,5 +44,5 @@ export function EngineGate({ children }: { children: ReactNode }) {
         description={message.description}
       />
     </Center>
-  )
+  );
 }

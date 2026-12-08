@@ -125,7 +125,9 @@ impl Task for RunPipelineTask {
         let pipeline_json = std::mem::take(&mut self.pipeline_json);
         let files = std::mem::take(&mut self.files);
         let options = self.options;
-        match catch_unwind(AssertUnwindSafe(move || runner::run(&pipeline_json, files, &options))) {
+        match catch_unwind(AssertUnwindSafe(move || {
+            runner::run(&pipeline_json, files, &options)
+        })) {
             Ok(Ok(outcome)) => Ok(outcome),
             Ok(Err(error)) => Err(to_js_error(&error)),
             Err(_) => Err(panicked()),
@@ -163,7 +165,11 @@ fn prepare(
         max_pixels: options.max_pixels,
     })?;
     check_pipeline_size(pipeline_json.len())?;
-    check_files(files.iter().map(|file| (file.name.as_str(), file.bytes.len())))?;
+    check_files(
+        files
+            .iter()
+            .map(|file| (file.name.as_str(), file.bytes.len())),
+    )?;
     // The bytes are copied, so the run never reads memory JavaScript owns.
     let files = files
         .into_iter()
@@ -187,7 +193,9 @@ pub fn run_pipeline(
     files: Vec<RunFile>,
     options: RunPipelineOptions,
 ) -> Result<AsyncTask<RunPipelineTask>> {
-    match catch_unwind(AssertUnwindSafe(move || prepare(pipeline_json, files, &options))) {
+    match catch_unwind(AssertUnwindSafe(move || {
+        prepare(pipeline_json, files, &options)
+    })) {
         Ok(Ok(task)) => Ok(AsyncTask::new(task)),
         Ok(Err(error)) => Err(to_js_error(&error)),
         Err(_) => Err(panicked()),

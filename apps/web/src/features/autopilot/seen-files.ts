@@ -2,12 +2,7 @@
  * Which files of a watched folder are new or changed: a rule remembers each file it has seen by
  * name, size and date, and a file runs again only when one of them changes.
  */
-import {
-  MAX_FILE_BYTES,
-  MAX_FILES_PER_POLL,
-  MAX_LISTED_FILES,
-  MAX_SEEN_FILES,
-} from "#/features/autopilot/constants";
+import { MAX_FILE_BYTES, MAX_FILES_PER_POLL, MAX_LISTED_FILES, MAX_SEEN_FILES } from "#/features/autopilot/constants";
 import type { ListedFile, SeenFile, WatchedFolder } from "#/features/autopilot/types";
 
 /** The files at the top of a folder, without hidden files and subfolders, up to `limit`. */

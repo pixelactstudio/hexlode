@@ -16,9 +16,10 @@ export function slugifyTitle(title: string): string {
 
 /** A random suffix from an alphabet of 32 characters, so each byte maps without bias. */
 export function randomSlugSuffix(random: (length: number) => Uint8Array = randomBytes): string {
-  return Array.from(random(SLUG_SUFFIX_LENGTH), (byte) => SLUG_SUFFIX_ALPHABET[byte % SLUG_SUFFIX_ALPHABET.length]).join(
-    "",
-  );
+  return Array.from(
+    random(SLUG_SUFFIX_LENGTH),
+    (byte) => SLUG_SUFFIX_ALPHABET[byte % SLUG_SUFFIX_ALPHABET.length],
+  ).join("");
 }
 
 function randomBytes(length: number): Uint8Array {

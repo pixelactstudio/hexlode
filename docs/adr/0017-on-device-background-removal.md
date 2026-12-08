@@ -17,11 +17,11 @@ the weights to browsers as long as the notice travels with them; the app ships i
 We chose it by running the candidates on composited photos with exact reference masks, one thread
 of WebAssembly in Node:
 
-| Model | Input | Size | Mean IoU | Worst IoU | Time per photo |
-|---|---|---|---|---|---|
-| BiRefNet_lite, fp16 | 512 | 94 MB | 0.955 | 0.854 | 12 to 17 s |
-| ISNet general use, fp32 | 1024 | 170 MB | 0.859 | 0.456 | 10 to 13 s |
-| U2-NetP | 320 | 4.4 MB | 0.841 | 0.425 | 1.4 s |
+| Model                   | Input | Size   | Mean IoU | Worst IoU | Time per photo |
+| ----------------------- | ----- | ------ | -------- | --------- | -------------- |
+| BiRefNet_lite, fp16     | 512   | 94 MB  | 0.955    | 0.854     | 12 to 17 s     |
+| ISNet general use, fp32 | 1024  | 170 MB | 0.859    | 0.456     | 10 to 13 s     |
+| U2-NetP                 | 320   | 4.4 MB | 0.841    | 0.425     | 1.4 s          |
 
 BiRefNet_lite also had the sharpest edges (the lowest mean error of the soft mask). ISNet and
 U2-NetP took the church spire behind the cat as part of the subject; BiRefNet did not. The machine

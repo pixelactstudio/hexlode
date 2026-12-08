@@ -199,7 +199,13 @@ mod tests {
         let half = apply_filter(&red, FilterLook::Invert, 50.0, black, black);
         // 255 + (0 - 255) * 0.5 = 127.5 rounds to 128 (even); 0 + 255 * 0.5 = 127.5 too.
         assert_eq!(half.data, [128, 128, 128, 255]);
-        let sepia = apply_filter(&one([100, 100, 100, 9]), FilterLook::Sepia, 100.0, black, black);
+        let sepia = apply_filter(
+            &one([100, 100, 100, 9]),
+            FilterLook::Sepia,
+            100.0,
+            black,
+            black,
+        );
         // 135.1, 120.3, 93.7.
         assert_eq!(sepia.data, [135, 120, 94, 9]);
         let duotone = apply_filter(

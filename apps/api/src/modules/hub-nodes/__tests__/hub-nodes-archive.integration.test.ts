@@ -7,7 +7,15 @@ import { hubNode } from "@hexlode/database/schema";
 import { assertNoSensitiveFields, expectExactKeys, requireResponseRecord } from "@hexlode/testing/assertions";
 
 import type { TestApp, TestPerson } from "../../../__tests__/harness";
-import { apiKeyFor, AUTHOR_KEYS, call, createTestApp, NODE_KEYS, readJson, signedInPerson } from "../../../__tests__/harness";
+import {
+  apiKeyFor,
+  AUTHOR_KEYS,
+  call,
+  createTestApp,
+  NODE_KEYS,
+  readJson,
+  signedInPerson,
+} from "../../../__tests__/harness";
 
 let app: TestApp;
 
@@ -80,7 +88,11 @@ describe("POST /v1/hub/nodes/{sha256}/archive", () => {
       404,
       "NOT_FOUND",
     );
-    await expectError(await call(app, "/v1/hub/nodes/not-a-hash/archive", { method: "POST", cookie: owner.cookie }), 400, "VALIDATION_FAILED");
+    await expectError(
+      await call(app, "/v1/hub/nodes/not-a-hash/archive", { method: "POST", cookie: owner.cookie }),
+      400,
+      "VALIDATION_FAILED",
+    );
     expect(await archivedAtOf(node.sha256)).toBeNull();
   });
 

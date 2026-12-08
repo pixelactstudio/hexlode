@@ -37,7 +37,11 @@ impl Border {
 }
 
 impl Node for Border {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Border / Rounded corners"));
         };
@@ -90,9 +94,17 @@ mod tests {
         }
     }
 
-    fn run(settings: BorderSettings, width: u32, height: u32) -> Result<crate::item::Item, NodeError> {
+    fn run(
+        settings: BorderSettings,
+        width: u32,
+        height: u32,
+    ) -> Result<crate::item::Item, NodeError> {
         Harness::new()
-            .run(&Border::new(settings), pixel_item("a.png", width, height, 1), None)
+            .run(
+                &Border::new(settings),
+                pixel_item("a.png", width, height, 1),
+                None,
+            )
             .map(|results| only_output(results).1)
     }
 
@@ -123,7 +135,11 @@ mod tests {
         let cell = item.image().unwrap().pixels.clone();
         let (_, same) = only_output(
             Harness::new()
-                .run(&Border::new(settings(BorderUnit::Percent, 1.0, 0.0)), item, None)
+                .run(
+                    &Border::new(settings(BorderUnit::Percent, 1.0, 0.0)),
+                    item,
+                    None,
+                )
                 .unwrap(),
         );
         // 1% of 2 rounds to 0.

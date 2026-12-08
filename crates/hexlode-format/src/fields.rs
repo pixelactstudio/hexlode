@@ -169,7 +169,10 @@ impl<'a> Fields<'a> {
         match self.get(key) {
             None => Ok(default.to_owned()),
             Some(Value::String(text)) if is_hex_colour(text) => Ok(text.to_ascii_lowercase()),
-            Some(_) => Err(SettingsError::new(key, "must be a #rrggbb or #rrggbbaa colour")),
+            Some(_) => Err(SettingsError::new(
+                key,
+                "must be a #rrggbb or #rrggbbaa colour",
+            )),
         }
     }
 
@@ -219,7 +222,12 @@ pub(crate) fn whole(key: &str, number: f64, min: u32, max: u32) -> Result<u32, S
 }
 
 /// A whole number from a JSON value.
-pub(crate) fn whole_value(key: &str, value: &Value, min: u32, max: u32) -> Result<u32, SettingsError> {
+pub(crate) fn whole_value(
+    key: &str,
+    value: &Value,
+    min: u32,
+    max: u32,
+) -> Result<u32, SettingsError> {
     whole(key, as_number(key, value)?, min, max)
 }
 

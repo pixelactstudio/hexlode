@@ -110,7 +110,10 @@ pub fn link_payload(file: &PipelineFile) -> Result<String, LinkError> {
 /// pipeline tool page.
 pub fn link_url(origin: &str, file: &PipelineFile) -> Result<String, LinkError> {
     let origin = origin.trim_end_matches('/');
-    Ok(format!("{origin}{PIPELINE_LINK_PATH}#{}", link_payload(file)?))
+    Ok(format!(
+        "{origin}{PIPELINE_LINK_PATH}#{}",
+        link_payload(file)?
+    ))
 }
 
 #[cfg(test)]
@@ -178,27 +181,44 @@ mod tests {
         assert_eq!(error.code, FileErrorCode::LinkEmpty);
         assert_eq!(error.message, "This link has no pipeline in it.");
         assert_eq!(code(""), FileErrorCode::LinkEmpty);
-        assert_eq!(code("https://hexlode.app/tools/shared#"), FileErrorCode::LinkEmpty);
+        assert_eq!(
+            code("https://hexlode.app/tools/shared#"),
+            FileErrorCode::LinkEmpty
+        );
     }
 
     #[test]
     fn damaged_links_are_refused() {
-        for text in ["abc", ".abc", "x.abc", "0.abc", "1.5.abc", "1.!!!", "1.abcd"] {
+        for text in [
+            "abc", ".abc", "x.abc", "0.abc", "1.5.abc", "1.!!!", "1.abcd",
+        ] {
             let error = decode_link(text).unwrap_err();
             assert_eq!(error.code, FileErrorCode::LinkDamaged, "{text}");
-            assert_eq!(error.message, "This link is damaged or incomplete. Ask for it again.");
+            assert_eq!(
+                error.message,
+                "This link is damaged or incomplete. Ask for it again."
+            );
         }
         assert_eq!(code(&pack("not json")), FileErrorCode::LinkDamaged);
-        assert_eq!(code(&pack(r#"{"format":"other"}"#)), FileErrorCode::LinkDamaged);
+        assert_eq!(
+            code(&pack(r#"{"format":"other"}"#)),
+            FileErrorCode::LinkDamaged
+        );
         let payload = link_payload(&sample()).unwrap();
-        assert_eq!(code(&payload[..payload.len() / 2]), FileErrorCode::LinkDamaged);
+        assert_eq!(
+            code(&payload[..payload.len() / 2]),
+            FileErrorCode::LinkDamaged
+        );
     }
 
     #[test]
     fn newer_links_say_so() {
         let error = decode_link("2.abc").unwrap_err();
         assert_eq!(error.code, FileErrorCode::LinkNewerVersion);
-        assert_eq!(error.message, "This link was made by a newer version of Hexlode.");
+        assert_eq!(
+            error.message,
+            "This link was made by a newer version of Hexlode."
+        );
     }
 
     #[test]
@@ -227,7 +247,10 @@ mod tests {
                 seed ^= seed << 13;
                 seed ^= seed >> 7;
                 seed ^= seed << 17;
-                node(&format!("{index}-{seed:016x}{:016x}", seed.rotate_left(29)), "resize")
+                node(
+                    &format!("{index}-{seed:016x}{:016x}", seed.rotate_left(29)),
+                    "resize",
+                )
             })
             .collect();
         let file = PipelineFile::new(

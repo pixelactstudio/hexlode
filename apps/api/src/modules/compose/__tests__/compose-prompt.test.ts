@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { BUILT_IN_NODES } from "@hexlode/format";
 
-import { composeAnswerJsonSchema, composeRetryMessage, composeSystemPrompt, composeUserMessage } from "../compose-prompt";
+import {
+  composeAnswerJsonSchema,
+  composeRetryMessage,
+  composeSystemPrompt,
+  composeUserMessage,
+} from "../compose-prompt";
 
 const CATALOGUE_HEADING = "# Node catalogue\n";
 
@@ -59,7 +64,9 @@ describe("composeSystemPrompt", () => {
 
 describe("composeAnswerJsonSchema", () => {
   it("allows exactly the built-in node types, and no custom nodes", () => {
-    const schema = composeAnswerJsonSchema() as { properties: { nodes: { items: { properties: { type: { enum: string[] } } } } } };
+    const schema = composeAnswerJsonSchema() as {
+      properties: { nodes: { items: { properties: { type: { enum: string[] } } } } };
+    };
     const types = schema.properties.nodes.items.properties.type.enum;
     expect(types).toEqual(BUILT_IN_NODES.map((entry) => entry.type));
     expect(types.some((type) => type.startsWith("custom"))).toBe(false);
@@ -70,7 +77,9 @@ describe("composeAnswerJsonSchema", () => {
     expect(objects.length).toBeGreaterThanOrEqual(5);
     for (const object of objects) {
       expect(object.additionalProperties).toBe(false);
-      expect([...(object.required as string[])].toSorted()).toEqual(Object.keys(object.properties as object).toSorted());
+      expect([...(object.required as string[])].toSorted()).toEqual(
+        Object.keys(object.properties as object).toSorted(),
+      );
     }
   });
 });
@@ -93,7 +102,9 @@ describe("composeUserMessage", () => {
         connections: [{ id: "c1", source: "files", sourcePort: "out", target: "resize" }],
       },
     };
-    const sent = JSON.parse(composeUserMessage("Make it 1200", current)) as { currentPipeline: Record<string, unknown> };
+    const sent = JSON.parse(composeUserMessage("Make it 1200", current)) as {
+      currentPipeline: Record<string, unknown>;
+    };
     expect(sent.currentPipeline).toMatchObject({ format: "hexlode-pipeline", version: 2, name: "Shrink" });
     expect(sent.currentPipeline.pipeline).toEqual(current.pipeline);
   });

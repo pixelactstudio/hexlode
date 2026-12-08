@@ -3,8 +3,8 @@
 
 use std::sync::{Arc, OnceLock};
 
-use hexlode_format::catalogue::output::EncoderSettings;
 use hexlode_format::catalogue::StripMetadataSettings;
+use hexlode_format::catalogue::output::EncoderSettings;
 use hexlode_format::{ItemFormat, ItemKind};
 use serde::Serialize;
 

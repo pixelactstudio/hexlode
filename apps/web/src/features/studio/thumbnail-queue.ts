@@ -2,14 +2,14 @@
  * Draws thumbnails for long lists, such as the sample strip and the results drawer: one at a
  * time, only for images still on screen. Plain TypeScript.
  */
-import { STRIP_KEEP_THUMBNAILS } from '#/features/studio/constants'
+import { STRIP_KEEP_THUMBNAILS } from "#/features/studio/constants";
 
-type Listener = (url: string | null) => void
+type Listener = (url: string | null) => void;
 
 interface Wanted<T> {
-  key: string
-  input: T
-  name: string
+  key: string;
+  input: T;
+  name: string;
 }
 
 /**
@@ -22,91 +22,91 @@ export function createThumbnailQueue<T>(
   render: (input: T, name: string) => Promise<Blob>,
   {
     keep = STRIP_KEEP_THUMBNAILS,
-    first = 'newest',
+    first = "newest",
   }: {
-    keep?: number
+    keep?: number;
     /** Which waiting image is drawn next: the one asked for last, as when scrolling, or first. */
-    first?: 'newest' | 'oldest'
+    first?: "newest" | "oldest";
   } = {},
 ) {
   /** Drawn thumbnails, oldest first. */
-  const drawn = new Map<string, string | null>()
-  const listeners = new Map<string, Set<Listener>>()
-  let queue: Wanted<T>[] = []
-  let busy = false
-  let disposed = false
+  const drawn = new Map<string, string | null>();
+  const listeners = new Map<string, Set<Listener>>();
+  let queue: Wanted<T>[] = [];
+  let busy = false;
+  let disposed = false;
 
   const trim = () => {
     for (const [key, url] of drawn) {
-      if (drawn.size <= keep) return
-      if (listeners.get(key)?.size) continue
-      if (url) URL.revokeObjectURL(url)
-      drawn.delete(key)
+      if (drawn.size <= keep) return;
+      if (listeners.get(key)?.size) continue;
+      if (url) URL.revokeObjectURL(url);
+      drawn.delete(key);
     }
-  }
+  };
 
   const next = () => {
-    if (busy || disposed) return
-    const take = () => (first === 'newest' ? queue.pop() : queue.shift())
-    let wanted = take()
+    if (busy || disposed) return;
+    const take = () => (first === "newest" ? queue.pop() : queue.shift());
+    let wanted = take();
     while (wanted && (!listeners.get(wanted.key)?.size || drawn.has(wanted.key))) {
-      wanted = take()
+      wanted = take();
     }
-    if (!wanted) return
-    const { key, input, name } = wanted
-    busy = true
+    if (!wanted) return;
+    const { key, input, name } = wanted;
+    busy = true;
     const finish = (url: string | null) => {
-      busy = false
+      busy = false;
       if (disposed) {
-        if (url) URL.revokeObjectURL(url)
-        return
+        if (url) URL.revokeObjectURL(url);
+        return;
       }
-      drawn.set(key, url)
-      for (const listener of listeners.get(key) ?? []) listener(url)
-      trim()
-      next()
-    }
+      drawn.set(key, url);
+      for (const listener of listeners.get(key) ?? []) listener(url);
+      trim();
+      next();
+    };
     render(input, name).then(
       (image) => finish(URL.createObjectURL(image)),
       () => finish(null),
-    )
-  }
+    );
+  };
 
   return {
     /** Asks for an image's thumbnail; the returned function says it left the screen. */
     want(key: string, input: T, name: string, listener: Listener) {
-      let set = listeners.get(key)
+      let set = listeners.get(key);
       if (!set) {
-        set = new Set()
-        listeners.set(key, set)
+        set = new Set();
+        listeners.set(key, set);
       }
-      set.add(listener)
+      set.add(listener);
       if (drawn.has(key)) {
         // Seen again: it becomes the newest, so it is the last to go.
-        const url = drawn.get(key) ?? null
-        drawn.delete(key)
-        drawn.set(key, url)
-        listener(url)
+        const url = drawn.get(key) ?? null;
+        drawn.delete(key);
+        drawn.set(key, url);
+        listener(url);
       } else {
-        queue = queue.filter((item) => item.key !== key)
-        queue.push({ key, input, name })
-        next()
+        queue = queue.filter((item) => item.key !== key);
+        queue.push({ key, input, name });
+        next();
       }
       return () => {
-        set.delete(listener)
-        if (set.size === 0) listeners.delete(key)
-      }
+        set.delete(listener);
+        if (set.size === 0) listeners.delete(key);
+      };
     },
     /** How many thumbnails are kept. */
     size: () => drawn.size,
     dispose() {
-      disposed = true
-      for (const url of drawn.values()) if (url) URL.revokeObjectURL(url)
-      drawn.clear()
-      listeners.clear()
-      queue = []
+      disposed = true;
+      for (const url of drawn.values()) if (url) URL.revokeObjectURL(url);
+      drawn.clear();
+      listeners.clear();
+      queue = [];
     },
-  }
+  };
 }
 
-export type ThumbnailQueue<T> = ReturnType<typeof createThumbnailQueue<T>>
+export type ThumbnailQueue<T> = ReturnType<typeof createThumbnailQueue<T>>;

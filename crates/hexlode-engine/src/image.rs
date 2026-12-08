@@ -277,9 +277,15 @@ mod tests {
 
     #[test]
     fn extensions_follow_the_format() {
-        assert_eq!(replace_extension("trip/photo.heic", ItemFormat::Png), "trip/photo.png");
+        assert_eq!(
+            replace_extension("trip/photo.heic", ItemFormat::Png),
+            "trip/photo.png"
+        );
         assert_eq!(replace_extension("photo", ItemFormat::Jpeg), "photo.jpg");
-        assert_eq!(replace_extension("trip.v2/photo", ItemFormat::Webp), "trip.v2/photo.webp");
+        assert_eq!(
+            replace_extension("trip.v2/photo", ItemFormat::Webp),
+            "trip.v2/photo.webp"
+        );
     }
 
     #[test]
