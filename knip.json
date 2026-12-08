@@ -71,6 +71,16 @@
         "src/**/*.ts"
       ]
     },
+    "packages/drop": {
+      "entry": [
+        "src/index.ts",
+        "src/drop.worker.ts",
+        "src/**/__tests__/**/*.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
     "packages/*": {
       "entry": [
         "src/index.ts",

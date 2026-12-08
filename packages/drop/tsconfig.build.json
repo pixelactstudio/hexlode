@@ -1,0 +1,9 @@
+{
+  // The published type declarations come from the element's entry alone, so the engine that runs
+  // in the worker is not part of them.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "include": ["src/index.ts"]
+}
