@@ -13,9 +13,11 @@
     "test:integration": "vp test --project integration"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0",
     "@hexlode/api-contract": "workspace:*",
     "@hexlode/auth": "workspace:*",
     "@hexlode/database": "workspace:*",
+    "@hexlode/format": "workspace:*",
     "@hono/zod-openapi": "catalog:",
     "@t3-oss/env-core": "catalog:",
     "drizzle-orm": "catalog:",

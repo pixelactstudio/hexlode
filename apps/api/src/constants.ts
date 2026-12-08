@@ -7,6 +7,38 @@ export const RATE_LIMIT_WINDOW_MS = 60_000;
 export const RATE_LIMIT_MAX_PER_MINUTE = 1_000_000;
 /** Expired windows are deleted this often. */
 export const RATE_LIMIT_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
+/** Daily quotas count in the same table as the rate limits, under keys with this prefix. */
+export const QUOTA_KEY_PREFIX = "quota:";
+/** Daily quota windows start at midnight UTC. */
+export const QUOTA_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** Say it: compose prompts each user may send per day, across their session and API keys. */
+export const COMPOSE_PROMPTS_PER_USER_PER_DAY = 30;
+/**
+ * Models `COMPOSE_MODEL` may name: each supports structured outputs, effort and server-side refusal
+ * fallbacks, which every compose request uses.
+ */
+export const COMPOSE_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"] as const;
+export const DEFAULT_COMPOSE_MODEL = "claude-opus-5-5";
+/** How hard the model thinks before it answers. Composing is planning, not a long task. */
+export const COMPOSE_EFFORT = "medium";
+/** Answers per prompt: the first, and one more with the reasons the first was refused. */
+export const COMPOSE_MAX_ATTEMPTS = 2;
+/** Output tokens per answer, thinking included. A pipeline of 60 nodes fits well within it. */
+export const COMPOSE_MAX_TOKENS = 16_000;
+/** One model call, and the SDK's own retries of it after a 429, 5xx or dropped connection. */
+export const COMPOSE_ATTEMPT_TIMEOUT_MS = 70_000;
+export const COMPOSE_SDK_MAX_RETRIES = 1;
+/** Everything one compose request may take, whatever the attempts and retries. */
+export const COMPOSE_DEADLINE_MS = 150_000;
+/** Reasons an answer was refused that go back to the model, each cut to a sentence. */
+export const COMPOSE_MAX_FEEDBACK_ERRORS = 12;
+export const COMPOSE_FEEDBACK_ERROR_MAX_LENGTH = 240;
+/** A node's settings as the model writes them: a JSON object in a string. */
+export const COMPOSE_SETTINGS_MAX_LENGTH = 8 * 1024;
+/** Where the composer places nodes it adds, in canvas units. */
+export const COMPOSE_LAYOUT_COLUMN_WIDTH = 280;
+export const COMPOSE_LAYOUT_ROW_HEIGHT = 160;
 
 /** JSON bodies carry at most a pipeline file plus its title and description. */
 export const JSON_BODY_MAX_BYTES = PIPELINE_FILE_MAX_BYTES + 16 * 1024;
@@ -27,3 +59,9 @@ export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 export const API_KEY_HEADER = "x-api-key";
 export const REQUEST_ID_HEADER = "x-request-id";
 export const SHUTDOWN_GRACE_MS = 10_000;
+/**
+ * Bun closes a connection that sends or receives nothing for this long, a request still being
+ * answered included, so it must outlast the slowest route: compose, at `COMPOSE_DEADLINE_MS`.
+ * Bun allows at most 255.
+ */
+export const SERVER_IDLE_TIMEOUT_SECONDS = 180;

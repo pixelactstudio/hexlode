@@ -4,7 +4,7 @@ import { z } from "zod";
 import { authEnv } from "@hexlode/auth/env";
 import { env as databaseEnv } from "@hexlode/database/env";
 
-import { MAX_WEB_ORIGINS, RATE_LIMIT_MAX_PER_MINUTE } from "./constants";
+import { COMPOSE_MODELS, DEFAULT_COMPOSE_MODEL, MAX_WEB_ORIGINS, RATE_LIMIT_MAX_PER_MINUTE } from "./constants";
 
 const originSchema = z.url().refine((value) => new URL(value).origin === value, {
   message: "Expected an origin such as https://hexlode.app, without a path or a trailing slash",
@@ -32,6 +32,9 @@ export const env = createEnv({
     APP_REVISION: z.string().min(1).max(64).default("dev"),
     RATE_LIMIT_PER_IP: perMinuteSchema(300),
     RATE_LIMIT_PER_CALLER: perMinuteSchema(600),
+    /** Turns on `POST /v1/compose`. Without it the route answers 404. */
+    ANTHROPIC_API_KEY: z.string().min(1).optional(),
+    COMPOSE_MODEL: z.enum(COMPOSE_MODELS).default(DEFAULT_COMPOSE_MODEL),
   },
   shared: {
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),

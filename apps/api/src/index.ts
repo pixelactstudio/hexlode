@@ -1,7 +1,14 @@
 import { db, pool } from "@hexlode/database/client";
 
 import { createApp } from "./app";
-import { RATE_LIMIT_SWEEP_INTERVAL_MS, RATE_LIMIT_WINDOW_MS, SERVER_MAX_REQUEST_BODY_BYTES, SHUTDOWN_GRACE_MS } from "./constants";
+import {
+  QUOTA_WINDOW_MS,
+  RATE_LIMIT_SWEEP_INTERVAL_MS,
+  RATE_LIMIT_WINDOW_MS,
+  SERVER_IDLE_TIMEOUT_SECONDS,
+  SERVER_MAX_REQUEST_BODY_BYTES,
+  SHUTDOWN_GRACE_MS,
+} from "./constants";
 import { env } from "./env";
 import { createPostgresRateLimitStore } from "./lib/postgres-rate-limit-store";
 import { describeError, logger } from "./lib/logger";
@@ -12,6 +19,7 @@ const server = Bun.serve({
   hostname: env.HOST,
   port: env.PORT,
   maxRequestBodySize: SERVER_MAX_REQUEST_BODY_BYTES,
+  idleTimeout: SERVER_IDLE_TIMEOUT_SECONDS,
   fetch: (request, bunServer) => app.fetch(request, { clientAddress: bunServer.requestIP(request)?.address }),
 });
 
@@ -19,7 +27,9 @@ logger.info("server_started", { port: server.port ?? env.PORT, revision: env.APP
 
 const rateLimitStore = createPostgresRateLimitStore(db);
 const sweep = setInterval(() => {
-  rateLimitStore.sweep(new Date(Date.now() - RATE_LIMIT_WINDOW_MS)).catch((error: unknown) => {
+  const now = Date.now();
+  const cutoffs = { requests: new Date(now - RATE_LIMIT_WINDOW_MS), quotas: new Date(now - QUOTA_WINDOW_MS) };
+  rateLimitStore.sweep(cutoffs).catch((error: unknown) => {
     logger.warn("rate_limit_sweep_failed", describeError(error));
   });
 }, RATE_LIMIT_SWEEP_INTERVAL_MS);
