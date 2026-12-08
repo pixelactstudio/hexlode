@@ -4,7 +4,7 @@
  */
 import { MAX_CUSTOM_NODE_MODULE_BYTES } from '@hexlode/core/custom-nodes'
 
-import { toApiError } from '#/features/api/errors'
+import { analyticsErrorCode, toApiError } from '#/features/api/errors'
 
 const MODULE_LIMIT = `${MAX_CUSTOM_NODE_MODULE_BYTES / (1024 * 1024)} MB`
 
@@ -58,4 +58,17 @@ export function uploadErrorMessage(reason: unknown): { title: string; descriptio
   }
   if (error.isUnauthorized) return { title: 'Not signed in', description: 'Sign in again to publish.' }
   return { title: 'Not published', description: error.message }
+}
+
+/**
+ * A failed upload as an analytics error code: the check an invalid module failed, when it is one
+ * the app knows, or the API's own code.
+ */
+export function uploadErrorCode(reason: unknown): string {
+  const error = toApiError(reason)
+  if (error.code === 'INVALID_MODULE') {
+    const code = checkCode(error.details)
+    if (code && Object.hasOwn(MODULE_CHECKS, code)) return code
+  }
+  return analyticsErrorCode(error)
 }

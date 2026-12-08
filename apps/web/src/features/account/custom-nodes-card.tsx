@@ -1,3 +1,4 @@
+import { AlertDialog } from '@astryxdesign/core/AlertDialog'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
@@ -8,6 +9,7 @@ import { List, ListItem } from '@astryxdesign/core/List'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Heading, Text } from '@astryxdesign/core/Text'
+import { Token } from '@astryxdesign/core/Token'
 import { Upload } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { type ReactNode, useRef, useState } from 'react'
@@ -16,7 +18,7 @@ import type { HubNode } from '@hexlode/api-contract/client'
 
 import { toApiError } from '#/features/api/errors'
 import { MODULE_FILE_ACCEPT, NODE_SDK_README_URL } from '#/features/custom-nodes/constants'
-import { useOwnHubNodes, useUploadHubNode } from '#/features/custom-nodes/queries'
+import { useArchiveHubNode, useOwnHubNodes, useUploadHubNode } from '#/features/custom-nodes/queries'
 import { shortHash } from '#/features/custom-nodes/registry'
 import { moduleFileProblem, uploadErrorMessage } from '#/features/custom-nodes/upload'
 
@@ -25,7 +27,8 @@ function formatDate(iso: string) {
 }
 
 function nodeDescription(node: HubNode) {
-  return [node.version, shortHash(node.sha256), `published ${formatDate(node.createdAt)}`].join(' · ')
+  const archived = node.archivedAt ? [`archived ${formatDate(node.archivedAt)}`] : []
+  return [node.version, shortHash(node.sha256), `published ${formatDate(node.createdAt)}`, ...archived].join(' · ')
 }
 
 /** A banner that grows into place and folds away. */
@@ -46,11 +49,14 @@ function Appearing({ id, children }: { id: string; children: ReactNode }) {
 
 /**
  * Custom nodes on the account page: publish a WebAssembly module to the Hub, checked for size
- * here and against the custom node ABI by the API, and the list of nodes this person published.
+ * here and against the custom node ABI by the API, and the list of nodes this person published,
+ * each of which they can archive after a confirmation.
  */
 export function CustomNodesCard({ userId }: { userId: string }) {
   const nodes = useOwnHubNodes(userId)
   const upload = useUploadHubNode()
+  const archive = useArchiveHubNode(userId)
+  const [archiving, setArchiving] = useState<HubNode | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const [refused, setRefused] = useState<string | null>(null)
   const [published, setPublished] = useState<HubNode | null>(null)
@@ -147,11 +153,47 @@ export function CustomNodesCard({ userId }: { userId: string }) {
         ) : (
           <List hasDividers>
             {items.map((node) => (
-              <ListItem key={node.sha256} label={node.name} description={nodeDescription(node)} />
+              <ListItem
+                key={node.sha256}
+                label={node.name}
+                description={nodeDescription(node)}
+                endContent={
+                  node.archivedAt ? (
+                    <Token label="Archived" size="sm" />
+                  ) : (
+                    <Button
+                      label="Archive"
+                      size="sm"
+                      variant="ghost"
+                      isLoading={archive.isPending && archive.variables === node.sha256}
+                      onClick={() => setArchiving(node)}
+                    />
+                  )
+                }
+              />
             ))}
           </List>
         )}
+        {archive.isError ? (
+          <Text type="supporting" color="secondary">
+            {toApiError(archive.error).message}
+          </Text>
+        ) : null}
       </VStack>
+      <AlertDialog
+        isOpen={archiving !== null}
+        onOpenChange={(open) => {
+          if (!open) setArchiving(null)
+        }}
+        title={`Archive “${archiving?.name ?? ''}”?`}
+        description="It leaves the Hub’s list and the Studio’s node library. Pipelines that already use it keep working. This cannot be undone."
+        actionLabel="Archive node"
+        actionVariant="destructive"
+        onAction={() => {
+          if (archiving) archive.mutate(archiving.sha256)
+          setArchiving(null)
+        }}
+      />
     </Card>
   )
 }

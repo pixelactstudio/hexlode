@@ -23,10 +23,7 @@ export const LIBRARY_HUB_NODES = 20
 /** How long the Hub's list of custom nodes stays fresh in the library. */
 export const HUB_NODES_STALE_MS = 60_000
 
-/**
- * The Hub lists everyone's custom nodes, newest first. The account page reads at most this many
- * pages of the largest size to find the ones the signed-in person published.
- */
+/** The account page reads at most this many pages of the largest size of the person's own nodes. */
 export const OWN_NODES_MAX_PAGES = 10
 
 /** An upload can take a while on a slow connection: a module is up to 4 MB. */

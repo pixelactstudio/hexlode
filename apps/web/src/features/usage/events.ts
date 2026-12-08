@@ -277,6 +277,20 @@ export const EVENTS = {
       })
       .strict(),
   },
+  custom_node_action: {
+    description:
+      'A custom node was uploaded to the Hub or archived: the module size, its setting count, how long the upload took and an error code when it failed. Never its name or hash.',
+    properties: z
+      .object({
+        action: z.enum(['upload', 'archive']),
+        result: z.enum(['ok', 'error']),
+        sizeBytes: count.optional(),
+        settingCount: count.optional(),
+        durationMs: z.number().nonnegative().optional(),
+        errorCode: code.optional(),
+      })
+      .strict(),
+  },
   colour_mode_changed: {
     description: 'The colour mode was changed.',
     properties: z.object({ mode: z.enum(COLOUR_MODES) }).strict(),
