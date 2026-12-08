@@ -10,15 +10,24 @@ import {
   SETTINGS_UNDO_WINDOW_MS,
 } from '#/features/studio/constants'
 import { makeRoom, type RoomOptions } from '#/features/studio/layout'
+import {
+  describeTool,
+  findPin,
+  labelPin,
+  pinField,
+  prunePins,
+  togglePin,
+} from '#/features/pipeline-tools/pins'
 
 export interface StudioState {
   pipeline: Pipeline
   name: string
   /**
-   * The tool and the custom nodes of the file or link the pipeline came from. The Studio does not
-   * edit them yet, so it keeps them as they were for the next save, export or link.
+   * How the pipeline shows as a tool: its title, description and pinned settings. Edited here as
+   * undoable changes; pins go with the nodes and settings they name.
    */
   tool?: PipelineTool
+  /** The custom nodes of the file or link the pipeline came from, kept for the next save. */
   requires?: PipelineRequirements
   savedId: string | null
   dirty: boolean
@@ -33,12 +42,21 @@ export interface StudioState {
 
 type Selection = Pick<StudioState, 'selectedNodeIds' | 'selectedNodeId'>
 
+/** What one undo step brings back: the pipeline and its tool. */
+interface Snapshot {
+  pipeline: Pipeline
+  tool: PipelineTool | undefined
+}
+
+/** The fold key of edits to the tool's title and description. */
+const TOOL_FOLD = '\u0000tool'
+
 const EMPTY: Pipeline = { nodes: [], connections: [] }
 
 export function createStudioStore(registry: NodeRegistry, now: () => number = () => Date.now()) {
   const listeners = new Set<() => void>()
-  let past: Pipeline[] = []
-  let future: Pipeline[] = []
+  let past: Snapshot[] = []
+  let future: Snapshot[] = []
   let lastSettingsEdit: { nodeId: string; at: number } | null = null
   /** The text pasted last and how many times, so each paste lands further along. */
   let lastPaste: { text: string; count: number } | null = null
@@ -82,19 +100,45 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
   }
 
   /**
-   * Records the current pipeline, or `before`, for undo, then replaces it. Quick changes with the
-   * same `foldKey`, such as settings edits to one node, become one undo step.
+   * Records the current pipeline, or `before`, with the tool for undo. Quick changes with the same
+   * `foldKey`, such as settings edits to one node, become one undo step.
    */
-  const change = (pipeline: Pipeline, options: { foldKey?: string; before?: Pipeline } = {}) => {
+  const record = (foldKey: string | undefined, before: Pipeline = state.pipeline) => {
     const fold =
-      options.foldKey !== undefined &&
-      lastSettingsEdit?.nodeId === options.foldKey &&
+      foldKey !== undefined &&
+      lastSettingsEdit?.nodeId === foldKey &&
       now() - lastSettingsEdit.at < SETTINGS_UNDO_WINDOW_MS
-    if (!fold) past = [...past, options.before ?? state.pipeline].slice(-MAX_UNDO_STEPS)
+    if (!fold) past = [...past, { pipeline: before, tool: state.tool }].slice(-MAX_UNDO_STEPS)
     future = []
-    lastSettingsEdit = options.foldKey ? { nodeId: options.foldKey, at: now() } : null
+    lastSettingsEdit = foldKey ? { nodeId: foldKey, at: now() } : null
+  }
+
+  /** Records an undo step, then replaces the pipeline. Pins of removed nodes go with them. */
+  const change = (pipeline: Pipeline, options: { foldKey?: string; before?: Pipeline } = {}) => {
+    record(options.foldKey, options.before)
     emit({
       pipeline,
+      tool: prunePins(state.tool, pipeline, registry),
+      dirty: true,
+      checks: checksOf(pipeline),
+      ...selection(state.selectedNodeIds, state.selectedNodeId, pipeline),
+    })
+  }
+
+  /** Records an undo step, then replaces the tool. Nothing is recorded when it stays the same. */
+  const changeTool = (tool: PipelineTool | undefined, foldKey?: string) => {
+    const next = prunePins(tool, state.pipeline, registry)
+    if (JSON.stringify(next) === JSON.stringify(state.tool)) return
+    record(foldKey)
+    emit({ tool: next, dirty: true })
+  }
+
+  /** Brings back a recorded pipeline and tool, for undo and redo. */
+  const restore = ({ pipeline, tool }: Snapshot) => {
+    lastSettingsEdit = null
+    emit({
+      pipeline,
+      tool,
       dirty: true,
       checks: checksOf(pipeline),
       ...selection(state.selectedNodeIds, state.selectedNodeId, pipeline),
@@ -296,7 +340,7 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
       emit({
         pipeline,
         name,
-        tool,
+        tool: prunePins(tool, pipeline, registry),
         requires,
         savedId,
         dirty,
@@ -553,10 +597,40 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
       for (const listener of listeners) listener()
     },
     commitMove(before: Pipeline) {
-      past = [...past, before].slice(-MAX_UNDO_STEPS)
-      future = []
-      lastSettingsEdit = null
+      record(undefined, before)
       emit({ dirty: true })
+    },
+    /**
+     * Pins a setting of a node for the tool, or unpins it, as one undo step. The first pin makes
+     * the tool, titled after the pipeline. Returns whether the setting is pinned afterwards.
+     */
+    togglePin(nodeId: string, setting: string) {
+      const node = state.pipeline.nodes.find((candidate) => candidate.id === nodeId)
+      // Only settings a tool page can show are pinned; a pin from elsewhere can still be removed.
+      if (!node || (!findPin(state.tool, nodeId, setting) && !pinField(registry, node, setting))) {
+        return false
+      }
+      changeTool(togglePin(state.tool, nodeId, setting, state.name))
+      return Boolean(
+        state.tool?.pinned.some((pin) => pin.node === nodeId && pin.setting === setting),
+      )
+    },
+    /** Names a pinned setting on the tool page; a blank label uses the setting's own name. */
+    labelPin(nodeId: string, setting: string, label: string) {
+      if (!state.tool) return
+      changeTool(labelPin(state.tool, nodeId, setting, label), `\u0000pin:${nodeId}:${setting}`)
+    },
+    /** Sets the tool's title or description, making the tool when there is none. */
+    describeTool(changes: { title?: string; description?: string }) {
+      changeTool(describeTool(state.tool, changes, state.name), TOOL_FOLD)
+    },
+    /** Makes the tool, titled after the pipeline, when there is none yet. */
+    ensureTool() {
+      if (!state.tool) changeTool(describeTool(undefined, {}, state.name))
+    },
+    /** Removes the tool and its pins, so links open the pipeline's usual page. */
+    removeTool() {
+      changeTool(undefined)
     },
     /** Selects one node, or none. */
     select(nodeId: string | null) {
@@ -581,27 +655,15 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
       const previous = past.at(-1)
       if (!previous) return
       past = past.slice(0, -1)
-      future = [state.pipeline, ...future]
-      lastSettingsEdit = null
-      emit({
-        pipeline: previous,
-        dirty: true,
-        checks: checksOf(previous),
-        ...selection(state.selectedNodeIds, state.selectedNodeId, previous),
-      })
+      future = [{ pipeline: state.pipeline, tool: state.tool }, ...future]
+      restore(previous)
     },
     redo() {
       const next = future[0]
       if (!next) return
       future = future.slice(1)
-      past = [...past, state.pipeline]
-      lastSettingsEdit = null
-      emit({
-        pipeline: next,
-        dirty: true,
-        checks: checksOf(next),
-        ...selection(state.selectedNodeIds, state.selectedNodeId, next),
-      })
+      past = [...past, { pipeline: state.pipeline, tool: state.tool }]
+      restore(next)
     },
   }
 }

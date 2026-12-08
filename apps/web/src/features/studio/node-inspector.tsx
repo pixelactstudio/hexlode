@@ -9,7 +9,7 @@ import { Heading, Text } from '@astryxdesign/core/Text'
 import { Download, SquareSplitHorizontal, Trash2, X } from 'lucide-react'
 
 import { IconTile } from '#/features/app-shell/icon-tile'
-import { describeTypes, type PipelineNode } from '@hexlode/format'
+import { describeTypes, type PipelineNode, type PipelineTool } from '@hexlode/format'
 import type { NodeRegistry } from '@hexlode/core/engine'
 import { FORMAT_NAMES } from '@hexlode/core/images'
 import { FileDrop } from '#/features/runs/file-drop'
@@ -18,6 +18,8 @@ import type { NodeStats } from '#/features/runs/run-stats'
 import { SourceList } from '#/features/runs/source-list'
 import { NODE_TYPES_WITH_SETTINGS, NodeSettings } from '#/features/studio/node-settings'
 import { NODE_ICONS, toneOf } from '#/features/studio/node-ui'
+import { pinnableSettings } from '#/features/pipeline-tools/pins'
+import { PinSettings } from '#/features/studio/pin-settings'
 import type { PreviewState, PreviewView, StudioSession } from '#/features/studio/studio-session'
 import { track } from '#/features/usage/usage'
 import { formatBytes, formatChange, formatCount, formatDuration } from '#/lib/format'
@@ -201,6 +203,7 @@ export function NodeInspector({
   node,
   run,
   previews,
+  tool,
   onClose,
 }: {
   session: StudioSession
@@ -208,6 +211,8 @@ export function NodeInspector({
   node: PipelineNode
   run: RunControllerState
   previews: PreviewState
+  /** The pipeline's tool, for the pins beside the node's settings. */
+  tool: PipelineTool | undefined
   onClose: () => void
 }) {
   const definition = registry.get(node.type)
@@ -278,6 +283,26 @@ export function NodeInspector({
           />
         </Section>
       ) : null}
+      {node.type === 'files' || pinnableSettings(registry, node).length === 0 ? null : (
+        <Section
+          title="Tool"
+          end={
+            tool && tool.pinned.length > 0 ? (
+              <Text type="supporting" hasTabularNumbers>
+                {`${formatCount(tool.pinned.length)} pinned`}
+              </Text>
+            ) : undefined
+          }
+        >
+          <PinSettings
+            store={session.store}
+            registry={registry}
+            node={node}
+            tool={tool}
+            isDisabled={run.running}
+          />
+        </Section>
+      )}
       {preview && node.type !== 'files' ? <SampleNotes preview={preview} /> : null}
       {node.type === 'compare' ? (
         <Section title="Before and after">

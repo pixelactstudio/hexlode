@@ -9,7 +9,7 @@ import { COLOUR_MODES } from '#/features/theme/constants'
 const count = z.number().int().nonnegative()
 const code = z.string().regex(/^[a-z0-9_]{1,40}$/)
 const nodeType = z.string().regex(/^[a-z0-9.-]{1,40}$/)
-export const SURFACES = ['quick-tool', 'pipeline-tool', 'built-in-tool', 'studio'] as const
+export const SURFACES = ['quick-tool', 'pipeline-tool', 'built-in-tool', 'studio', 'autopilot'] as const
 const surface = z.enum(SURFACES)
 /** A built-in tool's slug, as in `/tools/<slug>`. */
 const builtInTool = z.string().regex(/^[a-z0-9-]{1,40}$/)
@@ -47,7 +47,15 @@ export const EVENTS = {
     description: 'A page was opened.',
     properties: z
       .object({
-        page: z.enum(['home', 'quick-tool', 'pipeline-tool', 'built-in-tool', 'studio', 'privacy']),
+        page: z.enum([
+          'home',
+          'quick-tool',
+          'pipeline-tool',
+          'built-in-tool',
+          'studio',
+          'privacy',
+          'autopilot',
+        ]),
         tool: tool.optional(),
         builtInTool: builtInTool.optional(),
       })
@@ -155,6 +163,40 @@ export const EVENTS = {
         action: z.enum(['copy', 'open']),
         result: z.enum(['ok', 'error']),
         nodeCount: count,
+        errorCode: code.optional(),
+      })
+      .strict(),
+  },
+  tool_pin: {
+    description: 'A setting was pinned to or unpinned from a pipeline’s tool in the Studio: the node type.',
+    properties: z.object({ action: z.enum(['pin', 'unpin']), nodeType }).strict(),
+  },
+  tool_page: {
+    description:
+      'A pipeline’s tool was shared or removed in the Studio, or opened in tool mode: how many settings it pins.',
+    properties: z
+      .object({
+        action: z.enum(['share', 'remove', 'open']),
+        pinnedCount: count,
+        source: z.enum(['link', 'saved']).optional(),
+      })
+      .strict(),
+  },
+  autopilot_rule: {
+    description: 'An Autopilot rule was added, removed, paused or resumed, or its folders were allowed again.',
+    properties: z
+      .object({ action: z.enum(['add', 'remove', 'pause', 'resume', 'allow']), ruleCount: count })
+      .strict(),
+  },
+  autopilot_pass: {
+    description:
+      'An Autopilot rule found new or changed files and ran its pipeline on them: file counts, written outputs and an error code.',
+    properties: z
+      .object({
+        fileCount: count,
+        tooLarge: count,
+        written: count,
+        failed: count,
         errorCode: code.optional(),
       })
       .strict(),

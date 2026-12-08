@@ -6,7 +6,11 @@ import { useEffect, useState } from 'react'
 
 import { productRegistry } from '@hexlode/core/nodes'
 import { openInStudio } from '#/features/pipeline-tools/open-in-studio'
-import { Missing, PipelineToolBody } from '#/features/pipeline-tools/pipeline-tool-page'
+import {
+  Missing,
+  PipelineToolBody,
+  useToolOpened,
+} from '#/features/pipeline-tools/pipeline-tool-page'
 import { type NamedPipeline, PipelineFileError, readPipelineLink } from '@hexlode/format'
 import { pipelineStore } from '#/features/pipelines/storage'
 import { ToolPageFrame } from '#/features/tools/tool-page'
@@ -65,12 +69,30 @@ export function SharedPipelineToolPage() {
   const showToast = useToast()
   const opened = useLinkedPipeline()
   const [savedId, setSavedId] = useState<string | null>(null)
+  useToolOpened(opened.status === 'ready' ? opened.named.tool : undefined, 'link')
 
   if (opened.status === 'reading') return null
   if (opened.status === 'failed') {
     return <Missing title="This link cannot be opened" description={opened.message} />
   }
   const { named } = opened
+  const openStudio = () => {
+    openInStudio(named)
+    void navigate({ to: '/studio', search: { pipeline: undefined } })
+  }
+  if (named.tool) {
+    return (
+      <ToolPageFrame
+        title={named.tool.title}
+        description={named.tool.description}
+        actions={
+          <Button label="Open in the Studio" size="sm" variant="ghost" onClick={openStudio} />
+        }
+      >
+        <PipelineToolBody pipeline={named.pipeline} tool={named.tool} />
+      </ToolPageFrame>
+    )
+  }
   const save = () => {
     try {
       const saved = pipelineStore().save(named)
@@ -99,15 +121,7 @@ export function SharedPipelineToolPage() {
           ) : (
             <Button label="Save to my tools" size="sm" variant="ghost" onClick={save} />
           )}
-          <Button
-            label="Open in the Studio"
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              openInStudio(named)
-              void navigate({ to: '/studio', search: { pipeline: undefined } })
-            }}
-          />
+          <Button label="Open in the Studio" size="sm" variant="ghost" onClick={openStudio} />
         </HStack>
       }
     >

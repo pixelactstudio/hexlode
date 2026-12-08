@@ -7,8 +7,10 @@ import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { PageColumn } from '#/features/app-shell/page-column'
-import { type Pipeline, validatePipeline } from '@hexlode/format'
+import { type Pipeline, type PipelineTool, validatePipeline } from '@hexlode/format'
 import { productRegistry } from '@hexlode/core/nodes'
+import { PinnedFields } from '#/features/pipeline-tools/pinned-fields'
+import { toolFields, withPinnedValue } from '#/features/pipeline-tools/pins'
 import { useSharePipeline } from '#/features/pipeline-tools/use-share-pipeline'
 import { pipelineStore } from '#/features/pipelines/storage'
 import { createRunController, type Surface } from '#/features/runs/run-controller'
@@ -17,6 +19,7 @@ import { useController, useRunState } from '#/features/runs/use-run-controller'
 import { NodeSettings } from '#/features/studio/node-settings'
 import { PipelineSteps } from '#/features/studio/pipeline-steps'
 import { ToolColumns, ToolPageFrame } from '#/features/tools/tool-page'
+import { track } from '#/features/usage/usage'
 import { usePageView } from '#/features/usage/use-page-view'
 
 function outputsOf(pipeline: Pipeline) {
@@ -75,10 +78,13 @@ function AdjustableSettings({
 
 /**
  * The body of every pipeline tool page: images on the left, the pipeline's steps, any settings the
- * tool lets people change and the run button on the right, the results below.
+ * tool lets people change and the run button on the right, the results below. In tool mode, given
+ * the pipeline's `tool`, the right shows only its pinned settings; changes to them last for this
+ * page and are never saved.
  */
 export function PipelineToolBody({
   pipeline,
+  tool,
   surface = 'pipeline-tool',
   builtInTool,
   adjustable = [],
@@ -87,7 +93,8 @@ export function PipelineToolBody({
   onPipelineChange,
 }: {
   pipeline: Pipeline
-  surface?: Exclude<Surface, 'studio' | 'quick-tool'>
+  tool?: PipelineTool
+  surface?: Exclude<Surface, 'studio' | 'quick-tool' | 'autopilot'>
   builtInTool?: string
   /** Ids of the nodes whose settings the page shows. */
   adjustable?: readonly string[]
@@ -131,7 +138,7 @@ export function PipelineToolBody({
         start={<FilesSection controller={controller} state={state} />}
         end={
           <ToolPanel
-            title={adjustable.length > 0 ? 'Steps and settings' : 'Steps'}
+            title={tool ? 'Settings' : adjustable.length > 0 ? 'Steps and settings' : 'Steps'}
             footer={
               <RunSection
                 controller={controller}
@@ -144,23 +151,65 @@ export function PipelineToolBody({
               />
             }
           >
-            <VStack gap={4}>
-              <PipelineSteps pipeline={current} registry={productRegistry} />
-              <AdjustableSettings
+            {tool ? (
+              <ToolSettings
                 pipeline={current}
-                nodeIds={adjustable}
-                onChange={(nodeId, changes) =>
-                  setCurrent((previous) => withSettings(previous, nodeId, changes))
-                }
+                tool={tool}
+                onChange={setCurrent}
                 isDisabled={state.running}
               />
-            </VStack>
+            ) : (
+              <VStack gap={4}>
+                <PipelineSteps pipeline={current} registry={productRegistry} />
+                <AdjustableSettings
+                  pipeline={current}
+                  nodeIds={adjustable}
+                  onChange={(nodeId, changes) =>
+                    setCurrent((previous) => withSettings(previous, nodeId, changes))
+                  }
+                  isDisabled={state.running}
+                />
+              </VStack>
+            )}
           </ToolPanel>
         }
       />
       <ResultsSection state={state} />
     </VStack>
   )
+}
+
+/** The pinned settings of a tool, changing the pipeline this page runs. */
+function ToolSettings({
+  pipeline,
+  tool,
+  onChange,
+  isDisabled,
+}: {
+  pipeline: Pipeline
+  tool: PipelineTool
+  onChange: (update: (previous: Pipeline) => Pipeline) => void
+  isDisabled: boolean
+}) {
+  const fields = toolFields({ name: tool.title, pipeline, tool }, productRegistry)
+  if (fields.length === 0) return <Text type="supporting">This tool has no settings to change.</Text>
+  return (
+    <PinnedFields
+      fields={fields}
+      onChange={(pin, value, child) =>
+        onChange((previous) => withPinnedValue(previous, productRegistry, pin, value, child))
+      }
+      isDisabled={isDisabled}
+    />
+  )
+}
+
+/** Counts one opening of a pipeline in tool mode. */
+export function useToolOpened(tool: PipelineTool | undefined, source: 'link' | 'saved') {
+  const pinnedCount = tool?.pinned.length
+  useEffect(() => {
+    if (pinnedCount !== undefined) track('tool_page', { action: 'open', pinnedCount, source })
+  }, [pinnedCount, source])
 }
 
 export function Missing({ title, description }: { title: string; description: string }) {
@@ -194,6 +243,7 @@ export function PipelineToolPage({ pipelineId }: { pipelineId: string }) {
     () => store.get(pipelineId),
     () => undefined,
   )
+  useToolOpened(mounted ? saved?.tool : undefined, 'saved')
   if (!mounted) return null
   if (!saved) {
     return (
@@ -205,6 +255,28 @@ export function PipelineToolPage({ pipelineId }: { pipelineId: string }) {
   }
   const problem = pipelineProblem(saved.pipeline)
   if (problem) return <Missing title="This pipeline cannot run" description={problem} />
+  if (saved.tool) {
+    return (
+      <ToolPageFrame
+        title={saved.tool.title}
+        description={saved.tool.description}
+        actions={
+          <Button
+            label="Open in the Studio"
+            size="sm"
+            variant="ghost"
+            onClick={() => void navigate({ to: '/studio', search: { pipeline: saved.id } })}
+          />
+        }
+      >
+        <PipelineToolBody
+          pipeline={saved.pipeline}
+          tool={saved.tool}
+          countRun={() => pipelineStore().recordRun(saved.id)}
+        />
+      </ToolPageFrame>
+    )
+  }
   return (
     <ToolPageFrame
       title={saved.name}
