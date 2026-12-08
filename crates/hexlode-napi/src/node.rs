@@ -1,8 +1,8 @@
 //! The functions Node calls. napi-derive generates the unsafe Node-API glue around them, so this
 //! module allows `unsafe_code` for that generated code; everything written here is safe Rust.
 //!
-//! `runPipeline` checks its arguments and copies the files' bytes on the JavaScript thread, then
-//! runs on the libuv thread pool. A panic there is caught and rejects the promise, because
+//! `runPipeline` checks its arguments and copies the files' and the custom node modules' bytes on
+//! the JavaScript thread, then runs on the libuv thread pool. A panic there is caught and rejects the promise, because
 //! unwinding into Node would abort the process.
 #![allow(unsafe_code)]
 // napi passes arguments by value; the generated glue owns them either way.
@@ -15,8 +15,8 @@ use napi::{Env, Error, Result, Status, Task};
 use napi_derive::napi;
 
 use crate::boundary::{
-    BoundaryError, CheckedOptions, InputFile, RawOptions, check_files, check_options,
-    check_pipeline_size, codes,
+    BoundaryError, CheckedOptions, InputFile, ModuleFile, RawOptions, check_files, check_modules,
+    check_options, check_pipeline_size, codes,
 };
 use crate::runner::{self, Issue, RunOutcome};
 
@@ -26,6 +26,16 @@ pub struct RunFile {
     /// Its relative path, such as `trip/beach.jpg`.
     pub name: String,
     /// Its bytes.
+    pub bytes: Buffer,
+}
+
+/// A custom node module the pipeline needs: the SHA-256 of its bytes and the bytes.
+#[napi(object)]
+pub struct RunCustomNode {
+    /// The SHA-256 of its bytes, in lowercase hex, as the pipeline's `requires.customNodes` lists
+    /// it. The bytes must hash to it.
+    pub sha256: String,
+    /// Its bytes: a WebAssembly module.
     pub bytes: Buffer,
 }
 
@@ -113,6 +123,7 @@ fn to_js_issue(issue: Issue) -> RunIssue {
 pub struct RunPipelineTask {
     pipeline_json: String,
     files: Vec<InputFile>,
+    modules: Vec<ModuleFile>,
     options: CheckedOptions,
 }
 
@@ -124,8 +135,11 @@ impl Task for RunPipelineTask {
     fn compute(&mut self) -> Result<Self::Output> {
         let pipeline_json = std::mem::take(&mut self.pipeline_json);
         let files = std::mem::take(&mut self.files);
+        let modules = std::mem::take(&mut self.modules);
         let options = self.options;
-        match catch_unwind(AssertUnwindSafe(move || runner::run(&pipeline_json, files, &options))) {
+        match catch_unwind(AssertUnwindSafe(move || {
+            runner::run(&pipeline_json, files, modules, &options)
+        })) {
             Ok(Ok(outcome)) => Ok(outcome),
             Ok(Err(error)) => Err(to_js_error(&error)),
             Err(_) => Err(panicked()),
@@ -154,6 +168,7 @@ impl Task for RunPipelineTask {
 fn prepare(
     pipeline_json: String,
     files: Vec<RunFile>,
+    custom_nodes: Vec<RunCustomNode>,
     options: &RunPipelineOptions,
 ) -> std::result::Result<RunPipelineTask, BoundaryError> {
     let options = check_options(&RawOptions {
@@ -164,6 +179,7 @@ fn prepare(
     })?;
     check_pipeline_size(pipeline_json.len())?;
     check_files(files.iter().map(|file| (file.name.as_str(), file.bytes.len())))?;
+    check_modules(custom_nodes.iter().map(|module| (module.sha256.as_str(), module.bytes.len())))?;
     // The bytes are copied, so the run never reads memory JavaScript owns.
     let files = files
         .into_iter()
@@ -172,22 +188,35 @@ fn prepare(
             name: file.name,
         })
         .collect();
+    let modules = custom_nodes
+        .into_iter()
+        .map(|module| ModuleFile {
+            bytes: module.bytes.to_vec(),
+            sha256: module.sha256,
+        })
+        .collect();
     Ok(RunPipelineTask {
         pipeline_json,
         files,
+        modules,
         options,
     })
 }
 
-/// Runs a pipeline over files on the libuv thread pool. Rejects with `<code>: <message>` when the
-/// options, the files or the pipeline are refused.
+/// Runs a pipeline over files on the libuv thread pool, with the custom node modules it needs.
+/// Rejects with `<code>: <message>` when the options, the files, the modules or the pipeline are
+/// refused.
 #[napi]
 pub fn run_pipeline(
     pipeline_json: String,
     files: Vec<RunFile>,
     options: RunPipelineOptions,
+    custom_nodes: Option<Vec<RunCustomNode>>,
 ) -> Result<AsyncTask<RunPipelineTask>> {
-    match catch_unwind(AssertUnwindSafe(move || prepare(pipeline_json, files, &options))) {
+    let custom_nodes = custom_nodes.unwrap_or_default();
+    match catch_unwind(AssertUnwindSafe(move || {
+        prepare(pipeline_json, files, custom_nodes, &options)
+    })) {
         Ok(Ok(task)) => Ok(AsyncTask::new(task)),
         Ok(Err(error)) => Err(to_js_error(&error)),
         Err(_) => Err(panicked()),

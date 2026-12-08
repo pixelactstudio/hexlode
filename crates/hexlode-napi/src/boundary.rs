@@ -1,11 +1,12 @@
-//! Checks on everything that crosses from JavaScript: the options, the files and the pipeline's
-//! size. The limits here are ceilings; the API passes lower ones of its own through the options
+//! Checks on everything that crosses from JavaScript: the options, the files, the custom node
+//! modules and the pipeline's size. The limits here are ceilings; the API passes lower ones of its own through the options
 //! and its own checks.
 
 use std::time::Duration;
 
+use hexlode_engine::custom::MAX_MODULE_BYTES;
 use hexlode_engine::limits::{MAX_DECODE_BYTES, MAX_INPUT_BYTES};
-use hexlode_format::constants::MAX_PIPELINE_FILE_BYTES;
+use hexlode_format::constants::{MAX_CUSTOM_NODES, MAX_PIPELINE_FILE_BYTES};
 
 /// Stable codes a refusal starts with. The API matches on these, never on messages.
 pub mod codes {
@@ -15,6 +16,15 @@ pub mod codes {
     pub const INVALID_PIPELINE: &str = "invalid_pipeline";
     /// The pipeline uses node types the native engine does not run.
     pub const UNSUPPORTED_NODES: &str = "unsupported_nodes";
+    /// The pipeline uses a custom node whose module was not given. The message names each by its
+    /// id and SHA-256.
+    pub const CUSTOM_NODE_MISSING: &str = "custom_node_missing";
+    /// A custom node module the pipeline uses was refused. The message goes on with the host's
+    /// code, such as `invalid_module` or `hash_mismatch`, then `: ` and a sentence.
+    pub const INVALID_CUSTOM_NODE: &str = "invalid_custom_node";
+    /// The custom node modules are too many, one is too large, or one has a malformed or repeated
+    /// SHA-256.
+    pub const INVALID_CUSTOM_NODES: &str = "invalid_custom_nodes";
     /// The run has no files.
     pub const NO_FILES: &str = "no_files";
     /// The run has more files than the binding takes.
@@ -55,6 +65,10 @@ pub const MAX_MEMORY_BYTES: u64 = 64 * 1024 * 1024 * 1024;
 pub const MAX_TIMEOUT_MS: u64 = 30 * 60 * 1000;
 /// The most pixels of one image: the engine's own decode limit, at four bytes a pixel.
 pub const MAX_PIXELS: u64 = MAX_DECODE_BYTES / 4;
+/// The most custom node modules one run takes: as many as a pipeline may require.
+pub const MAX_MODULES: usize = MAX_CUSTOM_NODES;
+/// The largest custom node module, in bytes: the host's own limit.
+pub const MAX_MODULE_FILE_BYTES: usize = MAX_MODULE_BYTES;
 
 /// Why the binding refused a run. Its message in JavaScript is `<code>: <message>`.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -108,6 +122,16 @@ pub struct InputFile {
     /// Its relative path, such as `trip/beach.jpg`.
     pub name: String,
     /// Its bytes.
+    pub bytes: Vec<u8>,
+}
+
+/// A custom node module as the binding keeps it: the SHA-256 the caller says it has, and a copy
+/// of its bytes. The bytes are checked against the SHA-256 when the module is loaded.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModuleFile {
+    /// The SHA-256 of its bytes, in lowercase hex.
+    pub sha256: String,
+    /// Its bytes: a WebAssembly module.
     pub bytes: Vec<u8>,
 }
 
@@ -190,6 +214,47 @@ pub fn check_files<'a>(
             codes::INPUT_TOO_LARGE,
             format!("The files of a run add up to at most {MAX_TOTAL_BYTES} bytes."),
         ));
+    }
+    Ok(())
+}
+
+fn is_sha256(text: &str) -> bool {
+    text.len() == 64 && text.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// Checks the custom node modules before their bytes are copied: their count, and each one's
+/// SHA-256 and size. Takes each module's SHA-256 and length.
+pub fn check_modules<'a>(
+    modules: impl ExactSizeIterator<Item = (&'a str, usize)>,
+) -> Result<(), BoundaryError> {
+    let count = modules.len();
+    if count > MAX_MODULES {
+        return Err(BoundaryError::new(
+            codes::INVALID_CUSTOM_NODES,
+            format!("A run takes at most {MAX_MODULES} custom node modules; this one has {count}."),
+        ));
+    }
+    let mut seen: Vec<&str> = Vec::with_capacity(count);
+    for (index, (sha256, length)) in modules.enumerate() {
+        if !is_sha256(sha256) {
+            return Err(BoundaryError::new(
+                codes::INVALID_CUSTOM_NODES,
+                format!("Custom node module {index} needs its SHA-256 as 64 lowercase hex digits."),
+            ));
+        }
+        if seen.contains(&sha256) {
+            return Err(BoundaryError::new(
+                codes::INVALID_CUSTOM_NODES,
+                format!("Custom node module {index} repeats the SHA-256 {sha256}."),
+            ));
+        }
+        if length > MAX_MODULE_FILE_BYTES {
+            return Err(BoundaryError::new(
+                codes::INVALID_CUSTOM_NODES,
+                format!("Custom node module {index} is larger than {MAX_MODULE_FILE_BYTES} bytes."),
+            ));
+        }
+        seen.push(sha256);
     }
     Ok(())
 }
@@ -308,6 +373,30 @@ mod tests {
 
         let fine = [("a.png", 10), ("trip/b.jpg", 20)];
         assert_eq!(check_files(fine.into_iter()), Ok(()));
+    }
+
+    #[test]
+    fn modules_are_checked_by_count_hash_and_size() {
+        let sha = "ab".repeat(32);
+        let other = "cd".repeat(32);
+        assert_eq!(check_modules(std::iter::empty()), Ok(()));
+        assert_eq!(check_modules([(sha.as_str(), 10), (other.as_str(), MAX_MODULE_FILE_BYTES)].into_iter()), Ok(()));
+
+        let hashes: Vec<String> = (0..=MAX_MODULES).map(|index| format!("{index:064x}")).collect();
+        let many: Vec<(&str, usize)> = hashes.iter().map(|hash| (hash.as_str(), 1)).collect();
+        assert_eq!(check_modules(many.into_iter()).unwrap_err().code, codes::INVALID_CUSTOM_NODES);
+
+        let upper = "AB".repeat(32);
+        let short = "ab".repeat(31);
+        for bad in [upper.as_str(), short.as_str(), "", "../etc/passwd"] {
+            let error = check_modules([(sha.as_str(), 1), (bad, 1)].into_iter()).unwrap_err();
+            assert_eq!(error.code, codes::INVALID_CUSTOM_NODES, "{bad}");
+            assert!(error.message.starts_with("Custom node module 1 "), "{}", error.message);
+        }
+        let repeated = check_modules([(sha.as_str(), 1), (sha.as_str(), 2)].into_iter()).unwrap_err();
+        assert!(repeated.message.contains("repeats"), "{}", repeated.message);
+        let large = check_modules([(sha.as_str(), MAX_MODULE_FILE_BYTES + 1)].into_iter()).unwrap_err();
+        assert_eq!(large.code, codes::INVALID_CUSTOM_NODES);
     }
 
     #[test]
