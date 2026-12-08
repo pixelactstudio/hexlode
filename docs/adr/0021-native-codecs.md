@@ -1,9 +1,11 @@
 # Native codecs are Rust crates, with libwebp and libdeflate built from source
 
-The native engine reads and writes images through `crates/hexlode-codecs`. It decodes the ten
-formats the web app opens (JPEG, PNG, WebP, AVIF, JPEG XL, QOI, GIF, HEIC, BMP and TIFF) to 8-bit
-RGBA, and encodes the six it writes (JPEG, PNG, WebP, AVIF, JPEG XL and QOI) with the web app's
-default settings. It reads, strips and sets EXIF, XMP and ICC metadata in place, by the same rules
+The native engine reads and writes images through `crates/hexlode-codecs`. It decodes the seven
+formats the web app opens (JPEG, PNG, WebP, AVIF, JPEG XL, QOI and HEIC) to 8-bit RGBA, and encodes
+the six it writes (JPEG, PNG, WebP, AVIF, JPEG XL and QOI) with the web app's default settings. The
+crate also decodes GIF, BMP and TIFF, but neither engine takes them as items: the web app refuses
+them at file intake, and the native engine fails them with `unsupported_format`, so both engines
+accept the same files. Opening them in Hexlode is a later decision for both engines at once. It reads, strips and sets EXIF, XMP and ICC metadata in place, by the same rules
 as the browser engine, so both engines give the same files for the same pipeline.
 
 Every decoder and encoder is a Rust crate. Two C libraries remain, each compiled from source by
@@ -91,8 +93,8 @@ HEIC. Nothing is re-encoded to change metadata.
 - **Gaps against the browser.** ravif has no lossless mode, so lossless AVIF, which the web app
   offers, reports that it is not supported. The encoder settings are quality, lossless and effort;
   the web app's chroma subsampling, progressive, near-lossless, sharp YUV and PNG interlace
-  settings keep their defaults. GIF gives its first frame only. GIF, BMP and TIFF metadata is neither read nor edited, and editing it reports that it is not
-  supported. JPEG XL metadata is written into the container without the colour profile, which
+  settings keep their defaults. For GIF, BMP and TIFF, which only the crate decodes, GIF gives its first frame only, and
+  their metadata is neither read nor edited. JPEG XL metadata is written into the container without the colour profile, which
   JPEG XL keeps in its codestream. A JPEG XL file whose codestream is rotated reports its EXIF
   orientation as upright, where browsers turn such files twice.
 - **Panics.** Caught panics depend on unwinding. A binary built with `panic = "abort"` would end on
