@@ -22,7 +22,9 @@ failures, warnings, delivered paths, and for each file its format, size, metadat
 upright pixels with a tolerance. `support.json` lists, for every node type, which engines run it; a
 case runs on an engine only when every node it uses is supported there. The native runner is
 `crates/hexlode-engine/tests/conformance.rs`, and it also fails when `support.json` disagrees with
-the engine's registry.
+the engine's registry. The browser runner, `packages/conformance/src/__tests__/conformance.browser.test.ts`,
+runs the same cases through `@hexlode/core` in headless Chromium and holds the `browser` column to
+the browser registry the same way.
 
 ## Why
 
@@ -46,8 +48,8 @@ the engine's registry.
   `support.json` until the native one lands with conformance cases.
 - The native engine has no step cache yet and keeps items waiting at combining nodes in memory,
   within the run's memory budget.
-- The browser has no conformance runner yet, so today the cases hold the native engine to outputs
-  checked against the browser by hand.
+- The browser engine reports item failures without error codes, so the browser runner compares
+  failing nodes and only the native runner compares failure codes.
 - Rust tests follow Cargo's layout instead of the repository's `__tests__/` folders: unit tests in
   a `#[cfg(test)]` module at the end of each file, integration tests in each crate's `tests/`.
 - The engine and CLI need Rust 1.94 because the codecs do; `hexlode-format` alone builds with 1.85.
