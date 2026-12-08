@@ -5,7 +5,8 @@
 .vscode
 .claude
 .agents
-crates
+# The native addon builds from crates/; build output never enters the context.
+**/target
 docs
 **/node_modules
 **/.turbo
