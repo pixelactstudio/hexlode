@@ -1,15 +1,15 @@
 import { useToast } from "@astryxdesign/core/Toast";
 
-import { isCustomNodeType, type NamedPipeline, PipelineLinkTooLong, pipelineLinkUrl } from "@hexlode/format";
+import { type NamedPipeline, PipelineLinkTooLong, pipelineLinkUrl } from "@hexlode/format";
 
-import { dropEmbedSnippet } from "#/features/studio/embed-snippet";
+import { dropEmbedSnippet, embeddablePipeline, embedProblem } from "#/features/studio/embed-snippet";
 import { track } from "#/features/usage/usage";
 
 const TOAST_ID = "pipeline-embed";
 
 /**
  * Copies the HTML that embeds a pipeline on a website with Drop, and says how it went. A pipeline
- * too large for a link, or one with custom nodes, which Drop does not run, is refused with a reason.
+ * too large for a link, or one Drop cannot run (see `embedProblem`), is refused with a reason.
  */
 export function useEmbedPipeline() {
   const showToast = useToast();
@@ -19,13 +19,14 @@ export function useEmbedPipeline() {
       showToast({ body, type: "error", uniqueID: TOAST_ID });
       track("pipeline_link", { action: "embed", result: "error", nodeCount, errorCode });
     };
-    if (named.pipeline.nodes.some((node) => isCustomNodeType(node.type))) {
-      refuse("Drop runs built-in nodes only, so this pipeline cannot be embedded yet.", "custom_nodes");
+    const problem = embedProblem(named);
+    if (problem) {
+      refuse(problem.message, problem.code);
       return;
     }
     let link: string;
     try {
-      link = await pipelineLinkUrl(window.location.origin, named);
+      link = await pipelineLinkUrl(window.location.origin, embeddablePipeline(named));
     } catch (reason) {
       if (reason instanceof PipelineLinkTooLong) {
         refuse(

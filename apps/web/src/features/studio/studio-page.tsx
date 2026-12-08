@@ -63,6 +63,7 @@ import {
   TemplatePicker,
 } from '#/features/studio/studio-dialogs'
 import { ToolDialog } from '#/features/studio/tool-dialog'
+import { embedProblem } from '#/features/studio/embed-snippet'
 import { useEmbedPipeline } from '#/features/studio/use-embed-pipeline'
 import { createStudioSession, type StudioSession } from '#/features/studio/studio-session'
 import type { CustomNodeChoice } from '#/features/studio/studio-store'
@@ -330,6 +331,8 @@ function Studio({
   const selected = studio.pipeline.nodes.find((node) => node.id === studio.selectedNodeId)
   const hasFiles = studio.pipeline.nodes.some((node) => node.type === 'files')
   const hasOutput = studio.pipeline.nodes.some((node) => node.type === 'output')
+  // Drop cannot run every pipeline; the menu says why instead of copying a snippet that fails.
+  const notEmbeddable = embedProblem(studio)
 
   const start = async () => {
     await session.sync()
@@ -511,7 +514,9 @@ function Studio({
               { type: 'divider' },
               { label: 'Tool page…', onClick: () => setDialog('tool') },
               { label: 'Share as a tool', onClick: shareAsTool },
-              { label: 'Embed on a website', onClick: () => void embed(store.named()) },
+              notEmbeddable
+                ? { label: notEmbeddable.label, isDisabled: true }
+                : { label: 'Embed on a website', onClick: () => void embed(store.named()) },
               ...(hasApi ? [{ label: 'Publish to the Hub…', onClick: () => setDialog('hub') }] : []),
               ...(studio.savedId
                 ? [
