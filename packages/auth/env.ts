@@ -18,7 +18,12 @@ export function authEnv() {
       PASSKEY_RP_ID: z.string().min(1).optional(),
       CLIENT_IP_HEADER: z.enum(CLIENT_IP_HEADERS).optional(),
       /** Proxies in front of the API that append to `x-forwarded-for`; read only with that header. */
-      CLIENT_IP_TRUSTED_PROXIES: z.coerce.number().int().min(1).max(MAX_TRUSTED_PROXIES).default(DEFAULT_TRUSTED_PROXIES),
+      CLIENT_IP_TRUSTED_PROXIES: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(MAX_TRUSTED_PROXIES)
+        .default(DEFAULT_TRUSTED_PROXIES),
     },
     runtimeEnv: process.env,
     emptyStringAsUndefined: true,

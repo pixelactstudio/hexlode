@@ -63,9 +63,7 @@ describe("inspectModule", () => {
   });
 
   it("refuses modules that declare no memory maximum", async () => {
-    const error = await inspectModule(customNodeModule({ memory: { minimum: 1 } })).catch(
-      (reason: unknown) => reason,
-    );
+    const error = await inspectModule(customNodeModule({ memory: { minimum: 1 } })).catch((reason: unknown) => reason);
     expect(error).toEqual(refused("out_of_memory"));
     expect((error as CustomNodeError).message).toContain("maximum");
   });
@@ -74,9 +72,9 @@ describe("inspectModule", () => {
     await expect(inspectModule(customNodeModule({ memory: { minimum: 1, maximum: 8193 } }))).rejects.toEqual(
       refused("out_of_memory"),
     );
-    await expect(
-      inspectModule(customNodeModule({ memory: { minimum: 1, maximum: 8192 } })),
-    ).resolves.toMatchObject({ manifest: INVERT_MANIFEST });
+    await expect(inspectModule(customNodeModule({ memory: { minimum: 1, maximum: 8192 } }))).resolves.toMatchObject({
+      manifest: INVERT_MANIFEST,
+    });
   });
 
   it("accepts a declared maximum within the limit", async () => {

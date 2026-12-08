@@ -1060,11 +1060,8 @@ mod tests {
         let elsewhere = tempfile::tempdir().unwrap();
         fs::write(elsewhere.path().join("secret.png"), b"x").unwrap();
         std::os::unix::fs::symlink(elsewhere.path(), root.join("linked")).unwrap();
-        std::os::unix::fs::symlink(
-            elsewhere.path().join("secret.png"),
-            root.join("link.png"),
-        )
-        .unwrap();
+        std::os::unix::fs::symlink(elsewhere.path().join("secret.png"), root.join("link.png"))
+            .unwrap();
         let mut intake = intake(&root);
         let now = Instant::now();
         assert!(intake.offer(

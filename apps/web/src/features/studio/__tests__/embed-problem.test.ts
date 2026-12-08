@@ -7,7 +7,12 @@ import { embeddablePipeline, embedProblem } from "#/features/studio/embed-snippe
 const SHA = "d".repeat(64);
 
 function pipeline(types: string[], requires?: NamedPipeline["requires"]): NamedPipeline {
-  const nodes = types.map((type, index) => ({ id: `n${index}`, type, settings: {}, position: { x: index * 200, y: 0 } }));
+  const nodes = types.map((type, index) => ({
+    id: `n${index}`,
+    type,
+    settings: {},
+    position: { x: index * 200, y: 0 },
+  }));
   const connections = nodes.slice(1).map((node, index) => ({
     id: `c${index}`,
     source: nodes[index]?.id ?? "",

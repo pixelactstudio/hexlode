@@ -45,11 +45,11 @@ function useAuthAction() {
 }
 
 function SignIn({ signInError }: { signInError: string | undefined }) {
-  const { loadAuth } = useApiConnection()
-  const refresh = useRefreshSession()
-  const { running, error, run } = useAuthAction()
-  const returnTo = `${window.location.origin}/account`
-  const shown = error?.message ?? (signInError ? signInErrorMessage(signInError) : null)
+  const { loadAuth } = useApiConnection();
+  const refresh = useRefreshSession();
+  const { running, error, run } = useAuthAction();
+  const returnTo = `${window.location.origin}/account`;
+  const shown = error?.message ?? (signInError ? signInErrorMessage(signInError) : null);
   return (
     <Card padding={5}>
       <VStack gap={4}>

@@ -173,7 +173,9 @@ describe("GET /v1/hub/nodes?scope=mine", () => {
     const name = `Shared ${crypto.randomUUID().slice(0, 8)}`;
     const mine = await publishedNode(owner, `${name} a`);
     const theirs = await publishedNode(other, `${name} b`);
-    const body = await readJson(await call(app, `/v1/hub/nodes?q=${encodeURIComponent(name)}`, { cookie: owner.cookie }));
+    const body = await readJson(
+      await call(app, `/v1/hub/nodes?q=${encodeURIComponent(name)}`, { cookie: owner.cookie }),
+    );
     expect((body.items as { sha256: string }[]).map((item) => item.sha256).sort()).toEqual(
       [mine.sha256, theirs.sha256].sort(),
     );

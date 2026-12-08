@@ -143,7 +143,9 @@ export function createApp(options: AppOptions = {}) {
   app.use("/v1/*", resolvePrincipal(database));
   app.use("/v1/*", rateLimitByCaller(limiter, rateLimits.perCaller));
 
-  app.on(["GET", "POST"], `${AUTH_BASE_PATH}/*`, (c) => auth.handler(withResolvedClientIp(c.req.raw, c.get("clientIp"))));
+  app.on(["GET", "POST"], `${AUTH_BASE_PATH}/*`, (c) =>
+    auth.handler(withResolvedClientIp(c.req.raw, c.get("clientIp"))),
+  );
 
   app.route(HUB_PIPELINES_BASE_PATH, createHubPipelineRoutes(database));
   app.route(HUB_NODES_BASE_PATH, createHubNodeRoutes(database, { settings: hubNodes, quotaLimiter }));

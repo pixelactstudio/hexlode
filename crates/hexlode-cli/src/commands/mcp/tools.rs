@@ -419,7 +419,10 @@ fn run_pipeline(arguments: &RunArguments, context: &ToolContext) -> Result<Value
             Err(Failure::new(
                 Exit::Usage,
                 "path_not_allowed",
-                format!("{} is outside the folders this server may use.", arguments.output),
+                format!(
+                    "{} is outside the folders this server may use.",
+                    arguments.output
+                ),
             ))
         }
     };

@@ -226,7 +226,11 @@ describe("POST /v1/hub/nodes", () => {
     const limited = createTestApp({ hubNodes: { storedBytesPerOwner: module.byteLength * 2 + 10 } });
     const owner = await signedInPerson();
     for (const bytes of [module, wasmModule()]) {
-      const response = await call(limited, "/v1/hub/nodes", { method: "POST", cookie: owner.cookie, body: uploadForm(bytes) });
+      const response = await call(limited, "/v1/hub/nodes", {
+        method: "POST",
+        cookie: owner.cookie,
+        body: uploadForm(bytes),
+      });
       expect(response.status).toBe(201);
     }
     await call(limited, `/v1/hub/nodes/${sha256Of(module)}/archive`, { method: "POST", cookie: owner.cookie });

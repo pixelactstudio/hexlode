@@ -285,17 +285,17 @@ docker run -p 3000:3000 -e VITE_POSTHOG_KEY=phc_… -e VITE_SENTRY_DSN=https://�
 
 Under **Settings → Secrets and variables → Actions**:
 
-| Name                           | Kind                                           | Used for                                                                                                   |
-| ------------------------------ | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `DOKPLOY_STAGING_WEBHOOK_URL`  | Secret, `staging` environment                  | Deploying staging after every merge.                                                                       |
-| `DOKPLOY_WEBHOOK_URL`          | Secret, `production` environment               | Deploying production after a web release.                                                                  |
-| `SENTRY_AUTH_TOKEN`            | Secret                                         | Uploading source maps and recording deploys.                                                               |
-| `SENTRY_ORG`, `SENTRY_PROJECT` | Variables                                      | The same.                                                                                                  |
-| `RELEASE_PLEASE_TOKEN`         | Secret                                         | A fine-grained token with contents and pull requests write access, so CI runs on the release pull request. |
-| `NPM_TOKEN`                    | Secret                                         | Publishing `@hexlode/format` and `@hexlode/drop`. An npm automation token.                                 |
-| `TURBO_TOKEN`                  | Secret, optional                               | Turbo's remote cache. Runs on `main` write it; every other run only reads it.                              |
-| `TURBO_REMOTE_CACHE_SIGNATURE_KEY` | Secret, optional                           | Signing the remote cache. Runs on `main` sign what they upload and refuse unsigned artifacts. A long random string, such as `openssl rand -hex 32`. |
-| `TURBO_TEAM`                   | Variable, optional                             | The Turbo team the token belongs to.                                                                       |
+| Name                               | Kind                             | Used for                                                                                                                                            |
+| ---------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DOKPLOY_STAGING_WEBHOOK_URL`      | Secret, `staging` environment    | Deploying staging after every merge.                                                                                                                |
+| `DOKPLOY_WEBHOOK_URL`              | Secret, `production` environment | Deploying production after a web release.                                                                                                           |
+| `SENTRY_AUTH_TOKEN`                | Secret                           | Uploading source maps and recording deploys.                                                                                                        |
+| `SENTRY_ORG`, `SENTRY_PROJECT`     | Variables                        | The same.                                                                                                                                           |
+| `RELEASE_PLEASE_TOKEN`             | Secret                           | A fine-grained token with contents and pull requests write access, so CI runs on the release pull request.                                          |
+| `NPM_TOKEN`                        | Secret                           | Publishing `@hexlode/format` and `@hexlode/drop`. An npm automation token.                                                                          |
+| `TURBO_TOKEN`                      | Secret, optional                 | Turbo's remote cache. Runs on `main` write it; every other run only reads it.                                                                       |
+| `TURBO_REMOTE_CACHE_SIGNATURE_KEY` | Secret, optional                 | Signing the remote cache. Runs on `main` sign what they upload and refuse unsigned artifacts. A long random string, such as `openssl rand -hex 32`. |
+| `TURBO_TEAM`                       | Variable, optional               | The Turbo team the token belongs to.                                                                                                                |
 
 ### Environments
 

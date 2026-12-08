@@ -9,12 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { inspectImageHeader } from "@hexlode/core/image-input";
 import { type NamedPipeline, pipelineLinkUrl } from "@hexlode/format";
 
-import {
-  download,
-  FIXTURES,
-  type ProductionApp,
-  startProductionApp,
-} from "#/lib/__tests__/production-app";
+import { download, FIXTURES, type ProductionApp, startProductionApp } from "#/lib/__tests__/production-app";
 import { quickToolPipeline } from "#/features/quick-tools/tools";
 
 /** Files, a quarter turn and Output. */

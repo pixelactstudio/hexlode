@@ -264,11 +264,11 @@ export const EVENTS = {
   },
   custom_node_action: {
     description:
-      'A custom node was uploaded to the Hub or archived: the module size, its setting count, how long the upload took and an error code when it failed. Never its name or hash.',
+      "A custom node was uploaded to the Hub or archived: the module size, its setting count, how long the upload took and an error code when it failed. Never its name or hash.",
     properties: z
       .object({
-        action: z.enum(['upload', 'archive']),
-        result: z.enum(['ok', 'error']),
+        action: z.enum(["upload", "archive"]),
+        result: z.enum(["ok", "error"]),
         sizeBytes: count.optional(),
         settingCount: count.optional(),
         durationMs: z.number().nonnegative().optional(),

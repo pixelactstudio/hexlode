@@ -35,12 +35,7 @@ export {
   looksLikeApiKey,
 } from "./api-keys";
 export { authPolicy, isPublicAuthHttpPath, PUBLIC_AUTH_HTTP_PATHS } from "./auth-policy";
-export {
-  CLIENT_IP_HEADERS,
-  DEFAULT_TRUSTED_PROXIES,
-  readClientIp,
-  RESOLVED_CLIENT_IP_HEADER,
-} from "./client-ip";
+export { CLIENT_IP_HEADERS, DEFAULT_TRUSTED_PROXIES, readClientIp, RESOLVED_CLIENT_IP_HEADER } from "./client-ip";
 export type { ClientIpHeader } from "./client-ip";
 export { APIError } from "better-auth";
 

@@ -26,12 +26,7 @@ async function pingDatabase(database: Database, logger: Logger): Promise<boolean
   }
 }
 
-export function createHealthRoutes(
-  database: Database,
-  revision: string,
-  logger: Logger,
-  now: () => number = Date.now,
-) {
+export function createHealthRoutes(database: Database, revision: string, logger: Logger, now: () => number = Date.now) {
   const route = implementRoute(healthCheckRoute, [] as const);
   // Calls within the window share one check, the one still running included.
   let lastCheck: { startedAt: number; databaseUp: Promise<boolean> } | null = null;

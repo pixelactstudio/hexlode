@@ -75,7 +75,10 @@ describe("the custom nodes card", () => {
       {
         method: "GET",
         path: "/v1/hub/nodes",
-        respond: () => ({ items: [node("a", "Soft glow"), node("b", "Old grain", "2026-12-02T10:00:00.000Z")], nextCursor: null }),
+        respond: () => ({
+          items: [node("a", "Soft glow"), node("b", "Old grain", "2026-12-02T10:00:00.000Z")],
+          nextCursor: null,
+        }),
       },
     ]);
     const container = render(api.fetch);
@@ -85,7 +88,9 @@ describe("the custom nodes card", () => {
     expect(api.requests).toHaveLength(1);
     expect(new URL(api.requests[0]?.url ?? "").searchParams.get("scope")).toBe("mine");
     // Only the node still listed can be archived.
-    expect([...container.querySelectorAll("button")].filter((element) => element.textContent?.trim() === "Archive")).toHaveLength(1);
+    expect(
+      [...container.querySelectorAll("button")].filter((element) => element.textContent?.trim() === "Archive"),
+    ).toHaveLength(1);
   });
 
   it("archives a node only after the person confirms, and counts it", async () => {

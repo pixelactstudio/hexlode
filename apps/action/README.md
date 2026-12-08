@@ -53,16 +53,16 @@ its token. Tools such as Dependabot and Renovate keep SHA pins up to date.
 
 ## Inputs
 
-| Input        | Required | Default                                   | What it is                                                                                                                        |
-| ------------ | -------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `pipeline`   | yes      |                                           | A `.hexlode` file in the workspace, or a pipeline link.                                                                           |
-| `inputs`     | yes      |                                           | Image files, folders or glob patterns, one per line. Folders are read recursively; a pattern that matches nothing fails the step. |
-| `output`     | yes      |                                           | The folder to deliver into. It is created when missing.                                                                           |
-| `version`    | no       | the CLI release this action was made with | A CLI version such as `0.2.0`, or `latest`.                                                                                       |
-| `args`       | no       |                                           | More arguments for `hexlode run`, separated by spaces, such as `--overwrite --jobs 4`. Quoting is not supported.                  |
-| `repository` | no       | `pixelactstudio/hexlode`                  | The repository whose releases hold the CLI.                                                                                       |
-| `token`      | no       | `github.token`                            | Used to find the `latest` release and to verify the archive's build provenance through the GitHub API.                            |
-| `verify-attestation` | no | `true`                                   | Verify the archive's build provenance attestation with `gh attestation verify`. Runners without `gh` check the SHA-256 only.      |
+| Input                | Required | Default                                   | What it is                                                                                                                        |
+| -------------------- | -------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `pipeline`           | yes      |                                           | A `.hexlode` file in the workspace, or a pipeline link.                                                                           |
+| `inputs`             | yes      |                                           | Image files, folders or glob patterns, one per line. Folders are read recursively; a pattern that matches nothing fails the step. |
+| `output`             | yes      |                                           | The folder to deliver into. It is created when missing.                                                                           |
+| `version`            | no       | the CLI release this action was made with | A CLI version such as `0.2.0`, or `latest`.                                                                                       |
+| `args`               | no       |                                           | More arguments for `hexlode run`, separated by spaces, such as `--overwrite --jobs 4`. Quoting is not supported.                  |
+| `repository`         | no       | `pixelactstudio/hexlode`                  | The repository whose releases hold the CLI.                                                                                       |
+| `token`              | no       | `github.token`                            | Used to find the `latest` release and to verify the archive's build provenance through the GitHub API.                            |
+| `verify-attestation` | no       | `true`                                    | Verify the archive's build provenance attestation with `gh attestation verify`. Runners without `gh` check the SHA-256 only.      |
 
 ## Outputs
 

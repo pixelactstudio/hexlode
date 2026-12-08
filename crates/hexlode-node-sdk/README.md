@@ -183,17 +183,17 @@ calls into JavaScript through `wasm-bindgen`, or a WASI target, makes a module e
 
 ## The limits
 
-| Limit | Value | When it fails |
-|---|---|---|
-| Module size | 4 MB | `module_too_large` |
-| Memory maximum, which a module must declare | 512 MB | `out_of_memory` |
-| Memory, declared or grown | 512 MB | `out_of_memory` |
-| Manifest | 16 KB | `bad_manifest` |
-| Settings | 16 KB | `bad_settings` |
-| Image side | 1 to 16,383 pixels | `bad_output` for an output |
-| Image size | 400 MB of RGBA | `bad_output` for an output |
-| Time per call | 30 seconds in the browser, 30 billion operations natively | `timeout` |
-| Time to read the manifest | 5 seconds in the browser, 5 billion operations natively | `timeout` |
+| Limit                                       | Value                                                     | When it fails              |
+| ------------------------------------------- | --------------------------------------------------------- | -------------------------- |
+| Module size                                 | 4 MB                                                      | `module_too_large`         |
+| Memory maximum, which a module must declare | 512 MB                                                    | `out_of_memory`            |
+| Memory, declared or grown                   | 512 MB                                                    | `out_of_memory`            |
+| Manifest                                    | 16 KB                                                     | `bad_manifest`             |
+| Settings                                    | 16 KB                                                     | `bad_settings`             |
+| Image side                                  | 1 to 16,383 pixels                                        | `bad_output` for an output |
+| Image size                                  | 400 MB of RGBA                                            | `bad_output` for an output |
+| Time per call                               | 30 seconds in the browser, 30 billion operations natively | `timeout`                  |
+| Time to read the manifest                   | 5 seconds in the browser, 5 billion operations natively   | `timeout`                  |
 
 The settings, the input and the output share the module's 512 MB of memory, so a module runs out of
 memory on images well below the 400 MB image limit. A node that changes the input `Image` in place

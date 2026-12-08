@@ -172,7 +172,12 @@ describe("analytics", () => {
       settingCount: 2,
       durationMs: 340,
     });
-    analytics.track("custom_node_action", { action: "upload", result: "error", sizeBytes: 10, errorCode: "has_imports" });
+    analytics.track("custom_node_action", {
+      action: "upload",
+      result: "error",
+      sizeBytes: 10,
+      errorCode: "has_imports",
+    });
     analytics.track("custom_node_action", { action: "archive", result: "ok" });
     analytics.track("custom_node_action", { action: "upload", result: "ok", name: "Soft glow" } as never);
     analytics.track("custom_node_action", { action: "archive", result: "ok", sha256: "a".repeat(64) } as never);

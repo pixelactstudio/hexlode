@@ -26,10 +26,7 @@ export function randomSlugSuffix(
   random: (length: number) => Uint8Array = randomBytes,
   length: number = SLUG_SUFFIX_LENGTH,
 ): string {
-  return Array.from(
-    random(length),
-    (byte) => SLUG_SUFFIX_ALPHABET[byte % SLUG_SUFFIX_ALPHABET.length],
-  ).join("");
+  return Array.from(random(length), (byte) => SLUG_SUFFIX_ALPHABET[byte % SLUG_SUFFIX_ALPHABET.length]).join("");
 }
 
 function randomBytes(length: number): Uint8Array {
