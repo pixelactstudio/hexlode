@@ -2,7 +2,7 @@
 # Runs ShellCheck on every tracked shell script, or on the scripts passed as arguments.
 set -euo pipefail
 
-shellcheck_image="koalaman/shellcheck:v0.11.0"
+shellcheck_image="koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d"
 repository_root="$(git rev-parse --show-toplevel)"
 
 tracked_shell_files() {

@@ -120,14 +120,14 @@
     },
     {
       "customType": "regex",
-      "description": "Container images that workflows and scripts start with docker run",
+      "description": "Container images that workflows and scripts start with docker run, pinned by tag and digest",
       "managerFilePatterns": [
         "/^\\.github/workflows/.+\\.ya?ml$/",
         "/^\\.github/scripts/.+\\.sh$/",
         "/^scripts/.+\\.sh$/"
       ],
       "matchStrings": [
-        "(?<depName>ghcr\\.io/gitleaks/gitleaks|semgrep/semgrep|rhysd/actionlint|koalaman/shellcheck|hadolint/hadolint):(?<currentValue>v?\\d+\\.\\d+\\.\\d+)"
+        "(?<depName>ghcr\\.io/gitleaks/gitleaks|semgrep/semgrep|rhysd/actionlint|koalaman/shellcheck|hadolint/hadolint):(?<currentValue>v?\\d+\\.\\d+\\.\\d+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
       ],
       "datasourceTemplate": "docker"
     }

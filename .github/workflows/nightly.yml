@@ -223,7 +223,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: >-
           docker run --rm -v "$GITHUB_WORKSPACE:/repo"
-          ghcr.io/gitleaks/gitleaks:v8.21.2
+          ghcr.io/gitleaks/gitleaks:v8.21.2@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46
           detect --source=/repo
           --gitleaks-ignore-path=/repo/.gitleaksignore --redact --verbose --no-banner
 
@@ -232,7 +232,7 @@ jobs:
         run: >-
           docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src
           -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src
-          semgrep/semgrep:1.171.0
+          semgrep/semgrep:1.171.0@sha256:bdf7013b2c3634a487671158da77c554f531742326b543a9464d2adf6c433ac8
           semgrep scan --config p/typescript --config p/owasp-top-ten --error --metrics off
 
   e2e:
