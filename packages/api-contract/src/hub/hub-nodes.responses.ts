@@ -11,7 +11,8 @@ export const HubNodeSchema = z
     description: z.string(),
     manifest: HubNodeManifestSchema,
     manifestVerified: z.boolean().openapi({
-      description: "False until the API can load the module and check it against its manifest.",
+      description:
+        "True when the API checked the module against custom node ABI version 1 and read this manifest from it.",
     }),
     sizeBytes: z.number().int().positive(),
     owner: HubAuthorSchema,

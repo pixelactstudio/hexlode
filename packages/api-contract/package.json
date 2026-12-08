@@ -14,6 +14,7 @@
     "test:unit": "vp test --project unit"
   },
   "dependencies": {
+    "@hexlode/format": "workspace:*",
     "@hono/zod-openapi": "catalog:",
     "zod": "catalog:"
   },

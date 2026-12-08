@@ -71,8 +71,8 @@ export const hubStar = pgTable(
 );
 
 /**
- * A custom node: a WebAssembly module addressed by the SHA-256 of its bytes. The manifest is what
- * the uploader declared; `manifest_verified` stays false until the module itself is checked.
+ * A custom node: a WebAssembly module addressed by the SHA-256 of its bytes. The manifest is the one
+ * the module reported when the API checked it on upload, which sets `manifest_verified`.
  */
 export const hubNode = pgTable(
   "hub_node",
