@@ -8,8 +8,16 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { useIsApiConfigured } from '#/features/api/api-context'
 import { PageColumn } from '#/features/app-shell/page-column'
-import { type Pipeline, type PipelineTool, validatePipeline } from '@hexlode/format'
+import {
+  type Pipeline,
+  type PipelineRequirements,
+  type PipelineTool,
+  validatePipeline,
+  validateRequirements,
+} from '@hexlode/format'
 import { productRegistry } from '@hexlode/core/nodes'
+import { withCustomNodeTypes } from '#/features/custom-nodes/registry'
+import { useCustomNodeLoader } from '#/features/custom-nodes/use-custom-nodes'
 import { PublishToHubDialog } from '#/features/hub/publish-to-hub-dialog'
 import { PinnedFields } from '#/features/pipeline-tools/pinned-fields'
 import { toolFields, withPinnedValue } from '#/features/pipeline-tools/pins'
@@ -23,6 +31,9 @@ import { NodeSettings } from '#/features/studio/node-settings'
 import { PipelineSteps } from '#/features/studio/pipeline-steps'
 import { ToolColumns, ToolPageFrame } from '#/features/tools/tool-page'
 import { usePageView } from '#/features/usage/use-page-view'
+
+/** Built-in nodes, and custom nodes as unloaded ones: their modules load when a run starts. */
+const fileCatalogue = withCustomNodeTypes(productRegistry)
 
 function outputsOf(pipeline: Pipeline) {
   return pipeline.nodes.filter((node) => node.type === 'output')
@@ -87,6 +98,7 @@ function AdjustableSettings({
 export function PipelineToolBody({
   pipeline,
   tool,
+  requires,
   surface = 'pipeline-tool',
   builtInTool,
   adjustable = [],
@@ -96,6 +108,8 @@ export function PipelineToolBody({
 }: {
   pipeline: Pipeline
   tool?: PipelineTool
+  /** The custom nodes the pipeline's file lists; each is loaded and checked before a run. */
+  requires?: PipelineRequirements
   surface?: Exclude<Surface, 'studio' | 'quick-tool' | 'autopilot'>
   builtInTool?: string
   /** Ids of the nodes whose settings the page shows. */
@@ -111,18 +125,20 @@ export function PipelineToolBody({
   useEffect(() => onPipelineChange?.(current), [current, onPipelineChange])
   const outputs = outputsOf(current)
   const outputId = outputs[0]?.id ?? 'output'
+  const customNodes = useCustomNodeLoader()
   const controller = useController(() =>
     createRunController({
       registry: productRegistry,
       surface,
       builtInTool,
       outputNodeId: outputId,
+      customNodes,
     }),
   )
   const state = useRunState(controller)
   useEffect(() => {
-    void controller.setPipeline(current)
-  }, [controller, current])
+    void controller.setPipeline(current, requires)
+  }, [controller, current, requires])
   const count = state.sources.length
 
   if (outputs.length === 0) {
@@ -162,7 +178,7 @@ export function PipelineToolBody({
               />
             ) : (
               <VStack gap={4}>
-                <PipelineSteps pipeline={current} registry={productRegistry} />
+                <PipelineSteps pipeline={current} registry={fileCatalogue} />
                 <AdjustableSettings
                   pipeline={current}
                   nodeIds={adjustable}
@@ -214,10 +230,14 @@ export function Missing({ title, description }: { title: string; description: st
   )
 }
 
-/** Why a pipeline cannot run in this version of Hexlode, or null when it can. */
-export function pipelineProblem(pipeline: Pipeline) {
+/**
+ * Why a pipeline cannot run in this version of Hexlode, or null when it can. A custom node only
+ * has to be listed here; its module is loaded and checked when a run starts.
+ */
+export function pipelineProblem(pipeline: Pipeline, requires?: PipelineRequirements) {
   try {
-    validatePipeline(pipeline, productRegistry)
+    validateRequirements(pipeline, requires)
+    validatePipeline(pipeline, fileCatalogue)
     return null
   } catch (reason) {
     return reason instanceof Error ? reason.message : 'This pipeline cannot run.'
@@ -249,7 +269,7 @@ export function PipelineToolPage({ pipelineId }: { pipelineId: string }) {
       />
     )
   }
-  const problem = pipelineProblem(saved.pipeline)
+  const problem = pipelineProblem(saved.pipeline, saved.requires)
   if (problem) return <Missing title="This pipeline cannot run" description={problem} />
   if (saved.tool) {
     return (
@@ -268,6 +288,7 @@ export function PipelineToolPage({ pipelineId }: { pipelineId: string }) {
         <PipelineToolBody
           pipeline={saved.pipeline}
           tool={saved.tool}
+          requires={saved.requires}
           countRun={() => pipelineStore().recordRun(saved.id)}
         />
       </ToolPageFrame>
@@ -300,6 +321,7 @@ export function PipelineToolPage({ pipelineId }: { pipelineId: string }) {
     >
       <PipelineToolBody
         pipeline={saved.pipeline}
+        requires={saved.requires}
         countRun={() => pipelineStore().recordRun(saved.id)}
       />
     </ToolPageFrame>

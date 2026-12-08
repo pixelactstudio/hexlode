@@ -5,6 +5,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { productRegistry } from '@hexlode/core/nodes'
+import { withCustomNodeTypes } from '#/features/custom-nodes/registry'
 import { openInStudio } from '#/features/pipeline-tools/open-in-studio'
 import { Missing, PipelineToolBody } from '#/features/pipeline-tools/pipeline-tool-page'
 import { useToolOpened } from '#/features/pipeline-tools/use-tool-opened'
@@ -13,6 +14,9 @@ import { pipelineStore } from '#/features/pipelines/storage'
 import { ToolPageFrame } from '#/features/tools/tool-page'
 import { track } from '#/features/usage/usage'
 import { usePageView } from '#/features/usage/use-page-view'
+
+/** Links may use custom nodes; their modules load when a run starts. */
+const linkCatalogue = withCustomNodeTypes(productRegistry)
 
 type Opened =
   | { status: 'reading' }
@@ -28,7 +32,7 @@ function useLinkedPipeline(): Opened {
       const attempt = ++current
       setOpened({ status: 'reading' })
       try {
-        const named = await readPipelineLink(window.location.hash, productRegistry)
+        const named = await readPipelineLink(window.location.hash, linkCatalogue)
         if (attempt !== current) return
         setOpened({ status: 'ready', named })
         track('pipeline_link', {
@@ -86,7 +90,7 @@ export function SharedPipelineToolPage() {
           <Button label="Open in the Studio" size="sm" variant="ghost" onClick={openStudio} />
         }
       >
-        <PipelineToolBody pipeline={named.pipeline} tool={named.tool} />
+        <PipelineToolBody pipeline={named.pipeline} tool={named.tool} requires={named.requires} />
       </ToolPageFrame>
     )
   }
@@ -122,7 +126,7 @@ export function SharedPipelineToolPage() {
         </HStack>
       }
     >
-      <PipelineToolBody pipeline={named.pipeline} />
+      <PipelineToolBody pipeline={named.pipeline} requires={named.requires} />
     </ToolPageFrame>
   )
 }

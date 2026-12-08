@@ -5,7 +5,7 @@
  */
 import { createId } from "@hexlode/core/engine";
 import type { InputFile } from "@hexlode/core/images";
-import type { NamedPipeline, Pipeline } from "@hexlode/format";
+import type { NamedPipeline, Pipeline, PipelineRequirements } from "@hexlode/format";
 import type { FolderTarget } from "@hexlode/host-browser";
 
 import { MAX_FILE_BYTES, MAX_RULES, POLL_INTERVAL_MS } from "#/features/autopilot/constants";
@@ -50,8 +50,17 @@ export interface AutopilotOptions {
   store: RuleStore;
   /** The saved pipeline a rule runs, or undefined once it was deleted. */
   pipelineOf: (id: string) => NamedPipeline | undefined;
-  /** Runs a pipeline on files and writes its outputs into `output`. */
-  runFiles: (ruleId: string, pipeline: Pipeline, files: InputFile[], output: FolderTarget) => Promise<PassResult>;
+  /**
+   * Runs a pipeline on files and writes its outputs into `output`, with the custom nodes the
+   * saved pipeline lists.
+   */
+  runFiles: (
+    ruleId: string,
+    pipeline: Pipeline,
+    files: InputFile[],
+    output: FolderTarget,
+    requires?: PipelineRequirements,
+  ) => Promise<PassResult>;
   now?: () => number;
 }
 
@@ -137,7 +146,7 @@ export function createAutopilot({ store, pipelineOf, runFiles, now = () => Date.
         run.map(async (listed) => ({ file: await listed.getFile(), relativePath: listed.name })),
       );
       try {
-        result = await runFiles(view.id, saved.pipeline, files, outputOf(view));
+        result = await runFiles(view.id, saved.pipeline, files, outputOf(view), saved.requires);
       } catch (reason) {
         result = { ...result, error: reason instanceof Error ? reason.message : "The run failed." };
       }

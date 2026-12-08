@@ -4,11 +4,17 @@
  */
 import { z } from 'zod'
 
+import { CUSTOM_NODE_TYPE } from '@hexlode/format'
+
 import { COLOUR_MODES } from '#/features/theme/constants'
 
 const count = z.number().int().nonnegative()
 const code = z.string().regex(/^[a-z0-9_]{1,40}$/)
-const nodeType = z.string().regex(/^[a-z0-9.-]{1,40}$/)
+/** A node type. Every custom node counts as `custom`: its module's hash says nothing about use. */
+const nodeType = z.preprocess(
+  (value) => (typeof value === 'string' && CUSTOM_NODE_TYPE.test(value) ? 'custom' : value),
+  z.string().regex(/^[a-z0-9.-]{1,40}$/),
+)
 export const SURFACES = ['quick-tool', 'pipeline-tool', 'built-in-tool', 'studio', 'autopilot'] as const
 const surface = z.enum(SURFACES)
 /** A built-in tool's slug, as in `/tools/<slug>`. */
