@@ -40,6 +40,11 @@ database and accounts code is no longer dormant, and it moved out of the web app
 - **Rate limits in Postgres**, in fixed one-minute windows per address and per user or API key, so
   several API instances share one count without another service. Better Auth's own limits use a
   separate table, `auth_rate_limit`, because its schema differs.
+- **One caller address, resolved by the API.** The connection's peer address, or with
+  `CLIENT_IP_HEADER` the header the proxy in front sets; from `x-forwarded-for` the entry
+  `CLIENT_IP_TRUSTED_PROXIES` from the right, since entries further left come from the client. IPv6
+  callers count by their /64 network. Better Auth reads the same address from a header the API
+  sets itself after dropping any copy the client sent, never `x-forwarded-for`.
 - **Visibility is text with a check constraint**, not a Postgres enum, so adding a value is a
   one-line migration that does not rewrite the type.
 - **Custom nodes are content-addressed.** A module is stored once under the SHA-256 of its bytes,

@@ -2,7 +2,8 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { initAuth } from "@hexlode/auth";
+import type { Auth } from "@hexlode/auth";
+import { initAuth, RESOLVED_CLIENT_IP_HEADER } from "@hexlode/auth";
 import { db, relationalDb } from "@hexlode/database/client";
 import { hubPipeline } from "@hexlode/database/schema";
 import { expectExactKeys, requireResponseRecord } from "@hexlode/testing/assertions";
@@ -23,6 +24,19 @@ function randomAddress() {
   const octet = () => Math.floor(Math.random() * 254) + 1;
   return `198.51.${octet()}.${octet()}`;
 }
+
+function randomIpv6Network() {
+  const group = () => Math.floor(Math.random() * 0xffff).toString(16);
+  return `2001:db8:${group()}:${group()}`;
+}
+
+const AUTH_TEST_OPTIONS = {
+  database: relationalDb,
+  secret: "test-secret-test-secret-test-secret-0123",
+  trustedOrigins: [WEB_ORIGIN],
+  passkeyRpId: "localhost",
+  rateLimitEnabled: false,
+};
 
 async function expectError(response: Response, status: number, code: string) {
   expect(response.status).toBe(status);
@@ -123,13 +137,7 @@ describe("the auth boundary", () => {
   });
 
   it("issues host-only, HttpOnly, SameSite=Lax session cookies, Secure over https", async () => {
-    const options = {
-      database: relationalDb,
-      secret: "test-secret-test-secret-test-secret-0123",
-      trustedOrigins: [WEB_ORIGIN],
-      passkeyRpId: "localhost",
-      rateLimitEnabled: false,
-    };
+    const options = AUTH_TEST_OPTIONS;
     const plain = await initAuth({ ...options, baseURL: "http://localhost:8787" }).$context;
     const secure = await initAuth({ ...options, baseURL: "https://api.hexlode.test" }).$context;
 
@@ -138,6 +146,42 @@ describe("the auth boundary", () => {
     expect(secure.authCookies.sessionToken.name.startsWith("__Secure-")).toBe(true);
     expect(secure.authCookies.sessionToken.options).toMatchObject({ httpOnly: true, sameSite: "lax", secure: true });
     expect(secure.authCookies.sessionToken.options.domain).toBeUndefined();
+  });
+});
+
+describe("the address Better Auth sees", () => {
+  /** Better Auth in name only: it records the address header each request reaches it with. */
+  function recordingAuth(seen: (string | null)[]) {
+    return {
+      handler: (request: Request) => {
+        seen.push(request.headers.get(RESOLVED_CLIENT_IP_HEADER));
+        return Promise.resolve(new Response(null, { status: 204 }));
+      },
+    } as unknown as Auth;
+  }
+
+  it("is the address the API resolved, never one the client wrote", async () => {
+    const seen: (string | null)[] = [];
+    const direct = createTestApp({ auth: recordingAuth(seen) });
+    await call(direct, "/api/auth/ok", {
+      clientAddress: "198.51.100.7",
+      headers: { [RESOLVED_CLIENT_IP_HEADER]: "6.6.6.6", "x-forwarded-for": "6.6.6.6" },
+    });
+    const proxied = createTestApp({
+      auth: recordingAuth(seen),
+      clientIp: { header: "x-forwarded-for", trustedProxies: 1 },
+    });
+    await call(proxied, "/api/auth/ok", {
+      clientAddress: "10.0.0.2",
+      headers: { [RESOLVED_CLIENT_IP_HEADER]: "6.6.6.6", "x-forwarded-for": "6.6.6.6, 198.51.100.8" },
+    });
+    expect(seen).toEqual(["198.51.100.7", "198.51.100.8"]);
+  });
+
+  it("is the only header Better Auth reads an address from", async () => {
+    const context = await initAuth(AUTH_TEST_OPTIONS).$context;
+    expect(context.options.advanced?.ipAddress?.ipAddressHeaders).toEqual([RESOLVED_CLIENT_IP_HEADER]);
+    expect(context.options.advanced?.ipAddress?.disableIpTracking).not.toBe(true);
   });
 });
 
@@ -244,6 +288,34 @@ describe("limits", () => {
     expect(Number(refused.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
     expect((await call(limited, "/v1/hub/pipelines", { clientAddress: randomAddress() })).status).toBe(200);
     expect((await call(limited, "/health", { clientAddress })).status).toBe(200);
+  });
+
+  it("counts a caller behind the proxy by the address the proxy saw, whatever the client wrote", async () => {
+    const limited = createTestApp({
+      rateLimits: { perIp: 1, perCaller: 1000 },
+      now: MID_WINDOW,
+      clientIp: { header: "x-forwarded-for", trustedProxies: 1 },
+    });
+    const caller = randomAddress();
+    const through = (written: string) =>
+      call(limited, "/v1/hub/pipelines", {
+        clientAddress: "10.0.0.2",
+        headers: { "x-forwarded-for": `${written}, ${caller}` },
+      });
+    expect((await through(randomAddress())).status).toBe(200);
+    await expectError(await through(randomAddress()), 429, "RATE_LIMITED");
+  });
+
+  it("counts IPv6 callers by their /64 network", async () => {
+    const limited = createTestApp({ rateLimits: { perIp: 1, perCaller: 1000 }, now: MID_WINDOW });
+    const network = randomIpv6Network();
+    expect((await call(limited, "/v1/hub/pipelines", { clientAddress: `${network}::1` })).status).toBe(200);
+    await expectError(
+      await call(limited, "/v1/hub/pipelines", { clientAddress: `${network}:ffff:ffff:ffff:ffff` }),
+      429,
+      "RATE_LIMITED",
+    );
+    expect((await call(limited, "/v1/hub/pipelines", { clientAddress: `${randomIpv6Network()}::1` })).status).toBe(200);
   });
 
   it("limits requests per caller across addresses", async () => {

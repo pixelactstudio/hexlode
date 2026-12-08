@@ -1,7 +1,7 @@
 import { createEnv } from "@t3-oss/env-core";
 import { z } from "zod";
 
-import { CLIENT_IP_HEADERS } from "./src/client-ip";
+import { CLIENT_IP_HEADERS, DEFAULT_TRUSTED_PROXIES, MAX_TRUSTED_PROXIES } from "./src/client-ip";
 
 const optionalSecret = z.string().min(1).optional();
 
@@ -17,6 +17,8 @@ export function authEnv() {
       GOOGLE_CLIENT_SECRET: optionalSecret,
       PASSKEY_RP_ID: z.string().min(1).optional(),
       CLIENT_IP_HEADER: z.enum(CLIENT_IP_HEADERS).optional(),
+      /** Proxies in front of the API that append to `x-forwarded-for`; read only with that header. */
+      CLIENT_IP_TRUSTED_PROXIES: z.coerce.number().int().min(1).max(MAX_TRUSTED_PROXIES).default(DEFAULT_TRUSTED_PROXIES),
     },
     runtimeEnv: process.env,
     emptyStringAsUndefined: true,

@@ -29,7 +29,8 @@ import type { RateLimitStore } from "./lib/rate-limit";
 import { createRateLimiter } from "./lib/rate-limit";
 import { apiCors, unsafeRequestOriginGuard } from "./middleware/api-origin";
 import { requestBodyLimit } from "./middleware/body-limit";
-import { clientIp } from "./middleware/client-ip";
+import type { ClientIpSettings } from "./middleware/client-ip";
+import { clientIp, withResolvedClientIp } from "./middleware/client-ip";
 import { createErrorHandler, notFoundHandler } from "./middleware/error-handler";
 import { resolvePrincipal } from "./middleware/principal";
 import { rateLimitByCaller, rateLimitByIp } from "./middleware/rate-limit";
@@ -75,6 +76,8 @@ export interface AppOptions {
   compose?: ComposeSettings;
   /** Server runs; tests enable them and pass their own engine and limits. */
   runs?: Partial<RunsSettings>;
+  /** Where the caller's address comes from; tests stand in for a proxy. */
+  clientIp?: ClientIpSettings;
   /** Custom node uploads; tests pass their own limits. */
   hubNodes?: Partial<HubNodeSettings>;
 }
@@ -122,7 +125,10 @@ export function createApp(options: AppOptions = {}) {
   app.use("*", apiCors(env.WEB_ORIGINS));
   app.use("*", unsafeRequestOriginGuard(env.WEB_ORIGINS));
   app.use("*", requestBodyLimit);
-  app.use("*", clientIp(env.CLIENT_IP_HEADER));
+  app.use(
+    "*",
+    clientIp(options.clientIp ?? { header: env.CLIENT_IP_HEADER, trustedProxies: env.CLIENT_IP_TRUSTED_PROXIES }),
+  );
   app.use("*", async (c, next) => {
     c.set("auth", auth);
     c.set("principal", null);
@@ -134,7 +140,7 @@ export function createApp(options: AppOptions = {}) {
   app.use("/v1/*", resolvePrincipal(database));
   app.use("/v1/*", rateLimitByCaller(limiter, rateLimits.perCaller));
 
-  app.on(["GET", "POST"], `${AUTH_BASE_PATH}/*`, (c) => auth.handler(c.req.raw));
+  app.on(["GET", "POST"], `${AUTH_BASE_PATH}/*`, (c) => auth.handler(withResolvedClientIp(c.req.raw, c.get("clientIp"))));
 
   app.route(HUB_PIPELINES_BASE_PATH, createHubPipelineRoutes(database));
   app.route(HUB_NODES_BASE_PATH, createHubNodeRoutes(database, { settings: hubNodes, quotaLimiter }));

@@ -1,6 +1,7 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
 
+import { rateLimitAddressOf } from "../lib/client-address";
 import { TooManyRequestsError } from "../lib/errors";
 import type { AppEnv } from "../lib/hono";
 import { rateLimitKeyOf } from "../lib/principal";
@@ -16,10 +17,10 @@ function enforce(c: Context<AppEnv>, decision: RateLimitDecision) {
   }
 }
 
-/** Limits every request by the caller's address. */
+/** Limits every request by the caller's address, or its /64 network for IPv6. */
 export function rateLimitByIp(limiter: RateLimiter, perMinute: number): MiddlewareHandler<AppEnv> {
   return createMiddleware<AppEnv>(async (c, next) => {
-    enforce(c, await limiter(`ip:${c.get("clientIp")}`, perMinute));
+    enforce(c, await limiter(`ip:${rateLimitAddressOf(c.get("clientIp"))}`, perMinute));
     await next();
   });
 }
