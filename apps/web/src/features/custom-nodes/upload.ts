@@ -27,7 +27,7 @@ const MODULE_CHECKS: Record<string, string> = {
   bad_signature: 'An export of the module has the wrong signature for custom node ABI version 1.',
   abi_version: 'The module was built for another version of the custom node ABI.',
   bad_manifest: 'The module’s manifest is missing or not valid.',
-  out_of_memory: 'The module asks for more than 512 MB of memory.',
+  out_of_memory: 'The module must declare a memory maximum of at most 512 MB, and start with no more.',
   timeout: 'The module took too long to report its manifest.',
   trap: 'The module stopped with an error while reporting its manifest.',
 }
@@ -47,6 +47,9 @@ export function uploadErrorMessage(reason: unknown): { title: string; descriptio
       description: (code && MODULE_CHECKS[code]) ?? error.message,
     }
   }
+  if (error.code === 'NODE_STORAGE_FULL') return { title: 'No room left', description: error.message }
+  if (error.code === 'NODE_QUOTA_EXCEEDED') return { title: 'Daily limit reached', description: error.message }
+  if (error.code === 'NODE_CHECKS_BUSY') return { title: 'Try again shortly', description: error.message }
   if (error.code === 'PAYLOAD_TOO_LARGE' || error.status === 413) {
     return { title: 'Too large', description: `A custom node may be at most ${MODULE_LIMIT}.` }
   }

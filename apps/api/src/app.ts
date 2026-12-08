@@ -2,6 +2,7 @@ import { COMPOSE_BASE_PATH } from "@hexlode/api-contract/compose/compose.contrac
 import { API_KEYS_BASE_PATH } from "@hexlode/api-contract/keys/api-keys.contract";
 import { HUB_NODES_BASE_PATH } from "@hexlode/api-contract/hub/hub-nodes.contract";
 import { HUB_PIPELINES_BASE_PATH } from "@hexlode/api-contract/hub/hub-pipelines.contract";
+import { HUB_NODE_STORED_BYTES_PER_OWNER, HUB_NODE_UPLOADS_PER_USER_PER_DAY } from "@hexlode/api-contract/constants";
 import { RUNS_PER_CALLER_PER_HOUR } from "@hexlode/api-contract/runs/runs.constants";
 import { RUNS_BASE_PATH } from "@hexlode/api-contract/runs/runs.contract";
 import type { Auth } from "@hexlode/auth";
@@ -11,6 +12,7 @@ import { db } from "@hexlode/database/client";
 
 import {
   COMPOSE_PROMPTS_PER_USER_PER_DAY,
+  HUB_NODE_MAX_CONCURRENT_INSPECTIONS,
   QUOTA_WINDOW_MS,
   RATE_LIMIT_WINDOW_MS,
   RUNS_MAX_CONCURRENT,
@@ -38,7 +40,9 @@ import { createApiKeyRoutes } from "./modules/api-keys/api-keys.routes";
 import { createClaudeComposer } from "./modules/compose/claude-composer";
 import { createComposeRoutes } from "./modules/compose/compose.routes";
 import type { Composer } from "./modules/compose/composer";
+import type { HubNodeSettings } from "./modules/hub-nodes/hub-nodes.routes";
 import { createHubNodeRoutes } from "./modules/hub-nodes/hub-nodes.routes";
+import { createInspectionSlots } from "./modules/hub-nodes/inspection-slots";
 import { createHubPipelineRoutes } from "./modules/hub-pipelines/hub-pipelines.routes";
 import { loadNativeEngine } from "./modules/runs/native-engine";
 import type { RunsSettings } from "./modules/runs/runs.routes";
@@ -71,6 +75,8 @@ export interface AppOptions {
   compose?: ComposeSettings;
   /** Server runs; tests enable them and pass their own engine and limits. */
   runs?: Partial<RunsSettings>;
+  /** Custom node uploads; tests pass their own limits. */
+  hubNodes?: Partial<HubNodeSettings>;
 }
 
 function defaultComposer(): Composer | null {
@@ -100,6 +106,12 @@ export function createApp(options: AppOptions = {}) {
     loadEngine: () => loadNativeEngine(env.HEXLODE_NAPI_PATH, logger),
     ...options.runs,
   };
+  const hubNodes: HubNodeSettings = {
+    inspections: createInspectionSlots(HUB_NODE_MAX_CONCURRENT_INSPECTIONS),
+    uploadsPerDay: HUB_NODE_UPLOADS_PER_USER_PER_DAY,
+    storedBytesPerOwner: HUB_NODE_STORED_BYTES_PER_OWNER,
+    ...options.hubNodes,
+  };
   const revision = options.revision ?? env.APP_REVISION;
 
   const app = createRouter();
@@ -125,7 +137,7 @@ export function createApp(options: AppOptions = {}) {
   app.on(["GET", "POST"], `${AUTH_BASE_PATH}/*`, (c) => auth.handler(c.req.raw));
 
   app.route(HUB_PIPELINES_BASE_PATH, createHubPipelineRoutes(database));
-  app.route(HUB_NODES_BASE_PATH, createHubNodeRoutes(database));
+  app.route(HUB_NODES_BASE_PATH, createHubNodeRoutes(database, { settings: hubNodes, quotaLimiter }));
   app.route(API_KEYS_BASE_PATH, createApiKeyRoutes(database));
   app.route(
     COMPOSE_BASE_PATH,

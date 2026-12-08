@@ -56,6 +56,20 @@ export const SLUG_SUFFIX_LENGTH = 6;
 export const SLUG_SUFFIX_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
 export const SLUG_CREATE_ATTEMPTS = 3;
 
+/**
+ * Custom node uploads. Each upload runs the module's code on a worker thread, so a process checks
+ * only a few at once. The daily and storage limits callers see live in `@hexlode/api-contract`.
+ */
+export const HUB_NODE_MAX_CONCURRENT_INSPECTIONS = 2;
+/** What an uploader is told to wait when every check is taken; a check lasts at most 5 seconds. */
+export const HUB_NODE_BUSY_RETRY_AFTER_SECONDS = 5;
+/**
+ * The JavaScript heap of the thread that checks a module. A module's WebAssembly memory is not part
+ * of it; the declared memory maximum bounds that.
+ */
+export const HUB_NODE_INSPECTOR_OLD_GENERATION_MB = 128;
+export const HUB_NODE_INSPECTOR_YOUNG_GENERATION_MB = 16;
+
 /** Content-addressed modules never change, so caches may keep them for a year. */
 export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
