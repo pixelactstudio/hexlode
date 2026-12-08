@@ -6,11 +6,8 @@ import { useEffect, useState } from 'react'
 
 import { productRegistry } from '@hexlode/core/nodes'
 import { openInStudio } from '#/features/pipeline-tools/open-in-studio'
-import {
-  Missing,
-  PipelineToolBody,
-  useToolOpened,
-} from '#/features/pipeline-tools/pipeline-tool-page'
+import { Missing, PipelineToolBody } from '#/features/pipeline-tools/pipeline-tool-page'
+import { useToolOpened } from '#/features/pipeline-tools/use-tool-opened'
 import { type NamedPipeline, PipelineFileError, readPipelineLink } from '@hexlode/format'
 import { pipelineStore } from '#/features/pipelines/storage'
 import { ToolPageFrame } from '#/features/tools/tool-page'

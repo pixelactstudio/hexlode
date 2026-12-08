@@ -27,8 +27,10 @@ export function createFileRunner(registry: NodeRegistry) {
       const refused = prepared.refused.length;
       if (prepared.error) return { written: 0, failed: 0, refused, error: prepared.error };
       if (prepared.sources.length === 0) return { written: 0, failed: 0, refused };
-      const folders = new Map(
-        pipeline.nodes.filter((node) => registry.get(node.type)?.delivers).map((node) => [node.id, output]),
+      const folders = new Map<string, FolderTarget>(
+        pipeline.nodes
+          .filter((node) => registry.get(node.type)?.delivers)
+          .map((node): [string, FolderTarget] => [node.id, output]),
       );
       const result = await controller.start({ folders });
       const finished = controller.getState();

@@ -12,6 +12,7 @@ import { productRegistry } from '@hexlode/core/nodes'
 import { PinnedFields } from '#/features/pipeline-tools/pinned-fields'
 import { toolFields, withPinnedValue } from '#/features/pipeline-tools/pins'
 import { useSharePipeline } from '#/features/pipeline-tools/use-share-pipeline'
+import { useToolOpened } from '#/features/pipeline-tools/use-tool-opened'
 import { pipelineStore } from '#/features/pipelines/storage'
 import { createRunController, type Surface } from '#/features/runs/run-controller'
 import { FilesSection, ResultsSection, RunSection, ToolPanel } from '#/features/runs/run-panel'
@@ -19,7 +20,6 @@ import { useController, useRunState } from '#/features/runs/use-run-controller'
 import { NodeSettings } from '#/features/studio/node-settings'
 import { PipelineSteps } from '#/features/studio/pipeline-steps'
 import { ToolColumns, ToolPageFrame } from '#/features/tools/tool-page'
-import { track } from '#/features/usage/usage'
 import { usePageView } from '#/features/usage/use-page-view'
 
 function outputsOf(pipeline: Pipeline) {
@@ -202,14 +202,6 @@ function ToolSettings({
       isDisabled={isDisabled}
     />
   )
-}
-
-/** Counts one opening of a pipeline in tool mode. */
-export function useToolOpened(tool: PipelineTool | undefined, source: 'link' | 'saved') {
-  const pinnedCount = tool?.pinned.length
-  useEffect(() => {
-    if (pinnedCount !== undefined) track('tool_page', { action: 'open', pinnedCount, source })
-  }, [pinnedCount, source])
 }
 
 export function Missing({ title, description }: { title: string; description: string }) {
