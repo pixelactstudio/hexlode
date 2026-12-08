@@ -1,5 +1,5 @@
 //! Item types: what travels along connections and what nodes accept and produce. Mirrors
-//! `src/features/engine/item-types.ts`.
+//! `packages/format/src/item-types.ts`.
 //!
 //! Every format belongs to exactly one kind, so an item type (`kind:format`, such as
 //! `image:png`) is identified by its format alone. A set of item types is a small bit set.

@@ -2,7 +2,7 @@
 //! browser's defaults), ports, and the item types it accepts and produces. Both engines read this
 //! contract; an engine adds behaviour by running the node, never by changing what is declared here.
 //!
-//! Mirrors the node definitions in `src/features/nodes/definitions/`, in registry order.
+//! Mirrors the node definitions in `packages/format/src/catalogue/`, in registry order.
 
 mod choice;
 pub mod colour;

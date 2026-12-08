@@ -1,5 +1,5 @@
 //! Limits and fixed values of the pipeline file and pipeline links. The values shared with the
-//! browser engine match `src/features/pipelines/constants.ts`.
+//! browser engine match `packages/format/src/constants.ts`.
 
 /// The `format` field every pipeline file carries.
 pub const PIPELINE_FILE_FORMAT: &str = "hexlode-pipeline";

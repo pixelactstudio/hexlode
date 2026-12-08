@@ -1,5 +1,5 @@
 //! The nodes the native engine implements. Each module mirrors its definition in
-//! `src/features/nodes/definitions/`.
+//! `packages/core/src/nodes/definitions/`.
 //!
 //! To add a node: write a module with a type that implements [`Node`](crate::node::Node), match
 //! its [`NodeSettings`] variant in a factory, register the factory below, add the node to
