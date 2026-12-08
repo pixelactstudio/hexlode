@@ -1,0 +1,8 @@
+# GitHub-hosted runner labels newer than the actionlint release CI runs. The repository is public,
+# so all of these are free (ADR 0019).
+self-hosted-runner:
+  labels:
+    - ubuntu-24.04-arm
+    - macos-14
+    - macos-15-intel
+    - windows-2025

@@ -1,0 +1,3 @@
+# Reviewed gitleaks false positives, one fingerprint per line: <commit>:<file>:<rule>:<line>.
+# CI prints the fingerprint of every finding. Add one here only after checking that the value is a
+# placeholder or test fixture, never a real secret; a real secret is revoked, not ignored.

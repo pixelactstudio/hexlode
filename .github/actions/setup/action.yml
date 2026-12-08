@@ -1,0 +1,48 @@
+name: Set up the workspace
+description: >-
+  Install Node.js from .node-version through Vite+, pnpm from the packageManager field, the locked
+  dependencies and, when asked, Playwright's Chromium.
+inputs:
+  install:
+    description: Install the dependencies from the lockfile. The autofix job refreshes the lockfile first, so it turns this off.
+    default: "true"
+  playwright:
+    description: Install Playwright's Chromium and its system libraries. Needs the dependencies installed.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Set up Vite+ and Node.js with voidzero-dev/setup-vp v1.17.0
+      uses: voidzero-dev/setup-vp@313600b80b104eadebb9111787d37a2e83e014ca # v1.17.0
+      with:
+        # renovate: datasource=npm depName=vite-plus
+        version: "0.2.9"
+        node-version-file: .node-version
+        cache: true
+        run-install: false
+
+    - name: Set up pnpm from the packageManager field with pnpm/action-setup v6.1.0
+      uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+    - name: Install the locked dependencies
+      if: inputs.install == 'true'
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Read the installed Playwright versions
+      id: playwright
+      if: inputs.playwright == 'true'
+      shell: bash
+      run: echo "versions=$(bash .github/scripts/playwright.sh versions)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Playwright's browsers with actions/cache v6.1.0
+      if: inputs.playwright == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.versions }}
+
+    - name: Install Chromium and its system libraries
+      if: inputs.playwright == 'true'
+      shell: bash
+      run: bash .github/scripts/playwright.sh install
