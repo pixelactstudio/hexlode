@@ -36,6 +36,27 @@ runs:
         rustc --version
         cargo --version
 
+    # The AV1 codecs behind AVIF (rav1e, rav1d) assemble their x86-64 kernels with NASM (ADR 0021).
+    - name: Install NASM
+      if: runner.arch == 'X64'
+      shell: bash
+      env:
+        RUNNER_OS_NAME: ${{ runner.os }}
+      run: |
+        case "$RUNNER_OS_NAME" in
+          Linux)
+            sudo apt-get update --quiet
+            sudo apt-get install --yes --no-install-recommends nasm
+            ;;
+          macOS)
+            brew install nasm
+            ;;
+          Windows)
+            choco install nasm --yes --no-progress
+            echo 'C:\Program Files\NASM' >> "$GITHUB_PATH"
+            ;;
+        esac
+
     - name: Restore the Cargo cache with Swatinem/rust-cache v2.9.3
       if: inputs.cache == 'true'
       uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
