@@ -31,7 +31,7 @@ and one button opens the Studio. Below it every tool sits in one of four short g
 icon, its name and a line of a few words: Convert, Size and shape, Mark and clean, and For the web.
 Quick tools and built-in tools share the list, because to the person using them both are tools.
 Pipelines saved in this browser follow as Your tools. The groups live in
-`src/features/tools/constants.ts`.
+`apps/web/src/features/tools/constants.ts`.
 
 The home page describes what Hexlode can do, not promises that a later cloud mode would break:
 it says the work can run on the device without uploading, never that nothing is ever uploaded or
@@ -92,7 +92,7 @@ The list stays short on purpose. A job earns a page only when people search for 
 numbers, repeat it, and Hexlode does all of it on the device better than a single quick tool. No
 page exists only to catch a search. A tool that follows a platform's rules, such as a marketplace's
 photo requirements, names the guidance its numbers come from and the date they were checked. The
-list and the reason for each entry live in `src/features/built-in-tools/`.
+list and the reason for each entry live in `apps/web/src/features/built-in-tools/`.
 
 | Tool | Job |
 |---|---|

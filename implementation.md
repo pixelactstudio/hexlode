@@ -52,16 +52,16 @@ Active phase: **Version 3**. Phases 1 to 6 are built and pass their exit gates.
 ### Application
 
 13. Home page and the six quick tools: Convert, Compress, Resize, Crop, Rotate, Strip metadata.
-    Version 3 replaced the marketing home page with a plain list of tools (`src/features/tools/`);
+    Version 3 replaced the marketing home page with a plain list of tools (`apps/web/src/features/tools/`);
     interface motion uses Motion (`motion/react`). The site frame lives in the root route. The
-    Hexlode theme in `src/features/theme/`, with dark, light and system colour modes and a
+    Hexlode theme in `apps/web/src/features/theme/`, with dark, light and system colour modes and a
     self-hosted Figtree font.
 14. Studio: node library with every category, drag, search, category filter and a folded rail,
     inspector, template picker, live previews, run statistics on nodes and connections, undo and
     redo, right-click menus, a per-tab draft that survives a reload, narrow-screen message.
 15. Save in browser storage, `.hexlode` export and import, pipeline tools.
 16. Search and sharing: page titles and descriptions written for the searches in
-    `src/features/seo/constants.ts`, canonical links, Open Graph and X cards with a share card
+    `apps/web/src/features/seo/constants.ts`, canonical links, Open Graph and X cards with a share card
     per page, structured data, `/robots.txt`, `/sitemap.xml` and `/manifest.webmanifest`.
     Staging and development ask not to be indexed. See ADR 0010.
 
@@ -120,7 +120,7 @@ a palette or a snippet, in the inspector.
 2. Built-in tools: pipeline tools that ship with Hexlode at `/tools/<slug>`, rendered on the
    server, each with an entry in `SEO_PAGES`, a share card and a place in the sitemap. Only jobs
    people search for by name and repeat; the list and the reason for each entry live in
-   `src/features/built-in-tools/`. A built-in tool can show the settings of a few chosen nodes.
+   `apps/web/src/features/built-in-tools/`. A built-in tool can show the settings of a few chosen nodes.
 3. The run event carries how many times a saved pipeline has run.
 
 Exit gate: every template survives a pipeline link unchanged, a damaged link shows a clear message,
@@ -168,7 +168,7 @@ the node pair matrix passes with HEIC fixtures.
 1. Removed: Remove background with its model, ONNX Runtime and `/models/` route (ADR 0017 is
    superseded); the file handlers, the `/open` page and the Android share target; the marketing
    home page with its GSAP scenes (ADR 0009 is superseded).
-2. The home page is a plain list of every tool in four groups (`src/features/tools/`), the top bar
+2. The home page is a plain list of every tool in four groups (`apps/web/src/features/tools/`), the top bar
    holds Tools and the Studio, the footer is one line, and tool pages share one frame without tabs,
    eyebrows or step numbers.
 3. Correctness: step cache files are written whole or not at all and keyed by app and codec
@@ -245,18 +245,19 @@ removed.
 - Worker, OPFS, codec and ZIP tests run in real browsers through Vitest browser mode. Locally they
   run in Chromium with `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`; `VITEST_BROWSERS=firefox` or
   `webkit` picks another engine. CI runs Chromium, Firefox and WebKit. Playwright's WebKit has no
-  working OPFS, so WebKit skips the OPFS suites listed in `vitest.config.ts`.
-- `pnpm test:coverage` runs the unit and browser tests with coverage. The floors in
-  `vitest.config.ts` sit a few points under current coverage; raise them as coverage grows.
+  working OPFS, so WebKit skips the OPFS suites listed in `apps/web/vite.config.ts`.
+- The web app's `test:coverage` script runs the unit and browser tests with coverage. The floors in
+  `apps/web/vite.config.ts` sit a few points under current coverage; raise them as coverage grows.
 - Test-only node types with data and document items, one-to-many and many-to-one behaviour prove
   what batches 2 and 3 need. They join the node pair matrix but never the product registry.
-- `pnpm test:e2e` drives the production build in Chromium with Playwright, so run `pnpm build`
-  first. It loads the app offline after one visit, runs an image through a quick tool, and checks
+- `pnpm test:e2e` drives the production build in Chromium with Playwright; Turbo builds the web
+  app first. It loads the app offline after one visit, runs an image through a quick tool, and checks
   shares and file launches. CI runs it after the build.
-- The batch of 500 images of 12 megapixels runs with `pnpm test:scale`. It takes minutes, so it is
-  outside `pnpm validate`; run it before closing a phase.
-- `pnpm validate` passes before every commit.
-- CI (`.github/workflows/`) runs on every pull request: Biome, types, commit messages, the
+- The batch of 500 images of 12 megapixels runs with the web app's `test:scale` script. It takes
+  minutes, so it is outside the pull request checks; run it in CI before closing a phase.
+- Nothing runs on a developer's machine: every check runs in GitHub Actions
+  ([ADR 0018](./docs/adr/0018-a-pnpm-and-turbo-monorepo-on-vite-plus.md)).
+- CI (`.github/workflows/`) runs on every pull request: Vite+ format and lint, types, commit messages, the
   generated theme and route tree, actionlint and hadolint; unit tests on Linux, macOS and Windows;
   browser tests in three engines; coverage; the build with a smoke test of the server and the
   end-to-end tests; and the Docker image with a smoke test of the container, its health check,
@@ -274,9 +275,9 @@ removed.
   `person_profiles: 'never'`. It captures pageviews, page leaves, clicks, heatmaps and web vitals
   with element text and attributes masked; session replay is off. The app also sends its own events
   from one analytics module ([ADR 0005](./docs/adr/0005-cookieless-explicit-analytics.md)).
-- Sentry starts as its TanStack Start guide shows: `src/client.tsx` in the browser,
-  `instrument.server.mjs` on the server, `src/server.ts` and the global middlewares in
-  `src/start.ts`. It sends errors, logs and a fifth of traces, with `sendDefaultPii: false` and no
+- Sentry starts as its TanStack Start guide shows: `apps/web/src/client.tsx` in the browser,
+  `apps/web/instrument.server.mjs` on the server, `apps/web/src/server.ts` and the global middlewares in
+  `apps/web/src/start.ts`. It sends errors, logs and a fifth of traces, with `sendDefaultPii: false` and no
   replay, through a same-origin tunnel route. File names are removed from messages, exceptions,
   breadcrumbs and logs before sending. Source maps upload at build time when `SENTRY_AUTH_TOKEN`,
   `SENTRY_ORG` and `SENTRY_PROJECT` are set.
@@ -286,7 +287,7 @@ removed.
 - The PostHog project must have cookieless mode enabled and "Discard client IP data" turned on;
   without the first, PostHog ignores cookieless events. The client must not clear `$ip`: PostHog
   hashes it into the daily anonymous ID and drops cookieless events without it.
-- The event catalogue lives in `src/features/usage/events.ts`, and the privacy page lists it.
+- The event catalogue lives in `apps/web/src/features/usage/events.ts`, and the privacy page lists it.
 
 ## Deployment
 

@@ -80,7 +80,7 @@ which Hexlode does not turn on); afterwards it uses what it measured.
   and previews are tested with `threshold.onnx`, a 305-byte model with the real model's input and
   output. The real model runs only in the opt-in `pnpm test:model` suite.
 - Changing the model means a new file name, size, hash and upstream in
-  `src/features/background-removal/constants.ts`, a new version of the Remove background node so
+  `apps/web/src/features/background-removal/constants.ts`, a new version of the Remove background node so
   step caches are invalidated, a new row of measurements here, and new minimums in the quality
   suite. Bumping ONNX Runtime means updating `RUNTIME_BYTES` (a test
-  checks it) and the notices in `src/features/background-removal/licences/`.
+  checks it) and the notices in `apps/web/src/features/background-removal/licences/`.

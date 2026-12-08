@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./public/hexlode-mark.svg" alt="Hexlode" width="64" height="64" />
+  <img src="./apps/web/public/hexlode-mark.svg" alt="Hexlode" width="64" height="64" />
   <h1>Hexlode</h1>
   <p>Open-source image processing that runs in your browser.</p>
 </div>
@@ -41,7 +41,7 @@ pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000). No `.env.local` is needed; copy
-`.env.example` to `.env.local` only to enable analytics or error reports.
+`apps/web/.env.example` to `apps/web/.env.local` only to enable analytics or error reports.
 
 Hexlode processes images in the browser's Origin Private File System, which browsers turn on only
 over HTTPS or at `localhost`. To open the dev server from another device, serve it over HTTPS,
@@ -50,11 +50,18 @@ tools explain this instead of running.
 
 ## Checks
 
+Hexlode is a pnpm and Turbo monorepo on [Vite+](https://viteplus.dev): the web app is in
+`apps/web`, shared code in `packages/` and `tooling/`. Every check runs in GitHub Actions, through
+the root scripts:
+
 | Command | What it does |
 |---|---|
-| `pnpm test` | Unit tests in Node and browser tests in Chromium. |
-| `pnpm test:scale` | 500 images of 12 megapixels through a template, checking memory. Takes minutes. |
-| `pnpm validate` | Biome, TypeScript, `pnpm test` and a production build. |
+| `pnpm format`, `pnpm lint` | Oxfmt and Oxlint through Vite+, configured in `vite.config.ts`. |
+| `pnpm check-types` | TypeScript in every workspace. |
+| `pnpm test:unit` | Unit tests in Node. |
+| `pnpm test:browser` | Browser tests in Chromium, Firefox or WebKit (`VITEST_BROWSERS`). |
+| `pnpm test:e2e` | Builds the web app and drives the production build with Playwright. |
+| `pnpm build` | Production builds. |
 
 Browser tests use the Chromium at `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, or the one
 `pnpm exec playwright install chromium` downloads.
@@ -75,6 +82,6 @@ Dokploy, every variable, zero-downtime updates and deploying on each push.
 ## License
 
 [Apache License 2.0](./LICENSE). Copyright 2026 Dev Talan. The jSquash codecs keep their own
-licences, listed in `node_modules/@jsquash/*/LICENSE` and bundled with the app.
+licences, listed in `apps/web/node_modules/@jsquash/*/LICENSE` and bundled with the app.
 
 An open-source project by [Pixelact Studio](https://pixelactstudio.com).

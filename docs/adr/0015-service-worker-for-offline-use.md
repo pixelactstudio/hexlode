@@ -2,9 +2,9 @@
 
 After one online visit, Hexlode opens and runs without a connection. One service worker at
 `/sw.js` does this, registered in production builds only. A Vite plugin
-(`src/features/offline/build-plugin.ts`) lists every file of the client build and of `public/` once
+(`apps/web/src/features/offline/build-plugin.ts`) lists every file of the client build and of `apps/web/public/` once
 the bundle is complete, leaves out source maps and share cards, and bundles the worker
-(`src/features/offline/service-worker.ts`) into one classic script with that list and a version
+(`apps/web/src/features/offline/service-worker.ts`) into one classic script with that list and a version
 written in. The version is a hash of every listed file's path and contents, so any changed file
 changes the worker's bytes and the browser installs the new worker on the next online visit.
 
