@@ -59,7 +59,7 @@ export function estimateRun(options: EstimateOptions): Estimate {
     entryKeys.push(entry)
     const cached = definition.cacheable ? options.lookup?.(entry) : undefined
     let outputs: { port: string; meta: ItemMeta; key: string }[]
-    let next: Pick<State, 'decoded' | 'encoded'> = state
+    let next: Pick<State, 'decoded' | 'encoded'>
     if (cached) {
       totals.cached += state.weight
       outputs = cached.outputs
