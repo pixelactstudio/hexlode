@@ -1,0 +1,85 @@
+{
+  "$schema": "./node_modules/turbo/schema.json",
+  "ui": "stream",
+  "globalDependencies": [".node-version"],
+  "globalEnv": ["NODE_ENV", "SKIP_ENV_VALIDATION"],
+  "tasks": {
+    "transit": {
+      "description": "Carries dependency source changes into the hashes of check-types and the test tasks.",
+      "dependsOn": ["^transit"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/__tests__/**", "!**/*.test.*", "!**/*.md", "!drizzle/**"]
+    },
+    "build": {
+      "description": "Build a workspace for production.",
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": [".output/**", "dist/**"],
+      "env": ["VITE_*", "HEXLODE_VERSION", "SENTRY_ORG", "SENTRY_PROJECT", "SENTRY_RELEASE"],
+      "passThroughEnv": ["SENTRY_AUTH_TOKEN"]
+    },
+    "generate": {
+      "description": "Regenerate committed generated files, such as the web app's route tree.",
+      "outputs": ["src/routeTree.gen.ts"]
+    },
+    "check-types": {
+      "description": "Type-check one workspace with tsc. Reruns when a dependency's source changes through the transit task.",
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "!drizzle/**"],
+      "outputs": [".cache/tsbuildinfo"]
+    },
+    "//#lint": {
+      "description": "Lint the whole repository. Cached on every tracked file except documents, styles, media and migration history.",
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.{md,css,sql,svg,png,jpg,jpeg,webp,avif,jxl,heic,gif,ico,qoi,woff,woff2,pdf}",
+        "!packages/database/drizzle/**"
+      ],
+      "outputs": []
+    },
+    "//#knip": {
+      "description": "Find unlisted dependencies and unresolved imports in every workspace. Cached on every tracked file except Markdown.",
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
+      "outputs": []
+    },
+    "test:unit": {
+      "description": "Run one workspace's unit tests in Node.",
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.integration.test.ts", "!**/*.browser.test.ts", "!**/*.e2e.test.ts"],
+      "outputs": []
+    },
+    "test:browser": {
+      "description": "Run one workspace's browser tests in headless browsers through Playwright.",
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.integration.test.ts", "!**/*.e2e.test.ts"],
+      "outputs": [],
+      "env": ["VITEST_BROWSERS"],
+      "passThroughEnv": ["PLAYWRIGHT_*"]
+    },
+    "test:integration": {
+      "description": "Run one workspace's integration tests against a Testcontainers Postgres.",
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/database/drizzle/**"],
+      "outputs": [],
+      "passThroughEnv": ["DOCKER_CERT_PATH", "DOCKER_HOST", "DOCKER_TLS_VERIFY", "TESTCONTAINERS_*"]
+    },
+    "test:e2e": {
+      "description": "Run the end-to-end tests against a production build, building it first.",
+      "dependsOn": ["build"],
+      "cache": false,
+      "passThroughEnv": ["CI", "PLAYWRIGHT_*", "VITEST_BROWSERS"]
+    },
+    "db:generate": {
+      "description": "Generate a migration from the Drizzle schema.",
+      "cache": false
+    },
+    "dev": {
+      "description": "Start a development server.",
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["HOST", "PORT"]
+    },
+    "clean": {
+      "cache": false
+    }
+  }
+}

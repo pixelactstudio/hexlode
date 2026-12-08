@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "App (Vite+ and TanStack Start)",
+  "extends": "./base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+
+    "noEmit": true,
+
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "node"],
+    "allowJs": true,
+    "checkJs": false,
+
+    "noUncheckedSideEffectImports": true,
+
+    "paths": {
+      "#/*": ["${configDir}/src/*"],
+      "@/*": ["${configDir}/src/*"]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@hexlode/typescript-config",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "exports": {
+    "./base.json": "./base.json",
+    "./library.json": "./library.json",
+    "./react-library.json": "./react-library.json",
+    "./app.json": "./app.json",
+    "./bun.json": "./bun.json"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:"
+  }
+}

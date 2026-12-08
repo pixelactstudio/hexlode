@@ -1,12 +1,62 @@
+packages:
+  - apps/*
+  - packages/*
+  - tooling/*
+
+catalog:
+  "@t3-oss/env-core": ^0.13.11
+  "@tailwindcss/vite": ^4.3.3
+  "@tanstack/devtools-event-client": ^0.5.1
+  "@tanstack/devtools-vite": ^0.8.6
+  "@tanstack/react-devtools": ^0.10.14
+  "@tanstack/react-form": ^1.33.5
+  "@tanstack/react-query": ^5.105.2
+  "@tanstack/react-query-devtools": ^5.105.2
+  "@tanstack/react-router": ^1.170.46
+  "@tanstack/react-router-devtools": ^1.167.2
+  "@tanstack/react-router-ssr-query": ^1.167.3
+  "@tanstack/react-start": ^1.169.4
+  "@tanstack/react-store": ^0.11.2
+  "@tanstack/router-cli": ^1.167.46
+  "@tanstack/store": ^0.11.2
+  "@types/node": ^24.13.3
+  "@types/react": ^19.2.18
+  "@types/react-dom": ^19.2.4
+  "@vitejs/plugin-react": ^6.0.5
+  "@vitest/browser-playwright": 4.1.10
+  "@vitest/coverage-v8": 4.1.10
+  playwright: ^1.63.0
+  react: ^19.2.8
+  react-dom: ^19.2.8
+  tailwindcss: ^4.3.3
+  typescript: 7.0.2
+  vite: "npm:@voidzero-dev/vite-plus-core@0.2.9"
+  vite-plus: 0.2.9
+  zod: ^4.6.7
+
 allowBuilds:
-  '@astryxdesign/cli': true
-  '@astryxdesign/core': true
-  '@sentry/cli': true
+  "@astryxdesign/cli": true
+  "@astryxdesign/core": true
+  "@sentry/cli": true
   core-js: true
   esbuild: true
 
 overrides:
   # GHSA-qhr7-859c-m2p7 and GHSA-6j4f-fj2g-mc7p, through @sentry/vite-plugin > glob > minimatch.
-  'brace-expansion@>=4 <5.0.11': ^5.0.12
+  "brace-expansion@>=4 <5.0.11": ^5.0.12
   # GHSA-68fv-2mgg-jv7q, through @tailwindcss/node and @vitest/coverage-v8 > magicast.
-  'source-map-js@>=1.0.0 <1.2.2': ^1.2.2
+  "source-map-js@>=1.0.0 <1.2.2": ^1.2.2
+  # Every package that asks for Vite gets the Vite+ build of it (ADR 0018).
+  vite: "npm:@voidzero-dev/vite-plus-core@0.2.9"
+
+peerDependencyRules:
+  allowedVersions:
+    vite: "*"
+
+linkWorkspacePackages: true
+
+minimumReleaseAge: 10080
+
+blockExoticSubdeps: true
+
+trustPolicy: no-downgrade

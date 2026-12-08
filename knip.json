@@ -1,0 +1,30 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["vite.config.ts", "tooling/vite-config/src/env-access-lint-plugin.mjs"]
+    },
+    "apps/web": {
+      "entry": [
+        "vite.config.ts",
+        "instrument.server.mjs",
+        "scripts/**/*.{mjs,ts,tsx}",
+        "src/{client,router,server,start}.{ts,tsx}",
+        "src/routes/**/*.{ts,tsx}",
+        "src/**/*.worker.ts",
+        "src/features/offline/service-worker.ts",
+        "src/**/__tests__/**/*.{ts,tsx}"
+      ],
+      "project": ["*.{ts,mjs}", "scripts/**/*.{mjs,ts,tsx}", "src/**/*.{ts,tsx}"],
+      "ignore": ["src/routeTree.gen.ts", "src/features/theme/hexlode.js", "src/features/theme/*.d.ts"],
+      "vite": false,
+      "vitest": false
+    },
+    "tooling/*": {
+      "entry": ["vite.config.ts", "src/**/*.{ts,mjs}"]
+    },
+    "packages/*": {
+      "entry": ["src/index.ts", "src/**/__tests__/**/*.ts"]
+    }
+  }
+}

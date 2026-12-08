@@ -1,0 +1,4 @@
+{
+  "extends": "@hexlode/typescript-config/base.json",
+  "include": ["vite.config.ts"]
+}
