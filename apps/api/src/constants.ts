@@ -102,6 +102,12 @@ export const RUNS_BUSY_RETRY_AFTER_SECONDS = 15;
 /** Expired rate limit windows older than the longest window are deleted. */
 export const RATE_LIMIT_LONGEST_WINDOW_MS = Math.max(RATE_LIMIT_WINDOW_MS, RUNS_RATE_LIMIT_WINDOW_MS);
 
+/**
+ * How long `/health` reuses its last database check. The route has no rate limit, so container
+ * health checks always reach it; repeated calls cost at most one query per window.
+ */
+export const HEALTH_CHECK_CACHE_MS = 5_000;
+
 export const API_KEY_HEADER = "x-api-key";
 export const REQUEST_ID_HEADER = "x-request-id";
 export const SHUTDOWN_GRACE_MS = 10_000;

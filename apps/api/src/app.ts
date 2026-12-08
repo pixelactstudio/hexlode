@@ -67,7 +67,10 @@ export interface AppOptions {
   auth?: Auth;
   rateLimits?: RateLimitSettings;
   rateLimitStore?: RateLimitStore;
-  /** The clock rate limit windows follow; tests fix it so a window boundary cannot split a test. */
+  /**
+   * The clock rate limit windows and the health check's cache follow; tests fix it so a window
+   * boundary cannot split a test.
+   */
   now?: () => number;
   logger?: Logger;
   /** Off in tests, which assert on responses rather than log lines. */
@@ -155,7 +158,7 @@ export function createApp(options: AppOptions = {}) {
     }),
   );
   app.route(RUNS_BASE_PATH, createRunRoutes({ settings: runs, limiter: runsLimiter, logger }));
-  app.route("/", createHealthRoutes(database, revision, logger));
+  app.route("/", createHealthRoutes(database, revision, logger, options.now));
   mountOpenApi(app, revision);
 
   app.notFound(notFoundHandler);

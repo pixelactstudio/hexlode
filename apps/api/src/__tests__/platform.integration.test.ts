@@ -4,10 +4,12 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import type { Auth } from "@hexlode/auth";
 import { initAuth, RESOLVED_CLIENT_IP_HEADER } from "@hexlode/auth";
+import type { Database } from "@hexlode/database/client";
 import { db, relationalDb } from "@hexlode/database/client";
 import { hubPipeline } from "@hexlode/database/schema";
 import { expectExactKeys, requireResponseRecord } from "@hexlode/testing/assertions";
 
+import { HEALTH_CHECK_CACHE_MS } from "../constants";
 import type { TestApp } from "./harness";
 import { call, createTestApp, pipelineFile, readJson, signedInPerson, WEB_ORIGIN } from "./harness";
 
@@ -55,6 +57,25 @@ describe("GET /health", () => {
     const body = await readJson(response);
     expectExactKeys(body, ["status", "database", "revision"]);
     expect(body).toEqual({ status: "ok", database: "ok", revision: "test" });
+  });
+
+  it("asks the database at most once a few seconds, however often it is called", async () => {
+    let pings = 0;
+    const counting = {
+      execute: () => {
+        pings += 1;
+        return Promise.resolve([]);
+      },
+    } as unknown as Database;
+    let now = 1_800_000_000_000;
+    const cached = createTestApp({ database: counting, now: () => now });
+    const answers = await Promise.all(Array.from({ length: 5 }, () => call(cached, "/health")));
+    expect(answers.map((response) => response.status)).toEqual([200, 200, 200, 200, 200]);
+    expect((await call(cached, "/health")).status).toBe(200);
+    expect(pings).toBe(1);
+    now += HEALTH_CHECK_CACHE_MS;
+    expect((await call(cached, "/health")).status).toBe(200);
+    expect(pings).toBe(2);
   });
 
   it("answers 503 when the database does not answer", async () => {
