@@ -84,9 +84,7 @@ function unwrap(schema: unknown): unknown {
 
 /** A bound only when the schema sets one; zod reports the safe integer range for `.int()`. */
 function bound(value: number | null) {
-  return value === null || !Number.isFinite(value) || Math.abs(value) >= Number.MAX_SAFE_INTEGER
-    ? undefined
-    : value;
+  return value === null || !Number.isFinite(value) || Math.abs(value) >= Number.MAX_SAFE_INTEGER ? undefined : value;
 }
 
 /** The field for one value, from its schema, or from the value alone when there is no schema. */
@@ -177,8 +175,7 @@ export function pinnableSettings(catalogue: NodeCatalogue, node: PipelineNode): 
   });
 }
 
-const samePin = (pin: PinnedSetting, node: string, setting: string) =>
-  pin.node === node && pin.setting === setting;
+const samePin = (pin: PinnedSetting, node: string, setting: string) => pin.node === node && pin.setting === setting;
 
 export function findPin(tool: PipelineTool | undefined, node: string, setting: string) {
   return tool?.pinned.find((pin) => samePin(pin, node, setting));
@@ -228,9 +225,7 @@ export function describeTool(
   const current = tool ?? { title: titleFrom(pipelineName), pinned: [] };
   const title = changes.title?.slice(0, MAX_TOOL_TITLE_LENGTH);
   const description =
-    changes.description === undefined
-      ? current.description
-      : changes.description.slice(0, MAX_TOOL_DESCRIPTION_LENGTH);
+    changes.description === undefined ? current.description : changes.description.slice(0, MAX_TOOL_DESCRIPTION_LENGTH);
   return {
     title: title?.trim() ? title : current.title,
     ...(description?.trim() ? { description } : {}),
@@ -282,8 +277,7 @@ export function withPinnedValue(
     if (node.id !== pin.node) return node;
     const entry = catalogue.get(node.type);
     const current = settingsOf(entry, node)[pin.setting];
-    const next =
-      child === undefined ? value : { ...(isRecord(current) ? current : {}), [child]: value };
+    const next = child === undefined ? value : { ...(isRecord(current) ? current : {}), [child]: value };
     const settings = { ...node.settings, [pin.setting]: next };
     if (entry) {
       try {

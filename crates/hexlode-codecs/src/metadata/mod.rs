@@ -75,7 +75,9 @@ pub(crate) fn read_as(format: Format, bytes: &[u8]) -> Result<Metadata, CodecErr
             // HEIC rotation lives in `irot` and `imir`, which decoding applies. Phones also write
             // the EXIF tag, which must not turn the pixels a second time.
             let mut metadata = heif::read(bytes, format)?;
-            metadata.exif = metadata.exif.map(|block| exif::with_upright_orientation(&block));
+            metadata.exif = metadata
+                .exif
+                .map(|block| exif::with_upright_orientation(&block));
             Ok(metadata)
         }
         Format::Qoi | Format::Gif | Format::Bmp | Format::Tiff => Ok(Metadata::default()),
@@ -137,7 +139,11 @@ pub fn with_fields(metadata: &Metadata, fields: &MetadataFields) -> Result<Metad
     let copyright = Some(fields.copyright.trim()).filter(|text| !text.is_empty());
     let mut result = metadata.normalized();
     if artist.is_some() || copyright.is_some() {
-        result.exif = Some(exif::set_exif_text(result.exif.as_deref(), artist, copyright));
+        result.exif = Some(exif::set_exif_text(
+            result.exif.as_deref(),
+            artist,
+            copyright,
+        ));
     }
     Ok(result)
 }

@@ -44,10 +44,7 @@ fn clean_segment(segment: &str) -> String {
             other => other,
         })
         .collect();
-    replaced
-        .trim()
-        .trim_end_matches(['.', ' '])
-        .to_owned()
+    replaced.trim().trim_end_matches(['.', ' ']).to_owned()
 }
 
 fn is_device(stem: &str) -> bool {
@@ -92,8 +89,13 @@ impl NameResolver {
                 format!("{}{}", safe_stem(stem, extension), cut(extension, 32))
             })
             .collect();
-        let leaf = segments.pop().unwrap_or_else(|| DEFAULT_FILE_NAME.to_owned());
-        let directory: String = segments.iter().map(|segment| format!("{segment}/")).collect();
+        let leaf = segments
+            .pop()
+            .unwrap_or_else(|| DEFAULT_FILE_NAME.to_owned());
+        let directory: String = segments
+            .iter()
+            .map(|segment| format!("{segment}/"))
+            .collect();
         let (stem, extension) = split_leaf(&leaf);
         let mut candidate = format!("{directory}{stem}{extension}");
         let mut counter = 2_u64;
@@ -126,7 +128,12 @@ mod tests {
     #[test]
     fn paths_stay_inside_the_delivery() {
         assert_eq!(
-            resolve_all(&["../../etc/passwd", "/abs/x.png", "a\\b\\c.png", "./a/./b.png"]),
+            resolve_all(&[
+                "../../etc/passwd",
+                "/abs/x.png",
+                "a\\b\\c.png",
+                "./a/./b.png"
+            ]),
             ["etc/passwd", "abs/x.png", "a/b/c.png", "a/b.png"]
         );
     }
@@ -141,13 +148,19 @@ mod tests {
 
     #[test]
     fn empty_names_fall_back() {
-        assert_eq!(resolve_all(&["", "/", ".."]), ["hexlode-output", "hexlode-output-2", "hexlode-output-3"]);
+        assert_eq!(
+            resolve_all(&["", "/", ".."]),
+            ["hexlode-output", "hexlode-output-2", "hexlode-output-3"]
+        );
         assert_eq!(resolve_all(&[".hidden"]), [".hidden"]);
     }
 
     #[test]
     fn windows_names_are_safe() {
-        assert_eq!(resolve_all(&["CON.jpg", "con", "trailing. ", "dir./x.png"]), ["_CON.jpg", "_con", "trailing", "dir/x.png"]);
+        assert_eq!(
+            resolve_all(&["CON.jpg", "con", "trailing. ", "dir./x.png"]),
+            ["_CON.jpg", "_con", "trailing", "dir/x.png"]
+        );
     }
 
     #[test]

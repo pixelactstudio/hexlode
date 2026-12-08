@@ -4,5 +4,5 @@
  * else did not come from Hexlode and is ignored.
  */
 export function fromOwnerPage(event: MessageEvent, scope: { location: { origin: string } }) {
-  return event.origin === '' || event.origin === scope.location.origin
+  return event.origin === "" || event.origin === scope.location.origin;
 }

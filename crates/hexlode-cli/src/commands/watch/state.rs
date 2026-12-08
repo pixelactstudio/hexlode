@@ -40,7 +40,9 @@ impl Signature {
             .modified()
             .ok()
             .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
-            .map_or(0, |elapsed| u64::try_from(elapsed.as_nanos()).unwrap_or(u64::MAX));
+            .map_or(0, |elapsed| {
+                u64::try_from(elapsed.as_nanos()).unwrap_or(u64::MAX)
+            });
         Some(Self {
             size: metadata.len(),
             modified,
@@ -101,7 +103,10 @@ impl Remembered {
             Failure::new(
                 Exit::Input,
                 "state_unreadable",
-                format!("The state file {} could not be read: {detail}", path.display()),
+                format!(
+                    "The state file {} could not be read: {detail}",
+                    path.display()
+                ),
             )
         };
         let file = match File::open(path) {
@@ -122,10 +127,14 @@ impl Remembered {
         let state: StateFile = serde_json::from_slice(&bytes)
             .map_err(|error| unreadable(format!("it is not a watch state file ({error}).")))?;
         if state.format != STATE_FORMAT || state.version != STATE_VERSION {
-            return Err(unreadable("it is not a watch state file of this version.".to_owned()));
+            return Err(unreadable(
+                "it is not a watch state file of this version.".to_owned(),
+            ));
         }
         if state.files.len() > MAX_REMEMBERED {
-            return Err(unreadable(format!("it lists more than {MAX_REMEMBERED} files.")));
+            return Err(unreadable(format!(
+                "it lists more than {MAX_REMEMBERED} files."
+            )));
         }
         if state.folder != folder {
             return Err(Failure::new(
@@ -216,9 +225,15 @@ mod tests {
         record.record("a.png", ONE);
         record.save(&path, Path::new("/somewhere/else")).unwrap();
         let failure = Remembered::load(&path, Path::new("/watched")).unwrap_err();
-        assert_eq!((failure.exit, failure.code.as_str()), (Exit::Usage, "state_mismatch"));
+        assert_eq!(
+            (failure.exit, failure.code.as_str()),
+            (Exit::Usage, "state_mismatch")
+        );
         fs::write(&path, b"{ not json").unwrap();
         let failure = Remembered::load(&path, Path::new("/watched")).unwrap_err();
-        assert_eq!((failure.exit, failure.code.as_str()), (Exit::Input, "state_unreadable"));
+        assert_eq!(
+            (failure.exit, failure.code.as_str()),
+            (Exit::Input, "state_unreadable")
+        );
     }
 }

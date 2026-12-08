@@ -25,7 +25,13 @@ describe("node catalogue", () => {
 
   it("takes custom:<64 lowercase hex> as a custom node type, and nothing else", () => {
     expect(isCustomNodeType(`custom:${SHA}`)).toBe(true);
-    for (const type of [`custom:${SHA.toUpperCase()}`, `custom:${SHA}0`, `custom:${SHA.slice(1)}`, `x-custom:${SHA}`, "custom:"]) {
+    for (const type of [
+      `custom:${SHA.toUpperCase()}`,
+      `custom:${SHA}0`,
+      `custom:${SHA.slice(1)}`,
+      `x-custom:${SHA}`,
+      "custom:",
+    ]) {
       expect(isCustomNodeType(type), type).toBe(false);
     }
   });

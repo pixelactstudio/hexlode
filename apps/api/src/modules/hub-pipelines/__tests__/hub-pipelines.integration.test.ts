@@ -106,13 +106,21 @@ async function expectError(response: Response, status: number, code: string) {
 }
 
 async function publishResponse(person: TestPerson, pipeline: unknown) {
-  return call(app, "/v1/hub/pipelines", { method: "POST", cookie: person.cookie, json: { title: "Checked", pipeline } });
+  return call(app, "/v1/hub/pipelines", {
+    method: "POST",
+    cookie: person.cookie,
+    json: { title: "Checked", pipeline },
+  });
 }
 
 describe("POST /v1/hub/pipelines", () => {
   it("publishes a tool for a signed-in caller and keeps the whole file, pins included", async () => {
     const owner = await signedInPerson("Ada");
-    const tool = { title: "Shrink", description: "Pick a width.", pinned: [{ node: "resize", setting: "width", label: "Width" }] };
+    const tool = {
+      title: "Shrink",
+      description: "Pick a width.",
+      pinned: [{ node: "resize", setting: "width", label: "Width" }],
+    };
     const file = pipelineFile({ tool });
     const body = await publish(owner, { title: "Sharpen & Shrink", pipeline: file });
 
@@ -158,7 +166,10 @@ describe("POST /v1/hub/pipelines", () => {
     const file = pipelineFile();
     const [files, resize, output] = file.pipeline.nodes;
     const refused: [reason: string, pipeline: unknown][] = [
-      ["unknown_nodes", { ...file, pipeline: { ...file.pipeline, nodes: [files, { ...resize, type: "teleport" }, output] } }],
+      [
+        "unknown_nodes",
+        { ...file, pipeline: { ...file.pipeline, nodes: [files, { ...resize, type: "teleport" }, output] } },
+      ],
       [
         "invalid_settings",
         { ...file, pipeline: { ...file.pipeline, nodes: [files, { ...resize, settings: { width: -5 } }, output] } },
@@ -177,7 +188,10 @@ describe("POST /v1/hub/pipelines", () => {
         "missing_node",
         {
           ...file,
-          pipeline: { ...file.pipeline, connections: [{ id: "c1", source: "ghost", sourcePort: "out", target: "resize" }] },
+          pipeline: {
+            ...file.pipeline,
+            connections: [{ id: "c1", source: "ghost", sourcePort: "out", target: "resize" }],
+          },
         },
       ],
       [
@@ -309,7 +323,9 @@ describe("GET /v1/hub/pipelines/{slug}", () => {
     const stranger = await signedInPerson();
     const published = await publish(owner);
     const slug = String(published.slug);
-    expect((await call(app, `/v1/hub/pipelines/${slug}/archive`, { method: "POST", cookie: owner.cookie })).status).toBe(200);
+    expect(
+      (await call(app, `/v1/hub/pipelines/${slug}/archive`, { method: "POST", cookie: owner.cookie })).status,
+    ).toBe(200);
 
     await expectError(await call(app, `/v1/hub/pipelines/${slug}`), 404, "NOT_FOUND");
     await expectError(await call(app, `/v1/hub/pipelines/${slug}`, { cookie: stranger.cookie }), 404, "NOT_FOUND");
@@ -353,10 +369,16 @@ describe("GET /v1/hub/pipelines", () => {
     const [files, , output] = file.pipeline.nodes;
     const short = {
       ...file,
-      pipeline: { nodes: [files, output], connections: [{ id: "c1", source: "files", sourcePort: "out", target: "output" }] },
+      pipeline: {
+        nodes: [files, output],
+        connections: [{ id: "c1", source: "files", sourcePort: "out", target: "output" }],
+      },
     };
     await publish(owner, { title: `${marker} short`, pipeline: short });
-    await publish(owner, { title: `${marker} tool`, pipeline: pipelineFile({ tool: { title: "Shrink", pinned: [] } }) });
+    await publish(owner, {
+      title: `${marker} tool`,
+      pipeline: pipelineFile({ tool: { title: "Shrink", pinned: [] } }),
+    });
 
     const body = await readJson(await call(app, `/v1/hub/pipelines?q=${marker}`));
     const items = body.items as { title: string; nodeCount: number; isTool: boolean }[];
@@ -439,7 +461,11 @@ describe("PATCH /v1/hub/pipelines/{slug}", () => {
     const before = await rowOf(slug);
     const badPin = pipelineFile({ tool: { title: "Shrink", pinned: [{ node: "files", setting: "width" }] } });
     const error = await expectError(
-      await call(app, `/v1/hub/pipelines/${slug}`, { method: "PATCH", cookie: owner.cookie, json: { pipeline: badPin } }),
+      await call(app, `/v1/hub/pipelines/${slug}`, {
+        method: "PATCH",
+        cookie: owner.cookie,
+        json: { pipeline: badPin },
+      }),
       400,
       "INVALID_PIPELINE",
     );
@@ -494,7 +520,11 @@ describe("PATCH /v1/hub/pipelines/{slug}", () => {
       404,
       "NOT_FOUND",
     );
-    await expectError(await call(app, `/v1/hub/pipelines/${slug}`, { method: "PATCH", json: { title: "x" } }), 401, "UNAUTHORIZED");
+    await expectError(
+      await call(app, `/v1/hub/pipelines/${slug}`, { method: "PATCH", json: { title: "x" } }),
+      401,
+      "UNAUTHORIZED",
+    );
     await expectError(
       await call(app, `/v1/hub/pipelines/${slug}`, { method: "PATCH", cookie: owner.cookie, json: { title: "x" } }),
       409,
@@ -558,7 +588,9 @@ describe("PUT and DELETE /v1/hub/pipelines/{slug}/star", () => {
     await expectError(await call(app, path, { method: "PUT", cookie: fan.cookie }), 409, "ALREADY_STARRED");
     expect((await rowOf(String(published.slug)))?.starCount).toBe(1);
 
-    const detail = await readJson(await call(app, `/v1/hub/pipelines/${String(published.slug)}`, { cookie: fan.cookie }));
+    const detail = await readJson(
+      await call(app, `/v1/hub/pipelines/${String(published.slug)}`, { cookie: fan.cookie }),
+    );
     expect(detail.starredByMe).toBe(true);
 
     expect(await readJson(await call(app, path, { method: "DELETE", cookie: fan.cookie }))).toEqual({
@@ -594,7 +626,11 @@ describe("PUT and DELETE /v1/hub/pipelines/{slug}/star", () => {
     const slug = String(published.slug);
     await expectError(await call(app, `/v1/hub/pipelines/${slug}/star`, { method: "PUT" }), 401, "UNAUTHORIZED");
     await call(app, `/v1/hub/pipelines/${slug}/archive`, { method: "POST", cookie: owner.cookie });
-    await expectError(await call(app, `/v1/hub/pipelines/${slug}/star`, { method: "PUT", cookie: fan.cookie }), 404, "NOT_FOUND");
+    await expectError(
+      await call(app, `/v1/hub/pipelines/${slug}/star`, { method: "PUT", cookie: fan.cookie }),
+      404,
+      "NOT_FOUND",
+    );
     const row = await rowOf(slug);
     expect(row?.starCount).toBe(0);
     expect(await db.$count(hubStar, eq(hubStar.pipelineId, row?.id ?? ""))).toBe(0);
@@ -629,10 +665,17 @@ describe("POST /v1/hub/pipelines/{slug}/fork", () => {
     const owner = await signedInPerson();
     const forker = await signedInPerson();
     const sha256 = await publishedNode(owner);
-    const file = { ...customNodeFile(sha256), tool: { title: "Posterize", pinned: [{ node: "posterize", setting: "levels" }] } };
+    const file = {
+      ...customNodeFile(sha256),
+      tool: { title: "Posterize", pinned: [{ node: "posterize", setting: "levels" }] },
+    };
     const published = await publish(owner, { pipeline: file });
     const fork = await readJson(
-      await call(app, `/v1/hub/pipelines/${String(published.slug)}/fork`, { method: "POST", cookie: forker.cookie, json: {} }),
+      await call(app, `/v1/hub/pipelines/${String(published.slug)}/fork`, {
+        method: "POST",
+        cookie: forker.cookie,
+        json: {},
+      }),
     );
     expect(fork.pipeline).toEqual(file);
     expect(fork.isTool).toBe(true);
@@ -645,7 +688,11 @@ describe("POST /v1/hub/pipelines/{slug}/fork", () => {
     const slug = String(published.slug);
     await call(app, `/v1/hub/pipelines/${slug}/archive`, { method: "POST", cookie: owner.cookie });
     const before = await db.$count(hubPipeline);
-    await expectError(await call(app, `/v1/hub/pipelines/${slug}/fork`, { method: "POST", json: {} }), 401, "UNAUTHORIZED");
+    await expectError(
+      await call(app, `/v1/hub/pipelines/${slug}/fork`, { method: "POST", json: {} }),
+      401,
+      "UNAUTHORIZED",
+    );
     await expectError(
       await call(app, `/v1/hub/pipelines/${slug}/fork`, { method: "POST", cookie: forker.cookie, json: {} }),
       404,
@@ -659,7 +706,11 @@ describe("POST /v1/hub/pipelines/{slug}/fork", () => {
     const forker = await signedInPerson();
     const published = await publish(owner);
     const fork = await readJson(
-      await call(app, `/v1/hub/pipelines/${String(published.slug)}/fork`, { method: "POST", cookie: forker.cookie, json: {} }),
+      await call(app, `/v1/hub/pipelines/${String(published.slug)}/fork`, {
+        method: "POST",
+        cookie: forker.cookie,
+        json: {},
+      }),
     );
     await call(app, `/v1/hub/pipelines/${String(published.slug)}/archive`, { method: "POST", cookie: owner.cookie });
     const after = await readJson(await call(app, `/v1/hub/pipelines/${String(fork.slug)}`, { cookie: forker.cookie }));

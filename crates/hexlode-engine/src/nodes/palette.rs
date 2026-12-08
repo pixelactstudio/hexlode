@@ -84,8 +84,12 @@ fn json(name: &str, colours: &[PaletteColour]) -> Result<String, NodeError> {
             })
             .collect(),
     };
-    let text = serde_json::to_string_pretty(&file)
-        .map_err(|error| NodeError::new(codes::CODEC_FAILED, format!("The palette could not be written: {error}")))?;
+    let text = serde_json::to_string_pretty(&file).map_err(|error| {
+        NodeError::new(
+            codes::CODEC_FAILED,
+            format!("The palette could not be written: {error}"),
+        )
+    })?;
     Ok(format!("{text}\n"))
 }
 
@@ -118,7 +122,11 @@ impl Palette {
 }
 
 impl Node for Palette {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Palette"));
         };
@@ -160,13 +168,21 @@ mod tests {
 
     fn run(format: PaletteFormat, name: &str) -> Item {
         let node = Palette::new(PaletteSettings { count: 6, format });
-        only_output(Harness::new().run(&node, pixel_item(name, 4, 2, 1), None).unwrap()).1
+        only_output(
+            Harness::new()
+                .run(&node, pixel_item(name, 4, 2, 1), None)
+                .unwrap(),
+        )
+        .1
     }
 
     #[test]
     fn json_lists_colours_most_common_first() {
         let item = run(PaletteFormat::Json, "trip/photo.png");
-        assert_eq!((item.meta.kind, item.meta.format), (ItemKind::Data, ItemFormat::Json));
+        assert_eq!(
+            (item.meta.kind, item.meta.format),
+            (ItemKind::Data, ItemFormat::Json)
+        );
         assert_eq!(item.meta.name, "trip/photo.palette.json");
         let text = text_of(&item);
         assert_eq!(
@@ -180,14 +196,23 @@ mod tests {
     #[test]
     fn css_names_variables_after_the_file() {
         let item = run(PaletteFormat::Css, "Trip Photos/My Photo (2).PNG");
-        assert_eq!((item.meta.kind, item.meta.format), (ItemKind::Data, ItemFormat::Text));
+        assert_eq!(
+            (item.meta.kind, item.meta.format),
+            (ItemKind::Data, ItemFormat::Text)
+        );
         assert_eq!(item.meta.name, "Trip Photos/My Photo (2).palette.css");
-        assert_eq!(text_of(&item), ":root {\n  --my-photo-2-1: #0000ff;\n  --my-photo-2-2: #ff0000;\n}\n");
+        assert_eq!(
+            text_of(&item),
+            ":root {\n  --my-photo-2-1: #0000ff;\n  --my-photo-2-2: #ff0000;\n}\n"
+        );
     }
 
     #[test]
     fn names_follow_the_browser() {
-        assert_eq!(name_with_ending("photo", ".palette.json"), "photo.palette.json");
+        assert_eq!(
+            name_with_ending("photo", ".palette.json"),
+            "photo.palette.json"
+        );
         assert_eq!(name_with_ending(".hidden", ".x"), ".hidden.x");
         assert_eq!(stem_of("a/b.c/d.e.png"), "d.e");
         assert_eq!(css_name("--Ünïcode--.png"), "n-code");

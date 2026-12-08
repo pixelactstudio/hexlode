@@ -78,7 +78,8 @@ pub(crate) fn encode_rgba(
         return Err("libwebp refused the settings");
     }
 
-    let mut picture = Picture(WebPPicture::new().map_err(|()| "libwebp could not set up a picture")?);
+    let mut picture =
+        Picture(WebPPicture::new().map_err(|()| "libwebp could not set up a picture")?);
     picture.0.use_argb = c_int::from(settings.lossless);
     picture.0.width = c_width;
     picture.0.height = c_height;

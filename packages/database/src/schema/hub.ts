@@ -1,17 +1,6 @@
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
-import {
-  boolean,
-  check,
-  index,
-  integer,
-  jsonb,
-  pgTable,
-  primaryKey,
-  text,
-  timestamp,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import type { HubPipelineVisibility } from "../enums/hub";
 import { user } from "./auth";
@@ -71,7 +60,10 @@ export const hubStar = pgTable(
       .references(() => hubPipeline.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [primaryKey({ columns: [table.userId, table.pipelineId] }), index("hub_star_pipeline_idx").on(table.pipelineId)],
+  (table) => [
+    primaryKey({ columns: [table.userId, table.pipelineId] }),
+    index("hub_star_pipeline_idx").on(table.pipelineId),
+  ],
 );
 
 /**

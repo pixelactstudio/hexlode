@@ -1,42 +1,42 @@
-import { faviconEntry, type FaviconSettings } from '@hexlode/format'
-import type { Item, ItemMeta } from '#/engine/types'
-import { fileItem, jsonItem, stemOf, textItem } from '#/file-items/file-item'
-import { packIco } from '#/file-items/ico'
-import { type Rgba, rgbaOf } from '#/images/colour'
-import { canvas, drawOver } from '#/images/compose'
-import { asImage, codecsOf, uprightPixelsOf } from '#/images/image-item'
-import { crop } from '#/images/pixel-ops'
-import type { Codecs, EncodeOptions, ImageItem, Pixels } from '#/images/types'
-import { ENCODE_MS_PER_MEGAPIXEL } from '#/engine/cost'
-import { defineNode } from '#/nodes/define-node'
+import { faviconEntry, type FaviconSettings } from "@hexlode/format";
+import type { Item, ItemMeta } from "#/engine/types";
+import { fileItem, jsonItem, stemOf, textItem } from "#/file-items/file-item";
+import { packIco } from "#/file-items/ico";
+import { type Rgba, rgbaOf } from "#/images/colour";
+import { canvas, drawOver } from "#/images/compose";
+import { asImage, codecsOf, uprightPixelsOf } from "#/images/image-item";
+import { crop } from "#/images/pixel-ops";
+import type { Codecs, EncodeOptions, ImageItem, Pixels } from "#/images/types";
+import { ENCODE_MS_PER_MEGAPIXEL } from "#/engine/cost";
+import { defineNode } from "#/nodes/define-node";
 
-const ICO_SIZES = [16, 32, 48]
+const ICO_SIZES = [16, 32, 48];
 /** Maskable icons keep their content inside the middle 80% circle, so pad by over a fifth. */
-const MASKABLE_PADDING = 22
+const MASKABLE_PADDING = 22;
 
 interface IconSpec {
-  file: string
-  size: number
+  file: string;
+  size: number;
   /** Apple and maskable icons must not be transparent. */
-  opaque?: boolean
-  padding?: number
+  opaque?: boolean;
+  padding?: number;
 }
 
 /** The PNG icons, largest first so the first one previews best. */
 const PNG_ICONS: IconSpec[] = [
-  { file: 'icon-512.png', size: 512 },
-  { file: 'icon-maskable-512.png', size: 512, opaque: true, padding: MASKABLE_PADDING },
-  { file: 'icon-192.png', size: 192 },
-  { file: 'apple-touch-icon.png', size: 180, opaque: true },
-  { file: 'favicon-32x32.png', size: 32 },
-  { file: 'favicon-16x16.png', size: 16 },
-]
+  { file: "icon-512.png", size: 512 },
+  { file: "icon-maskable-512.png", size: 512, opaque: true, padding: MASKABLE_PADDING },
+  { file: "icon-192.png", size: 192 },
+  { file: "apple-touch-icon.png", size: 180, opaque: true },
+  { file: "favicon-32x32.png", size: 32 },
+  { file: "favicon-16x16.png", size: 16 },
+];
 
 /** Oxipng's fast level: on icons it is well over twice as quick for files under 1% larger. */
 const ICON_ENCODE: EncodeOptions = {
-  format: 'png',
+  format: "png",
   options: { optimisationLevel: 1, interlace: false },
-}
+};
 
 /** A square icon: the image fitted inside the padding, on transparency or a colour. */
 async function drawIcon(
@@ -44,72 +44,65 @@ async function drawIcon(
   size: number,
   padding: number,
   fill: Rgba | undefined,
-  fit: FaviconSettings['fit'],
+  fit: FaviconSettings["fit"],
   codecs: Codecs,
 ) {
-  const box = Math.max(1, Math.round(size * (1 - (2 * padding) / 100)))
-  let image = source
-  if (fit === 'cover') {
-    const side = Math.min(source.width, source.height)
-    const x = Math.floor((source.width - side) / 2)
-    image = crop(source, x, Math.floor((source.height - side) / 2), side, side)
+  const box = Math.max(1, Math.round(size * (1 - (2 * padding) / 100)));
+  let image = source;
+  if (fit === "cover") {
+    const side = Math.min(source.width, source.height);
+    const x = Math.floor((source.width - side) / 2);
+    image = crop(source, x, Math.floor((source.height - side) / 2), side, side);
   }
-  const scale = Math.min(box / image.width, box / image.height)
-  const width = Math.max(1, Math.round(image.width * scale))
-  const height = Math.max(1, Math.round(image.height * scale))
+  const scale = Math.min(box / image.width, box / image.height);
+  const width = Math.max(1, Math.round(image.width * scale));
+  const height = Math.max(1, Math.round(image.height * scale));
   const scaled =
-    width === image.width && height === image.height
-      ? image
-      : await codecs.resize(image, width, height, 'lanczos3')
-  const x = Math.floor((size - width) / 2)
-  return drawOver(canvas(size, size, fill), scaled, x, Math.floor((size - height) / 2))
+    width === image.width && height === image.height ? image : await codecs.resize(image, width, height, "lanczos3");
+  const x = Math.floor((size - width) / 2);
+  return drawOver(canvas(size, size, fill), scaled, x, Math.floor((size - height) / 2));
 }
 
 function manifest(settings: FaviconSettings, meta: ItemMeta) {
-  const name = settings.name.trim() || stemOf(meta.name)
-  const src = (file: string) => `${settings.path}${file}`
+  const name = settings.name.trim() || stemOf(meta.name);
+  const src = (file: string) => `${settings.path}${file}`;
   return {
     name,
     short_name: name,
     icons: [
-      { src: src('icon-192.png'), sizes: '192x192', type: 'image/png' },
-      { src: src('icon-512.png'), sizes: '512x512', type: 'image/png' },
+      { src: src("icon-192.png"), sizes: "192x192", type: "image/png" },
+      { src: src("icon-512.png"), sizes: "512x512", type: "image/png" },
       {
-        src: src('icon-maskable-512.png'),
-        sizes: '512x512',
-        type: 'image/png',
-        purpose: 'maskable',
+        src: src("icon-maskable-512.png"),
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
       },
     ],
     theme_color: settings.themeColour,
     background_color: settings.background,
-    display: 'standalone',
-  }
+    display: "standalone",
+  };
 }
 
 function html(settings: FaviconSettings) {
-  const href = (file: string) => `${settings.path}${file}`.replaceAll('"', '&quot;')
+  const href = (file: string) => `${settings.path}${file}`.replaceAll('"', "&quot;");
   return [
-    `<link rel="icon" href="${href('favicon.ico')}" sizes="16x16 32x32 48x48">`,
-    `<link rel="icon" type="image/png" sizes="32x32" href="${href('favicon-32x32.png')}">`,
-    `<link rel="icon" type="image/png" sizes="16x16" href="${href('favicon-16x16.png')}">`,
-    `<link rel="apple-touch-icon" href="${href('apple-touch-icon.png')}">`,
-    `<link rel="manifest" href="${href('site.webmanifest')}">`,
+    `<link rel="icon" href="${href("favicon.ico")}" sizes="16x16 32x32 48x48">`,
+    `<link rel="icon" type="image/png" sizes="32x32" href="${href("favicon-32x32.png")}">`,
+    `<link rel="icon" type="image/png" sizes="16x16" href="${href("favicon-16x16.png")}">`,
+    `<link rel="apple-touch-icon" href="${href("apple-touch-icon.png")}">`,
+    `<link rel="manifest" href="${href("site.webmanifest")}">`,
     `<meta name="theme-color" content="${settings.themeColour}">`,
-    '',
-  ].join('\n')
+    "",
+  ].join("\n");
 }
 
-function pngItem(
-  name: string,
-  size: number,
-  bytes: Uint8Array,
-  source: ItemMeta['source'],
-): ImageItem {
+function pngItem(name: string, size: number, bytes: Uint8Array, source: ItemMeta["source"]): ImageItem {
   return {
     meta: {
-      kind: 'image',
-      format: 'png',
+      kind: "image",
+      format: "png",
       name,
       size: bytes.byteLength,
       width: size,
@@ -117,34 +110,34 @@ function pngItem(
       source,
     },
     payload: { encoded: bytes, metadata: {}, metadataChanged: false, encode: ICON_ENCODE },
-  }
+  };
 }
 
 export const faviconNode = defineNode(faviconEntry, {
   cost: () => {
-    const pngSides = PNG_ICONS.map((spec) => spec.size)
-    const sides = [...pngSides, ...ICO_SIZES.filter((size) => !pngSides.includes(size))]
-    const megapixels = sides.reduce((total, side) => total + (side * side) / 1e6, 0)
+    const pngSides = PNG_ICONS.map((spec) => spec.size);
+    const sides = [...pngSides, ...ICO_SIZES.filter((size) => !pngSides.includes(size))];
+    const megapixels = sides.reduce((total, side) => total + (side * side) / 1e6, 0);
     return {
       ms: ENCODE_MS_PER_MEGAPIXEL.png * megapixels,
       encodes: sides.length,
       needsPixels: true,
-    }
+    };
   },
   async run(input, settings, context) {
-    if (input.mode !== 'each') throw new Error('Favicon / App icons runs per item.')
-    const item = asImage(input.item)
-    const codecs = codecsOf(context)
-    const pixels = await uprightPixelsOf(item, codecs)
-    const { name, source } = item.meta
-    const folder = `${name.slice(0, name.lastIndexOf('/') + 1)}${stemOf(name)}/`
-    const background = rgbaOf(settings.background)
+    if (input.mode !== "each") throw new Error("Favicon / App icons runs per item.");
+    const item = asImage(input.item);
+    const codecs = codecsOf(context);
+    const pixels = await uprightPixelsOf(item, codecs);
+    const { name, source } = item.meta;
+    const folder = `${name.slice(0, name.lastIndexOf("/") + 1)}${stemOf(name)}/`;
+    const background = rgbaOf(settings.background);
     // Plain icons of the same size are identical, so the ICO reuses the PNG favicons.
-    const plain = new Map<number, Promise<Uint8Array>>()
+    const plain = new Map<number, Promise<Uint8Array>>();
     const png = async (size: number, spec?: IconSpec) => {
-      const isPlain = !spec?.opaque && spec?.padding === undefined
-      const cached = isPlain ? plain.get(size) : undefined
-      if (cached) return cached
+      const isPlain = !spec?.opaque && spec?.padding === undefined;
+      const cached = isPlain ? plain.get(size) : undefined;
+      if (cached) return cached;
       const encoded = drawIcon(
         pixels,
         size,
@@ -152,29 +145,23 @@ export const faviconNode = defineNode(faviconEntry, {
         spec?.opaque ? background : undefined,
         settings.fit,
         codecs,
-      ).then((icon) => codecs.encode(ICON_ENCODE, icon))
-      if (isPlain) plain.set(size, encoded)
-      return encoded
-    }
+      ).then((icon) => codecs.encode(ICON_ENCODE, icon));
+      if (isPlain) plain.set(size, encoded);
+      return encoded;
+    };
 
-    const icons: Item[] = []
+    const icons: Item[] = [];
     for (const spec of PNG_ICONS) {
-      icons.push(pngItem(`${folder}${spec.file}`, spec.size, await png(spec.size, spec), source))
+      icons.push(pngItem(`${folder}${spec.file}`, spec.size, await png(spec.size, spec), source));
     }
-    const icoImages = []
-    for (const size of ICO_SIZES)
-      icoImages.push({ width: size, height: size, png: await png(size) })
+    const icoImages = [];
+    for (const size of ICO_SIZES) icoImages.push({ width: size, height: size, png: await png(size) });
     const outputs: Item[] = [
-      fileItem(
-        { kind: 'document', format: 'ico' },
-        `${folder}favicon.ico`,
-        packIco(icoImages),
-        source,
-      ),
+      fileItem({ kind: "document", format: "ico" }, `${folder}favicon.ico`, packIco(icoImages), source),
       ...icons,
-    ]
-    outputs.push(jsonItem(`${folder}site.webmanifest`, manifest(settings, item.meta), source))
-    outputs.push(textItem('text', `${folder}favicon.html`, html(settings), source))
-    return outputs.map((output) => ({ port: 'out', item: output }))
+    ];
+    outputs.push(jsonItem(`${folder}site.webmanifest`, manifest(settings, item.meta), source));
+    outputs.push(textItem("text", `${folder}favicon.html`, html(settings), source));
+    return outputs.map((output) => ({ port: "out", item: output }));
   },
-})
+});

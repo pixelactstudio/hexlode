@@ -51,24 +51,24 @@ version.
 
 ## Inputs
 
-| Input | Required | Default | What it is |
-|---|---|---|---|
-| `pipeline` | yes | | A `.hexlode` file in the workspace, or a pipeline link. |
-| `inputs` | yes | | Image files, folders or glob patterns, one per line. Folders are read recursively; a pattern that matches nothing fails the step. |
-| `output` | yes | | The folder to deliver into. It is created when missing. |
-| `version` | no | the CLI release this action was made with | A CLI version such as `0.2.0`, or `latest`. |
-| `args` | no | | More arguments for `hexlode run`, separated by spaces, such as `--overwrite --jobs 4`. Quoting is not supported. |
-| `repository` | no | `pixelactstudio/hexlode` | The repository whose releases hold the CLI. |
-| `token` | no | `github.token` | Used only to find the `latest` release through the GitHub API. |
+| Input        | Required | Default                                   | What it is                                                                                                                        |
+| ------------ | -------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `pipeline`   | yes      |                                           | A `.hexlode` file in the workspace, or a pipeline link.                                                                           |
+| `inputs`     | yes      |                                           | Image files, folders or glob patterns, one per line. Folders are read recursively; a pattern that matches nothing fails the step. |
+| `output`     | yes      |                                           | The folder to deliver into. It is created when missing.                                                                           |
+| `version`    | no       | the CLI release this action was made with | A CLI version such as `0.2.0`, or `latest`.                                                                                       |
+| `args`       | no       |                                           | More arguments for `hexlode run`, separated by spaces, such as `--overwrite --jobs 4`. Quoting is not supported.                  |
+| `repository` | no       | `pixelactstudio/hexlode`                  | The repository whose releases hold the CLI.                                                                                       |
+| `token`      | no       | `github.token`                            | Used only to find the `latest` release through the GitHub API.                                                                    |
 
 ## Outputs
 
-| Output | What it is |
-|---|---|
-| `files` | The delivered files as a JSON array of paths, each starting with `output`. A pipeline with several Output nodes delivers into a folder per node. |
-| `failed` | Items that failed at a node, plus inputs and files that were refused. |
+| Output      | What it is                                                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `files`     | The delivered files as a JSON array of paths, each starting with `output`. A pipeline with several Output nodes delivers into a folder per node.                                                        |
+| `failed`    | Items that failed at a node, plus inputs and files that were refused.                                                                                                                                   |
 | `exit-code` | The exit code of `hexlode run`: 0 when everything was delivered, 1 when some items failed, 3 for a pipeline this build cannot run, 4 for input problems, 5 for output problems, 6 when the run stopped. |
-| `version` | The CLI version that ran. |
+| `version`   | The CLI version that ran.                                                                                                                                                                               |
 
 The step fails when the exit code is not 0. Use `continue-on-error: true` and the outputs to
 decide for yourself.

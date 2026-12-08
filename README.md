@@ -54,14 +54,14 @@ Hexlode is a pnpm and Turbo monorepo on [Vite+](https://viteplus.dev): the web a
 `apps/web`, shared code in `packages/` and `tooling/`. Every check runs in GitHub Actions, through
 the root scripts:
 
-| Command | What it does |
-|---|---|
-| `pnpm format`, `pnpm lint` | Oxfmt and Oxlint through Vite+, configured in `vite.config.ts`. |
-| `pnpm check-types` | TypeScript in every workspace. |
-| `pnpm test:unit` | Unit tests in Node. |
-| `pnpm test:browser` | Browser tests in Chromium, Firefox or WebKit (`VITEST_BROWSERS`). |
-| `pnpm test:e2e` | Builds the web app and drives the production build with Playwright. |
-| `pnpm build` | Production builds. |
+| Command                    | What it does                                                        |
+| -------------------------- | ------------------------------------------------------------------- |
+| `pnpm format`, `pnpm lint` | Oxfmt and Oxlint through Vite+, configured in `vite.config.ts`.     |
+| `pnpm check-types`         | TypeScript in every workspace.                                      |
+| `pnpm test:unit`           | Unit tests in Node.                                                 |
+| `pnpm test:browser`        | Browser tests in Chromium, Firefox or WebKit (`VITEST_BROWSERS`).   |
+| `pnpm test:e2e`            | Builds the web app and drives the production build with Playwright. |
+| `pnpm build`               | Production builds.                                                  |
 
 Browser tests use the Chromium at `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, or the one
 `pnpm exec playwright install chromium` downloads.

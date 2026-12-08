@@ -1,23 +1,23 @@
-import { bestFormatEntry, uniqueFormats } from '@hexlode/format'
-import type { ImageFormat, NodeWarning } from '#/engine/types'
-import { asImage, codecsOf, encodeImage, encodeWithQuality, FORMAT_NAMES, replaceExtension } from '#/images/image-item'
-import type { ImageItem } from '#/images/types'
-import { encodeCost, predictedSize } from '#/engine/cost'
-import { defineNode } from '#/nodes/define-node'
+import { bestFormatEntry, uniqueFormats } from "@hexlode/format";
+import type { ImageFormat, NodeWarning } from "#/engine/types";
+import { asImage, codecsOf, encodeImage, encodeWithQuality, FORMAT_NAMES, replaceExtension } from "#/images/image-item";
+import type { ImageItem } from "#/images/types";
+import { encodeCost, predictedSize } from "#/engine/cost";
+import { defineNode } from "#/nodes/define-node";
 
 export const bestFormatNode = defineNode(bestFormatEntry, {
   simulate: (settings, meta) => {
     const sizes = uniqueFormats(settings).map((format) => ({
       format,
       size: predictedSize(meta, format),
-    }))
-    const smallest = sizes.reduce((best, entry) => (entry.size < best.size ? entry : best))
+    }));
+    const smallest = sizes.reduce((best, entry) => (entry.size < best.size ? entry : best));
     if (settings.keepOriginal && meta.size !== undefined && meta.size <= smallest.size) {
-      return [{ port: 'out', meta }]
+      return [{ port: "out", meta }];
     }
     return [
       {
-        port: 'out',
+        port: "out",
         meta: {
           ...meta,
           format: smallest.format,
@@ -25,49 +25,45 @@ export const bestFormatNode = defineNode(bestFormatEntry, {
           size: smallest.size,
         },
       },
-    ]
+    ];
   },
   cost: (settings, meta) => {
-    const costs = uniqueFormats(settings).map((format) => encodeCost(meta, format))
+    const costs = uniqueFormats(settings).map((format) => encodeCost(meta, format));
     return {
       ms: costs.reduce((total, cost) => total + cost.ms, 0),
       encodes: costs.length,
       needsPixels: true,
-    }
+    };
   },
   async run(input, settings, context) {
-    if (input.mode !== 'each') throw new Error('Best format runs per item.')
-    const item = asImage(input.item)
-    const codecs = codecsOf(context)
-    const sizes: Record<string, number> = {}
-    let best: { item: ImageItem; warnings: NodeWarning[] } | undefined
+    if (input.mode !== "each") throw new Error("Best format runs per item.");
+    const item = asImage(input.item);
+    const codecs = codecsOf(context);
+    const sizes: Record<string, number> = {};
+    let best: { item: ImageItem; warnings: NodeWarning[] } | undefined;
     const original =
       settings.keepOriginal && item.payload.encoded && !item.payload.metadataChanged
         ? item.payload.encoded.byteLength
-        : undefined
-    if (original !== undefined) sizes.original = original
+        : undefined;
+    if (original !== undefined) sizes.original = original;
     for (const format of uniqueFormats(settings)) {
-      const warnings: NodeWarning[] = []
-      const encoded = await encodeImage(
-        item,
-        encodeWithQuality(format, settings.quality),
-        codecs,
-        (warning) => warnings.push(warning),
-      )
-      const size = encoded.meta.size ?? Number.POSITIVE_INFINITY
-      sizes[format] = size
+      const warnings: NodeWarning[] = [];
+      const encoded = await encodeImage(item, encodeWithQuality(format, settings.quality), codecs, (warning) =>
+        warnings.push(warning),
+      );
+      const size = encoded.meta.size ?? Number.POSITIVE_INFINITY;
+      sizes[format] = size;
       if (!best || size < (best.item.meta.size ?? Number.POSITIVE_INFINITY)) {
-        best = { item: encoded, warnings }
+        best = { item: encoded, warnings };
       }
     }
-    const keepsOriginal =
-      original !== undefined && (!best || original <= (best.item.meta.size ?? 0))
-    const chosen = keepsOriginal || !best ? item : best.item
-    if (!keepsOriginal) for (const warning of best?.warnings ?? []) context.warn(warning)
+    const keepsOriginal = original !== undefined && (!best || original <= (best.item.meta.size ?? 0));
+    const chosen = keepsOriginal || !best ? item : best.item;
+    if (!keepsOriginal) for (const warning of best?.warnings ?? []) context.warn(warning);
     context.record({
       name: item.meta.name,
       fields: { format: FORMAT_NAMES[chosen.meta.format as ImageFormat], ...sizes },
-    })
-    return [{ port: 'out', item: chosen }]
+    });
+    return [{ port: "out", item: chosen }];
   },
-})
+});

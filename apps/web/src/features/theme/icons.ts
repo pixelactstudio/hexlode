@@ -8,7 +8,7 @@
  * These icons are bundled with the theme, not with @astryxdesign/core.
  */
 
-import type { IconRegistry } from '@astryxdesign/core/Icon'
+import type { IconRegistry } from "@astryxdesign/core/Icon";
 import {
   AlertTriangle,
   ArrowDown,
@@ -36,15 +36,15 @@ import {
   Wrench,
   X,
   XCircle,
-} from 'lucide-react'
-import { createElement } from 'react'
+} from "lucide-react";
+import { createElement } from "react";
 
 // createElement rather than JSX: `astryx theme build` loads this file with the classic JSX
 // transform, which would need React in scope.
 const iconProps = {
-  size: '1em',
-  'aria-hidden': true as const,
-}
+  size: "1em",
+  "aria-hidden": true as const,
+};
 
 export const themeIcons: IconRegistry = {
   close: createElement(X, iconProps),
@@ -73,4 +73,4 @@ export const themeIcons: IconRegistry = {
   wrench: createElement(Wrench, iconProps),
   stop: createElement(Square, iconProps),
   microphone: createElement(Mic, iconProps),
-}
+};

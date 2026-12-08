@@ -8,7 +8,9 @@ const WORKER_DATABASE_LOCK_KEY = 4_812_337;
 function readTemplateDatabaseUrl(environment: NodeJS.ProcessEnv) {
   const templateUrl = environment[TEMPLATE_DATABASE_URL_VARIABLE];
   if (!templateUrl) {
-    throw new Error(`${TEMPLATE_DATABASE_URL_VARIABLE} is missing; run integration tests with the testing global setup.`);
+    throw new Error(
+      `${TEMPLATE_DATABASE_URL_VARIABLE} is missing; run integration tests with the testing global setup.`,
+    );
   }
   return new URL(templateUrl);
 }

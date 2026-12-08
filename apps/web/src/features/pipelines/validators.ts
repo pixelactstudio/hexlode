@@ -1,6 +1,5 @@
-import { z } from 'zod'
-import { MAX_PIPELINE_NAME_LENGTH, pipelineSchema, requiresSchema, toolSchema } from '@hexlode/format'
-
+import { z } from "zod";
+import { MAX_PIPELINE_NAME_LENGTH, pipelineSchema, requiresSchema, toolSchema } from "@hexlode/format";
 
 export const savedPipelinesSchema = z.array(
   z.object({
@@ -14,7 +13,7 @@ export const savedPipelinesSchema = z.array(
     tool: toolSchema.optional(),
     requires: requiresSchema.optional(),
   }),
-)
+);
 
 export const studioDraftSchema = z.object({
   name: z.string().max(MAX_PIPELINE_NAME_LENGTH),
@@ -23,9 +22,9 @@ export const studioDraftSchema = z.object({
   tool: toolSchema.optional(),
   requires: requiresSchema.optional(),
   dirty: z.boolean().optional(),
-})
+});
 
 export const recoverableDraftSchema = studioDraftSchema.extend({
   updatedAt: z.number().int().nonnegative(),
   tabId: z.string().min(1),
-})
+});

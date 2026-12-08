@@ -75,7 +75,10 @@ fn exercise(bytes: &[u8]) {
     if let Ok(decoded) = decode(bytes, &LIMITS) {
         let image = &decoded.image;
         assert!(image.width <= LIMITS.max_dimension && image.height <= LIMITS.max_dimension);
-        assert_eq!(Image::expected_len(image.width, image.height), Some(image.pixels.len()));
+        assert_eq!(
+            Image::expected_len(image.width, image.height),
+            Some(image.pixels.len())
+        );
         assert!((1..=8).contains(&decoded.orientation));
     }
     if let Ok(read) = metadata::read(bytes) {
@@ -104,13 +107,13 @@ fn exercise(bytes: &[u8]) {
 
 fn random_image() -> impl Strategy<Value = Image> {
     (1u32..=24, 1u32..=24).prop_flat_map(|(width, height)| {
-        prop::collection::vec(any::<u8>(), (width * height * 4) as usize).prop_map(
-            move |pixels| Image {
+        prop::collection::vec(any::<u8>(), (width * height * 4) as usize).prop_map(move |pixels| {
+            Image {
                 width,
                 height,
                 pixels,
-            },
-        )
+            }
+        })
     })
 }
 

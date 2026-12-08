@@ -13,18 +13,18 @@ decoder (`heic`) are default features too. Without any of them the crate still b
 written lossless only, PNG is written by the `png` crate, and AVIF or HEIC report that they are not
 supported.
 
-| Format | Decoder | Encoder | Licences |
-|---|---|---|---|
-| JPEG | zune-jpeg 0.5 | jpeg-encoder 0.7 | MIT, Apache-2.0 or Zlib; (MIT or Apache-2.0) and IJG |
-| PNG | png 0.18 | oxipng 10 with libdeflate | MIT or Apache-2.0; MIT, libdeflate MIT |
-| WebP | image-webp 0.2 | libwebp 1.6 through libwebp-sys 0.14 | MIT or Apache-2.0; BSD-3-Clause |
-| AVIF | avif-decode 3 with rav1d, avif-parse 2 | ravif 0.13 with rav1e | BSD-3-Clause, BSD-2-Clause, MPL-2.0 |
-| JPEG XL | jxl-oxide 0.12 | jixel 0.5 | MIT or Apache-2.0; BSD-3-Clause or Apache-2.0 |
-| QOI | qoi 0.4 | qoi 0.4 | MIT or Apache-2.0 |
-| GIF | gif 0.14, first frame | none | MIT or Apache-2.0 |
-| HEIC | zune-heic 0.5 | none | MIT, Apache-2.0 or Zlib |
-| BMP | zune-bmp 0.5 | none | MIT, Apache-2.0 or Zlib |
-| TIFF | tiff 0.11 | none | MIT |
+| Format  | Decoder                                | Encoder                              | Licences                                             |
+| ------- | -------------------------------------- | ------------------------------------ | ---------------------------------------------------- |
+| JPEG    | zune-jpeg 0.5                          | jpeg-encoder 0.7                     | MIT, Apache-2.0 or Zlib; (MIT or Apache-2.0) and IJG |
+| PNG     | png 0.18                               | oxipng 10 with libdeflate            | MIT or Apache-2.0; MIT, libdeflate MIT               |
+| WebP    | image-webp 0.2                         | libwebp 1.6 through libwebp-sys 0.14 | MIT or Apache-2.0; BSD-3-Clause                      |
+| AVIF    | avif-decode 3 with rav1d, avif-parse 2 | ravif 0.13 with rav1e                | BSD-3-Clause, BSD-2-Clause, MPL-2.0                  |
+| JPEG XL | jxl-oxide 0.12                         | jixel 0.5                            | MIT or Apache-2.0; BSD-3-Clause or Apache-2.0        |
+| QOI     | qoi 0.4                                | qoi 0.4                              | MIT or Apache-2.0                                    |
+| GIF     | gif 0.14, first frame                  | none                                 | MIT or Apache-2.0                                    |
+| HEIC    | zune-heic 0.5                          | none                                 | MIT, Apache-2.0 or Zlib                              |
+| BMP     | zune-bmp 0.5                           | none                                 | MIT, Apache-2.0 or Zlib                              |
+| TIFF    | tiff 0.11                              | none                                 | MIT                                                  |
 
 Metadata is read and rewritten by the crate's own code, ported from the browser engine: JPEG APP
 segments, PNG chunks, WebP RIFF chunks, JPEG XL container boxes, and the `meta` items of AVIF and

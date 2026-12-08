@@ -30,8 +30,9 @@ pub(crate) fn trim_bounds(pixels: &Pixels, tolerance: f64) -> Option<Area> {
         (0..4).all(|channel| near(data[at + channel], reference[channel]))
     };
     let row_is_border = |y: usize| (0..width).all(|x| is_border((y * width + x) * 4));
-    let column_is_border =
-        |x: usize, top: usize, bottom: usize| (top..=bottom).all(|y| is_border((y * width + x) * 4));
+    let column_is_border = |x: usize, top: usize, bottom: usize| {
+        (top..=bottom).all(|y| is_border((y * width + x) * 4))
+    };
     let mut top = 0;
     while top < height && row_is_border(top) {
         top += 1;
@@ -145,13 +146,45 @@ fn scale_smooth(pixels: &Pixels, scale: u32) -> Pixels {
             let dh = d == h && d != b && h != f;
             let hf = h == f && h != d && f != b;
             set(0, 0, if db { d } else { e });
-            set(1, 0, if (db && e != c) || (bf && e != a) { b } else { e });
+            set(
+                1,
+                0,
+                if (db && e != c) || (bf && e != a) {
+                    b
+                } else {
+                    e
+                },
+            );
             set(2, 0, if bf { f } else { e });
-            set(0, 1, if (db && e != g) || (dh && e != a) { d } else { e });
+            set(
+                0,
+                1,
+                if (db && e != g) || (dh && e != a) {
+                    d
+                } else {
+                    e
+                },
+            );
             set(1, 1, e);
-            set(2, 1, if (bf && e != i) || (hf && e != c) { f } else { e });
+            set(
+                2,
+                1,
+                if (bf && e != i) || (hf && e != c) {
+                    f
+                } else {
+                    e
+                },
+            );
             set(0, 2, if dh { d } else { e });
-            set(1, 2, if (dh && e != i) || (hf && e != g) { h } else { e });
+            set(
+                1,
+                2,
+                if (dh && e != i) || (hf && e != g) {
+                    h
+                } else {
+                    e
+                },
+            );
             set(2, 2, if hf { f } else { e });
         }
     }
@@ -180,7 +213,12 @@ mod tests {
     }
 
     fn area(x: u32, y: u32, width: u32, height: u32) -> Area {
-        Area { x, y, width, height }
+        Area {
+            x,
+            y,
+            width,
+            height,
+        }
     }
 
     #[test]
@@ -188,7 +226,10 @@ mod tests {
         let mut pixels = vec![W; 20];
         pixels[6] = K; // (1, 1)
         pixels[13] = K; // (3, 2)
-        assert_eq!(trim_bounds(&image(5, 4, &pixels), 0.0), Some(area(1, 1, 3, 2)));
+        assert_eq!(
+            trim_bounds(&image(5, 4, &pixels), 0.0),
+            Some(area(1, 1, 3, 2))
+        );
         assert_eq!(trim_bounds(&image(5, 4, &[W; 20]), 0.0), None);
     }
 
@@ -198,7 +239,10 @@ mod tests {
         pixels[4] = [240, 240, 240, 255];
         // 10% of 255 is 25.5, so a difference of 15 is border.
         assert_eq!(trim_bounds(&image(3, 3, &pixels), 10.0), None);
-        assert_eq!(trim_bounds(&image(3, 3, &pixels), 5.0), Some(area(1, 1, 1, 1)));
+        assert_eq!(
+            trim_bounds(&image(3, 3, &pixels), 5.0),
+            Some(area(1, 1, 1, 1))
+        );
     }
 
     #[test]
@@ -207,7 +251,10 @@ mod tests {
         let mut pixels = vec![clear; 9];
         pixels[3] = [50, 60, 70, 0]; // another colour, still clear
         pixels[5] = [1, 2, 3, 200];
-        assert_eq!(trim_bounds(&image(3, 3, &pixels), 0.0), Some(area(2, 1, 1, 1)));
+        assert_eq!(
+            trim_bounds(&image(3, 3, &pixels), 0.0),
+            Some(area(2, 1, 1, 1))
+        );
     }
 
     #[test]

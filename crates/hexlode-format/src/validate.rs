@@ -44,7 +44,12 @@ pub fn validate(file: PipelineFile) -> Result<ValidPipeline, FileError> {
     let required: HashSet<&str> = file
         .requires
         .iter()
-        .flat_map(|requires| requires.custom_nodes.iter().map(|custom| custom.sha256.as_str()))
+        .flat_map(|requires| {
+            requires
+                .custom_nodes
+                .iter()
+                .map(|custom| custom.sha256.as_str())
+        })
         .collect();
     let known = |node_type: &str| match custom_sha256(node_type) {
         Some(hash) => required.contains(hash),
@@ -85,7 +90,10 @@ pub fn validate(file: PipelineFile) -> Result<ValidPipeline, FileError> {
         settings.push(parsed);
     }
 
-    let starts = settings.iter().filter(|settings| !settings.info().has_input).count();
+    let starts = settings
+        .iter()
+        .filter(|settings| !settings.info().has_input)
+        .count();
     if starts > 1 {
         return Err(FileError::new(
             FileErrorCode::SeveralFilesNodes,
@@ -142,7 +150,10 @@ pub fn validate(file: PipelineFile) -> Result<ValidPipeline, FileError> {
     }
 
     let Some(order) = topological_order(pipeline) else {
-        return Err(FileError::new(FileErrorCode::Loop, "The pipeline contains a loop."));
+        return Err(FileError::new(
+            FileErrorCode::Loop,
+            "The pipeline contains a loop.",
+        ));
     };
 
     if let Some(tool) = &file.tool {
@@ -259,7 +270,10 @@ mod tests {
     fn custom_nodes_must_be_required() {
         let hash = "b".repeat(64);
         let custom = node("blur", &format!("custom:{hash}"), json!({ "radius": 2 }));
-        assert_eq!(code(vec![custom.clone()], vec![]), FileErrorCode::UnknownNodes);
+        assert_eq!(
+            code(vec![custom.clone()], vec![]),
+            FileErrorCode::UnknownNodes
+        );
         let text = json!({
             "format": "hexlode-pipeline",
             "version": 2,
@@ -304,7 +318,10 @@ mod tests {
         );
         let error = import(vec![files(), output()], vec![link("c", "f", "side", "o")]).unwrap_err();
         assert_eq!(error.code, FileErrorCode::UnknownPort);
-        assert_eq!(error.message, "A connection leaves Files from an output it does not have.");
+        assert_eq!(
+            error.message,
+            "A connection leaves Files from an output it does not have."
+        );
         assert_eq!(
             code(
                 vec![
@@ -330,7 +347,11 @@ mod tests {
             json!({ "rules": [{ "id": "big", "field": "fileSize" }] }),
         );
         let ok = import(
-            vec![node("f", "files", json!({})), filter.clone(), node("o", "output", json!({}))],
+            vec![
+                node("f", "files", json!({})),
+                filter.clone(),
+                node("o", "output", json!({})),
+            ],
             vec![
                 link("1", "f", "out", "filter"),
                 link("2", "filter", "big", "o"),
@@ -340,8 +361,15 @@ mod tests {
         assert!(ok.is_ok());
         assert_eq!(
             code(
-                vec![node("f", "files", json!({})), filter, node("o", "output", json!({}))],
-                vec![link("1", "f", "out", "filter"), link("2", "filter", "rule-1", "o")],
+                vec![
+                    node("f", "files", json!({})),
+                    filter,
+                    node("o", "output", json!({}))
+                ],
+                vec![
+                    link("1", "f", "out", "filter"),
+                    link("2", "filter", "rule-1", "o")
+                ],
             ),
             FileErrorCode::UnknownPort
         );
@@ -372,11 +400,18 @@ mod tests {
         });
         let with_pin = |node: &str, setting: &str| {
             let mut file = base.clone();
-            file["tool"] = json!({ "title": "Resize", "pinned": [{ "node": node, "setting": setting }] });
+            file["tool"] =
+                json!({ "title": "Resize", "pinned": [{ "node": node, "setting": setting }] });
             PipelineFile::import(&file.to_string())
         };
         assert!(with_pin("r", "longestEdge").is_ok());
-        assert_eq!(with_pin("x", "longestEdge").unwrap_err().code, FileErrorCode::MissingNode);
-        assert_eq!(with_pin("r", "colour").unwrap_err().code, FileErrorCode::InvalidSettings);
+        assert_eq!(
+            with_pin("x", "longestEdge").unwrap_err().code,
+            FileErrorCode::MissingNode
+        );
+        assert_eq!(
+            with_pin("r", "colour").unwrap_err().code,
+            FileErrorCode::InvalidSettings
+        );
     }
 }

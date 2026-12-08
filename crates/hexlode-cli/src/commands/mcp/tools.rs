@@ -8,7 +8,9 @@ use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use hexlode_engine::events::ignore_events;
-use hexlode_engine::{Engine, ItemFailure, ItemLimits, ItemWarning, Registry, RunLimits, RunOptions};
+use hexlode_engine::{
+    Engine, ItemFailure, ItemLimits, ItemWarning, Registry, RunLimits, RunOptions,
+};
 use hexlode_format::constants::MAX_PIPELINE_FILE_BYTES;
 use hexlode_format::{NodeSettings, PipelineFile, ValidPipeline, decode_link};
 use serde::de::DeserializeOwned;
@@ -171,7 +173,10 @@ pub fn read_pipeline_text(text: &str) -> Result<ValidPipeline, Failure> {
         return Err(Failure::new(
             Exit::Pipeline,
             "too_large",
-            format!("A pipeline is at most {} MB.", MAX_PIPELINE_FILE_BYTES / 1024 / 1024),
+            format!(
+                "A pipeline is at most {} MB.",
+                MAX_PIPELINE_FILE_BYTES / 1024 / 1024
+            ),
         ));
     }
     let trimmed = text.trim();
@@ -242,7 +247,8 @@ fn list_nodes() -> Result<Value, Failure> {
 }
 
 fn to_value(value: &impl Serialize) -> Result<Value, Failure> {
-    serde_json::to_value(value).map_err(|error| Failure::new(Exit::Internal, "report_failed", error.to_string()))
+    serde_json::to_value(value)
+        .map_err(|error| Failure::new(Exit::Internal, "report_failed", error.to_string()))
 }
 
 #[derive(Deserialize)]
@@ -321,11 +327,19 @@ pub struct RunResult {
 
 fn create_inside(folder: &Path, named: &str, roots: &AllowedRoots) -> Result<PathBuf, Failure> {
     fs::create_dir_all(folder).map_err(|error| {
-        Failure::new(Exit::Output, "output_failed", format!("{named} could not be created: {error}."))
+        Failure::new(
+            Exit::Output,
+            "output_failed",
+            format!("{named} could not be created: {error}."),
+        )
     })?;
-    let created = folder
-        .canonicalize()
-        .map_err(|error| Failure::new(Exit::Output, "output_failed", format!("{named} could not be opened: {error}.")))?;
+    let created = folder.canonicalize().map_err(|error| {
+        Failure::new(
+            Exit::Output,
+            "output_failed",
+            format!("{named} could not be opened: {error}."),
+        )
+    })?;
     if !roots.contains(&created) {
         return Err(Failure::new(
             Exit::Usage,
@@ -340,7 +354,12 @@ fn run_pipeline(arguments: &RunArguments, context: &ToolContext) -> Result<Value
     if arguments.inputs.is_empty() || arguments.inputs.len() > MAX_INPUT_PATHS {
         return Err(invalid(format!("Give 1 to {MAX_INPUT_PATHS} input paths.")));
     }
-    if arguments.globs.len() > MAX_GLOBS || arguments.globs.iter().any(|glob| glob.len() > MAX_GLOB_BYTES) {
+    if arguments.globs.len() > MAX_GLOBS
+        || arguments
+            .globs
+            .iter()
+            .any(|glob| glob.len() > MAX_GLOB_BYTES)
+    {
         return Err(invalid(format!(
             "Give at most {MAX_GLOBS} patterns of at most {MAX_GLOB_BYTES} bytes."
         )));
@@ -471,9 +490,13 @@ mod tests {
 
     #[test]
     fn schemas_follow_the_defaults() {
-        let schema = schema_of(&json!({ "width": 800, "fit": "contain", "quality": 0.8, "keep": [1] }));
+        let schema =
+            schema_of(&json!({ "width": 800, "fit": "contain", "quality": 0.8, "keep": [1] }));
         assert_eq!(schema["type"], "object");
-        assert_eq!(schema["properties"]["width"], json!({ "type": "integer", "default": 800 }));
+        assert_eq!(
+            schema["properties"]["width"],
+            json!({ "type": "integer", "default": 800 })
+        );
         assert_eq!(schema["properties"]["fit"]["type"], "string");
         assert_eq!(schema["properties"]["quality"]["type"], "number");
         assert_eq!(schema["properties"]["keep"]["items"]["type"], "integer");
@@ -482,7 +505,10 @@ mod tests {
     #[test]
     fn pipelines_are_read_from_text_or_links_and_nothing_else() {
         let failure = read_pipeline_text("/etc/passwd").unwrap_err();
-        assert_eq!((failure.exit, failure.code.as_str()), (Exit::Pipeline, "not_pipeline_file"));
+        assert_eq!(
+            (failure.exit, failure.code.as_str()),
+            (Exit::Pipeline, "not_pipeline_file")
+        );
         let failure = read_pipeline_text("{ not json").unwrap_err();
         assert_eq!(failure.code, "not_pipeline_file");
         let failure = read_pipeline_text(&" ".repeat(MAX_PIPELINE_FILE_BYTES + 1)).unwrap_err();
@@ -511,8 +537,12 @@ mod tests {
         extra.insert("unexpected".to_owned(), json!(1));
         let failure = call("validate_pipeline", &extra, &context).unwrap_err();
         assert_eq!(failure.code, "invalid_arguments");
-        let failure = call("inspect_image", &Map::from_iter([("path".to_owned(), json!("/tmp/a.png"))]), &context)
-            .unwrap_err();
+        let failure = call(
+            "inspect_image",
+            &Map::from_iter([("path".to_owned(), json!("/tmp/a.png"))]),
+            &context,
+        )
+        .unwrap_err();
         assert_eq!(failure.code, "no_allowed_folders");
     }
 }

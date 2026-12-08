@@ -1,13 +1,13 @@
-import { Grid } from '@astryxdesign/core/Grid'
-import { NumberInput } from '@astryxdesign/core/NumberInput'
-import { RadioList, RadioListItem } from '@astryxdesign/core/RadioList'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
-import { Selector, SelectorOption } from '@astryxdesign/core/Selector'
-import { Slider } from '@astryxdesign/core/Slider'
-import { HStack, VStack } from '@astryxdesign/core/Stack'
-import { Switch } from '@astryxdesign/core/Switch'
-import { Text } from '@astryxdesign/core/Text'
-import { ToggleButton } from '@astryxdesign/core/ToggleButton'
+import { Grid } from "@astryxdesign/core/Grid";
+import { NumberInput } from "@astryxdesign/core/NumberInput";
+import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Selector, SelectorOption } from "@astryxdesign/core/Selector";
+import { Slider } from "@astryxdesign/core/Slider";
+import { HStack, VStack } from "@astryxdesign/core/Stack";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Text } from "@astryxdesign/core/Text";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import {
   ArrowDown,
   ArrowDownLeft,
@@ -18,11 +18,11 @@ import {
   ArrowUpLeft,
   ArrowUpRight,
   Dot,
-} from 'lucide-react'
-import type { ReactNode } from 'react'
+} from "lucide-react";
+import type { ReactNode } from "react";
 
-import { ASPECT_PRESETS } from '@hexlode/format'
-import { AspectShape, CropDiagram } from '#/features/quick-tools/crop-diagram'
+import { ASPECT_PRESETS } from "@hexlode/format";
+import { AspectShape, CropDiagram } from "#/features/quick-tools/crop-diagram";
 import {
   type CompressToolSettings,
   type ConvertToolSettings,
@@ -35,35 +35,35 @@ import {
   type RotateToolSettings,
   type StripToolSettings,
   type TargetFormat,
-} from '#/features/quick-tools/tools'
+} from "#/features/quick-tools/tools";
 
 interface PanelProps<T> {
-  value: T
-  onChange: (value: T) => void
-  isDisabled?: boolean
+  value: T;
+  onChange: (value: T) => void;
+  isDisabled?: boolean;
 }
 
 export const FORMAT_OPTIONS: {
-  value: TargetFormat
-  label: string
+  value: TargetFormat;
+  label: string;
   /** Fits the format switch on narrow panels. */
-  short: string
-  hint: string
+  short: string;
+  hint: string;
 }[] = [
-  { value: 'webp', label: 'WebP', short: 'WebP', hint: 'Small files that open in every browser.' },
-  { value: 'jpeg', label: 'JPEG', short: 'JPEG', hint: 'Photos that open everywhere.' },
-  { value: 'avif', label: 'AVIF', short: 'AVIF', hint: 'The smallest files. Slower to save.' },
-  { value: 'png', label: 'PNG', short: 'PNG', hint: 'Lossless and keeps transparency.' },
+  { value: "webp", label: "WebP", short: "WebP", hint: "Small files that open in every browser." },
+  { value: "jpeg", label: "JPEG", short: "JPEG", hint: "Photos that open everywhere." },
+  { value: "avif", label: "AVIF", short: "AVIF", hint: "The smallest files. Slower to save." },
+  { value: "png", label: "PNG", short: "PNG", hint: "Lossless and keeps transparency." },
   {
-    value: 'jxl',
-    label: 'JPEG XL',
-    short: 'JXL',
-    hint: 'JPEG XL: small files, but few apps open them yet.',
+    value: "jxl",
+    label: "JPEG XL",
+    short: "JXL",
+    hint: "JPEG XL: small files, but few apps open them yet.",
   },
-  { value: 'qoi', label: 'QOI', short: 'QOI', hint: 'Fast and lossless, but rarely supported.' },
-]
+  { value: "qoi", label: "QOI", short: "QOI", hint: "Fast and lossless, but rarely supported." },
+];
 
-const QUALITY_HINT = '75 to 85 suits most photos.'
+const QUALITY_HINT = "75 to 85 suits most photos.";
 
 /** A visible label over a control whose own label is only for screen readers. */
 export function Field({
@@ -72,19 +72,19 @@ export function Field({
   isFullWidth = false,
   children,
 }: {
-  label: string
-  hint?: ReactNode
+  label: string;
+  hint?: ReactNode;
   /** The control fills the row instead of hugging its content. */
-  isFullWidth?: boolean
-  children: ReactNode
+  isFullWidth?: boolean;
+  children: ReactNode;
 }) {
   return (
     <VStack gap={2}>
       <Text type="label">{label}</Text>
       {isFullWidth ? children : <HStack>{children}</HStack>}
-      {typeof hint === 'string' ? <Text type="supporting">{hint}</Text> : hint}
+      {typeof hint === "string" ? <Text type="supporting">{hint}</Text> : hint}
     </VStack>
-  )
+  );
 }
 
 /**
@@ -97,14 +97,14 @@ function Swap<K extends string>({ active, blocks }: { active: K; blocks: Record<
       {(Object.keys(blocks) as K[]).map((key) => (
         <span
           key={key}
-          className={`min-w-0 [grid-area:1/1] ${key === active ? '' : 'invisible'}`}
+          className={`min-w-0 [grid-area:1/1] ${key === active ? "" : "invisible"}`}
           inert={key !== active}
         >
           {blocks[key]}
         </span>
       ))}
     </span>
-  )
+  );
 }
 
 /** One of several hints, in the room of the longest. */
@@ -116,15 +116,15 @@ function SwapHint<K extends string>({ active, hints }: { active: K; hints: Recor
         {hint as string}
       </Text>,
     ]),
-  ) as Record<K, ReactNode>
-  return <Swap active={active} blocks={blocks} />
+  ) as Record<K, ReactNode>;
+  return <Swap active={active} blocks={blocks} />;
 }
 
 function ConvertPanel({ value, onChange, isDisabled }: PanelProps<ConvertToolSettings>) {
-  const format = FORMAT_OPTIONS.find((option) => option.value === value.format)
-  const canBeLossless = LOSSLESS_CAPABLE.includes(value.format)
-  const hasQuality = QUALITY_FORMATS.includes(value.format)
-  const lossless = value.lossless && canBeLossless
+  const format = FORMAT_OPTIONS.find((option) => option.value === value.format);
+  const canBeLossless = LOSSLESS_CAPABLE.includes(value.format);
+  const hasQuality = QUALITY_FORMATS.includes(value.format);
+  const lossless = value.lossless && canBeLossless;
   return (
     <VStack gap={5}>
       <Field
@@ -133,9 +133,10 @@ function ConvertPanel({ value, onChange, isDisabled }: PanelProps<ConvertToolSet
           <SwapHint
             active={value.format}
             hints={
-              Object.fromEntries(
-                FORMAT_OPTIONS.map((option) => [option.value, option.hint]),
-              ) as Record<TargetFormat, string>
+              Object.fromEntries(FORMAT_OPTIONS.map((option) => [option.value, option.hint])) as Record<
+                TargetFormat,
+                string
+              >
             }
           />
         }
@@ -166,7 +167,7 @@ function ConvertPanel({ value, onChange, isDisabled }: PanelProps<ConvertToolSet
           !hasQuality
             ? `${format?.label} is lossless, so it has no quality setting.`
             : lossless
-              ? 'Lossless keeps every pixel, so quality does not apply.'
+              ? "Lossless keeps every pixel, so quality does not apply."
               : undefined
         }
       />
@@ -185,7 +186,7 @@ function ConvertPanel({ value, onChange, isDisabled }: PanelProps<ConvertToolSet
         }
       />
     </VStack>
-  )
+  );
 }
 
 function CompressPanel({ value, onChange, isDisabled }: PanelProps<CompressToolSettings>) {
@@ -198,8 +199,8 @@ function CompressPanel({ value, onChange, isDisabled }: PanelProps<CompressToolS
             active={value.mode}
             hints={{
               quality:
-                'Saves each image again at a lower quality, in its own format. Images that would grow are kept as they are.',
-              target: 'Finds the highest quality that fits under the size you choose.',
+                "Saves each image again at a lower quality, in its own format. Images that would grow are kept as they are.",
+              target: "Finds the highest quality that fits under the size you choose.",
             }}
           />
         }
@@ -207,7 +208,7 @@ function CompressPanel({ value, onChange, isDisabled }: PanelProps<CompressToolS
         <SegmentedControl
           label="Compress by"
           value={value.mode}
-          onChange={(mode) => onChange({ ...value, mode: mode as CompressToolSettings['mode'] })}
+          onChange={(mode) => onChange({ ...value, mode: mode as CompressToolSettings["mode"] })}
           isDisabled={isDisabled}
         >
           <SegmentedControlItem value="quality" label="Quality" />
@@ -244,15 +245,13 @@ function CompressPanel({ value, onChange, isDisabled }: PanelProps<CompressToolS
                 label="Format"
                 value={value.format}
                 width={180}
-                onChange={(format) =>
-                  onChange({ ...value, format: format as CompressToolSettings['format'] })
-                }
+                onChange={(format) => onChange({ ...value, format: format as CompressToolSettings["format"] })}
                 options={[
-                  { value: 'original', label: 'Keep format' },
-                  { value: 'jpeg', label: 'JPEG' },
-                  { value: 'webp', label: 'WebP' },
-                  { value: 'avif', label: 'AVIF' },
-                  { value: 'jxl', label: 'JPEG XL' },
+                  { value: "original", label: "Keep format" },
+                  { value: "jpeg", label: "JPEG" },
+                  { value: "webp", label: "WebP" },
+                  { value: "avif", label: "AVIF" },
+                  { value: "jxl", label: "JPEG XL" },
                 ]}
                 isDisabled={isDisabled}
               />
@@ -261,38 +260,34 @@ function CompressPanel({ value, onChange, isDisabled }: PanelProps<CompressToolS
         }}
       />
     </VStack>
-  )
+  );
 }
 
-const RESIZE_MODES: { value: ResizeToolSettings['mode']; label: string; hint: string }[] = [
+const RESIZE_MODES: { value: ResizeToolSettings["mode"]; label: string; hint: string }[] = [
   {
-    value: 'longestEdge',
-    label: 'Longest edge',
-    hint: 'The longer side gets this size, for portrait and landscape alike.',
+    value: "longestEdge",
+    label: "Longest edge",
+    hint: "The longer side gets this size, for portrait and landscape alike.",
   },
-  { value: 'width', label: 'Width', hint: 'Sets the width. The height follows.' },
-  { value: 'height', label: 'Height', hint: 'Sets the height. The width follows.' },
-  { value: 'percent', label: 'Percentage', hint: 'Scales both sides by the same amount.' },
-  { value: 'box', label: 'Width and height', hint: 'Fits, fills or stretches to a box.' },
-]
+  { value: "width", label: "Width", hint: "Sets the width. The height follows." },
+  { value: "height", label: "Height", hint: "Sets the height. The width follows." },
+  { value: "percent", label: "Percentage", hint: "Scales both sides by the same amount." },
+  { value: "box", label: "Width and height", hint: "Fits, fills or stretches to a box." },
+];
 
 function ResizePanel({ value, onChange, isDisabled }: PanelProps<ResizeToolSettings>) {
-  const number = (
-    key: 'longestEdge' | 'width' | 'height' | 'percent',
-    label: string,
-    units: string,
-  ) => (
+  const number = (key: "longestEdge" | "width" | "height" | "percent", label: string, units: string) => (
     <NumberInput
       label={label}
       units={units}
       min={1}
       width={140}
-      isIntegerOnly={key !== 'percent'}
+      isIntegerOnly={key !== "percent"}
       value={value[key]}
       onChange={(next) => onChange({ ...value, [key]: next })}
       isDisabled={isDisabled}
     />
-  )
+  );
   return (
     <VStack gap={5}>
       <HStack gap={3} vAlign="start" wrap="wrap">
@@ -300,7 +295,7 @@ function ResizePanel({ value, onChange, isDisabled }: PanelProps<ResizeToolSetti
           label="Resize by"
           value={value.mode}
           width={200}
-          onChange={(mode) => onChange({ ...value, mode: mode as ResizeToolSettings['mode'] })}
+          onChange={(mode) => onChange({ ...value, mode: mode as ResizeToolSettings["mode"] })}
           options={RESIZE_MODES.map(({ value: mode, label }) => ({ value: mode, label }))}
           renderOption={(option) => (
             <SelectorOption
@@ -313,14 +308,14 @@ function ResizePanel({ value, onChange, isDisabled }: PanelProps<ResizeToolSetti
         <Swap
           active={value.mode}
           blocks={{
-            longestEdge: number('longestEdge', 'Longest edge', 'px'),
-            width: number('width', 'Width', 'px'),
-            height: number('height', 'Height', 'px'),
-            percent: number('percent', 'Scale', '%'),
+            longestEdge: number("longestEdge", "Longest edge", "px"),
+            width: number("width", "Width", "px"),
+            height: number("height", "Height", "px"),
+            percent: number("percent", "Scale", "%"),
             box: (
               <HStack gap={3} vAlign="start">
-                {number('width', 'Width', 'px')}
-                {number('height', 'Height', 'px')}
+                {number("width", "Width", "px")}
+                {number("height", "Height", "px")}
               </HStack>
             ),
           }}
@@ -330,12 +325,12 @@ function ResizePanel({ value, onChange, isDisabled }: PanelProps<ResizeToolSetti
         label="Fit"
         hint={
           <SwapHint
-            active={value.mode === 'box' ? value.fit : 'unused'}
+            active={value.mode === "box" ? value.fit : "unused"}
             hints={{
-              fit: 'Fits inside the box and keeps the proportions.',
-              fill: 'Covers the box and crops what is outside it.',
-              exact: 'Stretches to exactly this size.',
-              unused: 'Only for resizing by width and height.',
+              fit: "Fits inside the box and keeps the proportions.",
+              fill: "Covers the box and crops what is outside it.",
+              exact: "Stretches to exactly this size.",
+              unused: "Only for resizing by width and height.",
             }}
           />
         }
@@ -343,8 +338,8 @@ function ResizePanel({ value, onChange, isDisabled }: PanelProps<ResizeToolSetti
         <SegmentedControl
           label="Fit"
           value={value.fit}
-          onChange={(fit) => onChange({ ...value, fit: fit as ResizeToolSettings['fit'] })}
-          isDisabled={isDisabled || value.mode !== 'box'}
+          onChange={(fit) => onChange({ ...value, fit: fit as ResizeToolSettings["fit"] })}
+          isDisabled={isDisabled || value.mode !== "box"}
         >
           <SegmentedControlItem value="fit" label="Fit" />
           <SegmentedControlItem value="fill" label="Fill" />
@@ -362,64 +357,58 @@ function ResizePanel({ value, onChange, isDisabled }: PanelProps<ResizeToolSetti
         label="Resampling"
         value={value.method}
         width={260}
-        onChange={(method) =>
-          onChange({ ...value, method: method as ResizeToolSettings['method'] })
-        }
+        onChange={(method) => onChange({ ...value, method: method as ResizeToolSettings["method"] })}
         options={[
-          { value: 'lanczos3', label: 'Lanczos (sharpest)' },
-          { value: 'mitchell', label: 'Mitchell' },
-          { value: 'catrom', label: 'Catmull-Rom' },
-          { value: 'triangle', label: 'Bilinear (softest)' },
+          { value: "lanczos3", label: "Lanczos (sharpest)" },
+          { value: "mitchell", label: "Mitchell" },
+          { value: "catrom", label: "Catmull-Rom" },
+          { value: "triangle", label: "Bilinear (softest)" },
         ]}
         isDisabled={isDisabled}
       />
     </VStack>
-  )
+  );
 }
 
 export const POSITIONS: {
-  value: CropToolSettings['position']
-  label: string
-  icon: typeof ArrowUp
+  value: CropToolSettings["position"];
+  label: string;
+  icon: typeof ArrowUp;
 }[] = [
-  { value: 'top-left', label: 'Top left', icon: ArrowUpLeft },
-  { value: 'top', label: 'Top', icon: ArrowUp },
-  { value: 'top-right', label: 'Top right', icon: ArrowUpRight },
-  { value: 'left', label: 'Left', icon: ArrowLeft },
-  { value: 'center', label: 'Centre', icon: Dot },
-  { value: 'right', label: 'Right', icon: ArrowRight },
-  { value: 'bottom-left', label: 'Bottom left', icon: ArrowDownLeft },
-  { value: 'bottom', label: 'Bottom', icon: ArrowDown },
-  { value: 'bottom-right', label: 'Bottom right', icon: ArrowDownRight },
-]
+  { value: "top-left", label: "Top left", icon: ArrowUpLeft },
+  { value: "top", label: "Top", icon: ArrowUp },
+  { value: "top-right", label: "Top right", icon: ArrowUpRight },
+  { value: "left", label: "Left", icon: ArrowLeft },
+  { value: "center", label: "Centre", icon: Dot },
+  { value: "right", label: "Right", icon: ArrowRight },
+  { value: "bottom-left", label: "Bottom left", icon: ArrowDownLeft },
+  { value: "bottom", label: "Bottom", icon: ArrowDown },
+  { value: "bottom-right", label: "Bottom right", icon: ArrowDownRight },
+];
 
-const ASPECTS = [...ASPECT_PRESETS, 'custom'] as const
+const ASPECTS = [...ASPECT_PRESETS, "custom"] as const;
 
 function sidesOf(aspect: (typeof ASPECT_PRESETS)[number]) {
-  const [width, height] = aspect.split(':').map(Number)
-  return { width, height }
+  const [width, height] = aspect.split(":").map(Number);
+  return { width, height };
 }
 
 function ratioOf(aspect: (typeof ASPECT_PRESETS)[number]) {
-  const { width, height } = sidesOf(aspect)
-  return width / height
+  const { width, height } = sidesOf(aspect);
+  return width / height;
 }
 
-type AspectSettings = Pick<CropToolSettings, 'aspect' | 'customWidth' | 'customHeight'>
+type AspectSettings = Pick<CropToolSettings, "aspect" | "customWidth" | "customHeight">;
 
 /** The shape buttons and the custom ratio fields. Crop and Pad / Extend share them. */
-export function AspectFields<T extends AspectSettings>({
-  value,
-  onChange,
-  isDisabled,
-}: PanelProps<T>) {
-  const isCustom = value.aspect === 'custom'
-  const preset = isCustom ? null : sidesOf(value.aspect as (typeof ASPECT_PRESETS)[number])
+export function AspectFields<T extends AspectSettings>({ value, onChange, isDisabled }: PanelProps<T>) {
+  const isCustom = value.aspect === "custom";
+  const preset = isCustom ? null : sidesOf(value.aspect as (typeof ASPECT_PRESETS)[number]);
   const choose = (aspect: (typeof ASPECTS)[number]) => {
-    if (aspect !== 'custom' || !preset) return onChange({ ...value, aspect })
+    if (aspect !== "custom" || !preset) return onChange({ ...value, aspect });
     // Custom starts from the shape that was chosen, so the fields do not jump.
-    onChange({ ...value, aspect, customWidth: preset.width, customHeight: preset.height })
-  }
+    onChange({ ...value, aspect, customWidth: preset.width, customHeight: preset.height });
+  };
   return (
     <>
       <Field label="Shape" isFullWidth>
@@ -427,14 +416,14 @@ export function AspectFields<T extends AspectSettings>({
           {ASPECTS.map((aspect) => (
             <ToggleButton
               key={aspect}
-              label={aspect === 'custom' ? 'Custom shape' : `Shape ${aspect}`}
+              label={aspect === "custom" ? "Custom shape" : `Shape ${aspect}`}
               size="sm"
-              icon={aspect === 'custom' ? undefined : <AspectShape ratio={ratioOf(aspect)} />}
+              icon={aspect === "custom" ? undefined : <AspectShape ratio={ratioOf(aspect)} />}
               isPressed={value.aspect === aspect}
               onPressedChange={() => choose(aspect)}
               isDisabled={isDisabled}
             >
-              {aspect === 'custom' ? 'Custom' : aspect}
+              {aspect === "custom" ? "Custom" : aspect}
             </ToggleButton>
           ))}
         </Grid>
@@ -461,15 +450,11 @@ export function AspectFields<T extends AspectSettings>({
         />
       </HStack>
     </>
-  )
+  );
 }
 
 /** Nine buttons for a place in the image: corners, edges and centre. */
-export function PositionGrid({
-  value,
-  onChange,
-  isDisabled,
-}: PanelProps<CropToolSettings['position']>) {
+export function PositionGrid({ value, onChange, isDisabled }: PanelProps<CropToolSettings["position"]>) {
   return (
     <Grid columns={3} gap={1} width={104}>
       {POSITIONS.map((option) => (
@@ -485,18 +470,15 @@ export function PositionGrid({
         />
       ))}
     </Grid>
-  )
+  );
 }
 
 function CropPanel({ value, onChange, isDisabled }: PanelProps<CropToolSettings>) {
-  const position = POSITIONS.find((option) => option.value === value.position)
+  const position = POSITIONS.find((option) => option.value === value.position);
   return (
     <VStack gap={5}>
       <AspectFields value={value} onChange={onChange} isDisabled={isDisabled} />
-      <Field
-        label="Keep"
-        hint={`${position?.label ?? ''}. Photos are turned upright before cropping.`}
-      >
+      <Field label="Keep" hint={`${position?.label ?? ""}. Photos are turned upright before cropping.`}>
         <HStack gap={5} vAlign="center" wrap="wrap">
           <PositionGrid
             value={value.position}
@@ -507,7 +489,7 @@ function CropPanel({ value, onChange, isDisabled }: PanelProps<CropToolSettings>
         </HStack>
       </Field>
     </VStack>
-  )
+  );
 }
 
 function RotatePanel({ value, onChange, isDisabled }: PanelProps<RotateToolSettings>) {
@@ -524,9 +506,7 @@ function RotatePanel({ value, onChange, isDisabled }: PanelProps<RotateToolSetti
         <SegmentedControl
           label="Rotate clockwise"
           value={String(value.rotate)}
-          onChange={(rotate) =>
-            onChange({ ...value, rotate: Number(rotate) as RotateToolSettings['rotate'] })
-          }
+          onChange={(rotate) => onChange({ ...value, rotate: Number(rotate) as RotateToolSettings["rotate"] })}
           isDisabled={isDisabled}
         >
           <SegmentedControlItem value="0" label="0°" />
@@ -550,26 +530,26 @@ function RotatePanel({ value, onChange, isDisabled }: PanelProps<RotateToolSetti
         />
       </HStack>
     </VStack>
-  )
+  );
 }
 
 export const STRIP_MODES = [
   {
-    value: 'all',
-    label: 'All metadata',
-    description: 'Camera, dates, location and names.',
+    value: "all",
+    label: "All metadata",
+    description: "Camera, dates, location and names.",
   },
   {
-    value: 'location',
-    label: 'Only location',
-    description: 'GPS and place names. Keeps the rest.',
+    value: "location",
+    label: "Only location",
+    description: "GPS and place names. Keeps the rest.",
   },
   {
-    value: 'copyright',
-    label: 'All but copyright',
-    description: 'Keeps only the copyright notice.',
+    value: "copyright",
+    label: "All but copyright",
+    description: "Keeps only the copyright notice.",
   },
-] as const
+] as const;
 
 function StripPanel({ value, onChange, isDisabled }: PanelProps<StripToolSettings>) {
   return (
@@ -577,16 +557,11 @@ function StripPanel({ value, onChange, isDisabled }: PanelProps<StripToolSetting
       <RadioList
         label="Remove"
         value={value.mode}
-        onChange={(mode) => onChange({ ...value, mode: mode as StripToolSettings['mode'] })}
+        onChange={(mode) => onChange({ ...value, mode: mode as StripToolSettings["mode"] })}
         isDisabled={isDisabled}
       >
         {STRIP_MODES.map((mode) => (
-          <RadioListItem
-            key={mode.value}
-            value={mode.value}
-            label={mode.label}
-            description={mode.description}
-          />
+          <RadioListItem key={mode.value} value={mode.value} label={mode.label} description={mode.description} />
         ))}
       </RadioList>
       <Switch
@@ -597,25 +572,22 @@ function StripPanel({ value, onChange, isDisabled }: PanelProps<StripToolSetting
         isDisabled={isDisabled}
       />
     </VStack>
-  )
+  );
 }
 
-export function SettingsPanel<T extends QuickTool>({
-  tool,
-  ...props
-}: { tool: T } & PanelProps<QuickToolSettings[T]>) {
+export function SettingsPanel<T extends QuickTool>({ tool, ...props }: { tool: T } & PanelProps<QuickToolSettings[T]>) {
   switch (tool) {
-    case 'convert':
-      return <ConvertPanel {...(props as unknown as PanelProps<ConvertToolSettings>)} />
-    case 'compress':
-      return <CompressPanel {...(props as unknown as PanelProps<CompressToolSettings>)} />
-    case 'resize':
-      return <ResizePanel {...(props as unknown as PanelProps<ResizeToolSettings>)} />
-    case 'crop':
-      return <CropPanel {...(props as unknown as PanelProps<CropToolSettings>)} />
-    case 'rotate':
-      return <RotatePanel {...(props as unknown as PanelProps<RotateToolSettings>)} />
+    case "convert":
+      return <ConvertPanel {...(props as unknown as PanelProps<ConvertToolSettings>)} />;
+    case "compress":
+      return <CompressPanel {...(props as unknown as PanelProps<CompressToolSettings>)} />;
+    case "resize":
+      return <ResizePanel {...(props as unknown as PanelProps<ResizeToolSettings>)} />;
+    case "crop":
+      return <CropPanel {...(props as unknown as PanelProps<CropToolSettings>)} />;
+    case "rotate":
+      return <RotatePanel {...(props as unknown as PanelProps<RotateToolSettings>)} />;
     default:
-      return <StripPanel {...(props as unknown as PanelProps<StripToolSettings>)} />
+      return <StripPanel {...(props as unknown as PanelProps<StripToolSettings>)} />;
   }
 }

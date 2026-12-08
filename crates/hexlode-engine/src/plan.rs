@@ -86,7 +86,10 @@ pub(crate) fn plan(pipeline: &ValidPipeline, registry: &Registry) -> FlowPlan {
                     id: connection.id.clone(),
                     target,
                 };
-                match outgoing.iter_mut().find(|(port, _)| *port == connection.source_port) {
+                match outgoing
+                    .iter_mut()
+                    .find(|(port, _)| *port == connection.source_port)
+                {
                     Some((_, edges)) => edges.push(edge),
                     None => outgoing.push((connection.source_port.clone(), vec![edge])),
                 }

@@ -64,7 +64,11 @@ pub(crate) fn read(bytes: &[u8]) -> Metadata {
     }
     if !icc.is_empty() {
         icc.sort_by_key(|&(index, _)| index);
-        metadata.icc = Some(icc.into_iter().flat_map(|(_, data)| data.iter().copied()).collect());
+        metadata.icc = Some(
+            icc.into_iter()
+                .flat_map(|(_, data)| data.iter().copied())
+                .collect(),
+        );
     }
     metadata.normalized()
 }

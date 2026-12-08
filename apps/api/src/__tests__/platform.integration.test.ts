@@ -162,18 +162,33 @@ describe("cross-origin requests", () => {
     const before = await db.$count(hubPipeline);
     const json = { title: "Cross-site", pipeline: pipelineFile() };
     await expectError(
-      await call(app, "/v1/hub/pipelines", { method: "POST", cookie: person.cookie, json, headers: { origin: "https://evil.example" } }),
+      await call(app, "/v1/hub/pipelines", {
+        method: "POST",
+        cookie: person.cookie,
+        json,
+        headers: { origin: "https://evil.example" },
+      }),
       403,
       "FORBIDDEN",
     );
     await expectError(
-      await call(app, "/v1/hub/pipelines", { method: "POST", cookie: person.cookie, json, headers: { "sec-fetch-site": "cross-site" } }),
+      await call(app, "/v1/hub/pipelines", {
+        method: "POST",
+        cookie: person.cookie,
+        json,
+        headers: { "sec-fetch-site": "cross-site" },
+      }),
       403,
       "FORBIDDEN",
     );
     expect(await db.$count(hubPipeline)).toBe(before);
 
-    const sameSite = await call(app, "/v1/hub/pipelines", { method: "POST", cookie: person.cookie, json, headers: { origin: WEB_ORIGIN } });
+    const sameSite = await call(app, "/v1/hub/pipelines", {
+      method: "POST",
+      cookie: person.cookie,
+      json,
+      headers: { origin: WEB_ORIGIN },
+    });
     expect(sameSite.status).toBe(201);
   });
 });
@@ -211,7 +226,11 @@ describe("limits", () => {
     const person = await signedInPerson();
     const before = await db.$count(hubPipeline);
     const huge = { title: "Huge", pipeline: pipelineFile({ name: "x".repeat(400 * 1024) }) };
-    await expectError(await call(app, "/v1/hub/pipelines", { method: "POST", cookie: person.cookie, json: huge }), 413, "PAYLOAD_TOO_LARGE");
+    await expectError(
+      await call(app, "/v1/hub/pipelines", { method: "POST", cookie: person.cookie, json: huge }),
+      413,
+      "PAYLOAD_TOO_LARGE",
+    );
     expect(await db.$count(hubPipeline)).toBe(before);
   });
 
@@ -232,7 +251,9 @@ describe("limits", () => {
     const person = await signedInPerson();
     const other = await signedInPerson();
     for (let index = 0; index < 2; index += 1) {
-      expect((await call(limited, "/v1/hub/pipelines", { cookie: person.cookie, clientAddress: randomAddress() })).status).toBe(200);
+      expect(
+        (await call(limited, "/v1/hub/pipelines", { cookie: person.cookie, clientAddress: randomAddress() })).status,
+      ).toBe(200);
     }
     await expectError(
       await call(limited, "/v1/hub/pipelines", { cookie: person.cookie, clientAddress: randomAddress() }),

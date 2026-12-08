@@ -56,6 +56,9 @@ impl NodeError {
     }
 
     pub(crate) fn wrong_item(label: &str) -> Self {
-        Self::new(codes::WRONG_ITEM, format!("{label} received an item it cannot handle."))
+        Self::new(
+            codes::WRONG_ITEM,
+            format!("{label} received an item it cannot handle."),
+        )
     }
 }

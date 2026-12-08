@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import { COMPOSE_PIPELINE_MAX_NODES, COMPOSE_SUMMARY_MAX_LENGTH } from "@hexlode/api-contract/compose/compose.constants";
+import {
+  COMPOSE_PIPELINE_MAX_NODES,
+  COMPOSE_SUMMARY_MAX_LENGTH,
+} from "@hexlode/api-contract/compose/compose.constants";
 import type { ComposedPipelineFile } from "@hexlode/api-contract/compose/compose.responses";
 import { ComposedPipelineFileSchema } from "@hexlode/api-contract/compose/compose.responses";
 import type {
@@ -70,7 +73,9 @@ const ComposeAnswerSchema = z.object({
     .min(1)
     .max(COMPOSE_PIPELINE_MAX_NODES),
   connections: z
-    .array(z.object({ source: nodeIdSchema, sourcePort: z.string().min(1).max(MAX_NODE_ID_LENGTH), target: nodeIdSchema }))
+    .array(
+      z.object({ source: nodeIdSchema, sourcePort: z.string().min(1).max(MAX_NODE_ID_LENGTH), target: nodeIdSchema }),
+    )
     .max(COMPOSE_PIPELINE_MAX_NODES * 4),
   tool: z
     .object({
@@ -100,7 +105,11 @@ function refused(errors: string[]): ComposeAnswerCheck {
     ok: false,
     errors: errors
       .slice(0, COMPOSE_MAX_FEEDBACK_ERRORS)
-      .map((error) => (error.length > COMPOSE_FEEDBACK_ERROR_MAX_LENGTH ? `${error.slice(0, COMPOSE_FEEDBACK_ERROR_MAX_LENGTH - 1)}…` : error)),
+      .map((error) =>
+        error.length > COMPOSE_FEEDBACK_ERROR_MAX_LENGTH
+          ? `${error.slice(0, COMPOSE_FEEDBACK_ERROR_MAX_LENGTH - 1)}…`
+          : error,
+      ),
   };
 }
 
@@ -161,7 +170,9 @@ function connectionsOf(answer: ComposeAnswer): { connections: Connection[]; erro
   const connections = answer.connections.map((connection, index) => {
     const key = JSON.stringify([connection.source, connection.sourcePort, connection.target]);
     if (seen.has(key)) {
-      errors.push(`The connection from "${connection.source}" port "${connection.sourcePort}" to "${connection.target}" is listed twice.`);
+      errors.push(
+        `The connection from "${connection.source}" port "${connection.sourcePort}" to "${connection.target}" is listed twice.`,
+      );
     }
     seen.add(key);
     return { id: `c${index + 1}`, ...connection };
@@ -212,7 +223,9 @@ function refusedConnections(pipeline: Pipeline): string[] {
         );
       }
     }
-    const input = union(incoming.map((connection) => outputs.get(`${connection.source}/${connection.sourcePort}`) ?? EMPTY));
+    const input = union(
+      incoming.map((connection) => outputs.get(`${connection.source}/${connection.sourcePort}`) ?? EMPTY),
+    );
     const entering = entry.hasInput ? intersect(input, accepts) : EMPTY;
     for (const port of entry.ports(settings)) {
       outputs.set(`${id}/${port.id}`, entry.produces(settings, entering, port.id));
@@ -288,7 +301,10 @@ export function checkComposeAnswer(text: string, current: NamedPipeline | null):
   const refusedTypes = refusedConnections(opened.pipeline);
   if (refusedTypes.length > 0) return refused(refusedTypes);
 
-  const placed: NamedPipeline = { ...opened, pipeline: { ...opened.pipeline, nodes: placeNodes(opened.pipeline, current) } };
+  const placed: NamedPipeline = {
+    ...opened,
+    pipeline: { ...opened.pipeline, nodes: placeNodes(opened.pipeline, current) },
+  };
   const file = ComposedPipelineFileSchema.safeParse(pipelineFileData(placed));
   if (!file.success) return refused(zodErrors("The pipeline file ", file.error));
   const summary = singleLine(answer.summary, COMPOSE_SUMMARY_MAX_LENGTH);

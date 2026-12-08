@@ -31,7 +31,8 @@ fn blend_at(target: &mut [u8], red: u8, green: u8, blue: u8, alpha: f64) {
     if out <= 0.0 {
         return;
     }
-    let mix = |top: u8, bottom: u8| (f64::from(top) * a + f64::from(bottom) * below * (1.0 - a)) / out;
+    let mix =
+        |top: u8, bottom: u8| (f64::from(top) * a + f64::from(bottom) * below * (1.0 - a)) / out;
     target[0] = clamped(mix(red, target[0]));
     target[1] = clamped(mix(green, target[1]));
     target[2] = clamped(mix(blue, target[2]));

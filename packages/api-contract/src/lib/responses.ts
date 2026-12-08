@@ -31,5 +31,7 @@ export function jsonBody<Schema extends z.ZodType>(schema: Schema) {
 export function errorResponses(...codes: ErrorStatus[]) {
   const content = { "application/json": { schema: ErrorResponseSchema } };
   const allCodes = [...new Set<ErrorStatus>([...codes, 429, 500])];
-  return Object.fromEntries(allCodes.map((code) => [code, { description: ERROR_DESCRIPTIONS[code], content }] as const));
+  return Object.fromEntries(
+    allCodes.map((code) => [code, { description: ERROR_DESCRIPTIONS[code], content }] as const),
+  );
 }

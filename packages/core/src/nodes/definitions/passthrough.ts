@@ -1,24 +1,24 @@
-import type { ImageFormat, ItemMeta } from '#/engine/types'
-import { asImage, FORMAT_NAMES } from '#/images/image-item'
-import { parseExif } from '#/images/metadata/exif'
-import { displaySize } from '#/images/pixel-ops'
-import { compareEntry, inspectEntry } from '@hexlode/format'
-import { defineNode } from '#/nodes/define-node'
+import type { ImageFormat, ItemMeta } from "#/engine/types";
+import { asImage, FORMAT_NAMES } from "#/images/image-item";
+import { parseExif } from "#/images/metadata/exif";
+import { displaySize } from "#/images/pixel-ops";
+import { compareEntry, inspectEntry } from "@hexlode/format";
+import { defineNode } from "#/nodes/define-node";
 
 function formatName(meta: { format: string }) {
-  return FORMAT_NAMES[meta.format as ImageFormat] ?? meta.format
+  return FORMAT_NAMES[meta.format as ImageFormat] ?? meta.format;
 }
 
-const keepMeta = (_settings: Record<string, unknown>, meta: ItemMeta) => [{ port: 'out', meta }]
+const keepMeta = (_settings: Record<string, unknown>, meta: ItemMeta) => [{ port: "out", meta }];
 
 export const inspectNode = defineNode(inspectEntry, {
   simulate: keepMeta,
   async run(input, _settings, context) {
-    if (input.mode !== 'each') throw new Error('Inspect runs per item.')
-    const item = asImage(input.item)
-    const { metadata } = item.payload
-    const exif = parseExif(metadata.exif)
-    const size = displaySize(item.meta)
+    if (input.mode !== "each") throw new Error("Inspect runs per item.");
+    const item = asImage(input.item);
+    const { metadata } = item.payload;
+    const exif = parseExif(metadata.exif);
+    const size = displaySize(item.meta);
     context.record({
       name: item.meta.name,
       fields: {
@@ -26,27 +26,26 @@ export const inspectNode = defineNode(inspectEntry, {
         width: size.width,
         height: size.height,
         size: item.meta.size ?? null,
-        camera: [exif.make, exif.model].filter(Boolean).join(' ') || null,
+        camera: [exif.make, exif.model].filter(Boolean).join(" ") || null,
         dateTaken: exif.dateTaken,
-        location: exif.location || exif.hasGps ? 'Yes' : 'No',
+        location: exif.location || exif.hasGps ? "Yes" : "No",
         copyright: exif.copyright,
         artist: exif.artist,
         orientation: exif.orientation,
-        colourProfile: metadata.icc ? 'Yes' : 'No',
-        xmp: metadata.xmp ? 'Yes' : 'No',
+        colourProfile: metadata.icc ? "Yes" : "No",
+        xmp: metadata.xmp ? "Yes" : "No",
       },
-    })
-    return [{ port: 'out', item }]
+    });
+    return [{ port: "out", item }];
   },
-})
+});
 
 export const compareNode = defineNode(compareEntry, {
   simulate: keepMeta,
   async run(input, _settings, context) {
-    if (input.mode !== 'each') throw new Error('Compare runs per item.')
-    const { meta } = input.item
-    const saved =
-      meta.size === undefined ? null : Math.round((1 - meta.size / meta.source.size) * 1000) / 10
+    if (input.mode !== "each") throw new Error("Compare runs per item.");
+    const { meta } = input.item;
+    const saved = meta.size === undefined ? null : Math.round((1 - meta.size / meta.source.size) * 1000) / 10;
     context.record({
       name: meta.name,
       fields: {
@@ -60,7 +59,7 @@ export const compareNode = defineNode(compareEntry, {
         width: meta.width ?? null,
         height: meta.height ?? null,
       },
-    })
-    return [{ port: 'out', item: input.item }]
+    });
+    return [{ port: "out", item: input.item }];
   },
-})
+});

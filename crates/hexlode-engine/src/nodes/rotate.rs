@@ -20,7 +20,11 @@ impl Rotate {
 }
 
 impl Node for Rotate {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Rotate / Flip"));
         };
@@ -71,13 +75,21 @@ mod tests {
     }
 
     fn run(node: &Rotate, orientation: u16) -> crate::item::Item {
-        only_output(Harness::new().run(node, pixel_item("a.png", 48, 32, orientation), None).unwrap()).1
+        only_output(
+            Harness::new()
+                .run(node, pixel_item("a.png", 48, 32, orientation), None)
+                .unwrap(),
+        )
+        .1
     }
 
     #[test]
     fn auto_orientation_turns_images_upright() {
         let item = run(&rotate(true, 0, false), 6);
-        assert_eq!((item.meta.width, item.meta.height, item.meta.orientation), (Some(32), Some(48), Some(1)));
+        assert_eq!(
+            (item.meta.width, item.meta.height, item.meta.orientation),
+            (Some(32), Some(48), Some(1))
+        );
         let pixels = item.image().unwrap().pixels.get().unwrap().clone();
         assert_eq!(pixels.pixel(16, 4).unwrap(), [255, 0, 0, 255]);
     }
@@ -98,7 +110,11 @@ mod tests {
     fn nothing_to_do_passes_the_item_on() {
         let item = pixel_item("a.png", 48, 32, 1);
         let cell = item.image().unwrap().pixels.clone();
-        let (_, same) = only_output(Harness::new().run(&rotate(true, 0, false), item, None).unwrap());
+        let (_, same) = only_output(
+            Harness::new()
+                .run(&rotate(true, 0, false), item, None)
+                .unwrap(),
+        );
         assert!(std::sync::Arc::ptr_eq(&cell, &same.image().unwrap().pixels));
     }
 }

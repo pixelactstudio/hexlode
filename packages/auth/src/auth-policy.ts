@@ -31,7 +31,9 @@ const REGEXP_SPECIAL_CHARACTERS = /[.*+?^${}()|[\]\\]/g;
 const TRAILING_SLASHES = /\/+$/;
 
 function compilePathTemplate(template: string): RegExp {
-  const segments = template.split(PATH_PARAMETER_PATTERN).map((segment) => segment.replace(REGEXP_SPECIAL_CHARACTERS, "\\$&"));
+  const segments = template
+    .split(PATH_PARAMETER_PATTERN)
+    .map((segment) => segment.replace(REGEXP_SPECIAL_CHARACTERS, "\\$&"));
   return new RegExp(`^${segments.join("[^/]+")}$`);
 }
 

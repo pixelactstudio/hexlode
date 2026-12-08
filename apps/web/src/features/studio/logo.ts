@@ -2,61 +2,61 @@
  * Turns a chosen logo file into the Image watermark setting. PNG and WebP are kept as they are;
  * SVG is drawn to a PNG here, because workers cannot draw SVG.
  */
-import { inspectImageHeader } from '@hexlode/core/image-input'
-import { bytesToBase64, type Logo, MAX_LOGO_BYTES } from '@hexlode/format'
-import { SVG_LOGO_EDGE } from '@hexlode/core/nodes'
+import { inspectImageHeader } from "@hexlode/core/image-input";
+import { bytesToBase64, type Logo, MAX_LOGO_BYTES } from "@hexlode/format";
+import { SVG_LOGO_EDGE } from "@hexlode/core/nodes";
 
-export const LOGO_ACCEPT = 'image/png,image/webp,image/svg+xml,.svg'
+export const LOGO_ACCEPT = "image/png,image/webp,image/svg+xml,.svg";
 
-const TOO_LARGE = `Logos must be under ${MAX_LOGO_BYTES / 1024} KB.`
+const TOO_LARGE = `Logos must be under ${MAX_LOGO_BYTES / 1024} KB.`;
 
 function isSvg(file: File) {
-  return file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')
+  return file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg");
 }
 
 async function drawSvg(file: File, edge: number) {
-  const url = URL.createObjectURL(file)
+  const url = URL.createObjectURL(file);
   try {
-    const image = new Image()
-    image.src = url
-    await image.decode()
+    const image = new Image();
+    image.src = url;
+    await image.decode();
     // An SVG without a size draws as a square.
     const natural = {
       width: image.naturalWidth || edge,
       height: image.naturalHeight || edge,
-    }
-    const scale = edge / Math.max(natural.width, natural.height)
-    const width = Math.max(1, Math.round(natural.width * scale))
-    const height = Math.max(1, Math.round(natural.height * scale))
-    const canvas = new OffscreenCanvas(width, height)
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('This browser cannot draw SVG logos.')
-    context.drawImage(image, 0, 0, width, height)
-    const blob = await canvas.convertToBlob({ type: 'image/png' })
-    return { bytes: new Uint8Array(await blob.arrayBuffer()), width, height }
+    };
+    const scale = edge / Math.max(natural.width, natural.height);
+    const width = Math.max(1, Math.round(natural.width * scale));
+    const height = Math.max(1, Math.round(natural.height * scale));
+    const canvas = new OffscreenCanvas(width, height);
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("This browser cannot draw SVG logos.");
+    context.drawImage(image, 0, 0, width, height);
+    const blob = await canvas.convertToBlob({ type: "image/png" });
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), width, height };
   } finally {
-    URL.revokeObjectURL(url)
+    URL.revokeObjectURL(url);
   }
 }
 
 export async function readLogo(file: File): Promise<Logo> {
   if (isSvg(file)) {
-    let drawn = await drawSvg(file, SVG_LOGO_EDGE)
+    let drawn = await drawSvg(file, SVG_LOGO_EDGE);
     // Detailed drawings can be large at full size; half the size is still plenty for a logo.
-    if (drawn.bytes.length > MAX_LOGO_BYTES) drawn = await drawSvg(file, SVG_LOGO_EDGE / 2)
-    if (drawn.bytes.length > MAX_LOGO_BYTES) throw new Error(TOO_LARGE)
+    if (drawn.bytes.length > MAX_LOGO_BYTES) drawn = await drawSvg(file, SVG_LOGO_EDGE / 2);
+    if (drawn.bytes.length > MAX_LOGO_BYTES) throw new Error(TOO_LARGE);
     return {
       name: file.name,
       data: bytesToBase64(drawn.bytes),
       width: drawn.width,
       height: drawn.height,
-    }
+    };
   }
-  if (file.size > MAX_LOGO_BYTES) throw new Error(TOO_LARGE)
-  const bytes = new Uint8Array(await file.arrayBuffer())
-  const info = inspectImageHeader(bytes.slice().buffer, file.type, file.size)
-  if (info.format !== 'png' && info.format !== 'webp') {
-    throw new Error('Choose a PNG, WebP or SVG logo.')
+  if (file.size > MAX_LOGO_BYTES) throw new Error(TOO_LARGE);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const info = inspectImageHeader(bytes.slice().buffer, file.type, file.size);
+  if (info.format !== "png" && info.format !== "webp") {
+    throw new Error("Choose a PNG, WebP or SVG logo.");
   }
-  return { name: file.name, data: bytesToBase64(bytes), width: info.width, height: info.height }
+  return { name: file.name, data: bytesToBase64(bytes), width: info.width, height: info.height };
 }

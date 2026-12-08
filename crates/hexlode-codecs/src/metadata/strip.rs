@@ -98,9 +98,9 @@ fn is_space(byte: u8) -> bool {
 fn location_name_end(xmp: &[u8], at: usize) -> Option<usize> {
     let rest = xmp.get(at..)?;
     let word_run = |from: usize| {
-        from + xmp
-            .get(from..)
-            .map_or(0, |tail| tail.iter().take_while(|&&byte| is_word(byte)).count())
+        from + xmp.get(from..).map_or(0, |tail| {
+            tail.iter().take_while(|&&byte| is_word(byte)).count()
+        })
     };
     for prefix in [&b"exif:GPS"[..], b"Iptc4xmpExt:Location"] {
         if rest.starts_with(prefix) {
@@ -262,9 +262,8 @@ fn copyright_only_xmp(xmp: &[u8]) -> Option<Vec<u8>> {
     let rights = &xmp[start..close + CLOSE.len()];
     let mut packet = Vec::new();
     packet.extend_from_slice(b"<x:xmpmeta xmlns:x=\"adobe:ns:meta/\">");
-    packet.extend_from_slice(
-        b"<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">",
-    );
+    packet
+        .extend_from_slice(b"<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">");
     packet.extend_from_slice(
         b"<rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">",
     );
@@ -318,10 +317,14 @@ mod tests {
 
     #[test]
     fn copyright_mode_keeps_only_the_rights() {
-        let xmp = b"<x><dc:creator>Ada</dc:creator><dc:rights><rdf:Alt>(c)</rdf:Alt></dc:rights></x>";
+        let xmp =
+            b"<x><dc:creator>Ada</dc:creator><dc:rights><rdf:Alt>(c)</rdf:Alt></dc:rights></x>";
         let kept = String::from_utf8(copyright_only_xmp(xmp).expect("rights")).expect("utf-8");
         assert!(kept.contains("<dc:rights><rdf:Alt>(c)</rdf:Alt></dc:rights>"));
         assert!(!kept.contains("Ada"));
-        assert_eq!(copyright_only_xmp(b"<dc:rightsHolder>x</dc:rightsHolder>"), None);
+        assert_eq!(
+            copyright_only_xmp(b"<dc:rightsHolder>x</dc:rightsHolder>"),
+            None
+        );
     }
 }

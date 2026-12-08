@@ -63,7 +63,15 @@ function lastRun(rule: RuleView) {
   return `Last run ${formatAge(Date.now() - rule.lastRunAt)}: ${plural(rule.lastFiles, "file")}, ${plural(rule.lastWritten, "output")} saved${failed}`;
 }
 
-function AddRule({ autopilot, pipelines, ruleCount }: { autopilot: Autopilot; pipelines: SavedPipeline[]; ruleCount: number }) {
+function AddRule({
+  autopilot,
+  pipelines,
+  ruleCount,
+}: {
+  autopilot: Autopilot;
+  pipelines: SavedPipeline[];
+  ruleCount: number;
+}) {
   const [pipelineId, setPipelineId] = useState(pipelines[0]?.id ?? "");
   const [source, setSource] = useState<FileSystemDirectoryHandle | null>(null);
   const [output, setOutput] = useState<FileSystemDirectoryHandle | null>(null);
@@ -190,7 +198,11 @@ function Rules({ autopilot, pipelines }: { autopilot: Autopilot; pipelines: Save
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
               transition={{ duration: 0.18 }}
             >
-              <RuleCard rule={rule} pipelineName={names.get(rule.pipelineId) ?? "Deleted pipeline"} autopilot={autopilot} />
+              <RuleCard
+                rule={rule}
+                pipelineName={names.get(rule.pipelineId) ?? "Deleted pipeline"}
+                autopilot={autopilot}
+              />
             </motion.div>
           ))}
         </AnimatePresence>

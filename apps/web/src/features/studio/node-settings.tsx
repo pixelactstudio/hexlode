@@ -1,27 +1,26 @@
-import { Button } from '@astryxdesign/core/Button'
-import { IconButton } from '@astryxdesign/core/IconButton'
-import { NumberInput } from '@astryxdesign/core/NumberInput'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
-import { Selector } from '@astryxdesign/core/Selector'
-import { Slider } from '@astryxdesign/core/Slider'
-import { HStack, VStack } from '@astryxdesign/core/Stack'
-import { Switch } from '@astryxdesign/core/Switch'
-import { Text } from '@astryxdesign/core/Text'
-import { TextInput } from '@astryxdesign/core/TextInput'
-import { Trash2 } from 'lucide-react'
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { NumberInput } from "@astryxdesign/core/NumberInput";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Slider } from "@astryxdesign/core/Slider";
+import { HStack, VStack } from "@astryxdesign/core/Stack";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Trash2 } from "lucide-react";
 
-import type { AnyNodeDefinition } from '@hexlode/core/engine'
-import { type FilterRule, type ImageFormat, RENAME_TOKENS } from '@hexlode/format'
-import { canPickFolder } from '#/features/image-input/folder'
-import { Field, FORMAT_OPTIONS, SettingsPanel } from '#/features/quick-tools/settings-panels'
-import { LATER_EDITORS } from '#/features/studio/node-editors'
-import { type EditorProps, MoreOptions, type Settings } from '#/features/studio/settings-fields'
+import type { AnyNodeDefinition } from "@hexlode/core/engine";
+import { type FilterRule, type ImageFormat, RENAME_TOKENS } from "@hexlode/format";
+import { canPickFolder } from "#/features/image-input/folder";
+import { Field, FORMAT_OPTIONS, SettingsPanel } from "#/features/quick-tools/settings-panels";
+import { LATER_EDITORS } from "#/features/studio/node-editors";
+import { type EditorProps, MoreOptions, type Settings } from "#/features/studio/settings-fields";
 
 function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {
-  const format = settings.format as string
-  const options = (settings[format] ?? {}) as Settings
-  const setOption = (key: string, value: unknown) =>
-    onChange({ [format]: { ...options, [key]: value } })
+  const format = settings.format as string;
+  const options = (settings[format] ?? {}) as Settings;
+  const setOption = (key: string, value: unknown) => onChange({ [format]: { ...options, [key]: value } });
   const quality = (
     <Slider
       label="Quality"
@@ -29,18 +28,18 @@ function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {
       max={100}
       value={Number(options.quality)}
       valueDisplay="text"
-      onChange={(value: number) => setOption('quality', value)}
+      onChange={(value: number) => setOption("quality", value)}
       isDisabled={isDisabled || options.lossless === true}
     />
-  )
+  );
   const lossless = (
     <Switch
       label="Lossless"
       value={options.lossless === true}
-      onChange={(value) => setOption('lossless', value)}
+      onChange={(value) => setOption("lossless", value)}
       isDisabled={isDisabled}
     />
-  )
+  );
   const effort = (max: number, min = 0) => (
     <Slider
       label="Effort"
@@ -49,33 +48,33 @@ function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {
       max={max}
       value={Number(options.effort)}
       valueDisplay="text"
-      onChange={(value: number) => setOption('effort', value)}
+      onChange={(value: number) => setOption("effort", value)}
       isDisabled={isDisabled}
     />
-  )
+  );
   const subsampling = (
     <Field label="Colour detail">
       <SegmentedControl
         label="Colour detail"
         value={String(options.chromaSubsampling)}
-        onChange={(value) => setOption('chromaSubsampling', value)}
+        onChange={(value) => setOption("chromaSubsampling", value)}
         isDisabled={isDisabled}
       >
         <SegmentedControlItem value="420" label="Smaller files" />
         <SegmentedControlItem value="444" label="Full colour" />
       </SegmentedControl>
     </Field>
-  )
+  );
   return (
     <VStack gap={4}>
       <Selector
         label="Format"
         value={format}
         onChange={(value) => onChange({ format: value })}
-        options={[{ value: 'original', label: 'Same as input' }, ...FORMAT_OPTIONS]}
+        options={[{ value: "original", label: "Same as input" }, ...FORMAT_OPTIONS]}
         isDisabled={isDisabled}
       />
-      {format === 'original' ? (
+      {format === "original" ? (
         <Switch
           label="Keep the original when encoding does not make it smaller"
           value={settings.keepSmaller === true}
@@ -83,21 +82,21 @@ function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {
           isDisabled={isDisabled}
         />
       ) : null}
-      {format === 'jpeg' ? (
+      {format === "jpeg" ? (
         <>
           {quality}
           <MoreOptions>
             <Switch
               label="Progressive"
               value={options.progressive === true}
-              onChange={(value) => setOption('progressive', value)}
+              onChange={(value) => setOption("progressive", value)}
               isDisabled={isDisabled}
             />
             {subsampling}
           </MoreOptions>
         </>
       ) : null}
-      {format === 'webp' ? (
+      {format === "webp" ? (
         <>
           {quality}
           {lossless}
@@ -106,13 +105,13 @@ function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {
             <Switch
               label="Sharp colour conversion"
               value={options.sharpYuv === true}
-              onChange={(value) => setOption('sharpYuv', value)}
+              onChange={(value) => setOption("sharpYuv", value)}
               isDisabled={isDisabled}
             />
           </MoreOptions>
         </>
       ) : null}
-      {format === 'avif' ? (
+      {format === "avif" ? (
         <>
           {quality}
           {lossless}
@@ -122,7 +121,7 @@ function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {
           </MoreOptions>
         </>
       ) : null}
-      {format === 'jxl' ? (
+      {format === "jxl" ? (
         <>
           {quality}
           {lossless}
@@ -131,56 +130,53 @@ function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {
             <Switch
               label="Progressive"
               value={options.progressive === true}
-              onChange={(value) => setOption('progressive', value)}
+              onChange={(value) => setOption("progressive", value)}
               isDisabled={isDisabled}
             />
           </MoreOptions>
         </>
       ) : null}
-      {format === 'png' ? (
+      {format === "png" ? (
         <Slider
           label="Optimisation level"
           min={0}
           max={6}
           value={Number(options.optimisationLevel)}
           valueDisplay="text"
-          onChange={(value: number) => setOption('optimisationLevel', value)}
+          onChange={(value: number) => setOption("optimisationLevel", value)}
           isDisabled={isDisabled}
         />
       ) : null}
-      {format === 'qoi' ? <Text type="supporting">QOI has no settings.</Text> : null}
+      {format === "qoi" ? <Text type="supporting">QOI has no settings.</Text> : null}
     </VStack>
-  )
+  );
 }
 
 /** Every format a rule can match: those Hexlode writes, and HEIC, which it only opens. */
-const FILTER_FORMATS: { value: ImageFormat; label: string }[] = [
-  ...FORMAT_OPTIONS,
-  { value: 'heic', label: 'HEIC' },
-]
+const FILTER_FORMATS: { value: ImageFormat; label: string }[] = [...FORMAT_OPTIONS, { value: "heic", label: "HEIC" }];
 
 const RULE_FIELDS = [
-  { value: 'format', label: 'Format' },
-  { value: 'fileSize', label: 'File size' },
-  { value: 'width', label: 'Width' },
-  { value: 'height', label: 'Height' },
-  { value: 'longestEdge', label: 'Longest edge' },
-  { value: 'orientation', label: 'Orientation' },
-  { value: 'transparency', label: 'Transparency' },
-]
+  { value: "format", label: "Format" },
+  { value: "fileSize", label: "File size" },
+  { value: "width", label: "Width" },
+  { value: "height", label: "Height" },
+  { value: "longestEdge", label: "Longest edge" },
+  { value: "orientation", label: "Orientation" },
+  { value: "transparency", label: "Transparency" },
+];
 
 function newRule(field: string, id: string): FilterRule {
   switch (field) {
-    case 'format':
-      return { id, field, operator: 'is', formats: ['png'] }
-    case 'fileSize':
-      return { id, field, operator: 'more', kilobytes: 500 }
-    case 'orientation':
-      return { id, field, operator: 'is', orientation: 'landscape' }
-    case 'transparency':
-      return { id, field, operator: 'has' }
+    case "format":
+      return { id, field, operator: "is", formats: ["png"] };
+    case "fileSize":
+      return { id, field, operator: "more", kilobytes: 500 };
+    case "orientation":
+      return { id, field, operator: "is", orientation: "landscape" };
+    case "transparency":
+      return { id, field, operator: "has" };
     default:
-      return { id, field: field as 'width', operator: 'more', pixels: 2000 }
+      return { id, field: field as "width", operator: "more", pixels: 2000 };
   }
 }
 
@@ -190,10 +186,10 @@ function RuleEditor({
   onRemove,
   isDisabled,
 }: {
-  rule: FilterRule
-  onChange: (rule: FilterRule) => void
-  onRemove: () => void
-  isDisabled?: boolean
+  rule: FilterRule;
+  onChange: (rule: FilterRule) => void;
+  onRemove: () => void;
+  isDisabled?: boolean;
 }) {
   const compare = (
     <Selector
@@ -202,12 +198,12 @@ function RuleEditor({
       value={rule.operator}
       onChange={(operator) => onChange({ ...rule, operator } as FilterRule)}
       options={[
-        { value: 'less', label: 'is less than' },
-        { value: 'more', label: 'is more than' },
+        { value: "less", label: "is less than" },
+        { value: "more", label: "is more than" },
       ]}
       isDisabled={isDisabled}
     />
-  )
+  );
   return (
     <VStack gap={2}>
       <HStack gap={2} vAlign="end">
@@ -227,16 +223,16 @@ function RuleEditor({
           isDisabled={isDisabled}
         />
       </HStack>
-      {rule.field === 'format' ? (
+      {rule.field === "format" ? (
         <>
           <Selector
             label="Match"
             isLabelHidden
             value={rule.operator}
-            onChange={(operator) => onChange({ ...rule, operator: operator as 'is' })}
+            onChange={(operator) => onChange({ ...rule, operator: operator as "is" })}
             options={[
-              { value: 'is', label: 'is one of' },
-              { value: 'isNot', label: 'is none of' },
+              { value: "is", label: "is one of" },
+              { value: "isNot", label: "is none of" },
             ]}
             isDisabled={isDisabled}
           />
@@ -250,8 +246,8 @@ function RuleEditor({
                 onChange={(on) => {
                   const formats = on
                     ? [...rule.formats, option.value]
-                    : rule.formats.filter((format) => format !== option.value)
-                  if (formats.length > 0) onChange({ ...rule, formats })
+                    : rule.formats.filter((format) => format !== option.value);
+                  if (formats.length > 0) onChange({ ...rule, formats });
                 }}
                 isDisabled={isDisabled}
               />
@@ -259,7 +255,7 @@ function RuleEditor({
           </HStack>
         </>
       ) : null}
-      {rule.field === 'fileSize' ? (
+      {rule.field === "fileSize" ? (
         <HStack gap={2}>
           {compare}
           <NumberInput
@@ -273,7 +269,7 @@ function RuleEditor({
           />
         </HStack>
       ) : null}
-      {rule.field === 'width' || rule.field === 'height' || rule.field === 'longestEdge' ? (
+      {rule.field === "width" || rule.field === "height" || rule.field === "longestEdge" ? (
         <HStack gap={2}>
           {compare}
           <NumberInput
@@ -288,11 +284,11 @@ function RuleEditor({
           />
         </HStack>
       ) : null}
-      {rule.field === 'orientation' ? (
+      {rule.field === "orientation" ? (
         <SegmentedControl
           label="Orientation"
           value={rule.orientation}
-          onChange={(orientation) => onChange({ ...rule, orientation: orientation as 'landscape' })}
+          onChange={(orientation) => onChange({ ...rule, orientation: orientation as "landscape" })}
           isDisabled={isDisabled}
         >
           <SegmentedControlItem value="landscape" label="Landscape" />
@@ -300,11 +296,11 @@ function RuleEditor({
           <SegmentedControlItem value="square" label="Square" />
         </SegmentedControl>
       ) : null}
-      {rule.field === 'transparency' ? (
+      {rule.field === "transparency" ? (
         <SegmentedControl
           label="Transparency"
           value={rule.operator}
-          onChange={(operator) => onChange({ ...rule, operator: operator as 'has' })}
+          onChange={(operator) => onChange({ ...rule, operator: operator as "has" })}
           isDisabled={isDisabled}
         >
           <SegmentedControlItem value="has" label="Has transparency" />
@@ -312,30 +308,27 @@ function RuleEditor({
         </SegmentedControl>
       ) : null}
     </VStack>
-  )
+  );
 }
 
 function FilterEditor({ settings, onChange, isDisabled }: EditorProps) {
-  const rules = settings.rules as FilterRule[]
+  const rules = settings.rules as FilterRule[];
   const nextId = () => {
-    let index = rules.length + 1
-    while (rules.some((rule) => rule.id === `rule-${index}`)) index += 1
-    return `rule-${index}`
-  }
+    let index = rules.length + 1;
+    while (rules.some((rule) => rule.id === `rule-${index}`)) index += 1;
+    return `rule-${index}`;
+  };
   return (
     <VStack gap={4}>
       <Text type="supporting">
-        Each item leaves by the first rule it matches. Items that match none leave by Everything
-        else.
+        Each item leaves by the first rule it matches. Items that match none leave by Everything else.
       </Text>
       {rules.map((rule, index) => (
         <RuleEditor
           key={rule.id}
           rule={rule}
           isDisabled={isDisabled}
-          onChange={(next) =>
-            onChange({ rules: rules.map((candidate, i) => (i === index ? next : candidate)) })
-          }
+          onChange={(next) => onChange({ rules: rules.map((candidate, i) => (i === index ? next : candidate)) })}
           onRemove={() => onChange({ rules: rules.filter((_, i) => i !== index) })}
         />
       ))}
@@ -343,12 +336,12 @@ function FilterEditor({ settings, onChange, isDisabled }: EditorProps) {
         <Button
           label="Add rule"
           size="sm"
-          onClick={() => onChange({ rules: [...rules, newRule('format', nextId())] })}
+          onClick={() => onChange({ rules: [...rules, newRule("format", nextId())] })}
           isDisabled={isDisabled || rules.length >= 12}
         />
       </HStack>
     </VStack>
-  )
+  );
 }
 
 function CompressEditor({ settings, onChange, isDisabled }: EditorProps) {
@@ -369,16 +362,16 @@ function CompressEditor({ settings, onChange, isDisabled }: EditorProps) {
         value={String(settings.format)}
         onChange={(format) => onChange({ format })}
         options={[
-          { value: 'original', label: 'Same as input' },
-          { value: 'jpeg', label: 'JPEG' },
-          { value: 'webp', label: 'WebP' },
-          { value: 'avif', label: 'AVIF' },
-          { value: 'jxl', label: 'JPEG XL' },
+          { value: "original", label: "Same as input" },
+          { value: "jpeg", label: "JPEG" },
+          { value: "webp", label: "WebP" },
+          { value: "avif", label: "AVIF" },
+          { value: "jxl", label: "JPEG XL" },
         ]}
         isDisabled={isDisabled}
       />
     </VStack>
-  )
+  );
 }
 
 function OptimizeEditor({ settings, onChange, isDisabled }: EditorProps) {
@@ -402,7 +395,7 @@ function OptimizeEditor({ settings, onChange, isDisabled }: EditorProps) {
         isDisabled={isDisabled}
       />
     </VStack>
-  )
+  );
 }
 
 function RenameEditor({ settings, onChange, isDisabled }: EditorProps) {
@@ -410,7 +403,7 @@ function RenameEditor({ settings, onChange, isDisabled }: EditorProps) {
     <VStack gap={4}>
       <TextInput
         label="Name template"
-        description={`Use ${RENAME_TOKENS.join(', ')}. The extension follows the format. Output numbers duplicate names.`}
+        description={`Use ${RENAME_TOKENS.join(", ")}. The extension follows the format. Output numbers duplicate names.`}
         value={String(settings.template)}
         onChange={(template) => onChange({ template })}
         isDisabled={isDisabled}
@@ -428,22 +421,22 @@ function RenameEditor({ settings, onChange, isDisabled }: EditorProps) {
         isDisabled={isDisabled}
       />
     </VStack>
-  )
+  );
 }
 
 function OutputEditor({ settings, onChange, isDisabled }: EditorProps) {
-  const folders = canPickFolder()
-  const isFolder = settings.destination === 'folder'
+  const folders = canPickFolder();
+  const isFolder = settings.destination === "folder";
   return (
     <VStack gap={4}>
       <Field
         label="Deliver as"
         hint={
           isFolder
-            ? 'You choose the folder when the run starts.'
+            ? "You choose the folder when the run starts."
             : folders
               ? undefined
-              : 'This browser cannot save to a folder, so results come as a ZIP.'
+              : "This browser cannot save to a folder, so results come as a ZIP."
         }
       >
         <SegmentedControl
@@ -474,23 +467,23 @@ function OutputEditor({ settings, onChange, isDisabled }: EditorProps) {
         </>
       )}
     </VStack>
-  )
+  );
 }
 
 /** Node types whose inspector shows a settings form. */
 export const NODE_TYPES_WITH_SETTINGS = new Set([
-  'convert',
-  'filter',
-  'resize',
-  'strip-metadata',
-  'crop',
-  'rotate',
-  'compress-to-size',
-  'optimize-png',
-  'rename',
-  'output',
+  "convert",
+  "filter",
+  "resize",
+  "strip-metadata",
+  "crop",
+  "rotate",
+  "compress-to-size",
+  "optimize-png",
+  "rename",
+  "output",
   ...Object.keys(LATER_EDITORS),
-])
+]);
 
 /** The settings form for a node, or null when it has none. */
 export function NodeSettings({
@@ -499,13 +492,13 @@ export function NodeSettings({
   onChange,
   isDisabled,
 }: EditorProps & { definition: AnyNodeDefinition }) {
-  const props = { settings, onChange, isDisabled }
+  const props = { settings, onChange, isDisabled };
   switch (definition.type) {
-    case 'convert':
-      return <ConvertEditor {...props} />
-    case 'filter':
-      return <FilterEditor {...props} />
-    case 'resize':
+    case "convert":
+      return <ConvertEditor {...props} />;
+    case "filter":
+      return <FilterEditor {...props} />;
+    case "resize":
       return (
         <SettingsPanel
           tool="resize"
@@ -513,8 +506,8 @@ export function NodeSettings({
           onChange={(value) => onChange(value as unknown as Settings)}
           isDisabled={isDisabled}
         />
-      )
-    case 'strip-metadata':
+      );
+    case "strip-metadata":
       return (
         <SettingsPanel
           tool="strip-metadata"
@@ -522,9 +515,9 @@ export function NodeSettings({
           onChange={(value) => onChange(value as unknown as Settings)}
           isDisabled={isDisabled}
         />
-      )
-    case 'crop':
-    case 'rotate':
+      );
+    case "crop":
+    case "rotate":
       return (
         <SettingsPanel
           tool={definition.type}
@@ -532,18 +525,18 @@ export function NodeSettings({
           onChange={(value) => onChange(value as unknown as Settings)}
           isDisabled={isDisabled}
         />
-      )
-    case 'compress-to-size':
-      return <CompressEditor {...props} />
-    case 'optimize-png':
-      return <OptimizeEditor {...props} />
-    case 'rename':
-      return <RenameEditor {...props} />
-    case 'output':
-      return <OutputEditor {...props} />
+      );
+    case "compress-to-size":
+      return <CompressEditor {...props} />;
+    case "optimize-png":
+      return <OptimizeEditor {...props} />;
+    case "rename":
+      return <RenameEditor {...props} />;
+    case "output":
+      return <OutputEditor {...props} />;
     default: {
-      const Editor = LATER_EDITORS[definition.type]
-      return Editor ? <Editor {...props} /> : null
+      const Editor = LATER_EDITORS[definition.type];
+      return Editor ? <Editor {...props} /> : null;
     }
   }
 }

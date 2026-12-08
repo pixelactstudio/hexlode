@@ -1,12 +1,12 @@
-import { createEnv } from '@t3-oss/env-core'
-import { z } from 'zod'
+import { createEnv } from "@t3-oss/env-core";
+import { z } from "zod";
 
-const isServer = typeof window === 'undefined'
+const isServer = typeof window === "undefined";
 
 /** An origin such as `https://api.hexlode.app`: no path, no trailing slash. */
 const origin = z.url().refine((value) => new URL(value).origin === value, {
-  message: 'Expected an origin such as https://api.hexlode.app, without a path or a trailing slash',
-})
+  message: "Expected an origin such as https://api.hexlode.app, without a path or a trailing slash",
+});
 
 export const env = createEnv({
   server: {
@@ -17,7 +17,7 @@ export const env = createEnv({
     HEXLODE_VERSION: z.string().min(1).optional(),
     HEXLODE_ENVIRONMENT: z.string().min(1).optional(),
   },
-  clientPrefix: 'VITE_',
+  clientPrefix: "VITE_",
   client: {
     VITE_POSTHOG_KEY: z.string().min(1).optional(),
     VITE_POSTHOG_HOST: z.url().optional(),
@@ -27,6 +27,6 @@ export const env = createEnv({
   },
   runtimeEnv: isServer ? process.env : import.meta.env,
   isServer,
-  skipValidation: isServer && process.env.SKIP_ENV_VALIDATION === '1',
+  skipValidation: isServer && process.env.SKIP_ENV_VALIDATION === "1",
   emptyStringAsUndefined: true,
-})
+});

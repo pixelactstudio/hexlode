@@ -152,14 +152,20 @@ impl FilterRule {
         let Value::Object(_) = value else {
             return Err(SettingsError::new("rule", "must be an object"));
         };
-        let id = string_value("id", fields.raw("id").unwrap_or(&Value::Null), 1, MAX_RULE_ID_LENGTH)?;
+        let id = string_value(
+            "id",
+            fields.raw("id").unwrap_or(&Value::Null),
+            1,
+            MAX_RULE_ID_LENGTH,
+        )?;
         let field = match fields.raw("field") {
             Some(Value::String(field)) => field.as_str(),
             _ => return Err(SettingsError::new("field", "must name what the rule tests")),
         };
         let condition = match field {
             "format" => {
-                let operator = fields.choice("operator", FormatOperator::Is, FormatOperator::parse)?;
+                let operator =
+                    fields.choice("operator", FormatOperator::Is, FormatOperator::parse)?;
                 let formats = match fields.list("formats")? {
                     None => vec![ItemFormat::Png],
                     Some(values) => parse_image_formats(values)?,
@@ -167,7 +173,11 @@ impl FilterRule {
                 FilterCondition::Format { operator, formats }
             }
             "fileSize" => FilterCondition::FileSize {
-                operator: fields.choice("operator", CompareOperator::More, CompareOperator::parse)?,
+                operator: fields.choice(
+                    "operator",
+                    CompareOperator::More,
+                    CompareOperator::parse,
+                )?,
                 kilobytes: fields.number("kilobytes", 500.0, 0.0, f64::MAX)?,
             },
             "orientation" => {
@@ -191,7 +201,11 @@ impl FilterRule {
             other => match DimensionField::parse(other) {
                 Some(dimension) => FilterCondition::Dimension {
                     field: dimension,
-                    operator: fields.choice("operator", CompareOperator::More, CompareOperator::parse)?,
+                    operator: fields.choice(
+                        "operator",
+                        CompareOperator::More,
+                        CompareOperator::parse,
+                    )?,
                     pixels: fields.integer("pixels", 2000, 0, u32::MAX)?,
                 },
                 None => return Err(SettingsError::new("field", format!("cannot be `{other}`"))),
@@ -203,7 +217,10 @@ impl FilterRule {
 
 fn parse_image_formats(values: &[Value]) -> Result<Vec<ItemFormat>, SettingsError> {
     if values.is_empty() {
-        return Err(SettingsError::new("formats", "must list at least one format"));
+        return Err(SettingsError::new(
+            "formats",
+            "must list at least one format",
+        ));
     }
     values
         .iter()
@@ -213,7 +230,9 @@ fn parse_image_formats(values: &[Value]) -> Result<Vec<ItemFormat>, SettingsErro
                 .as_str()
                 .and_then(ItemFormat::parse)
                 .filter(|format| format.is_image())
-                .ok_or_else(|| SettingsError::new(format!("formats.{index}"), "must be an image format"))
+                .ok_or_else(|| {
+                    SettingsError::new(format!("formats.{index}"), "must be an image format")
+                })
         })
         .collect()
 }
@@ -424,7 +443,11 @@ mod tests {
             { "id": "not-jpeg", "field": "format", "operator": "isNot", "formats": ["jpeg", "heic"] },
         ] }))
         .unwrap();
-        let labels: Vec<String> = settings.ports().into_iter().map(|port| port.label).collect();
+        let labels: Vec<String> = settings
+            .ports()
+            .into_iter()
+            .map(|port| port.label)
+            .collect();
         assert_eq!(
             labels,
             [
@@ -442,8 +465,13 @@ mod tests {
     fn filter_refuses_bad_rules() {
         assert!(filter(&json!({ "rules": [{ "id": "", "field": "format" }] })).is_err());
         assert!(filter(&json!({ "rules": [{ "id": "a", "field": "colour" }] })).is_err());
-        assert!(filter(&json!({ "rules": [{ "id": "a", "field": "format", "formats": [] }] })).is_err());
-        assert!(filter(&json!({ "rules": [{ "id": "a", "field": "format", "formats": ["pdf"] }] })).is_err());
+        assert!(
+            filter(&json!({ "rules": [{ "id": "a", "field": "format", "formats": [] }] })).is_err()
+        );
+        assert!(
+            filter(&json!({ "rules": [{ "id": "a", "field": "format", "formats": ["pdf"] }] }))
+                .is_err()
+        );
         let error = filter(&json!({ "rules": [{ "id": "a", "field": "width", "pixels": 1.5 }] }))
             .unwrap_err();
         assert_eq!(error.field, "rules.0.pixels");
@@ -481,7 +509,10 @@ mod tests {
 
     #[test]
     fn whole_entries_check_each_number() {
-        assert_eq!(whole_entries("widths", &[json!(16), json!(20.0)], 16, 100).unwrap(), [16, 20]);
+        assert_eq!(
+            whole_entries("widths", &[json!(16), json!(20.0)], 16, 100).unwrap(),
+            [16, 20]
+        );
         let error = whole_entries("widths", &[json!(16), json!(8)], 16, 100).unwrap_err();
         assert_eq!(error.field, "widths.1");
     }

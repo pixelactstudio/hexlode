@@ -51,7 +51,10 @@ const CUSTOM_HASH: &str = "ababababababababababababababababababababababababababa
 /// Files into a custom node, then optionally Output, with the custom node required.
 fn write_custom_pipeline(folder: &Path, with_output: bool) -> PathBuf {
     let custom_type = format!("custom:{CUSTOM_HASH}");
-    let mut nodes = vec![node("files", "files", json!({})), node("blur", &custom_type, json!({}))];
+    let mut nodes = vec![
+        node("files", "files", json!({})),
+        node("blur", &custom_type, json!({})),
+    ];
     let mut connections = vec![link("a", "files", "blur")];
     if with_output {
         nodes.push(node("output", "output", json!({})));
@@ -74,7 +77,10 @@ fn write_custom_pipeline(folder: &Path, with_output: bool) -> PathBuf {
 fn copy_pipeline(folder: &Path) -> PathBuf {
     write_pipeline(
         folder,
-        &json!([node("files", "files", json!({})), node("output", "output", json!({}))]),
+        &json!([
+            node("files", "files", json!({})),
+            node("output", "output", json!({}))
+        ]),
         &json!([link("a", "files", "output")]),
     )
 }
@@ -87,7 +93,10 @@ fn convert_pipeline(folder: &Path) -> PathBuf {
             node("convert", "convert", json!({ "format": "webp" })),
             node("output", "output", json!({})),
         ]),
-        &json!([link("a", "files", "convert"), link("b", "convert", "output")]),
+        &json!([
+            link("a", "files", "convert"),
+            link("b", "convert", "output")
+        ]),
     )
 }
 
@@ -130,7 +139,9 @@ fn nodes_lists_the_catalogue_with_native_support() {
     let rows = rows.as_array().unwrap();
     assert_eq!(rows.len(), 33);
     let native = |node_type: &str| {
-        rows.iter().find(|row| row["type"] == node_type).unwrap()["native"].as_bool().unwrap()
+        rows.iter().find(|row| row["type"] == node_type).unwrap()["native"]
+            .as_bool()
+            .unwrap()
     };
     assert!(native("resize"));
     assert!(native("convert"));
@@ -151,9 +162,17 @@ fn validate_reads_files_and_links() {
     let text = String::from_utf8(output.stdout).unwrap();
     assert_eq!(text, "Test is valid: 3 nodes, 2 connections.\n");
 
-    let file = PipelineFile::import(&fs::read_to_string(&path).unwrap()).unwrap().file;
-    let url = format!("https://hexlode.app/tools/shared#{}", link_payload(&file).unwrap());
-    let output = hexlode().args(["validate", "--json", url.as_str()]).output().unwrap();
+    let file = PipelineFile::import(&fs::read_to_string(&path).unwrap())
+        .unwrap()
+        .file;
+    let url = format!(
+        "https://hexlode.app/tools/shared#{}",
+        link_payload(&file).unwrap()
+    );
+    let output = hexlode()
+        .args(["validate", "--json", url.as_str()])
+        .output()
+        .unwrap();
     assert_eq!(output.status.code(), Some(0));
     let result = stdout_json(&output);
     assert_eq!(result["valid"], true);
@@ -168,14 +187,24 @@ fn validate_refuses_damaged_and_missing_pipelines() {
     fs::write(&path, "{ not json").unwrap();
     let output = hexlode().arg("validate").arg(&path).output().unwrap();
     assert_eq!(output.status.code(), Some(3));
-    assert_eq!(String::from_utf8(output.stderr).unwrap(), "hexlode: This is not a .hexlode file.\n");
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap(),
+        "hexlode: This is not a .hexlode file.\n"
+    );
 
-    let output = hexlode().args(["validate", "--json"]).arg(&path).output().unwrap();
+    let output = hexlode()
+        .args(["validate", "--json"])
+        .arg(&path)
+        .output()
+        .unwrap();
     let result = stdout_json(&output);
     assert_eq!(result["error"]["code"], "not_pipeline_file");
     assert_eq!(result["exitCode"], 3);
 
-    let output = hexlode().args(["validate", "no-such.hexlode"]).output().unwrap();
+    let output = hexlode()
+        .args(["validate", "no-such.hexlode"])
+        .output()
+        .unwrap();
     assert_eq!(output.status.code(), Some(4));
 }
 
@@ -184,10 +213,17 @@ fn validate_native_fails_on_browser_only_nodes() {
     let folder = TempDir::new().unwrap();
     let path = write_custom_pipeline(folder.path(), false);
     hexlode().arg("validate").arg(&path).assert().code(0);
-    let output = hexlode().args(["validate", "--native"]).arg(&path).output().unwrap();
+    let output = hexlode()
+        .args(["validate", "--native"])
+        .arg(&path)
+        .output()
+        .unwrap();
     assert_eq!(output.status.code(), Some(3));
     let message = String::from_utf8(output.stderr).unwrap();
-    assert!(message.contains(&format!("Custom node (custom:{CUSTOM_HASH})")), "{message}");
+    assert!(
+        message.contains(&format!("Custom node (custom:{CUSTOM_HASH})")),
+        "{message}"
+    );
 }
 
 #[test]
@@ -206,7 +242,10 @@ fn run_converts_and_delivers_into_the_folder() {
     // Only the delivered file is left: the staging folder is gone.
     assert_eq!(tree(&out), ["photo.webp"]);
     let file = inspect(&out.join("photo.webp"));
-    assert_eq!((file.format, file.width, file.height), (ItemFormat::Webp, 48, 32));
+    assert_eq!(
+        (file.format, file.width, file.height),
+        (ItemFormat::Webp, 48, 32)
+    );
 }
 
 #[test]
@@ -231,7 +270,10 @@ fn run_reads_folders_by_pattern_and_keeps_their_paths() {
         .code(0);
     assert_eq!(tree(&out), ["photos/a.png", "photos/nested/c.PNG"]);
     // Unchanged items are delivered byte for byte.
-    assert_eq!(fs::read(out.join("photos/a.png")).unwrap(), fs::read(fixture("photo.png")).unwrap());
+    assert_eq!(
+        fs::read(out.join("photos/a.png")).unwrap(),
+        fs::read(fixture("photo.png")).unwrap()
+    );
     let alpha = inspect(&out.join("photos/nested/c.PNG"));
     assert_eq!(alpha.pixels.pixel(4, 4).unwrap()[3], 0);
 }
@@ -253,7 +295,11 @@ fn run_never_replaces_files_unless_asked() {
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(5));
-    assert!(String::from_utf8(output.stderr).unwrap().contains("refused: photo.png"));
+    assert!(
+        String::from_utf8(output.stderr)
+            .unwrap()
+            .contains("refused: photo.png")
+    );
     assert_eq!(fs::read(out.join("photo.png")).unwrap(), b"keep me");
     assert_eq!(tree(&out), ["photo.png"]);
 
@@ -266,7 +312,10 @@ fn run_never_replaces_files_unless_asked() {
         .arg(&out)
         .assert()
         .code(0);
-    assert_eq!(fs::read(out.join("photo.png")).unwrap(), fs::read(fixture("photo.png")).unwrap());
+    assert_eq!(
+        fs::read(out.join("photo.png")).unwrap(),
+        fs::read(fixture("photo.png")).unwrap()
+    );
 }
 
 #[test]
@@ -284,7 +333,10 @@ fn run_refuses_browser_only_nodes_before_writing() {
         .unwrap();
     assert_eq!(output.status.code(), Some(3));
     let message = String::from_utf8(output.stderr).unwrap();
-    assert!(message.contains(&format!("Custom node (custom:{CUSTOM_HASH})")), "{message}");
+    assert!(
+        message.contains(&format!("Custom node (custom:{CUSTOM_HASH})")),
+        "{message}"
+    );
     assert!(!out.exists());
 }
 
@@ -310,12 +362,22 @@ fn run_refuses_inputs_that_are_not_images_and_reports_json() {
     assert_eq!(summary["inputs"], 1);
     assert_eq!(summary["refusedInputs"][0]["name"], "notes.txt");
     assert_eq!(summary["report"]["status"], "complete");
-    assert_eq!(summary["report"]["deliveries"][0]["files"][0]["name"], "photo.jpg");
+    assert_eq!(
+        summary["report"]["deliveries"][0]["files"][0]["name"],
+        "photo.jpg"
+    );
     assert_eq!(tree(&out), ["photo.jpg"]);
 
     // Nothing to run at all is an input failure before the output folder is made.
     let empty = folder.path().join("empty");
-    let output = hexlode().arg("run").arg(&pipeline).arg(&notes).arg("-o").arg(&empty).output().unwrap();
+    let output = hexlode()
+        .arg("run")
+        .arg(&pipeline)
+        .arg(&notes)
+        .arg("-o")
+        .arg(&empty)
+        .output()
+        .unwrap();
     assert_eq!(output.status.code(), Some(4));
     assert!(!empty.exists());
 }
@@ -328,7 +390,11 @@ fn run_reports_failed_items_and_delivers_the_rest() {
         folder.path(),
         &json!([
             node("files", "files", json!({})),
-            node("avif", "convert", json!({ "format": "avif", "avif": { "lossless": true } })),
+            node(
+                "avif",
+                "convert",
+                json!({ "format": "avif", "avif": { "lossless": true } })
+            ),
             node("lossless", "output", json!({})),
             node("originals", "output", json!({})),
         ]),
@@ -389,7 +455,10 @@ fn several_output_nodes_get_their_own_folders() {
     let full = inspect(&out.join("full/photo.png"));
     let small = inspect(&out.join("small/photo.png"));
     assert_eq!((full.width, full.height), (48, 32));
-    assert_eq!((small.format, small.width, small.height), (ItemFormat::Png, 24, 16));
+    assert_eq!(
+        (small.format, small.width, small.height),
+        (ItemFormat::Png, 24, 16)
+    );
 }
 
 #[test]
@@ -399,7 +468,11 @@ fn renamed_files_cannot_leave_the_output_folder() {
         folder.path(),
         &json!([
             node("files", "files", json!({})),
-            node("rename", "rename", json!({ "template": "../../{name}-escaped" })),
+            node(
+                "rename",
+                "rename",
+                json!({ "template": "../../{name}-escaped" })
+            ),
             node("output", "output", json!({})),
         ]),
         &json!([link("a", "files", "rename"), link("b", "rename", "output")]),
@@ -470,7 +543,10 @@ fn an_output_path_that_is_a_file_is_an_output_failure() {
 
 #[test]
 fn bad_command_lines_exit_with_the_usage_code() {
-    hexlode().args(["run", "p.hexlode", "-o", "out"]).assert().code(2);
+    hexlode()
+        .args(["run", "p.hexlode", "-o", "out"])
+        .assert()
+        .code(2);
     hexlode().args(["frobnicate"]).assert().code(2);
     let folder = TempDir::new().unwrap();
     let pipeline = copy_pipeline(folder.path());

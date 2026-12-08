@@ -49,7 +49,10 @@ pub fn run_exit(report: &RunReport, refused_inputs: &[RefusedInput]) -> Exit {
     if !refused_inputs.is_empty() {
         exit = exit.max(Exit::Input);
     }
-    let refused_files = report.deliveries.iter().any(|delivery| !delivery.refused.is_empty());
+    let refused_files = report
+        .deliveries
+        .iter()
+        .any(|delivery| !delivery.refused.is_empty());
     if refused_files || report.status == RunStatus::Failed {
         exit = exit.max(Exit::Output);
     }
@@ -82,8 +85,16 @@ pub fn run_lines(summary: &RunSummary) -> Vec<String> {
         .iter()
         .map(|input| format!("refused: {}: {}", input.path.display(), input.message))
         .collect();
-    let files: usize = report.deliveries.iter().map(|delivery| delivery.files.len()).sum();
-    let bytes: u64 = report.deliveries.iter().map(|delivery| delivery.bytes).sum();
+    let files: usize = report
+        .deliveries
+        .iter()
+        .map(|delivery| delivery.files.len())
+        .sum();
+    let bytes: u64 = report
+        .deliveries
+        .iter()
+        .map(|delivery| delivery.bytes)
+        .sum();
     let status = match report.status {
         RunStatus::Complete => "Finished",
         RunStatus::Cancelled => "Cancelled",
@@ -98,7 +109,10 @@ pub fn run_lines(summary: &RunSummary) -> Vec<String> {
         report.failures.len()
     );
     if !summary.refused_inputs.is_empty() {
-        line.push_str(&format!(", {} inputs refused", summary.refused_inputs.len()));
+        line.push_str(&format!(
+            ", {} inputs refused",
+            summary.refused_inputs.len()
+        ));
     }
     line.push_str(&format!(" in {:.1} s.", report.ms / 1000.0));
     lines.push(line);

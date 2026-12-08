@@ -1,8 +1,8 @@
-import { StatusDot } from '@astryxdesign/core/StatusDot'
-import { Token } from '@astryxdesign/core/Token'
-import { AnimatePresence, motion } from 'motion/react'
+import { StatusDot } from "@astryxdesign/core/StatusDot";
+import { Token } from "@astryxdesign/core/Token";
+import { AnimatePresence, motion } from "motion/react";
 
-import { useOnline } from '#/features/offline/use-online'
+import { useOnline } from "#/features/offline/use-online";
 
 /**
  * A badge in the top bar while the browser has no network connection. Hexlode keeps working from
@@ -10,7 +10,7 @@ import { useOnline } from '#/features/offline/use-online'
  * readers hear the badge arrive.
  */
 export function OfflineBadge() {
-  const online = useOnline()
+  const online = useOnline();
   return (
     <output className="inline-flex">
       <AnimatePresence>
@@ -19,9 +19,9 @@ export function OfflineBadge() {
             key="offline"
             className="inline-flex overflow-hidden"
             initial={{ opacity: 0, width: 0 }}
-            animate={{ opacity: 1, width: 'auto' }}
+            animate={{ opacity: 1, width: "auto" }}
             exit={{ opacity: 0, width: 0 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+            transition={{ type: "spring", stiffness: 380, damping: 34 }}
           >
             <Token
               label="Offline"
@@ -33,5 +33,5 @@ export function OfflineBadge() {
         )}
       </AnimatePresence>
     </output>
-  )
+  );
 }

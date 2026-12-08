@@ -98,13 +98,17 @@ export async function checkModule(bytes: Uint8Array): Promise<CheckedModule> {
 
   const layout = readModuleLayout(copy);
   for (const [name, expected] of Object.entries(REQUIRED_FUNCTIONS)) {
-    const entry = layout.exports.find((candidate) => candidate.name === name && candidate.kind === EXPORT_KIND_FUNCTION);
+    const entry = layout.exports.find(
+      (candidate) => candidate.name === name && candidate.kind === EXPORT_KIND_FUNCTION,
+    );
     const actual = entry && functionSignature(layout, entry.index);
     if (!actual || !sameSignature(actual, expected)) {
       throw new CustomNodeError("bad_signature", `The module's ${name} does not have the signature of ABI version 1.`);
     }
   }
-  const memoryExport = layout.exports.find((entry) => entry.name === EXPORT_MEMORY && entry.kind === EXPORT_KIND_MEMORY);
+  const memoryExport = layout.exports.find(
+    (entry) => entry.name === EXPORT_MEMORY && entry.kind === EXPORT_KIND_MEMORY,
+  );
   const memory = memoryExport && layout.memories[memoryExport.index];
   if (!memory) throw new CustomNodeError("missing_export", "The module does not export its memory.");
   for (const limits of layout.memories) {
@@ -201,7 +205,10 @@ export function readManifest(guest: GuestExports): CustomNodeManifest {
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const where = issue && issue.path.length > 0 ? ` at ${issue.path.join(".")}` : "";
-    throw new CustomNodeError("bad_manifest", `The module's manifest is not valid${where}: ${issue?.message ?? "unknown problem"}.`);
+    throw new CustomNodeError(
+      "bad_manifest",
+      `The module's manifest is not valid${where}: ${issue?.message ?? "unknown problem"}.`,
+    );
   }
   return parsed.data;
 }

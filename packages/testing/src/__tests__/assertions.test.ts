@@ -21,7 +21,9 @@ describe("assertNoSensitiveFields", () => {
   });
 
   it("passes a clean payload", () => {
-    expect(() => assertNoSensitiveFields({ items: [{ owner: { id: "u", name: "A" } }], nextCursor: null })).not.toThrow();
+    expect(() =>
+      assertNoSensitiveFields({ items: [{ owner: { id: "u", name: "A" } }], nextCursor: null }),
+    ).not.toThrow();
   });
 });
 

@@ -41,7 +41,11 @@ pub struct InputRules {
 impl InputRules {
     /// Rules from `--glob` patterns. `skip` is a folder never read, such as the output folder,
     /// given as a canonical path. More than `max_files` files is refused.
-    pub fn new(patterns: &[String], skip: Option<PathBuf>, max_files: usize) -> Result<Self, Failure> {
+    pub fn new(
+        patterns: &[String],
+        skip: Option<PathBuf>,
+        max_files: usize,
+    ) -> Result<Self, Failure> {
         let globs = if patterns.is_empty() {
             None
         } else {
@@ -71,7 +75,9 @@ impl InputRules {
     }
 
     fn skips(&self, folder: &Path) -> bool {
-        self.skip.as_deref().is_some_and(|skip| folder.starts_with(skip))
+        self.skip
+            .as_deref()
+            .is_some_and(|skip| folder.starts_with(skip))
     }
 }
 
@@ -121,7 +127,9 @@ pub fn collect(paths: &[PathBuf], rules: &InputRules) -> Result<Vec<InputFile>, 
             }
         })?;
         if metadata.is_dir() {
-            let folder = path.canonicalize().map_err(|error| unreadable(path, &error))?;
+            let folder = path
+                .canonicalize()
+                .map_err(|error| unreadable(path, &error))?;
             if !rules.skips(&folder) {
                 let prefix = display_name(&folder);
                 walk(&folder, &prefix, 0, rules, &mut files)?;
@@ -165,14 +173,23 @@ fn walk(
         return Err(Failure::new(
             Exit::Input,
             "input_too_deep",
-            format!("{} is more than {MAX_DEPTH} folders deep.", folder.display()),
+            format!(
+                "{} is more than {MAX_DEPTH} folders deep.",
+                folder.display()
+            ),
         ));
     }
     let mut entries = Vec::new();
     for entry in fs::read_dir(folder).map_err(|error| unreadable(folder, &error))? {
         let entry = entry.map_err(|error| unreadable(folder, &error))?;
-        let kind = entry.file_type().map_err(|error| unreadable(&entry.path(), &error))?;
-        entries.push((entry.file_name().to_string_lossy().into_owned(), entry.path(), kind));
+        let kind = entry
+            .file_type()
+            .map_err(|error| unreadable(&entry.path(), &error))?;
+        entries.push((
+            entry.file_name().to_string_lossy().into_owned(),
+            entry.path(),
+            kind,
+        ));
     }
     entries.sort_by(|a, b| a.0.cmp(&b.0));
     for (name, path, kind) in entries {
@@ -190,7 +207,9 @@ fn walk(
             }
         } else if kind.is_file() {
             // Patterns match the path inside the named folder, without the folder's own name.
-            let below = inside.split_once('/').map_or(inside.as_str(), |(_, rest)| rest);
+            let below = inside
+                .split_once('/')
+                .map_or(inside.as_str(), |(_, rest)| rest);
             if rules.takes(below) {
                 files.push(InputFile { path, name: inside });
                 check_count(files, rules)?;
@@ -234,7 +253,12 @@ mod tests {
         let files = collect(&[root.path().join("photos")], &rules).unwrap();
         assert_eq!(
             names(&files),
-            ["photos/2024/c.webp", "photos/2024/summer/d.png", "photos/a.jpg", "photos/b.PNG"]
+            [
+                "photos/2024/c.webp",
+                "photos/2024/summer/d.png",
+                "photos/a.jpg",
+                "photos/b.PNG"
+            ]
         );
     }
 
@@ -244,7 +268,8 @@ mod tests {
         let rules = InputRules::new(&["*.png".to_owned()], None, 100).unwrap();
         let files = collect(&[root.path().join("photos")], &rules).unwrap();
         assert_eq!(names(&files), ["photos/2024/summer/d.png", "photos/b.PNG"]);
-        let rules = InputRules::new(&["2024/*.webp".to_owned(), "*.txt".to_owned()], None, 100).unwrap();
+        let rules =
+            InputRules::new(&["2024/*.webp".to_owned(), "*.txt".to_owned()], None, 100).unwrap();
         let files = collect(&[root.path().join("photos")], &rules).unwrap();
         assert_eq!(names(&files), ["photos/2024/c.webp", "photos/notes.txt"]);
     }
@@ -271,9 +296,15 @@ mod tests {
         let root = tree();
         let rules = InputRules::new(&[], None, 100).unwrap();
         let failure = collect(&[root.path().join("nope.jpg")], &rules).unwrap_err();
-        assert_eq!((failure.exit, failure.code.as_str()), (Exit::Input, "input_missing"));
+        assert_eq!(
+            (failure.exit, failure.code.as_str()),
+            (Exit::Input, "input_missing")
+        );
         let failure = InputRules::new(&["[".to_owned()], None, 100).unwrap_err();
-        assert_eq!((failure.exit, failure.code.as_str()), (Exit::Usage, "invalid_glob"));
+        assert_eq!(
+            (failure.exit, failure.code.as_str()),
+            (Exit::Usage, "invalid_glob")
+        );
         let rules = InputRules::new(&[], None, 2).unwrap();
         let failure = collect(&[root.path().join("photos")], &rules).unwrap_err();
         assert_eq!(failure.code, "too_many_inputs");

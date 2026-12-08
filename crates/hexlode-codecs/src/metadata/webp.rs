@@ -20,9 +20,14 @@ struct Chunk<'a> {
 fn chunks(bytes: &[u8]) -> Vec<Chunk<'_>> {
     let mut found = Vec::new();
     let mut offset: usize = 12;
-    while offset.checked_add(8).is_some_and(|header| header <= bytes.len()) {
+    while offset
+        .checked_add(8)
+        .is_some_and(|header| header <= bytes.len())
+    {
         let (Some(kind), Some(length)) = (
-            bytes.get(offset..offset + 4).and_then(|kind| <[u8; 4]>::try_from(kind).ok()),
+            bytes
+                .get(offset..offset + 4)
+                .and_then(|kind| <[u8; 4]>::try_from(kind).ok()),
             le32(bytes, offset + 4).map(usize_of),
         ) else {
             break;
@@ -81,7 +86,10 @@ fn canvas_of(all: &[Chunk<'_>], image: &[&Chunk<'_>]) -> Result<Canvas, CodecErr
         });
     }
     let Some(vp8) = image.iter().find(|chunk| &chunk.kind == b"VP8 ") else {
-        return Err(CodecError::corrupt(Format::Webp, "the file has no image data"));
+        return Err(CodecError::corrupt(
+            Format::Webp,
+            "the file has no image data",
+        ));
     };
     Ok(Canvas {
         width: u32::from(le16(vp8.data, 6).ok_or_else(short)? & 0x3fff),
@@ -109,9 +117,8 @@ pub(crate) fn write(bytes: &[u8], metadata: &Metadata) -> Result<Written, CodecE
         .filter(|chunk| !METADATA_CHUNKS.contains(&&chunk.kind))
         .collect();
     let canvas = canvas_of(&all, &image)?;
-    let needs_extended = !metadata.is_empty()
-        || canvas.animated
-        || image.iter().any(|chunk| &chunk.kind == b"ALPH");
+    let needs_extended =
+        !metadata.is_empty() || canvas.animated || image.iter().any(|chunk| &chunk.kind == b"ALPH");
     let mut body = Vec::with_capacity(bytes.len() + 64);
     body.extend_from_slice(b"WEBP");
     if needs_extended {

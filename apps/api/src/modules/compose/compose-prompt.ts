@@ -1,4 +1,7 @@
-import { COMPOSE_PIPELINE_MAX_NODES, COMPOSE_SUMMARY_MAX_LENGTH } from "@hexlode/api-contract/compose/compose.constants";
+import {
+  COMPOSE_PIPELINE_MAX_NODES,
+  COMPOSE_SUMMARY_MAX_LENGTH,
+} from "@hexlode/api-contract/compose/compose.constants";
 import type { AnyNodeCatalogueEntry, ItemTypeSet, NamedPipeline } from "@hexlode/format";
 import {
   BUILT_IN_NODES,
@@ -119,7 +122,8 @@ function buildAnswerJsonSchema() {
             type: { type: "string", enum: BUILT_IN_NODES.map((entry) => entry.type) },
             settings: {
               type: "string",
-              description: 'The settings that differ from the defaults, as a JSON object in a string, such as {"longestEdge":1600}.',
+              description:
+                'The settings that differ from the defaults, as a JSON object in a string, such as {"longestEdge":1600}.',
             },
           },
         },

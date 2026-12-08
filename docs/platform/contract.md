@@ -124,7 +124,7 @@ Workflows in `.github/workflows/`:
 - `ci.yml`, on pull requests and pushes to `main` (and `dev` if it exists):
   - **plan**: picks the tier (pull requests into `main` run Full CI) and what changed.
   - **autofix** (same-repository branches only): `pnpm install --lockfile-only`, `cargo update
-    --workspace` when manifests changed, `vp fmt --write`, `vp lint --fix`, `cargo fmt`. If anything
+--workspace` when manifests changed, `vp fmt --write`, `vp lint --fix`, `cargo fmt`. If anything
     changed it commits `chore: apply formatters and refresh lockfiles` with the GitHub token,
     dispatches `ci.yml` on the branch, and the rest of this run stops.
   - **checks**: format check, lint, knip, sherif, type check, actionlint, shellcheck, commit
@@ -231,17 +231,17 @@ content-addressed by SHA-256.
 Each owner writes its ADR in `docs/adr/` in the existing style (short, decision first, then why,
 then the costs):
 
-| ADR | Title | Owner |
-|---|---|---|
-| 0018 | A pnpm and Turbo monorepo on Vite+ | monorepo |
-| 0019 | Checks run only in GitHub Actions | ci |
-| 0020 | A native engine in Rust, held to the browser engine by conformance cases | rust-engine |
-| 0021 | Native codecs | rust-codecs |
-| 0022 | The API: Hono on Bun, Better Auth and Drizzle | api |
-| 0023 | Custom nodes are sandboxed WebAssembly | custom-nodes |
-| 0024 | Server runs are opt-in | api-features |
-| 0025 | Say it composes pipelines with Claude | api-features |
-| 0026 | Tool pages pin settings in the pipeline file | web-tools |
-| 0027 | Drop processes images before upload | drop |
-| 0028 | Autopilot | web-tools |
-| 0029 | MCP lives in the CLI | cli |
+| ADR  | Title                                                                    | Owner        |
+| ---- | ------------------------------------------------------------------------ | ------------ |
+| 0018 | A pnpm and Turbo monorepo on Vite+                                       | monorepo     |
+| 0019 | Checks run only in GitHub Actions                                        | ci           |
+| 0020 | A native engine in Rust, held to the browser engine by conformance cases | rust-engine  |
+| 0021 | Native codecs                                                            | rust-codecs  |
+| 0022 | The API: Hono on Bun, Better Auth and Drizzle                            | api          |
+| 0023 | Custom nodes are sandboxed WebAssembly                                   | custom-nodes |
+| 0024 | Server runs are opt-in                                                   | api-features |
+| 0025 | Say it composes pipelines with Claude                                    | api-features |
+| 0026 | Tool pages pin settings in the pipeline file                             | web-tools    |
+| 0027 | Drop processes images before upload                                      | drop         |
+| 0028 | Autopilot                                                                | web-tools    |
+| 0029 | MCP lives in the CLI                                                     | cli          |

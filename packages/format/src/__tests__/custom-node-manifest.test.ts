@@ -45,17 +45,21 @@ describe("customNodeManifestSchema", () => {
     ["a key that is not an identifier", { "two words": { type: "boolean" } }],
     ["a key that could reach the prototype", { __proto__x: { type: "boolean" } }],
   ])("refuses %s", (_label, properties) => {
-    const result = customNodeManifestSchema.safeParse(
-      manifest({ settings: { type: "object", properties } }),
-    );
+    const result = customNodeManifestSchema.safeParse(manifest({ settings: { type: "object", properties } }));
     expect(result.success).toBe(false);
   });
 
   it("refuses unknown top-level keywords, required keys that are not described and too many settings", () => {
-    expect(customNodeManifestSchema.safeParse(manifest({ settings: { ...SETTINGS, additionalProperties: false } })).success).toBe(false);
-    expect(customNodeManifestSchema.safeParse(manifest({ settings: { ...SETTINGS, required: ["missing"] } })).success).toBe(false);
+    expect(
+      customNodeManifestSchema.safeParse(manifest({ settings: { ...SETTINGS, additionalProperties: false } })).success,
+    ).toBe(false);
+    expect(
+      customNodeManifestSchema.safeParse(manifest({ settings: { ...SETTINGS, required: ["missing"] } })).success,
+    ).toBe(false);
     const many = Object.fromEntries(Array.from({ length: 33 }, (_, index) => [`s${index}`, { type: "boolean" }]));
-    expect(customNodeManifestSchema.safeParse(manifest({ settings: { type: "object", properties: many } })).success).toBe(false);
+    expect(
+      customNodeManifestSchema.safeParse(manifest({ settings: { type: "object", properties: many } })).success,
+    ).toBe(false);
   });
 
   it("refuses manifests without a usable name or version, or with extra fields", () => {
@@ -77,7 +81,10 @@ describe("validateCustomNodeSettings", () => {
 
   it("returns every default for a node without required settings", () => {
     const optional: CustomNodeSettings = { ...SETTINGS, required: [] };
-    expect(validateCustomNodeSettings(optional, undefined)).toEqual({ success: true, data: customNodeDefaults(optional) });
+    expect(validateCustomNodeSettings(optional, undefined)).toEqual({
+      success: true,
+      data: customNodeDefaults(optional),
+    });
     expect(customNodeDefaults(optional)).toEqual({ levels: 4, mode: "rgb", dither: false });
   });
 
@@ -90,7 +97,11 @@ describe("validateCustomNodeSettings", () => {
     ["text for a number", { amount: "1" }, "The setting amount must be a number."],
     ["a value outside the enum", { amount: 0, mode: "cmyk" }, "The setting mode must be one of the listed values."],
     ["a number for a boolean", { amount: 0, dither: 1 }, "The setting dither must be true or false."],
-    ["text that is too long", { amount: 0, label: "x".repeat(1001) }, "The setting label must be at most 1000 characters."],
+    [
+      "text that is too long",
+      { amount: 0, label: "x".repeat(1001) },
+      "The setting label must be at most 1000 characters.",
+    ],
   ])("refuses %s", (_label, value, error) => {
     expect(validateCustomNodeSettings(SETTINGS, value)).toEqual({ success: false, error });
   });

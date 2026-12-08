@@ -45,10 +45,20 @@ describe("pipeline file", () => {
   });
 
   it("migrates older versions on import, one version at a time", () => {
-    const old = JSON.stringify({ format: "hexlode-pipeline", version: 0, title: "Old", graph: { nodes: [], connections: [] } });
+    const old = JSON.stringify({
+      format: "hexlode-pipeline",
+      version: 0,
+      title: "Old",
+      graph: { nodes: [], connections: [] },
+    });
     const migrations = {
       ...MIGRATIONS,
-      0: (file: Record<string, unknown>) => ({ format: file.format, version: 1, name: file.title, pipeline: file.graph }),
+      0: (file: Record<string, unknown>) => ({
+        format: file.format,
+        version: 1,
+        name: file.title,
+        pipeline: file.graph,
+      }),
     };
     expect(importPipelineFile(old, NODE_CATALOGUE, migrations)).toEqual({
       name: "Old",
@@ -57,7 +67,12 @@ describe("pipeline file", () => {
   });
 
   it("calls a file damaged when a migration does not move it forward", () => {
-    const old = JSON.stringify({ format: "hexlode-pipeline", version: 1, name: "x", pipeline: { nodes: [], connections: [] } });
+    const old = JSON.stringify({
+      format: "hexlode-pipeline",
+      version: 1,
+      name: "x",
+      pipeline: { nodes: [], connections: [] },
+    });
     const stuck = { 1: (file: Record<string, unknown>) => file };
     expect(() => importPipelineFile(old, NODE_CATALOGUE, stuck)).toThrow(refusal("damaged"));
   });
@@ -138,8 +153,16 @@ describe("tool", () => {
   });
 
   it.each([
-    ["a node the pipeline does not have", [{ node: "ghost", setting: "width" }], "The tool pins a setting of a node the pipeline does not have."],
-    ["a setting the node does not have", [{ node: "n0", setting: "colour" }], "The tool pins a setting Resize does not have."],
+    [
+      "a node the pipeline does not have",
+      [{ node: "ghost", setting: "width" }],
+      "The tool pins a setting of a node the pipeline does not have.",
+    ],
+    [
+      "a setting the node does not have",
+      [{ node: "n0", setting: "colour" }],
+      "The tool pins a setting Resize does not have.",
+    ],
     [
       "the same setting twice",
       [
@@ -215,8 +238,21 @@ describe("custom nodes", () => {
   it.each([
     ["a hash that is not hex", { customNodes: [{ id: "x", sha256: "z".repeat(64) }] }],
     ["an id with spaces", { customNodes: [{ id: "my node", sha256: SHA }] }],
-    ["a module listed twice", { customNodes: [{ id: "a", sha256: SHA }, { id: "b", sha256: SHA }] }],
-    ["too many modules", { customNodes: Array.from({ length: 33 }, (_, i) => ({ id: `n${i}`, sha256: i.toString(16).padStart(64, "0") })) }],
+    [
+      "a module listed twice",
+      {
+        customNodes: [
+          { id: "a", sha256: SHA },
+          { id: "b", sha256: SHA },
+        ],
+      },
+    ],
+    [
+      "too many modules",
+      {
+        customNodes: Array.from({ length: 33 }, (_, i) => ({ id: `n${i}`, sha256: i.toString(16).padStart(64, "0") })),
+      },
+    ],
   ])("calls requires with %s damaged", (_case, bad) => {
     expect(() => importPipelineFile(file({ pipeline, requires: bad }))).toThrow(refusal("damaged"));
   });
@@ -233,7 +269,12 @@ describe("pipeline checks", () => {
       "unknown_port",
       "A connection leaves Files from an output it does not have.",
     ],
-    ["a second Files node", { nodes: [node("a", "files"), node("b", "files")], connections: [] }, "several_files_nodes", "A pipeline can have only one Files node."],
+    [
+      "a second Files node",
+      { nodes: [node("a", "files"), node("b", "files")], connections: [] },
+      "several_files_nodes",
+      "A pipeline can have only one Files node.",
+    ],
     [
       "two nodes with one id",
       { nodes: [node("a", "files"), node("a", "resize")], connections: [] },
@@ -287,7 +328,9 @@ describe("pipeline checks", () => {
 
   it("refuses a file whose node settings are not valid", () => {
     const text = exportPipelineFile({ name: "Broken", pipeline: chain(["background", { colour: "red" }]) });
-    expect(() => importPipelineFile(text)).toThrow(refusal("invalid_settings", "The settings of Background are not valid."));
+    expect(() => importPipelineFile(text)).toThrow(
+      refusal("invalid_settings", "The settings of Background are not valid."),
+    );
   });
 
   it("keeps a watermark logo and the other settings through export and import", () => {

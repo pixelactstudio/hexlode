@@ -57,7 +57,9 @@ pub fn encode(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecEr
         return Err(CodecError::Corrupt("the image has no pixels".into()));
     }
     if Image::expected_len(image.width, image.height) != Some(image.pixels.len()) {
-        return Err(CodecError::Corrupt("the pixel buffer does not match the image size".into()));
+        return Err(CodecError::Corrupt(
+            "the pixel buffer does not match the image size".into(),
+        ));
     }
     let metadata = options
         .metadata
@@ -88,7 +90,9 @@ pub fn encode(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecEr
 fn jpeg(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecError> {
     use jpeg_encoder::{ColorType, Encoder, SamplingFactor};
     let (Ok(width), Ok(height)) = (u16::try_from(image.width), u16::try_from(image.height)) else {
-        return Err(CodecError::TooLarge("JPEG allows at most 65,535 pixels per side".into()));
+        return Err(CodecError::TooLarge(
+            "JPEG allows at most 65,535 pixels per side".into(),
+        ));
     };
     let mut output = Vec::new();
     let mut encoder = Encoder::new(&mut output, quality(options, defaults::JPEG_QUALITY));
@@ -137,7 +141,9 @@ fn png(image: &Image, _options: &EncodeOptions) -> Result<Vec<u8>, CodecError> {
 fn webp(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecError> {
     let (width, height) = (image.width, image.height);
     if width > webp_ffi::MAX_SIDE || height > webp_ffi::MAX_SIDE {
-        return Err(CodecError::TooLarge("WebP allows at most 16,383 pixels per side".into()));
+        return Err(CodecError::TooLarge(
+            "WebP allows at most 16,383 pixels per side".into(),
+        ));
     }
     let settings = webp_ffi::Settings {
         lossless: options.lossless,
@@ -159,7 +165,12 @@ fn webp(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecError> {
     }
     let mut output = Vec::new();
     image_webp::WebPEncoder::new(&mut output)
-        .encode(&image.pixels, image.width, image.height, image_webp::ColorType::Rgba8)
+        .encode(
+            &image.pixels,
+            image.width,
+            image.height,
+            image_webp::ColorType::Rgba8,
+        )
         .map_err(|error| CodecError::encoder(Format::Webp, error))?;
     Ok(output)
 }

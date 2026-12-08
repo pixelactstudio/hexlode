@@ -11,7 +11,17 @@ import type { RunsSettings } from "../runs.routes";
 import type { NativeEngine, NativeRunResult } from "../native-engine";
 import { fixture, pipelineText, readStoredZip, unsupportedPipelineText, webpSize } from "./runs-fixtures";
 
-const NATIVE_NODE_TYPES = ["files", "filter", "resize", "crop", "rotate", "strip-metadata", "convert", "rename", "output"];
+const NATIVE_NODE_TYPES = [
+  "files",
+  "filter",
+  "resize",
+  "crop",
+  "rotate",
+  "strip-metadata",
+  "convert",
+  "rename",
+  "output",
+];
 
 function completeResult(overrides: Partial<NativeRunResult> = {}): NativeRunResult {
   return {
@@ -35,7 +45,11 @@ function runsApp(settings: Partial<RunsSettings> = {}): TestApp {
 
 function runForm(options: { pipeline?: string; files?: { name: string; bytes: Uint8Array<ArrayBuffer> }[] } = {}) {
   const form = new FormData();
-  form.set("pipeline", new Blob([options.pipeline ?? pipelineText()], { type: "application/json" }), "pipeline.hexlode");
+  form.set(
+    "pipeline",
+    new Blob([options.pipeline ?? pipelineText()], { type: "application/json" }),
+    "pipeline.hexlode",
+  );
   for (const file of options.files ?? [{ name: "photo.jpg", bytes: fixture("photo.jpg") }]) {
     form.append("files", new Blob([file.bytes], { type: "application/octet-stream" }), file.name);
   }
@@ -64,7 +78,11 @@ describe("POST /v1/runs without HEXLODE_RUNS_ENABLED", () => {
   it("answers 404 in the error envelope, even to a signed-in caller", async () => {
     const app = createTestApp();
     const person = await signedInPerson();
-    const error = await expectError(await call(app, "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm() }), 404, "NOT_FOUND");
+    const error = await expectError(
+      await call(app, "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm() }),
+      404,
+      "NOT_FOUND",
+    );
     expect(error.message).toBe("Route not found");
   });
 
@@ -76,7 +94,9 @@ describe("POST /v1/runs without HEXLODE_RUNS_ENABLED", () => {
     const operation = operations.find((candidate) => candidate.operationId === "runsCreate");
     if (!operation) throw new Error("runsCreate is not in the OpenAPI document");
     expect(operation.path).toMatch(/^\/v1\/runs\/?$/);
-    const content = requireResponseRecord(requireResponseRecord(requireResponseRecord(operation.responses)["200"]).content);
+    const content = requireResponseRecord(
+      requireResponseRecord(requireResponseRecord(operation.responses)["200"]).content,
+    );
     expect(Object.keys(content)).toEqual(["application/zip"]);
   });
 });
@@ -121,7 +141,11 @@ describe("POST /v1/runs", () => {
     });
     const person = await signedInPerson();
     const body = runForm({ files: [{ name: "huge.jpg", bytes: new Uint8Array(RUN_FILE_MAX_BYTES + 1) }] });
-    await expectError(await call(app, "/v1/runs", { method: "POST", cookie: person.cookie, body }), 413, "FILE_TOO_LARGE");
+    await expectError(
+      await call(app, "/v1/runs", { method: "POST", cookie: person.cookie, body }),
+      413,
+      "FILE_TOO_LARGE",
+    );
     expect(ran).toBe(false);
   });
 
@@ -141,7 +165,11 @@ describe("POST /v1/runs", () => {
   it("refuses a pipeline with nodes the native engine does not run, listing them", async () => {
     const person = await signedInPerson();
     const error = await expectError(
-      await call(runsApp(), "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm({ pipeline: unsupportedPipelineText() }) }),
+      await call(runsApp(), "/v1/runs", {
+        method: "POST",
+        cookie: person.cookie,
+        body: runForm({ pipeline: unsupportedPipelineText() }),
+      }),
       400,
       "UNSUPPORTED_NODES",
     );
@@ -151,7 +179,11 @@ describe("POST /v1/runs", () => {
   it("refuses a file that is not a pipeline with the format's reason", async () => {
     const person = await signedInPerson();
     const error = await expectError(
-      await call(runsApp(), "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm({ pipeline: "{\"format\":\"something\"}" }) }),
+      await call(runsApp(), "/v1/runs", {
+        method: "POST",
+        cookie: person.cookie,
+        body: runForm({ pipeline: '{"format":"something"}' }),
+      }),
       400,
       "INVALID_PIPELINE",
     );
@@ -161,7 +193,11 @@ describe("POST /v1/runs", () => {
   it("answers 503 RUNS_UNAVAILABLE when the native engine is missing", async () => {
     const person = await signedInPerson();
     const app = createTestApp({ runs: { enabled: true, loadEngine: () => null } });
-    await expectError(await call(app, "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm() }), 503, "RUNS_UNAVAILABLE");
+    await expectError(
+      await call(app, "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm() }),
+      503,
+      "RUNS_UNAVAILABLE",
+    );
   });
 
   it("answers 503 with Retry-After while every run slot is taken, and runs again once one frees", async () => {
@@ -228,16 +264,34 @@ describe("POST /v1/runs", () => {
   it("turns binding refusals into the envelope and a run past its time limit into 503", async () => {
     const person = await signedInPerson();
     const refusing = runsApp({
-      loadEngine: () => fakeEngine(() => Promise.reject(new Error("image_too_large: File 0: The image dimensions are too large."))),
+      loadEngine: () =>
+        fakeEngine(() => Promise.reject(new Error("image_too_large: File 0: The image dimensions are too large."))),
     });
-    const error = await expectError(await call(refusing, "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm() }), 413, "IMAGE_TOO_LARGE");
+    const error = await expectError(
+      await call(refusing, "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm() }),
+      413,
+      "IMAGE_TOO_LARGE",
+    );
     expect(error.message).toBe("File 0: The image dimensions are too large.");
 
-    const slow = runsApp({ loadEngine: () => fakeEngine(() => Promise.resolve(completeResult({ status: "timed-out", outputs: [] }))) });
-    await expectError(await call(slow, "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm() }), 503, "RUN_TIMED_OUT");
+    const slow = runsApp({
+      loadEngine: () => fakeEngine(() => Promise.resolve(completeResult({ status: "timed-out", outputs: [] }))),
+    });
+    await expectError(
+      await call(slow, "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm() }),
+      503,
+      "RUN_TIMED_OUT",
+    );
 
-    const broken = runsApp({ loadEngine: () => fakeEngine(() => Promise.reject(new Error("internal: The native engine stopped unexpectedly."))) });
-    const failed = await expectError(await call(broken, "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm() }), 500, "RUN_FAILED");
+    const broken = runsApp({
+      loadEngine: () =>
+        fakeEngine(() => Promise.reject(new Error("internal: The native engine stopped unexpectedly."))),
+    });
+    const failed = await expectError(
+      await call(broken, "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm() }),
+      500,
+      "RUN_FAILED",
+    );
     expect(failed.message).toBe("The run failed");
   });
 });
@@ -270,7 +324,11 @@ describe.skipIf(!NAPI_PATH)(
     it("refuses a pipeline with nodes the native engine lacks, from the engine's own list", async () => {
       const person = await signedInPerson();
       const error = await expectError(
-        await call(nativeApp(), "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm({ pipeline: unsupportedPipelineText() }) }),
+        await call(nativeApp(), "/v1/runs", {
+          method: "POST",
+          cookie: person.cookie,
+          body: runForm({ pipeline: unsupportedPipelineText() }),
+        }),
         400,
         "UNSUPPORTED_NODES",
       );
@@ -279,8 +337,14 @@ describe.skipIf(!NAPI_PATH)(
 
     it("refuses a file that is not an image, naming its index", async () => {
       const person = await signedInPerson();
-      const body = runForm({ files: [{ name: "notes.jpg", bytes: new TextEncoder().encode("not an image") as Uint8Array<ArrayBuffer> }] });
-      const error = await expectError(await call(nativeApp(), "/v1/runs", { method: "POST", cookie: person.cookie, body }), 400, "INVALID_FILE");
+      const body = runForm({
+        files: [{ name: "notes.jpg", bytes: new TextEncoder().encode("not an image") as Uint8Array<ArrayBuffer> }],
+      });
+      const error = await expectError(
+        await call(nativeApp(), "/v1/runs", { method: "POST", cookie: person.cookie, body }),
+        400,
+        "INVALID_FILE",
+      );
       expect(error.message).toMatch(/^File 0: /);
     });
   },

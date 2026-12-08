@@ -21,7 +21,11 @@ impl AutoTrim {
 }
 
 impl Node for AutoTrim {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Auto-trim"));
         };
@@ -88,7 +92,10 @@ mod tests {
         let item = marked();
         let cell = item.image().unwrap().pixels.clone();
         let padded = trim(10.0, 5, item);
-        assert!(std::sync::Arc::ptr_eq(&cell, &padded.image().unwrap().pixels));
+        assert!(std::sync::Arc::ptr_eq(
+            &cell,
+            &padded.image().unwrap().pixels
+        ));
         // An image that is all border.
         let mut plain = pixel_item("a.png", 4, 2, 1);
         let image = plain.image().unwrap().clone();

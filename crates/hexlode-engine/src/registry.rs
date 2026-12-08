@@ -20,7 +20,11 @@ pub struct NotImplemented {
 }
 
 impl Node for NotImplemented {
-    fn run(&self, _input: NodeInput<'_>, _context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        _input: NodeInput<'_>,
+        _context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         Err(NodeError::not_implemented(&self.label, &self.node_type))
     }
 }
@@ -51,7 +55,8 @@ impl Registry {
         node_type: &str,
         factory: impl Fn(&NodeSettings) -> Option<Box<dyn Node>> + Send + Sync + 'static,
     ) {
-        self.factories.insert(node_type.to_owned(), Box::new(factory));
+        self.factories
+            .insert(node_type.to_owned(), Box::new(factory));
     }
 
     fn factory(&self, node_type: &str) -> Option<&NodeFactory> {
@@ -148,7 +153,9 @@ mod tests {
         let registry = only(&["files", "output"]);
         assert!(!registry.implements("palette"));
         let node = registry.create(&NodeSettings::defaults("palette").unwrap());
-        let error = Harness::new().run(node.as_ref(), png_item(), None).unwrap_err();
+        let error = Harness::new()
+            .run(node.as_ref(), png_item(), None)
+            .unwrap_err();
         assert_eq!(error.code, codes::NOT_IMPLEMENTED);
         assert!(error.message.contains("Palette"));
     }

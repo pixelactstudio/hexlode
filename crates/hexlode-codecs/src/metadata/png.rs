@@ -20,7 +20,10 @@ struct Chunk {
 fn chunks(bytes: &[u8]) -> Vec<Chunk> {
     let mut found = Vec::new();
     let mut offset: usize = 8;
-    while offset.checked_add(12).is_some_and(|header| header <= bytes.len()) {
+    while offset
+        .checked_add(12)
+        .is_some_and(|header| header <= bytes.len())
+    {
         let (Some(length), Some(kind)) = (be32(bytes, offset), bytes.get(offset + 4..offset + 8))
         else {
             break;
@@ -57,9 +60,9 @@ pub(crate) fn read(bytes: &[u8]) -> Metadata {
         match &chunk.kind {
             b"eXIf" => metadata.exif = Some(data.to_vec()),
             b"iCCP" => {
-                if let Some(icc) = find(data, 0, 0).and_then(|name_end| {
-                    inflate(clamped(data, name_end + 2, data.len()))
-                }) {
+                if let Some(icc) = find(data, 0, 0)
+                    .and_then(|name_end| inflate(clamped(data, name_end + 2, data.len())))
+                {
                     metadata.icc = Some(icc);
                 }
             }
@@ -114,13 +117,19 @@ pub(crate) fn write(bytes: &[u8], metadata: &Metadata) -> Result<Written, CodecE
     let mut inserted: Vec<Vec<u8>> = Vec::new();
     if let Some(icc) = &metadata.icc {
         let compressed = miniz_oxide::deflate::compress_to_vec_zlib(icc, 6);
-        inserted.push(chunk(b"iCCP", &[b"ICC profile\0\0".as_slice(), compressed.as_slice()]));
+        inserted.push(chunk(
+            b"iCCP",
+            &[b"ICC profile\0\0".as_slice(), compressed.as_slice()],
+        ));
     }
     if let Some(exif) = &metadata.exif {
         inserted.push(chunk(b"eXIf", &[exif.as_slice()]));
     }
     if let Some(xmp) = &metadata.xmp {
-        inserted.push(chunk(b"iTXt", &[XMP_KEYWORD, [0u8; 5].as_slice(), xmp.as_slice()]));
+        inserted.push(chunk(
+            b"iTXt",
+            &[XMP_KEYWORD, [0u8; 5].as_slice(), xmp.as_slice()],
+        ));
     }
     let keep = rest.iter().filter(|chunk| {
         if &chunk.kind == b"sRGB" {

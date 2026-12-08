@@ -36,7 +36,10 @@ impl RunControl {
         if self.cancel.load(Ordering::Relaxed) {
             return Some(Stop::Cancelled);
         }
-        if self.deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+        if self
+            .deadline
+            .is_some_and(|deadline| Instant::now() >= deadline)
+        {
             self.timed_out.store(true, Ordering::Relaxed);
             return Some(Stop::TimedOut);
         }

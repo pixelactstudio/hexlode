@@ -16,8 +16,17 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 fn inspect_json(name: &str) -> Value {
-    let output = hexlode().args(["inspect", "--json"]).arg(fixture(name)).output().unwrap();
-    assert_eq!(output.status.code(), Some(0), "{}", String::from_utf8_lossy(&output.stderr));
+    let output = hexlode()
+        .args(["inspect", "--json"])
+        .arg(fixture(name))
+        .output()
+        .unwrap();
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     serde_json::from_slice(&output.stdout).unwrap()
 }
 
@@ -25,10 +34,16 @@ fn inspect_json(name: &str) -> Value {
 fn inspect_reports_format_size_and_orientation() {
     let oriented = inspect_json("oriented.jpg");
     assert_eq!(oriented["format"], "jpeg");
-    assert_eq!((oriented["width"].as_u64(), oriented["height"].as_u64()), (Some(48), Some(32)));
+    assert_eq!(
+        (oriented["width"].as_u64(), oriented["height"].as_u64()),
+        (Some(48), Some(32))
+    );
     assert_eq!(oriented["orientation"], 6);
     assert_eq!(
-        (oriented["displayWidth"].as_u64(), oriented["displayHeight"].as_u64()),
+        (
+            oriented["displayWidth"].as_u64(),
+            oriented["displayHeight"].as_u64()
+        ),
         (Some(32), Some(48))
     );
     assert_eq!(oriented["metadata"]["exifOrientation"], 6);
@@ -55,7 +70,11 @@ fn inspect_reports_transparency_and_location() {
 
 #[test]
 fn inspect_prints_lines_for_people() {
-    let output = hexlode().arg("inspect").arg(fixture("alpha.png")).output().unwrap();
+    let output = hexlode()
+        .arg("inspect")
+        .arg(fixture("alpha.png"))
+        .output()
+        .unwrap();
     assert_eq!(output.status.code(), Some(0));
     let text = String::from_utf8(output.stdout).unwrap();
     assert!(text.lines().next().unwrap().contains(": png, "));

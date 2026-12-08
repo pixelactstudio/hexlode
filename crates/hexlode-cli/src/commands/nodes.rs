@@ -44,8 +44,16 @@ pub fn rows(registry: &Registry) -> Vec<NodeRow> {
 
 /// The table people read.
 pub fn table(rows: &[NodeRow]) -> String {
-    let width = rows.iter().map(|row| row.node_type.len()).max().unwrap_or(0);
-    let label_width = rows.iter().map(|row| row.label.chars().count()).max().unwrap_or(0);
+    let width = rows
+        .iter()
+        .map(|row| row.node_type.len())
+        .max()
+        .unwrap_or(0);
+    let label_width = rows
+        .iter()
+        .map(|row| row.label.chars().count())
+        .max()
+        .unwrap_or(0);
     let mut lines: Vec<String> = rows
         .iter()
         .map(|row| {
@@ -61,7 +69,10 @@ pub fn table(rows: &[NodeRow]) -> String {
         .collect();
     let native = rows.iter().filter(|row| row.native).count();
     lines.push(String::new());
-    lines.push(format!("{native} of {} node types run natively.", rows.len()));
+    lines.push(format!(
+        "{native} of {} node types run natively.",
+        rows.len()
+    ));
     lines.join("\n")
 }
 
@@ -84,7 +95,12 @@ mod tests {
     fn every_catalogue_node_is_listed_with_its_support() {
         let rows = rows(&Registry::builtin());
         assert_eq!(rows.len(), CATALOGUE.len());
-        let native = |node_type: &str| rows.iter().find(|row| row.node_type == node_type).unwrap().native;
+        let native = |node_type: &str| {
+            rows.iter()
+                .find(|row| row.node_type == node_type)
+                .unwrap()
+                .native
+        };
         assert!(native("resize"));
         assert!(native("output"));
         assert!(native("palette"));
@@ -101,8 +117,14 @@ mod tests {
         }
         let rows = rows(&registry);
         let table = table(&rows);
-        let files = table.lines().find(|line| line.starts_with("files ")).unwrap();
-        let resize = table.lines().find(|line| line.starts_with("resize ")).unwrap();
+        let files = table
+            .lines()
+            .find(|line| line.starts_with("files "))
+            .unwrap();
+        let resize = table
+            .lines()
+            .find(|line| line.starts_with("resize "))
+            .unwrap();
         assert_eq!(files.find("Files"), resize.find("Resize"));
         assert!(table.ends_with("2 of 33 node types run natively."));
     }

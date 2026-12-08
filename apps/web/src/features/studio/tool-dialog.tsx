@@ -10,12 +10,7 @@ import { X } from "lucide-react";
 import { useState } from "react";
 
 import type { NodeRegistry } from "@hexlode/core/engine";
-import {
-  MAX_TOOL_DESCRIPTION_LENGTH,
-  MAX_TOOL_TITLE_LENGTH,
-  type Pipeline,
-  type PipelineTool,
-} from "@hexlode/format";
+import { MAX_TOOL_DESCRIPTION_LENGTH, MAX_TOOL_TITLE_LENGTH, type Pipeline, type PipelineTool } from "@hexlode/format";
 
 import { pinField, titleFrom } from "#/features/pipeline-tools/pins";
 

@@ -65,9 +65,13 @@ fn tool(spec: ToolSpec) -> Tool {
         .read_only(spec.read_only)
         .destructive(false)
         .open_world(false);
-    Tool::new(spec.name, spec.description, Arc::new(object(spec.input_schema)))
-        .with_title(spec.title)
-        .with_annotations(annotations)
+    Tool::new(
+        spec.name,
+        spec.description,
+        Arc::new(object(spec.input_schema)),
+    )
+    .with_title(spec.title)
+    .with_annotations(annotations)
 }
 
 /// The tool result for a tool's outcome. Failures are tool errors the client shows, with the
@@ -114,7 +118,11 @@ impl Server {
                 None
             } else {
                 Some(slots.acquire_many_owned(spec.slots).await.map_err(|_| {
-                    Failure::new(Exit::Internal, "server_closed", "The server is shutting down.")
+                    Failure::new(
+                        Exit::Internal,
+                        "server_closed",
+                        "The server is shutting down.",
+                    )
                 })?)
             };
             tokio::task::spawn_blocking(move || {
@@ -124,7 +132,11 @@ impl Server {
             })
             .await
             .map_err(|error| {
-                Failure::new(Exit::Internal, "tool_failed", format!("The tool stopped unexpectedly: {error}"))
+                Failure::new(
+                    Exit::Internal,
+                    "tool_failed",
+                    format!("The tool stopped unexpectedly: {error}"),
+                )
             })?
         };
         // A run times out inside the engine at the same limit and reports what it delivered;
@@ -135,7 +147,10 @@ impl Server {
             Err(_) => Err(Failure::new(
                 Exit::Stopped,
                 "timed_out",
-                format!("The call took longer than {} seconds.", self.timeout.as_secs()),
+                format!(
+                    "The call took longer than {} seconds.",
+                    self.timeout.as_secs()
+                ),
             )),
         }
     }
@@ -143,7 +158,8 @@ impl Server {
 
 impl ServerHandler for Server {
     fn get_info(&self) -> ServerInfo {
-        let implementation = Implementation::new("hexlode", env!("CARGO_PKG_VERSION")).with_title("Hexlode");
+        let implementation =
+            Implementation::new("hexlode", env!("CARGO_PKG_VERSION")).with_title("Hexlode");
         ServerInfo::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(implementation)
             .with_instructions(INSTRUCTIONS)
@@ -184,15 +200,31 @@ pub fn command(args: &McpArgs) -> Result<Exit, Failure> {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
-        .map_err(|error| Failure::new(Exit::Internal, "mcp_failed", format!("The server could not start: {error}")))?;
-    let outcome = runtime.block_on(async move {
-        let running = server.serve(rmcp::transport::stdio()).await.map_err(|error| {
-            Failure::new(Exit::Internal, "mcp_failed", format!("The MCP session could not start: {error}"))
+        .map_err(|error| {
+            Failure::new(
+                Exit::Internal,
+                "mcp_failed",
+                format!("The server could not start: {error}"),
+            )
         })?;
-        running
-            .waiting()
+    let outcome = runtime.block_on(async move {
+        let running = server
+            .serve(rmcp::transport::stdio())
             .await
-            .map_err(|error| Failure::new(Exit::Internal, "mcp_failed", format!("The MCP session failed: {error}")))?;
+            .map_err(|error| {
+                Failure::new(
+                    Exit::Internal,
+                    "mcp_failed",
+                    format!("The MCP session could not start: {error}"),
+                )
+            })?;
+        running.waiting().await.map_err(|error| {
+            Failure::new(
+                Exit::Internal,
+                "mcp_failed",
+                format!("The MCP session failed: {error}"),
+            )
+        })?;
         Ok(Exit::Ok)
     });
     // Calls still running were cancelled when the session ended; they get a moment to stop and
@@ -209,9 +241,20 @@ mod tests {
     fn tools_carry_their_schema_title_and_hints() {
         let server = Server::new(AllowedRoots::default(), Duration::from_secs(5));
         let names: Vec<&str> = server.tools.iter().map(|tool| tool.name.as_ref()).collect();
-        assert_eq!(names, ["list_nodes", "validate_pipeline", "run_pipeline", "inspect_image"]);
+        assert_eq!(
+            names,
+            [
+                "list_nodes",
+                "validate_pipeline",
+                "run_pipeline",
+                "inspect_image"
+            ]
+        );
         let run = server.get_tool("run_pipeline").unwrap();
-        assert_eq!(run.input_schema["required"], json!(["pipeline", "inputs", "output"]));
+        assert_eq!(
+            run.input_schema["required"],
+            json!(["pipeline", "inputs", "output"])
+        );
         let hints = run.annotations.unwrap();
         assert_eq!(hints.read_only_hint, Some(false));
         assert_eq!(hints.destructive_hint, Some(false));
@@ -231,7 +274,10 @@ mod tests {
 
     #[test]
     fn calls_run_and_cancel_flags_are_set_when_they_end() {
-        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
         let server = Server::new(AllowedRoots::default(), Duration::from_secs(5));
         let outcome = runtime.block_on(server.run(tools::find("list_nodes").unwrap(), Map::new()));
         assert!(outcome.unwrap()["nodes"].is_array());

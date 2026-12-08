@@ -39,7 +39,10 @@ fn to_rgba(
         .ok_or_else(|| CodecError::TooLarge(format!("{format} image is {width}×{height}")))?
         / 4;
     if samples.len() != pixels * channels {
-        return Err(CodecError::corrupt(format, "the decoder returned too few pixels"));
+        return Err(CodecError::corrupt(
+            format,
+            "the decoder returned too few pixels",
+        ));
     }
     let pixels = match channels {
         3 => samples
@@ -50,7 +53,10 @@ fn to_rgba(
             .chunks_exact(2)
             .flat_map(|pixel| [pixel[0], pixel[0], pixel[0], pixel[1]])
             .collect(),
-        1 => samples.iter().flat_map(|&grey| [grey, grey, grey, 255]).collect(),
+        1 => samples
+            .iter()
+            .flat_map(|&grey| [grey, grey, grey, 255])
+            .collect(),
         _ => samples,
     };
     Ok(Image {
@@ -106,11 +112,19 @@ fn jpeg(bytes: &[u8], limits: &Limits) -> Result<Image, CodecError> {
         .set_strict_mode(true)
         .jpeg_set_out_colorspace(ColorSpace::RGBA);
     let mut decoder = zune_jpeg::JpegDecoder::new_with_options(ZCursor::new(bytes), options);
-    let samples = decoder.decode().map_err(|error| CodecError::corrupt(Format::Jpeg, error))?;
+    let samples = decoder
+        .decode()
+        .map_err(|error| CodecError::corrupt(Format::Jpeg, error))?;
     let info = decoder
         .info()
         .ok_or_else(|| CodecError::corrupt(Format::Jpeg, "the frame header is missing"))?;
-    to_rgba(Format::Jpeg, u32::from(info.width), u32::from(info.height), samples, 4)
+    to_rgba(
+        Format::Jpeg,
+        u32::from(info.width),
+        u32::from(info.height),
+        samples,
+        4,
+    )
 }
 
 fn png(bytes: &[u8], header: &Header) -> Result<Image, CodecError> {
@@ -176,7 +190,11 @@ fn avif(bytes: &[u8], limits: &Limits) -> Result<Image, CodecError> {
     frames.extend(parsed.alpha_item_metadata().map_err(avif_error)?);
     drop(parsed);
     for frame in frames {
-        crate::check_size(frame.max_frame_width.get(), frame.max_frame_height.get(), limits)?;
+        crate::check_size(
+            frame.max_frame_width.get(),
+            frame.max_frame_height.get(),
+            limits,
+        )?;
     }
     let image = avif_decode::Decoder::from_avif(bytes)
         .and_then(avif_decode::Decoder::to_image)
@@ -185,12 +203,20 @@ fn avif(bytes: &[u8], limits: &Limits) -> Result<Image, CodecError> {
         Decoded::Rgb8(image) => (
             image.width(),
             image.height(),
-            image.rows().flatten().flat_map(|pixel| [pixel.r, pixel.g, pixel.b, 255]).collect(),
+            image
+                .rows()
+                .flatten()
+                .flat_map(|pixel| [pixel.r, pixel.g, pixel.b, 255])
+                .collect(),
         ),
         Decoded::Rgba8(image) => (
             image.width(),
             image.height(),
-            image.rows().flatten().flat_map(|pixel| [pixel.r, pixel.g, pixel.b, pixel.a]).collect(),
+            image
+                .rows()
+                .flatten()
+                .flat_map(|pixel| [pixel.r, pixel.g, pixel.b, pixel.a])
+                .collect(),
         ),
         Decoded::Rgb16(image) => (
             image.width(),
@@ -208,7 +234,12 @@ fn avif(bytes: &[u8], limits: &Limits) -> Result<Image, CodecError> {
                 .rows()
                 .flatten()
                 .flat_map(|pixel| {
-                    [narrow(pixel.r), narrow(pixel.g), narrow(pixel.b), narrow(pixel.a)]
+                    [
+                        narrow(pixel.r),
+                        narrow(pixel.g),
+                        narrow(pixel.b),
+                        narrow(pixel.a),
+                    ]
                 })
                 .collect(),
         ),
@@ -253,9 +284,8 @@ fn avif(_bytes: &[u8], _limits: &Limits) -> Result<Image, CodecError> {
 
 fn jxl(bytes: &[u8], header: &Header) -> Result<Image, CodecError> {
     use jxl_oxide::{AllocTracker, JxlImage, JxlThreadPool};
-    let corrupt = |error: Box<dyn std::error::Error + Send + Sync>| {
-        CodecError::corrupt(Format::Jxl, error)
-    };
+    let corrupt =
+        |error: Box<dyn std::error::Error + Send + Sync>| CodecError::corrupt(Format::Jxl, error);
     // The decoder works in 32-bit floats per channel, with room for one more copy.
     let image = JxlImage::builder()
         .pool(JxlThreadPool::none())
@@ -269,7 +299,10 @@ fn jxl(bytes: &[u8], header: &Header) -> Result<Image, CodecError> {
         });
     }
     if image.num_loaded_keyframes() == 0 {
-        return Err(CodecError::corrupt(Format::Jxl, "the file has no complete frame"));
+        return Err(CodecError::corrupt(
+            Format::Jxl,
+            "the file has no complete frame",
+        ));
     }
     let render = image.render_frame(0).map_err(corrupt)?;
     let mut stream = render.stream();
@@ -286,7 +319,9 @@ fn jxl(bytes: &[u8], header: &Header) -> Result<Image, CodecError> {
 
 fn qoi(bytes: &[u8]) -> Result<Image, CodecError> {
     let corrupt = |error: qoi::Error| CodecError::corrupt(Format::Qoi, error);
-    let mut decoder = qoi::Decoder::new(bytes).map_err(corrupt)?.with_channels(qoi::Channels::Rgba);
+    let mut decoder = qoi::Decoder::new(bytes)
+        .map_err(corrupt)?
+        .with_channels(qoi::Channels::Rgba);
     let (width, height) = (decoder.header().width, decoder.header().height);
     let samples = decoder.decode_to_vec().map_err(corrupt)?;
     to_rgba(Format::Qoi, width, height, samples, 4)
@@ -350,7 +385,9 @@ fn heic(bytes: &[u8], limits: &Limits) -> Result<Image, CodecError> {
         .set_max_height(side)
         .set_hevc_max_mdat_size(bytes.len());
     let mut decoder = zune_heic::HeifDecoder::new_with_options(ZCursor::new(bytes), options);
-    let samples = decoder.decode().map_err(|error| CodecError::corrupt(Format::Heic, error))?;
+    let samples = decoder
+        .decode()
+        .map_err(|error| CodecError::corrupt(Format::Heic, error))?;
     let missing = || CodecError::corrupt(Format::Heic, "the image size is missing");
     let width = decoder.width().ok_or_else(missing)?;
     let height = decoder.height().ok_or_else(missing)?;
@@ -384,7 +421,9 @@ fn bmp(bytes: &[u8], limits: &Limits) -> Result<Image, CodecError> {
     use zune_core::colorspace::ColorSpace;
     use zune_core::options::DecoderOptions;
     let side = usize_of(limits.max_dimension);
-    let options = DecoderOptions::default().set_max_width(side).set_max_height(side);
+    let options = DecoderOptions::default()
+        .set_max_width(side)
+        .set_max_height(side);
     let mut decoder = zune_bmp::BmpDecoder::new_with_options(ZCursor::new(bytes), options);
     let samples = decoder
         .decode()
@@ -416,7 +455,9 @@ fn tiff(bytes: &[u8], header: &Header) -> Result<Image, CodecError> {
     };
     let mut tiff_limits = tiff::decoder::Limits::default();
     tiff_limits.decoding_buffer_size = budget_usize(header, 8);
-    let mut decoder = Decoder::new(Cursor::new(bytes)).map_err(corrupt)?.with_limits(tiff_limits);
+    let mut decoder = Decoder::new(Cursor::new(bytes))
+        .map_err(corrupt)?
+        .with_limits(tiff_limits);
     let (width, height) = decoder.dimensions().map_err(corrupt)?;
     let colour_type = decoder.colortype().map_err(corrupt)?;
     let samples = match decoder.read_image().map_err(corrupt)? {
@@ -434,7 +475,10 @@ fn tiff(bytes: &[u8], header: &Header) -> Result<Image, CodecError> {
         _ => return Err(unsupported()),
     };
     let image = to_rgba(Format::Tiff, width, height, samples, channels)?;
-    Ok(crate::orient::apply(image, crate::header::tiff_orientation(bytes)))
+    Ok(crate::orient::apply(
+        image,
+        crate::header::tiff_orientation(bytes),
+    ))
 }
 
 /// Converts CMYK samples, with or without a trailing alpha, to RGB or RGBA.
@@ -486,7 +530,10 @@ mod tests {
 
     #[test]
     fn cmyk_converts_to_rgb() {
-        assert_eq!(cmyk_to_rgb(&[0, 0, 0, 0, 255, 255, 255, 0], 4), [255, 255, 255, 0, 0, 0]);
+        assert_eq!(
+            cmyk_to_rgb(&[0, 0, 0, 0, 255, 255, 255, 0], 4),
+            [255, 255, 255, 0, 0, 0]
+        );
         assert_eq!(cmyk_to_rgb(&[0, 255, 255, 0, 7], 5), [255, 0, 0, 7]);
     }
 }

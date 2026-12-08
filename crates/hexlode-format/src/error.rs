@@ -99,7 +99,10 @@ impl FileError {
     }
 
     pub(crate) fn not_pipeline_file() -> Self {
-        Self::new(FileErrorCode::NotPipelineFile, "This is not a .hexlode file.")
+        Self::new(
+            FileErrorCode::NotPipelineFile,
+            "This is not a .hexlode file.",
+        )
     }
 
     pub(crate) fn damaged(detail: impl Into<String>) -> Self {
@@ -118,7 +121,9 @@ impl FileError {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum LinkError {
     /// The pipeline does not fit, usually because of a watermark logo.
-    #[error("This pipeline is too large for a link. Export the .hexlode file and send that instead.")]
+    #[error(
+        "This pipeline is too large for a link. Export the .hexlode file and send that instead."
+    )]
     TooLong,
     /// Writing or compressing the pipeline failed.
     #[error("The pipeline could not be packed into a link: {0}")]

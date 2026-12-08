@@ -1,4 +1,4 @@
-import { Icon } from '@astryxdesign/core/Icon'
+import { Icon } from "@astryxdesign/core/Icon";
 
 /** The Hexlode logo, drawn from public/hexlode-mark.svg. */
 function Mark(props: React.SVGProps<SVGSVGElement>) {
@@ -12,9 +12,9 @@ function Mark(props: React.SVGProps<SVGSVGElement>) {
       <path d="M11.5962 23.006L0.0106534 27.4805C0.000706105 26.6481 0 25.704 0 24.6183V23.006H11.5962Z" />
       <path d="M24.6183 0C28.7807 0 30.862 0.000553668 32.5426 0.56108C35.7979 1.64713 38.3529 4.20208 39.4389 7.45739C39.9994 9.13798 40 11.2193 40 15.3817V20.016H27.5089L36.5181 16.1861L33.8459 14.4123L25.1048 17.7876L29.2081 12.358L26.2571 11.5501L21.7259 16.6282L21.3885 10.9091H18.3825L18.0398 16.6282L13.5121 11.5501L10.5629 12.358L14.6609 17.7859L5.92507 14.4123L3.25284 16.1861L12.2603 20.016H0V15.3817C0 11.2193 0.000553668 9.13798 0.56108 7.45739C1.64713 4.20208 4.20208 1.64713 7.45739 0.56108C9.13798 0.000553668 11.2193 0 15.3817 0H24.6183Z" />
     </svg>
-  )
+  );
 }
 
-export function HexlodeMark({ size = 'md' }: { size?: 'md' | 'lg' }) {
-  return <Icon icon={Mark} size={size} />
+export function HexlodeMark({ size = "md" }: { size?: "md" | "lg" }) {
+  return <Icon icon={Mark} size={size} />;
 }

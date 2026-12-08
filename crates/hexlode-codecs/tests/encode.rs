@@ -12,7 +12,8 @@ const LOSSY: u8 = 40;
 
 /// Encodes with `options`, checks the file is recognised as `options.format`, and decodes it.
 fn round_trip(image: &Image, options: &EncodeOptions) -> hexlode_codecs::Decoded {
-    let bytes = encode(image, options).unwrap_or_else(|error| panic!("{:?}: {error}", options.format));
+    let bytes =
+        encode(image, options).unwrap_or_else(|error| panic!("{:?}: {error}", options.format));
     assert_eq!(sniff(&bytes), Some(options.format));
     let decoded = decoded(&bytes);
     assert_eq!(decoded.format, options.format);
@@ -187,7 +188,13 @@ fn lower_quality_gives_smaller_files() {
 #[test]
 fn out_of_range_settings_are_clamped() {
     let image = halves(false);
-    for format in [Format::Jpeg, Format::Png, Format::Webp, Format::Avif, Format::Jxl] {
+    for format in [
+        Format::Jpeg,
+        Format::Png,
+        Format::Webp,
+        Format::Avif,
+        Format::Jxl,
+    ] {
         for (quality, effort) in [(0, 0), (255, 255)] {
             let options = EncodeOptions {
                 quality: Some(quality),
@@ -195,7 +202,11 @@ fn out_of_range_settings_are_clamped() {
                 ..EncodeOptions::new(format)
             };
             let decoded = round_trip(&image, &options);
-            assert_eq!((decoded.image.width, decoded.image.height), (48, 32), "{format}");
+            assert_eq!(
+                (decoded.image.width, decoded.image.height),
+                (48, 32),
+                "{format}"
+            );
         }
     }
 }
@@ -225,10 +236,20 @@ fn bad_pixel_buffers_are_refused() {
         height: 4,
         pixels: vec![0; 15],
     };
-    for format in [Format::Jpeg, Format::Png, Format::Webp, Format::Avif, Format::Jxl, Format::Qoi] {
+    for format in [
+        Format::Jpeg,
+        Format::Png,
+        Format::Webp,
+        Format::Avif,
+        Format::Jxl,
+        Format::Qoi,
+    ] {
         for image in [&empty, &short] {
             let result = encode(image, &EncodeOptions::new(format));
-            assert!(matches!(result, Err(CodecError::Corrupt(_))), "{format}: {result:?}");
+            assert!(
+                matches!(result, Err(CodecError::Corrupt(_))),
+                "{format}: {result:?}"
+            );
         }
     }
 }
@@ -236,7 +257,10 @@ fn bad_pixel_buffers_are_refused() {
 fn metadata_to_embed(icc: bool) -> Metadata {
     Metadata {
         exif: Some(photo_exif()),
-        xmp: Some(b"<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><dc:rights>(c) Ada</dc:rights></x:xmpmeta>".to_vec()),
+        xmp: Some(
+            b"<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><dc:rights>(c) Ada</dc:rights></x:xmpmeta>"
+                .to_vec(),
+        ),
         icc: icc.then(|| (0..300u16).map(|index| (index % 251) as u8).collect()),
     }
 }
@@ -284,7 +308,10 @@ fn avif_exif_is_written_upright() {
         ..EncodeOptions::new(Format::Avif)
     };
     let decoded = round_trip(&halves(false), &options);
-    assert_eq!(metadata::parse_exif(decoded.metadata.exif.as_deref()).orientation, 1);
+    assert_eq!(
+        metadata::parse_exif(decoded.metadata.exif.as_deref()).orientation,
+        1
+    );
 }
 
 #[test]

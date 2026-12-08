@@ -93,10 +93,15 @@ pub fn decode(bytes: &[u8], limits: &Limits) -> Result<Decoded, CodecError> {
             operation: "decoding",
         });
     }
-    let image = guarded(format, Operation::Decode, || decode::pixels(bytes, &header, limits))?;
+    let image = guarded(format, Operation::Decode, || {
+        decode::pixels(bytes, &header, limits)
+    })?;
     check_size(image.width, image.height, limits)?;
     if Image::expected_len(image.width, image.height) != Some(image.pixels.len()) {
-        return Err(CodecError::corrupt(format, "the decoder returned too few pixels"));
+        return Err(CodecError::corrupt(
+            format,
+            "the decoder returned too few pixels",
+        ));
     }
     Ok(Decoded {
         image,
@@ -120,16 +125,19 @@ pub fn optimize_png(bytes: &[u8], level: u8) -> Result<Vec<u8>, CodecError> {
     }
     check_size(header.width, header.height, &limits)?;
     let mut options = oxipng::Options::from_preset(level.min(6));
-    options.max_decompressed_size = Some(crate::bytes::to_usize(limits.max_pixels.saturating_mul(8)));
-    guarded(Format::Png, Operation::Encode, || {
-        match oxipng::optimize_from_memory(bytes, &options) {
+    options.max_decompressed_size =
+        Some(crate::bytes::to_usize(limits.max_pixels.saturating_mul(8)));
+    guarded(
+        Format::Png,
+        Operation::Encode,
+        || match oxipng::optimize_from_memory(bytes, &options) {
             Ok(optimized) => Ok(optimized),
             Err(PngError::C2PAMetadataPreventsChanges | PngError::ChunkPreventsChanges(_)) => {
                 Ok(bytes.to_vec())
             }
             Err(error) => Err(CodecError::corrupt(Format::Png, error)),
-        }
-    })
+        },
+    )
 }
 
 /// PNG optimisation needs the `oxipng` feature.

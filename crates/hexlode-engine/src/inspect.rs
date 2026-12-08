@@ -40,10 +40,7 @@ impl InspectedFile {
 
     /// Whether the EXIF block holds location data.
     pub fn has_gps(&self) -> bool {
-        self.metadata
-            .exif
-            .as_deref()
-            .is_some_and(exif::has_gps)
+        self.metadata.exif.as_deref().is_some_and(exif::has_gps)
     }
 
     /// The EXIF copyright notice.

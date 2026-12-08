@@ -108,10 +108,17 @@ describe("POST /v1/compose", () => {
     const person = await signedInPerson();
     fake.answers.push(modelMessage(validAnswer()));
 
-    const response = await compose(app, { cookie: person.cookie }, { prompt: "Also make them WebP", pipeline: versionOneFile() });
+    const response = await compose(
+      app,
+      { cookie: person.cookie },
+      { prompt: "Also make them WebP", pipeline: versionOneFile() },
+    );
     expect(response.status).toBe(200);
     const [firstMessage] = (fake.calls[0]?.params.messages ?? []) as { content: string }[];
-    const sent = JSON.parse(firstMessage?.content ?? "null") as { description: string; currentPipeline: Record<string, unknown> };
+    const sent = JSON.parse(firstMessage?.content ?? "null") as {
+      description: string;
+      currentPipeline: Record<string, unknown>;
+    };
     expect(sent.description).toBe("Also make them WebP");
     expect(sent.currentPipeline).toMatchObject({ format: "hexlode-pipeline", version: 2, name: "Shrink" });
 
@@ -129,7 +136,11 @@ describe("POST /v1/compose", () => {
     expect(response.status).toBe(200);
     expect(fake.calls).toHaveLength(2);
     const body = ComposeResponseSchema.parse(await readJson(response));
-    expect(body.pipeline.pipeline.connections.map((connection) => connection.sourcePort)).toEqual(["out", "out", "out"]);
+    expect(body.pipeline.pipeline.connections.map((connection) => connection.sourcePort)).toEqual([
+      "out",
+      "out",
+      "out",
+    ]);
   });
 
   it("answers 503 COMPOSE_FAILED when no answer makes a valid pipeline", async () => {
@@ -153,7 +164,11 @@ describe("POST /v1/compose", () => {
     const app = composeApp({ promptsPerDay: 2 });
     const person = await signedInPerson();
     const apiKey = await apiKeyFor(app, person);
-    fake.answers.push(modelMessage(validAnswer()), modelMessage(answerWithUnknownPort()), modelMessage(answerWithUnknownPort()));
+    fake.answers.push(
+      modelMessage(validAnswer()),
+      modelMessage(answerWithUnknownPort()),
+      modelMessage(answerWithUnknownPort()),
+    );
 
     expect((await compose(app, { cookie: person.cookie }, { prompt: PROMPT })).status).toBe(200);
     // A failed compose still used the model, so it counts too.
@@ -183,7 +198,11 @@ describe("POST /v1/compose", () => {
     for (const prompt of ["x".repeat(COMPOSE_PROMPT_MAX_LENGTH + 1), "   ", 42]) {
       await expectError(await compose(app, { cookie: person.cookie }, { prompt }), 400, "VALIDATION_FAILED");
     }
-    await expectError(await compose(app, { cookie: person.cookie }, { prompt: PROMPT, extra: true }), 400, "VALIDATION_FAILED");
+    await expectError(
+      await compose(app, { cookie: person.cookie }, { prompt: PROMPT, extra: true }),
+      400,
+      "VALIDATION_FAILED",
+    );
     expect(fake.calls).toHaveLength(0);
     fake.answers.push(modelMessage(validAnswer()));
     expect((await compose(app, { cookie: person.cookie }, { prompt: PROMPT })).status).toBe(200);
@@ -236,7 +255,9 @@ describe("POST /v1/compose", () => {
     const person = await signedInPerson();
     const secretPrompt = "Resize the photos of the secret-project-lighthouse launch";
     fake.answers.push(modelMessage(validAnswer()));
-    expect((await compose(app, { cookie: person.cookie }, { prompt: secretPrompt, pipeline: versionOneFile() })).status).toBe(200);
+    expect(
+      (await compose(app, { cookie: person.cookie }, { prompt: secretPrompt, pipeline: versionOneFile() })).status,
+    ).toBe(200);
 
     const composeLine = lines.find((line) => line.event === "compose");
     expect(composeLine?.fields).toMatchObject({

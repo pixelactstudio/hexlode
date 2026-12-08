@@ -25,13 +25,13 @@ packages/conformance/
 The fixtures are 48 by 32 pixels, red on the left half and blue on the right half, made by
 `scripts/generate-fixtures.mjs`:
 
-| Fixture        | Contents                                                                          |
-| -------------- | --------------------------------------------------------------------------------- |
+| Fixture        | Contents                                                                                            |
+| -------------- | --------------------------------------------------------------------------------------------------- |
 | `photo.jpg`    | EXIF with orientation 1, make, artist `Ada Example`, copyright `(c) 2026 Ada Example`, date and GPS |
-| `oriented.jpg` | The same EXIF with orientation 6 and no GPS                                       |
-| `location.png` | A PNG with the `photo.jpg` EXIF, GPS included                                     |
-| `alpha.png`    | A PNG whose top half is transparent                                               |
-| `photo.png`    | A PNG without metadata                                                            |
+| `oriented.jpg` | The same EXIF with orientation 6 and no GPS                                                         |
+| `location.png` | A PNG with the `photo.jpg` EXIF, GPS included                                                       |
+| `alpha.png`    | A PNG whose top half is transparent                                                                 |
+| `photo.png`    | A PNG without metadata                                                                              |
 
 ## `support.json`
 

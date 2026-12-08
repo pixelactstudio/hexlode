@@ -29,7 +29,12 @@ const sharedCorsOptions = {
  */
 export function apiCors(webOrigins: readonly string[]): MiddlewareHandler<AppEnv> {
   const credentialed = cors({ ...sharedCorsOptions, origin: [...webOrigins], credentials: true });
-  const open = cors({ ...sharedCorsOptions, allowMethods: ["GET", "HEAD", "OPTIONS"], origin: "*", credentials: false });
+  const open = cors({
+    ...sharedCorsOptions,
+    allowMethods: ["GET", "HEAD", "OPTIONS"],
+    origin: "*",
+    credentials: false,
+  });
   return createMiddleware<AppEnv>(async (c, next) =>
     isPublicDownloadPath(c.req.path) ? open(c, next) : credentialed(c, next),
   );

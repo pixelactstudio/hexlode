@@ -59,7 +59,10 @@ mod tests {
             resolve(&folder.path().join("a/b/c")).unwrap(),
             root.join("a").join("b").join("c")
         );
-        assert_eq!(resolve(&folder.path().join("a/../a/b")).unwrap(), root.join("a").join("b"));
+        assert_eq!(
+            resolve(&folder.path().join("a/../a/b")).unwrap(),
+            root.join("a").join("b")
+        );
     }
 
     #[test]

@@ -233,7 +233,12 @@ impl PipelineFile {
         }
         within("name", &self.name, 0, MAX_PIPELINE_NAME_LENGTH)?;
         for (index, node) in nodes.iter().enumerate() {
-            within(&format!("pipeline.nodes.{index}.id"), &node.id, 1, MAX_NODE_ID_LENGTH)?;
+            within(
+                &format!("pipeline.nodes.{index}.id"),
+                &node.id,
+                1,
+                MAX_NODE_ID_LENGTH,
+            )?;
             within(
                 &format!("pipeline.nodes.{index}.type"),
                 &node.node_type,
@@ -243,15 +248,30 @@ impl PipelineFile {
         }
         for (index, connection) in connections.iter().enumerate() {
             let path = format!("pipeline.connections.{index}");
-            within(&format!("{path}.id"), &connection.id, 1, MAX_CONNECTION_ID_LENGTH)?;
+            within(
+                &format!("{path}.id"),
+                &connection.id,
+                1,
+                MAX_CONNECTION_ID_LENGTH,
+            )?;
             within(&format!("{path}.source"), &connection.source, 1, usize::MAX)?;
-            within(&format!("{path}.sourcePort"), &connection.source_port, 1, usize::MAX)?;
+            within(
+                &format!("{path}.sourcePort"),
+                &connection.source_port,
+                1,
+                usize::MAX,
+            )?;
             within(&format!("{path}.target"), &connection.target, 1, usize::MAX)?;
         }
         if let Some(tool) = &self.tool {
             within("tool.title", &tool.title, 1, MAX_TOOL_TITLE_LENGTH)?;
             if let Some(description) = &tool.description {
-                within("tool.description", description, 0, MAX_TOOL_DESCRIPTION_LENGTH)?;
+                within(
+                    "tool.description",
+                    description,
+                    0,
+                    MAX_TOOL_DESCRIPTION_LENGTH,
+                )?;
             }
             if tool.pinned.len() > MAX_PINNED_SETTINGS {
                 return Err(FileError::damaged("tool.pinned"));
@@ -259,7 +279,12 @@ impl PipelineFile {
             for (index, pinned) in tool.pinned.iter().enumerate() {
                 let path = format!("tool.pinned.{index}");
                 within(&format!("{path}.node"), &pinned.node, 1, MAX_NODE_ID_LENGTH)?;
-                within(&format!("{path}.setting"), &pinned.setting, 1, MAX_NODE_ID_LENGTH)?;
+                within(
+                    &format!("{path}.setting"),
+                    &pinned.setting,
+                    1,
+                    MAX_NODE_ID_LENGTH,
+                )?;
                 if let Some(label) = &pinned.label {
                     within(&format!("{path}.label"), label, 1, MAX_TOOL_TITLE_LENGTH)?;
                 }
@@ -303,9 +328,7 @@ fn within(path: &str, text: &str, min: usize, max: usize) -> Result<(), FileErro
 pub fn pipeline_file_name(name: &str) -> String {
     let kept: String = name
         .chars()
-        .filter(|character| {
-            character.is_alphanumeric() || matches!(character, '_' | ' ' | '-')
-        })
+        .filter(|character| character.is_alphanumeric() || matches!(character, '_' | ' ' | '-'))
         .collect();
     let safe = kept.split_whitespace().collect::<Vec<_>>().join("-");
     if safe.is_empty() {

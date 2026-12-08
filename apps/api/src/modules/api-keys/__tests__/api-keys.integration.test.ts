@@ -44,7 +44,10 @@ describe("POST /v1/keys", () => {
     expect(expiresInMs).toBeGreaterThan(29 * 24 * 60 * 60 * 1000);
     expect(expiresInMs).toBeLessThanOrEqual(30 * 24 * 60 * 60 * 1000);
 
-    const [row] = await db.select().from(apikey).where(eq(apikey.id, String(key.id)));
+    const [row] = await db
+      .select()
+      .from(apikey)
+      .where(eq(apikey.id, String(key.id)));
     expect(row?.referenceId).toBe(person.id);
     expect(row?.key).not.toContain(plaintext.slice(4));
 
@@ -65,7 +68,11 @@ describe("POST /v1/keys", () => {
     const person = await signedInPerson();
     const key = await apiKeyFor(app, person);
     const before = await db.$count(apikey, eq(apikey.referenceId, person.id));
-    await expectError(await call(app, "/v1/keys", { method: "POST", apiKey: key, json: { name: "More" } }), 403, "FORBIDDEN");
+    await expectError(
+      await call(app, "/v1/keys", { method: "POST", apiKey: key, json: { name: "More" } }),
+      403,
+      "FORBIDDEN",
+    );
     await expectError(await call(app, "/v1/keys", { apiKey: key }), 403, "FORBIDDEN");
     expect(await db.$count(apikey, eq(apikey.referenceId, person.id))).toBe(before);
   });
@@ -74,8 +81,18 @@ describe("POST /v1/keys", () => {
     const person = await signedInPerson();
     const before = await db.$count(apikey);
     await expectError(await call(app, "/v1/keys", { method: "POST", json: { name: "x" } }), 401, "UNAUTHORIZED");
-    for (const json of [{ name: "" }, { name: "x".repeat(33) }, { name: "x", expiresInDays: 0 }, { name: "x", expiresInDays: 366 }, { name: "x", prefix: "evil_" }]) {
-      await expectError(await call(app, "/v1/keys", { method: "POST", cookie: person.cookie, json }), 400, "VALIDATION_FAILED");
+    for (const json of [
+      { name: "" },
+      { name: "x".repeat(33) },
+      { name: "x", expiresInDays: 0 },
+      { name: "x", expiresInDays: 366 },
+      { name: "x", prefix: "evil_" },
+    ]) {
+      await expectError(
+        await call(app, "/v1/keys", { method: "POST", cookie: person.cookie, json }),
+        400,
+        "VALIDATION_FAILED",
+      );
     }
     expect(await db.$count(apikey)).toBe(before);
   });
@@ -148,7 +165,9 @@ describe("GET /v1/keys", () => {
     const person = await signedInPerson();
     const key = await apiKeyFor(app, person);
     await call(app, "/v1/hub/pipelines?scope=mine", { apiKey: key });
-    const items = (await readJson(await call(app, "/v1/keys", { cookie: person.cookie }))).items as { lastUsedAt: string | null }[];
+    const items = (await readJson(await call(app, "/v1/keys", { cookie: person.cookie }))).items as {
+      lastUsedAt: string | null;
+    }[];
     expect(items[0]?.lastUsedAt).toEqual(expect.any(String));
   });
 });
@@ -172,7 +191,11 @@ describe("DELETE /v1/keys/{keyId}", () => {
     const other = await signedInPerson();
     const otherKey = await apiKeyFor(app, other);
     const [row] = await db.select({ id: apikey.id }).from(apikey).where(eq(apikey.referenceId, other.id));
-    await expectError(await call(app, `/v1/keys/${row?.id}`, { method: "DELETE", cookie: person.cookie }), 404, "NOT_FOUND");
+    await expectError(
+      await call(app, `/v1/keys/${row?.id}`, { method: "DELETE", cookie: person.cookie }),
+      404,
+      "NOT_FOUND",
+    );
     await expectError(await call(app, `/v1/keys/${row?.id}`, { method: "DELETE" }), 401, "UNAUTHORIZED");
     expect((await call(app, "/v1/hub/pipelines?scope=mine", { apiKey: otherKey })).status).toBe(200);
   });

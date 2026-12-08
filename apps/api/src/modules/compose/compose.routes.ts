@@ -40,7 +40,10 @@ const FAILURE_ERRORS: Record<ComposeFailure, () => AppError> = {
   refused: () =>
     new ServiceUnavailableError("That description cannot be composed into a pipeline.", COMPOSE_ERROR_CODES.failed),
   unavailable: () =>
-    new ServiceUnavailableError("Composing is unavailable right now. Try again in a few minutes.", COMPOSE_ERROR_CODES.unavailable),
+    new ServiceUnavailableError(
+      "Composing is unavailable right now. Try again in a few minutes.",
+      COMPOSE_ERROR_CODES.unavailable,
+    ),
 };
 
 /** Opens the pipeline sent along with the format's parser, the way the app opens a `.hexlode` file. */
@@ -49,7 +52,8 @@ function openCurrentPipeline(file: unknown): NamedPipeline {
   try {
     named = importPipelineFile(JSON.stringify(file));
   } catch (error) {
-    if (error instanceof PipelineFileError) throw new BadRequestError(error.message, COMPOSE_ERROR_CODES.invalidPipeline);
+    if (error instanceof PipelineFileError)
+      throw new BadRequestError(error.message, COMPOSE_ERROR_CODES.invalidPipeline);
     throw error;
   }
   const usesCustomNodes =

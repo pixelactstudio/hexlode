@@ -236,14 +236,27 @@ mod tests {
     #[test]
     fn run_takes_a_pipeline_inputs_and_an_output() {
         let cli = Cli::try_parse_from([
-            "hexlode", "run", "p.hexlode", "a.jpg", "photos", "-o", "out", "--glob", "*.png",
-            "--jobs", "4", "--json",
+            "hexlode",
+            "run",
+            "p.hexlode",
+            "a.jpg",
+            "photos",
+            "-o",
+            "out",
+            "--glob",
+            "*.png",
+            "--jobs",
+            "4",
+            "--json",
         ])
         .unwrap();
         let Command::Run(args) = &cli.command else {
             panic!("expected run");
         };
-        assert_eq!(args.inputs, [PathBuf::from("a.jpg"), PathBuf::from("photos")]);
+        assert_eq!(
+            args.inputs,
+            [PathBuf::from("a.jpg"), PathBuf::from("photos")]
+        );
         assert_eq!(args.output, PathBuf::from("out"));
         assert_eq!(args.globs, ["*.png"]);
         assert_eq!(args.jobs, 4);
@@ -253,19 +266,58 @@ mod tests {
     #[test]
     fn run_needs_inputs_and_bounded_numbers() {
         assert!(Cli::try_parse_from(["hexlode", "run", "p.hexlode", "-o", "out"]).is_err());
-        let too_many_jobs = ["hexlode", "run", "p.hexlode", "a.jpg", "-o", "out", "-j", "5000"];
+        let too_many_jobs = [
+            "hexlode",
+            "run",
+            "p.hexlode",
+            "a.jpg",
+            "-o",
+            "out",
+            "-j",
+            "5000",
+        ];
         assert!(Cli::try_parse_from(too_many_jobs).is_err());
-        let tiny_memory = ["hexlode", "run", "p.hexlode", "a.jpg", "-o", "out", "--memory", "1"];
+        let tiny_memory = [
+            "hexlode",
+            "run",
+            "p.hexlode",
+            "a.jpg",
+            "-o",
+            "out",
+            "--memory",
+            "1",
+        ];
         assert!(Cli::try_parse_from(tiny_memory).is_err());
-        let both = ["hexlode", "run", "p.hexlode", "a.jpg", "-o", "out", "--events", "-q"];
+        let both = [
+            "hexlode",
+            "run",
+            "p.hexlode",
+            "a.jpg",
+            "-o",
+            "out",
+            "--events",
+            "-q",
+        ];
         assert!(Cli::try_parse_from(both).is_err());
     }
 
     #[test]
     fn watch_takes_a_pipeline_a_folder_and_an_output() {
         let cli = Cli::try_parse_from([
-            "hexlode", "watch", "p.hexlode", "inbox", "-o", "inbox/done", "--exclude", "inbox/done",
-            "-r", "--state", "state.json", "--settle", "250", "--json",
+            "hexlode",
+            "watch",
+            "p.hexlode",
+            "inbox",
+            "-o",
+            "inbox/done",
+            "--exclude",
+            "inbox/done",
+            "-r",
+            "--state",
+            "state.json",
+            "--settle",
+            "250",
+            "--json",
         ])
         .unwrap();
         let Command::Watch(args) = &cli.command else {
@@ -277,7 +329,16 @@ mod tests {
         assert_eq!(args.state, Some(PathBuf::from("state.json")));
         assert_eq!((args.settle, args.batch), (250, 32));
         assert!(cli.json());
-        let too_quick = ["hexlode", "watch", "p.hexlode", "in", "-o", "out", "--settle", "10"];
+        let too_quick = [
+            "hexlode",
+            "watch",
+            "p.hexlode",
+            "in",
+            "-o",
+            "out",
+            "--settle",
+            "10",
+        ];
         assert!(Cli::try_parse_from(too_quick).is_err());
         assert!(Cli::try_parse_from(["hexlode", "watch", "p.hexlode", "in"]).is_err());
     }

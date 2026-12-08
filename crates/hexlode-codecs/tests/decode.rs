@@ -97,7 +97,12 @@ fn jpeg_photo_with_exif() {
 fn jpeg_orientation_is_reported_not_applied() {
     let decoded = decoded(&fixture("oriented.jpg"));
     assert_eq!(decoded.orientation, 6);
-    assert_eq!(read_header(&fixture("oriented.jpg")).expect("header").orientation, 6);
+    assert_eq!(
+        read_header(&fixture("oriented.jpg"))
+            .expect("header")
+            .orientation,
+        6
+    );
     // The pixels are as stored; the caller turns them.
     assert_halves(&decoded.image, LOSSY, false);
     let summary = metadata::parse_exif(decoded.metadata.exif.as_deref());
@@ -148,7 +153,10 @@ fn png_with_alpha() {
 fn lossy_webp() {
     let bytes = fixture("photo.webp");
     let header = read_header(&bytes).expect("header");
-    assert_eq!((header.format, header.width, header.height), (Format::Webp, 48, 32));
+    assert_eq!(
+        (header.format, header.width, header.height),
+        (Format::Webp, 48, 32)
+    );
     assert!(!header.has_alpha);
     let decoded = decoded(&bytes);
     assert!(decoded.metadata.is_empty());
@@ -181,7 +189,10 @@ fn other_webp_photos_decode() {
 fn avif_photo() {
     let bytes = fixture("photo.avif");
     let header = read_header(&bytes).expect("header");
-    assert_eq!((header.format, header.width, header.height), (Format::Avif, 48, 32));
+    assert_eq!(
+        (header.format, header.width, header.height),
+        (Format::Avif, 48, 32)
+    );
     let decoded = decoded(&bytes);
     assert_halves(&decoded.image, LOSSY, false);
     assert!(!decoded.image.has_alpha());
@@ -191,7 +202,10 @@ fn avif_photo() {
 fn jxl_photo() {
     let bytes = fixture("photo.jxl");
     let header = read_header(&bytes).expect("header");
-    assert_eq!((header.format, header.width, header.height), (Format::Jxl, 48, 32));
+    assert_eq!(
+        (header.format, header.width, header.height),
+        (Format::Jxl, 48, 32)
+    );
     assert_eq!(header.orientation, 1);
     let decoded = decoded(&bytes);
     assert_halves(&decoded.image, LOSSY, false);
@@ -220,7 +234,10 @@ fn heic_photo_with_exif() {
 fn heic_turns_upright_once_by_its_own_rotation() {
     let bytes = fixture("oriented.heic");
     let header = read_header(&bytes).expect("header");
-    assert_eq!((header.width, header.height, header.orientation), (32, 48, 1));
+    assert_eq!(
+        (header.width, header.height, header.orientation),
+        (32, 48, 1)
+    );
     let decoded = decoded(&bytes);
     assert_eq!(decoded.orientation, 1);
     assert_eq!((decoded.image.width, decoded.image.height), (32, 48));
@@ -261,7 +278,10 @@ fn heic_with_alpha() {
 #[test]
 fn gif_gives_its_first_frame() {
     let header = read_header(TRANSPARENT_GIF).expect("header");
-    assert_eq!((header.format, header.width, header.height), (Format::Gif, 1, 1));
+    assert_eq!(
+        (header.format, header.width, header.height),
+        (Format::Gif, 1, 1)
+    );
     assert!(header.has_alpha);
     let decoded = decoded(TRANSPARENT_GIF);
     assert_eq!((decoded.image.width, decoded.image.height), (1, 1));
@@ -273,7 +293,10 @@ fn gif_gives_its_first_frame() {
 fn bmp_rows_come_out_top_first() {
     let bytes = bmp(&[&[[255, 0, 0], [255, 0, 0]], &[[0, 0, 255], [0, 0, 255]]]);
     let header = read_header(&bytes).expect("header");
-    assert_eq!((header.format, header.width, header.height), (Format::Bmp, 2, 2));
+    assert_eq!(
+        (header.format, header.width, header.height),
+        (Format::Bmp, 2, 2)
+    );
     let decoded = decoded(&bytes);
     assert_eq!(pixel(&decoded.image, 0, 0), RED);
     assert_eq!(pixel(&decoded.image, 1, 0), RED);

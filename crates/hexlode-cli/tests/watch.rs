@@ -27,9 +27,7 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 fn convert_pipeline(folder: &Path) -> PathBuf {
-    let node = |id: &str, node_type: &str, settings: Value| {
-        json!({ "id": id, "type": node_type, "settings": settings, "position": { "x": 0, "y": 0 } })
-    };
+    let node = |id: &str, node_type: &str, settings: Value| json!({ "id": id, "type": node_type, "settings": settings, "position": { "x": 0, "y": 0 } });
     let text = json!({
         "format": "hexlode-pipeline",
         "version": 2,
@@ -161,11 +159,17 @@ fn watch_runs_new_files_once_and_stops_on_interrupt() {
     let delivered = PathBuf::from(file["outputs"][0].as_str().unwrap());
     assert_eq!(delivered.file_name().unwrap(), "new.webp");
     let decoded = inspect_file(&fs::read(&delivered).unwrap(), &ItemLimits::default()).unwrap();
-    assert_eq!((decoded.format, decoded.width, decoded.height), (ItemFormat::Webp, 48, 32));
+    assert_eq!(
+        (decoded.format, decoded.width, decoded.height),
+        (ItemFormat::Webp, 48, 32)
+    );
 
     watcher.interrupt();
     let stopped = watcher.next("stopped");
-    assert_eq!((stopped["files"].as_u64(), stopped["failed"].as_u64()), (Some(1), Some(0)));
+    assert_eq!(
+        (stopped["files"].as_u64(), stopped["failed"].as_u64()),
+        (Some(1), Some(0))
+    );
     assert_eq!(watcher.wait().code(), Some(0));
 
     // The file that was there before is left alone, and only the delivered file is in the

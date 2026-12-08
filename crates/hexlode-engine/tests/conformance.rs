@@ -146,7 +146,10 @@ fn the_support_table_matches_the_engine() {
         );
         if !entry.native {
             assert!(
-                entry.reason.as_deref().is_some_and(|reason| !reason.is_empty()),
+                entry
+                    .reason
+                    .as_deref()
+                    .is_some_and(|reason| !reason.is_empty()),
                 "`{node_type}` needs a reason for not being native"
             );
         }
@@ -163,13 +166,18 @@ fn the_support_table_matches_the_engine() {
 fn check_output(expected: &ExpectedOutput, file: &InspectedFile, problems: &mut Vec<String>) {
     let mut fail = |problem: String| problems.push(format!("{}: {problem}", expected.path));
     if file.format.as_str() != expected.format {
-        fail(format!("format {} instead of {}", file.format, expected.format));
+        fail(format!(
+            "format {} instead of {}",
+            file.format, expected.format
+        ));
     }
     match (expected.width, expected.height) {
-        (Some(width), Some(height)) if (file.width, file.height) != (width, height) => fail(format!(
-            "size {}x{} instead of {width}x{height}",
-            file.width, file.height
-        )),
+        (Some(width), Some(height)) if (file.width, file.height) != (width, height) => {
+            fail(format!(
+                "size {}x{} instead of {width}x{height}",
+                file.width, file.height
+            ))
+        }
         (Some(_), Some(_)) => {}
         _ => fail("an image needs an expected width and height".to_owned()),
     }
@@ -190,7 +198,10 @@ fn check_output(expected: &ExpectedOutput, file: &InspectedFile, problems: &mut 
     }
     if let Some(orientation) = metadata.orientation {
         if file.exif_orientation() != orientation {
-            fail(format!("orientation {} instead of {orientation}", file.exif_orientation()));
+            fail(format!(
+                "orientation {} instead of {orientation}",
+                file.exif_orientation()
+            ));
         }
     }
     if metadata.copyright.is_some() && file.copyright() != metadata.copyright {
@@ -202,7 +213,10 @@ fn check_output(expected: &ExpectedOutput, file: &InspectedFile, problems: &mut 
     let upright = file.upright();
     for pixel in &expected.pixels {
         match upright.pixel(pixel.x, pixel.y) {
-            None => fail(format!("pixel {},{} is outside the image", pixel.x, pixel.y)),
+            None => fail(format!(
+                "pixel {},{} is outside the image",
+                pixel.x, pixel.y
+            )),
             Some(actual) => {
                 let off = actual
                     .iter()
@@ -248,9 +262,8 @@ fn check_data_output(
 fn run_case(dir: &Path, case: &Case) -> Vec<String> {
     let mut problems = Vec::new();
     let text = fs::read_to_string(dir.join(&case.pipeline)).unwrap();
-    let pipeline = PipelineFile::import(&text).unwrap_or_else(|error| {
-        panic!("{}: the pipeline does not import: {error}", dir.display())
-    });
+    let pipeline = PipelineFile::import(&text)
+        .unwrap_or_else(|error| panic!("{}: the pipeline does not import: {error}", dir.display()));
     let limits = ItemLimits::default();
     let fixtures = conformance_dir().join("fixtures");
     let sources: Vec<SourceItem> = case
@@ -293,7 +306,9 @@ fn run_case(dir: &Path, case: &Case) -> Vec<String> {
     let mut expected_failures = case.expect.failures.clone();
     expected_failures.sort();
     if failures != expected_failures {
-        problems.push(format!("failures {failures:?} instead of {expected_failures:?}"));
+        problems.push(format!(
+            "failures {failures:?} instead of {expected_failures:?}"
+        ));
     }
     for code in &case.expect.warnings {
         if !report.warnings.iter().any(|warning| &warning.code == code) {
@@ -320,7 +335,9 @@ fn run_case(dir: &Path, case: &Case) -> Vec<String> {
         .collect();
     expected_paths.sort();
     if delivered_paths != expected_paths {
-        problems.push(format!("delivered {delivered_paths:?} instead of {expected_paths:?}"));
+        problems.push(format!(
+            "delivered {delivered_paths:?} instead of {expected_paths:?}"
+        ));
     }
     for expected in &case.expect.outputs {
         let found = delivered
@@ -329,7 +346,9 @@ fn run_case(dir: &Path, case: &Case) -> Vec<String> {
         let Some((_, _, bytes)) = found else {
             continue;
         };
-        if let Some(format) = ItemFormat::parse(&expected.format).filter(|format| !format.is_image()) {
+        if let Some(format) =
+            ItemFormat::parse(&expected.format).filter(|format| !format.is_image())
+        {
             check_data_output(expected, format, bytes, &mut problems);
             continue;
         }
@@ -352,14 +371,25 @@ fn conformance_cases_pass() {
         let text = fs::read_to_string(dir.join("case.json")).unwrap();
         let case: Case = serde_json::from_str(&text)
             .unwrap_or_else(|error| panic!("{}: case.json is not valid: {error}", dir.display()));
-        assert!(!case.description.is_empty(), "{} needs a description", dir.display());
+        assert!(
+            !case.description.is_empty(),
+            "{} needs a description",
+            dir.display()
+        );
         let pipeline = PipelineFile::import(&fs::read_to_string(dir.join(&case.pipeline)).unwrap())
-            .unwrap_or_else(|error| panic!("{}: the pipeline does not import: {error}", dir.display()));
+            .unwrap_or_else(|error| {
+                panic!("{}: the pipeline does not import: {error}", dir.display())
+            });
         let browser_only: Vec<&str> = pipeline
             .settings
             .iter()
             .map(hexlode_format::NodeSettings::node_type)
-            .filter(|node_type| !support.nodes.get(*node_type).is_some_and(|entry| entry.native))
+            .filter(|node_type| {
+                !support
+                    .nodes
+                    .get(*node_type)
+                    .is_some_and(|entry| entry.native)
+            })
             .collect();
         if !browser_only.is_empty() {
             eprintln!(
@@ -378,5 +408,9 @@ fn conformance_cases_pass() {
         }
     }
     assert!(ran > 0, "no conformance case ran natively");
-    assert!(report.is_empty(), "conformance failures:\n{}", report.join("\n"));
+    assert!(
+        report.is_empty(),
+        "conformance failures:\n{}",
+        report.join("\n")
+    );
 }

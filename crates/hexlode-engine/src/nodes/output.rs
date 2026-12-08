@@ -9,7 +9,11 @@ use crate::node::{Node, NodeContext, NodeInput, NodeResult};
 pub struct Output;
 
 impl Node for Output {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Output"));
         };
@@ -46,7 +50,10 @@ mod tests {
         assert_eq!(port, "out");
         assert_eq!(saved.meta.name, "photo.png");
         store.deliver("node").unwrap();
-        assert_eq!(store.files("node"), [("photo.png".to_owned(), b"not decoded".to_vec())]);
+        assert_eq!(
+            store.files("node"),
+            [("photo.png".to_owned(), b"not decoded".to_vec())]
+        );
     }
 
     #[test]

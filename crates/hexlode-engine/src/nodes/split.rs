@@ -81,7 +81,11 @@ impl Split {
 }
 
 impl Node for Split {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item("Split / Tile"));
         };
@@ -131,20 +135,41 @@ mod tests {
     #[test]
     fn plans_number_tiles_with_padding() {
         let item = pixel_item("a.png", 48, 32, 1);
-        let tiles = plan_tiles(&SplitSettings { columns: 4, rows: 3 }, &item.meta);
+        let tiles = plan_tiles(
+            &SplitSettings {
+                columns: 4,
+                rows: 3,
+            },
+            &item.meta,
+        );
         assert_eq!(tiles.len(), 12);
         assert_eq!(tiles[0].name, "a-01.png");
         assert_eq!(tiles[11].name, "a-12.png");
-        assert_eq!((tiles[5].x, tiles[5].y, tiles[5].width, tiles[5].height), (12, 11, 12, 10));
+        assert_eq!(
+            (tiles[5].x, tiles[5].y, tiles[5].width, tiles[5].height),
+            (12, 11, 12, 10)
+        );
         // Never more tiles than pixels.
         let thin = pixel_item("b.png", 2, 1, 1);
-        assert_eq!(plan_tiles(&SplitSettings { columns: 20, rows: 20 }, &thin.meta).len(), 2);
+        assert_eq!(
+            plan_tiles(
+                &SplitSettings {
+                    columns: 20,
+                    rows: 20
+                },
+                &thin.meta
+            )
+            .len(),
+            2
+        );
     }
 
     #[test]
     fn tiles_are_cut_from_the_upright_image() {
         // Stored 4 by 2 with orientation 6: upright 2 wide and 4 tall, red on top.
-        let results = Harness::new().run(&split(1, 2), pixel_item("a.png", 4, 2, 6), None).unwrap();
+        let results = Harness::new()
+            .run(&split(1, 2), pixel_item("a.png", 4, 2, 6), None)
+            .unwrap();
         let items: Vec<_> = results
             .into_iter()
             .map(|result| match result {
@@ -156,7 +181,10 @@ mod tests {
         assert_eq!(names, ["a-1.png", "a-2.png"]);
         let top = items[0].image().unwrap().pixels.get().unwrap().clone();
         let bottom = items[1].image().unwrap().pixels.get().unwrap().clone();
-        assert_eq!((top.width, top.height, items[0].meta.orientation), (2, 2, Some(1)));
+        assert_eq!(
+            (top.width, top.height, items[0].meta.orientation),
+            (2, 2, Some(1))
+        );
         assert_eq!(top.pixel(1, 1), Some([255, 0, 0, 255]));
         assert_eq!(bottom.pixel(0, 0), Some([0, 0, 255, 255]));
     }

@@ -376,9 +376,15 @@ mod tests {
         writer.u32(0);
         let exif = writer.bytes;
         assert_eq!(summary_text(&exif, MODEL_TAG).as_deref(), Some("Cam\u{a9}"));
-        assert_eq!(exif_ifd_summary_text(&exif, DATE_TAKEN_TAG).as_deref(), Some("2026"));
+        assert_eq!(
+            exif_ifd_summary_text(&exif, DATE_TAKEN_TAG).as_deref(),
+            Some("2026")
+        );
         assert_eq!(summary_text(&exif, MAKE_TAG), None);
-        assert_eq!(summary_text(&block(true, 1), MAKE_TAG).as_deref(), Some("Hex"));
+        assert_eq!(
+            summary_text(&block(true, 1), MAKE_TAG).as_deref(),
+            Some("Hex")
+        );
         assert_eq!(exif_ifd_summary_text(&block(true, 1), DATE_TAKEN_TAG), None);
     }
 }

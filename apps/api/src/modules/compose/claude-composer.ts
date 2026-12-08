@@ -10,14 +10,20 @@ import {
   COMPOSE_SDK_MAX_RETRIES,
 } from "../../constants";
 import { checkComposeAnswer } from "./compose-answer";
-import { composeAnswerJsonSchema, composeRetryMessage, composeSystemPrompt, composeUserMessage } from "./compose-prompt";
+import {
+  composeAnswerJsonSchema,
+  composeRetryMessage,
+  composeSystemPrompt,
+  composeUserMessage,
+} from "./compose-prompt";
 import type { Composer, ComposeStats } from "./composer";
 import { ComposeError, emptyStats } from "./composer";
 
 /** Lets the API re-run a declined request on another model, picked by the decline's category. */
 const SERVER_SIDE_FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
-const CUT_OFF_ERROR = "The answer was cut off at the length limit. Answer with a smaller pipeline and a shorter summary.";
+const CUT_OFF_ERROR =
+  "The answer was cut off at the length limit. Answer with a smaller pipeline and a shorter summary.";
 
 type ComposeModel = (typeof COMPOSE_MODELS)[number];
 

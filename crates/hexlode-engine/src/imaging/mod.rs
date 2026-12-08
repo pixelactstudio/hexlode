@@ -26,7 +26,9 @@ pub(crate) fn checked_size(
     let too_large = || {
         NodeError::new(
             codes::INVALID_DIMENSIONS,
-            format!("The result would be {width} by {height} pixels, larger than Hexlode can make."),
+            format!(
+                "The result would be {width} by {height} pixels, larger than Hexlode can make."
+            ),
         )
     };
     let width32 = u32::try_from(width).map_err(|_| too_large())?;

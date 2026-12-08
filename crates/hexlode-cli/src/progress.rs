@@ -107,9 +107,10 @@ impl<W: Write + Send> Progress<W> {
     }
 
     fn label(&self, node_id: &str) -> String {
-        self.labels
-            .get(node_id)
-            .map_or_else(|| node_id.to_owned(), |label| format!("{label} ({node_id})"))
+        self.labels.get(node_id).map_or_else(
+            || node_id.to_owned(),
+            |label| format!("{label} ({node_id})"),
+        )
     }
 
     fn item(&self, source: Option<usize>) -> &str {
@@ -293,7 +294,13 @@ mod tests {
 
     #[test]
     fn events_are_json_lines_and_quiet_is_silent() {
-        let progress = Progress::new(ProgressMode::Events, &pipeline(), Vec::new(), true, Vec::new());
+        let progress = Progress::new(
+            ProgressMode::Events,
+            &pipeline(),
+            Vec::new(),
+            true,
+            Vec::new(),
+        );
         progress.observe(&RunEvent::RunFinished {
             run_id: "r".to_owned(),
             status: RunStatus::Complete,
@@ -304,7 +311,13 @@ mod tests {
         assert_eq!(value["type"], "run-finished");
         assert_eq!(value["status"], "complete");
 
-        let progress = Progress::new(ProgressMode::Quiet, &pipeline(), Vec::new(), true, Vec::new());
+        let progress = Progress::new(
+            ProgressMode::Quiet,
+            &pipeline(),
+            Vec::new(),
+            true,
+            Vec::new(),
+        );
         progress.observe(&failed(Some(0)));
         assert!(text(progress).is_empty());
     }

@@ -26,8 +26,7 @@ pub fn sniff(bytes: &[u8]) -> Option<Format> {
     if bytes.starts_with(b"RIFF") && has_at(bytes, 8, b"WEBP") {
         return Some(Format::Webp);
     }
-    if bytes.starts_with(&JXL_CODESTREAM_SIGNATURE) || bytes.starts_with(&JXL_CONTAINER_SIGNATURE)
-    {
+    if bytes.starts_with(&JXL_CODESTREAM_SIGNATURE) || bytes.starts_with(&JXL_CONTAINER_SIGNATURE) {
         return Some(Format::Jxl);
     }
     if bytes.starts_with(b"qoif") {
@@ -43,7 +42,8 @@ pub fn sniff(bytes: &[u8]) -> Option<Format> {
     {
         return Some(Format::Tiff);
     }
-    if bytes.starts_with(b"BM") && le32(bytes, 14).is_some_and(|size| BMP_INFO_HEADER_SIZES.contains(&size))
+    if bytes.starts_with(b"BM")
+        && le32(bytes, 14).is_some_and(|size| BMP_INFO_HEADER_SIZES.contains(&size))
     {
         return Some(Format::Bmp);
     }

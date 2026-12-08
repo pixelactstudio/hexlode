@@ -1,12 +1,12 @@
-import { createServerFn } from '@tanstack/react-start'
+import { createServerFn } from "@tanstack/react-start";
 
-import { parsePublicConfig } from '#/features/usage/validators'
+import { parsePublicConfig } from "#/features/usage/validators";
 
 /**
  * The public analytics, error report and API settings, read on the server so a deployment sets them in
  * its environment. Values passed as build arguments are the fallback.
  */
-export const getPublicConfig = createServerFn({ method: 'GET' }).handler(() =>
+export const getPublicConfig = createServerFn({ method: "GET" }).handler(() =>
   parsePublicConfig({
     VITE_POSTHOG_KEY: process.env.VITE_POSTHOG_KEY || import.meta.env.VITE_POSTHOG_KEY,
     VITE_POSTHOG_HOST: process.env.VITE_POSTHOG_HOST || import.meta.env.VITE_POSTHOG_HOST,
@@ -16,4 +16,4 @@ export const getPublicConfig = createServerFn({ method: 'GET' }).handler(() =>
     HEXLODE_ENVIRONMENT: process.env.HEXLODE_ENVIRONMENT,
     NODE_ENV: process.env.NODE_ENV,
   }),
-)
+);

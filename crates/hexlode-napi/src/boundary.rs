@@ -145,7 +145,9 @@ pub fn check_options(raw: &RawOptions) -> Result<CheckedOptions, BoundaryError> 
 pub fn is_safe_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= MAX_NAME_BYTES
-        && !name.chars().any(|character| character.is_control() || character == '\\')
+        && !name
+            .chars()
+            .any(|character| character.is_control() || character == '\\')
         && name
             .split('/')
             .all(|segment| !segment.is_empty() && segment != "." && segment != "..")
@@ -158,7 +160,10 @@ pub fn check_files<'a>(
 ) -> Result<(), BoundaryError> {
     let count = files.len();
     if count == 0 {
-        return Err(BoundaryError::new(codes::NO_FILES, "Send at least one file."));
+        return Err(BoundaryError::new(
+            codes::NO_FILES,
+            "Send at least one file.",
+        ));
     }
     if count > MAX_FILES {
         return Err(BoundaryError::new(
@@ -235,17 +240,50 @@ mod tests {
     #[test]
     fn fractions_negatives_and_non_finite_numbers_are_refused() {
         let cases = [
-            RawOptions { jobs: 1.5, ..options() },
-            RawOptions { jobs: 0.0, ..options() },
-            RawOptions { jobs: -1.0, ..options() },
-            RawOptions { jobs: f64::NAN, ..options() },
-            RawOptions { jobs: (MAX_JOBS + 1) as f64, ..options() },
-            RawOptions { memory_bytes: f64::INFINITY, ..options() },
-            RawOptions { memory_bytes: 1024.0, ..options() },
-            RawOptions { timeout_ms: 0.0, ..options() },
-            RawOptions { timeout_ms: (MAX_TIMEOUT_MS + 1) as f64, ..options() },
-            RawOptions { max_pixels: (MAX_PIXELS + 1) as f64, ..options() },
-            RawOptions { max_pixels: 0.25, ..options() },
+            RawOptions {
+                jobs: 1.5,
+                ..options()
+            },
+            RawOptions {
+                jobs: 0.0,
+                ..options()
+            },
+            RawOptions {
+                jobs: -1.0,
+                ..options()
+            },
+            RawOptions {
+                jobs: f64::NAN,
+                ..options()
+            },
+            RawOptions {
+                jobs: (MAX_JOBS + 1) as f64,
+                ..options()
+            },
+            RawOptions {
+                memory_bytes: f64::INFINITY,
+                ..options()
+            },
+            RawOptions {
+                memory_bytes: 1024.0,
+                ..options()
+            },
+            RawOptions {
+                timeout_ms: 0.0,
+                ..options()
+            },
+            RawOptions {
+                timeout_ms: (MAX_TIMEOUT_MS + 1) as f64,
+                ..options()
+            },
+            RawOptions {
+                max_pixels: (MAX_PIXELS + 1) as f64,
+                ..options()
+            },
+            RawOptions {
+                max_pixels: 0.25,
+                ..options()
+            },
         ];
         for raw in cases {
             let error = check_options(&raw).unwrap_err();
@@ -255,7 +293,11 @@ mod tests {
 
     #[test]
     fn refusals_read_as_code_then_message() {
-        let error = check_options(&RawOptions { jobs: 0.0, ..options() }).unwrap_err();
+        let error = check_options(&RawOptions {
+            jobs: 0.0,
+            ..options()
+        })
+        .unwrap_err();
         assert_eq!(
             error.to_string(),
             format!("invalid_options: jobs must be a whole number from 1 to {MAX_JOBS}.")
@@ -288,10 +330,16 @@ mod tests {
     #[test]
     fn files_are_checked_by_count_name_and_size() {
         let none: [(&str, usize); 0] = [];
-        assert_eq!(check_files(none.into_iter()).unwrap_err().code, codes::NO_FILES);
+        assert_eq!(
+            check_files(none.into_iter()).unwrap_err().code,
+            codes::NO_FILES
+        );
 
         let many = vec![("a.png", 1); MAX_FILES + 1];
-        assert_eq!(check_files(many.into_iter()).unwrap_err().code, codes::TOO_MANY_FILES);
+        assert_eq!(
+            check_files(many.into_iter()).unwrap_err().code,
+            codes::TOO_MANY_FILES
+        );
 
         let bad_name = [("a.png", 1), ("../b.png", 1)];
         let error = check_files(bad_name.into_iter()).unwrap_err();
@@ -299,12 +347,18 @@ mod tests {
         assert!(error.message.starts_with("File 1 "));
 
         let large = [("a.png", MAX_FILE_BYTES as usize + 1)];
-        assert_eq!(check_files(large.into_iter()).unwrap_err().code, codes::FILE_TOO_LARGE);
+        assert_eq!(
+            check_files(large.into_iter()).unwrap_err().code,
+            codes::FILE_TOO_LARGE
+        );
 
         let half = (MAX_TOTAL_BYTES / 16) as usize + 1;
         let total = vec![("a.png", half); 16];
         assert!(half as u64 <= MAX_FILE_BYTES);
-        assert_eq!(check_files(total.into_iter()).unwrap_err().code, codes::INPUT_TOO_LARGE);
+        assert_eq!(
+            check_files(total.into_iter()).unwrap_err().code,
+            codes::INPUT_TOO_LARGE
+        );
 
         let fine = [("a.png", 10), ("trip/b.jpg", 20)];
         assert_eq!(check_files(fine.into_iter()), Ok(()));
@@ -314,7 +368,9 @@ mod tests {
     fn pipeline_files_are_bounded_before_parsing() {
         assert_eq!(check_pipeline_size(MAX_PIPELINE_FILE_BYTES), Ok(()));
         assert_eq!(
-            check_pipeline_size(MAX_PIPELINE_FILE_BYTES + 1).unwrap_err().code,
+            check_pipeline_size(MAX_PIPELINE_FILE_BYTES + 1)
+                .unwrap_err()
+                .code,
             codes::INVALID_PIPELINE
         );
     }

@@ -19,9 +19,10 @@ const app = createApp();
 const server = Bun.serve({
   hostname: env.HOST,
   port: env.PORT,
-  maxRequestBodySize: env.HEXLODE_RUNS_ENABLED === true
-    ? Math.max(SERVER_MAX_REQUEST_BODY_BYTES, RUNS_BODY_MAX_BYTES)
-    : SERVER_MAX_REQUEST_BODY_BYTES,
+  maxRequestBodySize:
+    env.HEXLODE_RUNS_ENABLED === true
+      ? Math.max(SERVER_MAX_REQUEST_BODY_BYTES, RUNS_BODY_MAX_BYTES)
+      : SERVER_MAX_REQUEST_BODY_BYTES,
   idleTimeout: SERVER_IDLE_TIMEOUT_SECONDS,
   fetch: (request, bunServer) => app.fetch(request, { clientAddress: bunServer.requestIP(request)?.address }),
 });

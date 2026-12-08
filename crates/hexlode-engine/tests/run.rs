@@ -15,7 +15,9 @@ use hexlode_format::{NodeSettings, PipelineFile, ValidPipeline};
 use serde_json::{Value, json};
 
 fn fixture(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../packages/conformance/fixtures").join(name)
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../packages/conformance/fixtures")
+        .join(name)
 }
 
 fn sources(names: &[&str]) -> Vec<SourceItem> {
@@ -65,7 +67,12 @@ impl Recorded {
             .lock()
             .unwrap()
             .iter()
-            .map(|event| serde_json::to_value(event).unwrap()["type"].as_str().unwrap().to_owned())
+            .map(|event| {
+                serde_json::to_value(event).unwrap()["type"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned()
+            })
             .collect()
     }
 
@@ -76,7 +83,9 @@ impl Recorded {
             .iter()
             .filter_map(|event| match event {
                 RunEvent::NodeItem {
-                    node_id: id, status, ..
+                    node_id: id,
+                    status,
+                    ..
                 } if id == node_id => Some(*status),
                 _ => None,
             })
@@ -92,12 +101,21 @@ fn events_follow_the_browser_order() {
             node("rename", "rename", json!({ "template": "{name}-copy" })),
             node("output", "output", json!({})),
         ]),
-        json!([link("a", "files", "out", "rename"), link("b", "rename", "out", "output")]),
+        json!([
+            link("a", "files", "out", "rename"),
+            link("b", "rename", "out", "output")
+        ]),
     );
     let recorded = Recorded::new();
     let output = MemoryOutput::new();
     let report = Engine::builtin()
-        .run(&valid, &sources(&["photo.jpg"]), &output, &RunOptions::default(), &recorded.sink())
+        .run(
+            &valid,
+            &sources(&["photo.jpg"]),
+            &output,
+            &RunOptions::default(),
+            &recorded.sink(),
+        )
         .unwrap();
     assert_eq!(report.status, RunStatus::Complete);
     assert_eq!(
@@ -129,17 +147,33 @@ fn items_skip_nodes_that_do_not_accept_them() {
             node("convert", "convert", json!({ "format": "jpeg" })),
             node("optimize", "optimize-png", json!({})),
         ]),
-        json!([link("a", "files", "out", "convert"), link("b", "convert", "out", "optimize")]),
+        json!([
+            link("a", "files", "out", "convert"),
+            link("b", "convert", "out", "optimize")
+        ]),
     );
     let recorded = Recorded::new();
     let report = Engine::builtin()
-        .run(&valid, &sources(&["photo.png"]), &MemoryOutput::new(), &RunOptions::default(), &recorded.sink())
+        .run(
+            &valid,
+            &sources(&["photo.png"]),
+            &MemoryOutput::new(),
+            &RunOptions::default(),
+            &recorded.sink(),
+        )
         .unwrap();
     assert_eq!(recorded.statuses("convert"), [ItemStatus::Processed]);
     assert_eq!(recorded.statuses("optimize"), [ItemStatus::Skipped]);
     assert!(report.failures.is_empty());
-    let optimize = report.nodes.iter().find(|counts| counts.node_id == "optimize").unwrap();
-    assert_eq!((optimize.processed, optimize.skipped, optimize.failed), (0, 1, 0));
+    let optimize = report
+        .nodes
+        .iter()
+        .find(|counts| counts.node_id == "optimize")
+        .unwrap();
+    assert_eq!(
+        (optimize.processed, optimize.skipped, optimize.failed),
+        (0, 1, 0)
+    );
 }
 
 #[test]
@@ -147,7 +181,11 @@ fn unimplemented_nodes_fail_their_items_and_other_branches_go_on() {
     let valid = pipeline(
         json!([
             node("files", "files", json!({})),
-            node("filter", "filter", json!({ "rules": [{ "id": "png", "field": "format", "operator": "is", "formats": ["png"] }] })),
+            node(
+                "filter",
+                "filter",
+                json!({ "rules": [{ "id": "png", "field": "format", "operator": "is", "formats": ["png"] }] })
+            ),
             node("palette", "palette", json!({})),
             node("output", "output", json!({})),
         ]),
@@ -162,15 +200,28 @@ fn unimplemented_nodes_fail_their_items_and_other_branches_go_on() {
     let mut registry = Registry::builtin();
     registry.register("palette", |_| None);
     let report = Engine::new(registry)
-        .run(&valid, &sources(&["photo.jpg", "location.png"]), &MemoryOutput::new(), &RunOptions::default(), &|_: &RunEvent| {})
+        .run(
+            &valid,
+            &sources(&["photo.jpg", "location.png"]),
+            &MemoryOutput::new(),
+            &RunOptions::default(),
+            &|_: &RunEvent| {},
+        )
         .unwrap();
     assert_eq!(report.status, RunStatus::Complete);
     assert_eq!(report.failures.len(), 1);
     let failure = &report.failures[0];
-    assert_eq!((failure.node_id.as_str(), failure.code.as_str()), ("palette", "not_implemented"));
+    assert_eq!(
+        (failure.node_id.as_str(), failure.code.as_str()),
+        ("palette", "not_implemented")
+    );
     assert_eq!(failure.source, Some(1));
     assert_eq!(failure.name.as_deref(), Some("location.png"));
-    let delivered: Vec<&str> = report.deliveries[0].files.iter().map(|file| file.name.as_str()).collect();
+    let delivered: Vec<&str> = report.deliveries[0]
+        .files
+        .iter()
+        .map(|file| file.name.as_str())
+        .collect();
     assert_eq!(delivered, ["photo.jpg"]);
 }
 
@@ -178,7 +229,11 @@ fn unimplemented_nodes_fail_their_items_and_other_branches_go_on() {
 struct Reverse;
 
 impl Node for Reverse {
-    fn run(&self, input: NodeInput<'_>, _context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        _context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::All { count, .. } = input else {
             return Err(NodeError::new("wrong_item", "Reverse combines items."));
         };
@@ -225,7 +280,11 @@ fn combining_nodes_pass_items_on_by_reference() {
         .unwrap();
     assert!(report.failures.is_empty(), "{:?}", report.failures);
     // The direct Output does not wait for the combining node; the other one does.
-    let delivered: Vec<String> = report.deliveries.iter().map(|delivery| delivery.node_id.clone()).collect();
+    let delivered: Vec<String> = report
+        .deliveries
+        .iter()
+        .map(|delivery| delivery.node_id.clone())
+        .collect();
     assert_eq!(delivered, ["direct", "output"]);
     // Passed items keep their order and their sources.
     let combined = &report.deliveries[1];
@@ -234,7 +293,14 @@ fn combining_nodes_pass_items_on_by_reference() {
         .iter()
         .map(|file| (file.name.as_str(), file.source))
         .collect();
-    assert_eq!(names, [("photo.jpg", Some(0)), ("location.png", Some(1)), ("photo.png", Some(2))]);
+    assert_eq!(
+        names,
+        [
+            ("photo.jpg", Some(0)),
+            ("location.png", Some(1)),
+            ("photo.png", Some(2))
+        ]
+    );
     assert_eq!(recorded.statuses("combine"), [ItemStatus::Processed]);
     // Output saw each passed item with its source.
     let sources_at_output: Vec<Option<usize>> = recorded
@@ -243,7 +309,9 @@ fn combining_nodes_pass_items_on_by_reference() {
         .unwrap()
         .iter()
         .filter_map(|event| match event {
-            RunEvent::NodeItem { node_id, source, .. } if node_id == "output" => Some(*source),
+            RunEvent::NodeItem {
+                node_id, source, ..
+            } if node_id == "output" => Some(*source),
             _ => None,
         })
         .collect();
@@ -253,7 +321,10 @@ fn combining_nodes_pass_items_on_by_reference() {
 #[test]
 fn cancelled_runs_stop_before_any_item() {
     let valid = pipeline(
-        json!([node("files", "files", json!({})), node("output", "output", json!({}))]),
+        json!([
+            node("files", "files", json!({})),
+            node("output", "output", json!({}))
+        ]),
         json!([link("a", "files", "out", "output")]),
     );
     let options = RunOptions {
@@ -262,7 +333,13 @@ fn cancelled_runs_stop_before_any_item() {
     };
     let recorded = Recorded::new();
     let report = Engine::builtin()
-        .run(&valid, &sources(&["photo.jpg"]), &MemoryOutput::new(), &options, &recorded.sink())
+        .run(
+            &valid,
+            &sources(&["photo.jpg"]),
+            &MemoryOutput::new(),
+            &options,
+            &recorded.sink(),
+        )
         .unwrap();
     assert_eq!(report.status, RunStatus::Cancelled);
     assert!(!recorded.types().contains(&"item-finished".to_owned()));
@@ -277,11 +354,20 @@ fn resized_images_are_encoded_in_their_own_format() {
             node("resize", "resize", json!({ "mode": "width", "width": 24 })),
             node("output", "output", json!({})),
         ]),
-        json!([link("a", "files", "out", "resize"), link("b", "resize", "out", "output")]),
+        json!([
+            link("a", "files", "out", "resize"),
+            link("b", "resize", "out", "output")
+        ]),
     );
     let output = MemoryOutput::new();
     let report = Engine::builtin()
-        .run(&valid, &sources(&["photo.png", "alpha.png"]), &output, &RunOptions::default(), &|_: &RunEvent| {})
+        .run(
+            &valid,
+            &sources(&["photo.png", "alpha.png"]),
+            &output,
+            &RunOptions::default(),
+            &|_: &RunEvent| {},
+        )
         .unwrap();
     assert!(report.failures.is_empty(), "{:?}", report.failures);
     let files = output.files("output");
@@ -289,9 +375,15 @@ fn resized_images_are_encoded_in_their_own_format() {
     assert_eq!(names, ["photo.png", "alpha.png"]);
     for (_, bytes) in &files {
         let file = inspect_file(bytes, &ItemLimits::default()).unwrap();
-        assert_eq!((file.format.as_str(), file.width, file.height), ("png", 24, 16));
+        assert_eq!(
+            (file.format.as_str(), file.width, file.height),
+            ("png", 24, 16)
+        );
     }
     let alpha = inspect_file(&files[1].1, &ItemLimits::default()).unwrap();
-    assert!(alpha.pixels.pixel(4, 2).unwrap()[3] < 16, "the top half stays transparent");
+    assert!(
+        alpha.pixels.pixel(4, 2).unwrap()[3] < 16,
+        "the top half stays transparent"
+    );
     assert_eq!(alpha.pixels.pixel(4, 13).unwrap()[3], 255);
 }

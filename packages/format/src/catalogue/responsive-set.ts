@@ -6,11 +6,7 @@ import { ALL_IMAGE_TYPES, itemType, keptTypes, union } from "#/item-types";
 import type { ItemTypeSet } from "#/types";
 
 const schema = z.object({
-  widths: z
-    .array(z.number().int().min(16).max(MAX_RESIZE_DIMENSION))
-    .min(1)
-    .max(12)
-    .default([480, 960, 1440, 1920]),
+  widths: z.array(z.number().int().min(16).max(MAX_RESIZE_DIMENSION)).min(1).max(12).default([480, 960, 1440, 1920]),
   format: z.enum(["original", "webp", "avif", "jpeg", "png"]).default("webp"),
   quality: z.number().int().min(1).max(100).default(80),
   /** The `sizes` attribute: how wide the image shows at each screen width. */

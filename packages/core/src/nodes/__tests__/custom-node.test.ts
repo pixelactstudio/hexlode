@@ -33,7 +33,14 @@ const CUSTOM: LoadedCustomNode = { sha256: SHA, manifest: MANIFEST, bytes: new U
 /** A 2 × 1 image with its pixels already decoded, so no codec is needed. */
 function imageSource(index: number): SourceItem {
   const item: ImageItem = {
-    meta: { kind: "image", format: "png", name: `photo-${index}.png`, width: 2, height: 1, source: { size: 10, format: "png" } },
+    meta: {
+      kind: "image",
+      format: "png",
+      name: `photo-${index}.png`,
+      width: 2,
+      height: 1,
+      source: { size: 10, format: "png" },
+    },
     payload: {
       pixels: { width: 2, height: 1, data: new Uint8ClampedArray([1, 2, 3, 255, 4, 5, 6, 255]) },
       metadata: {},
@@ -118,7 +125,12 @@ describe("custom nodes in the engine", () => {
     expect(result.status).toBe("complete");
     expect(items).toHaveLength(0);
     expect(events).toContainEqual(
-      expect.objectContaining({ type: "node-item", nodeId: "custom", status: "failed", error: "Custom nodes cannot run here." }),
+      expect.objectContaining({
+        type: "node-item",
+        nodeId: "custom",
+        status: "failed",
+        error: "Custom nodes cannot run here.",
+      }),
     );
   });
 
@@ -149,7 +161,12 @@ describe("customNodeDefinition", () => {
   const definition: AnyNodeDefinition = customNodeDefinition(CUSTOM);
 
   it("names the node after its manifest and its type after its module", () => {
-    expect(definition).toMatchObject({ type: TYPE, label: "Posterize", description: MANIFEST.description, mode: "each" });
+    expect(definition).toMatchObject({
+      type: TYPE,
+      label: "Posterize",
+      description: MANIFEST.description,
+      mode: "each",
+    });
     expect(definition.ports({}).map((port) => port.id)).toEqual(["out"]);
   });
 

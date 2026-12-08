@@ -2,13 +2,7 @@
  * Autopilot's rules and the files each has seen, in IndexedDB: folder handles can only be kept
  * there. Records that do not parse are left out rather than trusted.
  */
-import {
-  AUTOPILOT_DB,
-  AUTOPILOT_DB_VERSION,
-  MAX_RULES,
-  RULES_STORE,
-  SEEN_STORE,
-} from "#/features/autopilot/constants";
+import { AUTOPILOT_DB, AUTOPILOT_DB_VERSION, MAX_RULES, RULES_STORE, SEEN_STORE } from "#/features/autopilot/constants";
 import type { AutopilotRule, SeenFile } from "#/features/autopilot/types";
 import { ruleSchema, seenRecordSchema } from "#/features/autopilot/validators";
 

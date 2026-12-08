@@ -6,28 +6,28 @@
  *
  * Inline styles only: the screenshot is taken from a bare HTML page without the app's CSS.
  */
-import { Boxes, ShieldCheck, Workflow } from 'lucide-react'
-import type { ComponentType, CSSProperties, SVGProps } from 'react'
+import { Boxes, ShieldCheck, Workflow } from "lucide-react";
+import type { ComponentType, CSSProperties, SVGProps } from "react";
 
-import { BUILT_IN_TOOL_ICONS } from '#/features/built-in-tools/tool-ui'
-import { QUICK_TOOL_ICONS } from '#/features/quick-tools/tool-ui'
-import { SEO_PAGES, SHARE_CARD, SITE_URL } from '#/features/seo/constants'
-import type { SeoPage } from '#/features/seo/types'
+import { BUILT_IN_TOOL_ICONS } from "#/features/built-in-tools/tool-ui";
+import { QUICK_TOOL_ICONS } from "#/features/quick-tools/tool-ui";
+import { SEO_PAGES, SHARE_CARD, SITE_URL } from "#/features/seo/constants";
+import type { SeoPage } from "#/features/seo/types";
 
 /** The dark theme's values, so the card looks like the app. */
 const INK = {
-  page: '#0a0a0a',
-  card: '#111111',
-  muted: '#171717',
-  border: 'rgba(255, 255, 255, 0.09)',
-  primary: '#fafafa',
-  secondary: '#a3a3a3',
-  red: '#ff6f6c',
-  pink: '#f273aa',
-  orange: '#ff9a5c',
-}
+  page: "#0a0a0a",
+  card: "#111111",
+  muted: "#171717",
+  border: "rgba(255, 255, 255, 0.09)",
+  primary: "#fafafa",
+  secondary: "#a3a3a3",
+  red: "#ff6f6c",
+  pink: "#f273aa",
+  orange: "#ff9a5c",
+};
 
-const FONT = 'Figtree, sans-serif'
+const FONT = "Figtree, sans-serif";
 
 const PAGE_ICONS: Record<SeoPage, ComponentType<SVGProps<SVGSVGElement>>> = {
   ...QUICK_TOOL_ICONS,
@@ -36,25 +36,25 @@ const PAGE_ICONS: Record<SeoPage, ComponentType<SVGProps<SVGSVGElement>>> = {
   studio: Workflow,
   hub: Boxes,
   privacy: ShieldCheck,
-}
+};
 
 export interface ShareCardAssets {
   /** The logomark, as a data URL. */
-  mark: string
+  mark: string;
   /** The dark Studio screenshot, as a data URL. */
-  studio: string
+  studio: string;
 }
 
 export function ShareCard({ page, assets }: { page: SeoPage; assets: ShareCardAssets }) {
-  const { card } = SEO_PAGES[page]
-  const withShot = card.art === 'studio'
+  const { card } = SEO_PAGES[page];
+  const withShot = card.art === "studio";
   return (
     <div
       style={{
-        position: 'relative',
+        position: "relative",
         width: SHARE_CARD.width,
         height: SHARE_CARD.height,
-        overflow: 'hidden',
+        overflow: "hidden",
         background: INK.page,
         color: INK.primary,
         fontFamily: FONT,
@@ -64,25 +64,25 @@ export function ShareCard({ page, assets }: { page: SeoPage; assets: ShareCardAs
       {withShot ? <StudioShot src={assets.studio} /> : <IconArt page={page} />}
       <div
         style={{
-          position: 'absolute',
+          position: "absolute",
           inset: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '56px 64px',
+          display: "flex",
+          flexDirection: "column",
+          padding: "56px 64px",
         }}
       >
-        <header style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <header style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <img src={assets.mark} alt="" width={44} height={44} />
-          <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.02em' }}>Hexlode</span>
-          <span style={{ marginLeft: 'auto', color: INK.secondary, fontSize: 20 }}>
-            {SITE_URL.replace('https://', '')}
+          <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-0.02em" }}>Hexlode</span>
+          <span style={{ marginLeft: "auto", color: INK.secondary, fontSize: 20 }}>
+            {SITE_URL.replace("https://", "")}
           </span>
         </header>
         <div
           style={{
-            marginTop: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
+            marginTop: "auto",
+            display: "flex",
+            flexDirection: "column",
             gap: 20,
             maxWidth: withShot ? 560 : 680,
           }}
@@ -92,8 +92,8 @@ export function ShareCard({ page, assets }: { page: SeoPage; assets: ShareCardAs
               color: INK.red,
               fontSize: 18,
               fontWeight: 700,
-              letterSpacing: '0.16em',
-              textTransform: 'uppercase',
+              letterSpacing: "0.16em",
+              textTransform: "uppercase",
             }}
           >
             {card.eyebrow}
@@ -104,18 +104,18 @@ export function ShareCard({ page, assets }: { page: SeoPage; assets: ShareCardAs
               fontSize: withShot ? 62 : 66,
               fontWeight: 700,
               lineHeight: 1.04,
-              letterSpacing: '-0.045em',
+              letterSpacing: "-0.045em",
             }}
           >
-            <span style={{ display: 'block' }}>{card.title}</span>
+            <span style={{ display: "block" }}>{card.title}</span>
             <span
               style={{
-                display: 'block',
+                display: "block",
                 paddingBottom: 6,
                 background: `linear-gradient(90deg, ${INK.red}, ${INK.pink})`,
-                WebkitBackgroundClip: 'text',
-                backgroundClip: 'text',
-                color: 'transparent',
+                WebkitBackgroundClip: "text",
+                backgroundClip: "text",
+                color: "transparent",
               }}
             >
               {card.accent}
@@ -127,7 +127,7 @@ export function ShareCard({ page, assets }: { page: SeoPage; assets: ShareCardAs
               color: INK.secondary,
               fontSize: 25,
               lineHeight: 1.4,
-              textWrap: 'pretty',
+              textWrap: "pretty",
             }}
           >
             {card.body}
@@ -136,8 +136,8 @@ export function ShareCard({ page, assets }: { page: SeoPage; assets: ShareCardAs
         <footer
           style={{
             marginTop: 36,
-            display: 'flex',
-            flexWrap: 'wrap',
+            display: "flex",
+            flexWrap: "wrap",
             gap: 10,
             maxWidth: withShot ? 580 : 760,
           }}
@@ -150,18 +150,18 @@ export function ShareCard({ page, assets }: { page: SeoPage; assets: ShareCardAs
         </footer>
       </div>
     </div>
-  )
+  );
 }
 
 const chipStyle: CSSProperties = {
   border: `1px solid ${INK.border}`,
   background: INK.card,
   borderRadius: 999,
-  padding: '7px 16px',
+  padding: "7px 16px",
   fontSize: 18,
   fontWeight: 500,
   color: INK.primary,
-}
+};
 
 /** The home page hero's grid and glow, faded towards the bottom. */
 function Backdrop() {
@@ -169,28 +169,28 @@ function Backdrop() {
     <>
       <div
         style={{
-          position: 'absolute',
+          position: "absolute",
           inset: 0,
           backgroundImage: `linear-gradient(to right, ${INK.border} 1px, transparent 1px), linear-gradient(to bottom, ${INK.border} 1px, transparent 1px)`,
-          backgroundSize: '56px 56px',
-          maskImage: 'radial-gradient(ellipse 80% 70% at 30% 0%, black, transparent)',
+          backgroundSize: "56px 56px",
+          maskImage: "radial-gradient(ellipse 80% 70% at 30% 0%, black, transparent)",
         }}
       />
       <div
         style={{
-          position: 'absolute',
+          position: "absolute",
           top: -320,
           left: 80,
           width: 1000,
           height: 560,
-          borderRadius: '50%',
+          borderRadius: "50%",
           background: `linear-gradient(90deg, ${INK.orange}, ${INK.red}, ${INK.pink})`,
           opacity: 0.22,
-          filter: 'blur(110px)',
+          filter: "blur(110px)",
         }}
       />
     </>
-  )
+  );
 }
 
 /** The real Studio, in a window frame that runs off the right edge. */
@@ -198,7 +198,7 @@ function StudioShot({ src }: { src: string }) {
   return (
     <div
       style={{
-        position: 'absolute',
+        position: "absolute",
         top: 128,
         left: 660,
         width: 820,
@@ -206,42 +206,39 @@ function StudioShot({ src }: { src: string }) {
         borderRadius: 18,
         border: `1px solid ${INK.border}`,
         background: INK.card,
-        boxShadow: '0 40px 80px rgba(0, 0, 0, 0.6)',
+        boxShadow: "0 40px 80px rgba(0, 0, 0, 0.6)",
       }}
     >
-      <div style={{ display: 'flex', gap: 7, padding: '4px 8px 10px' }}>
+      <div style={{ display: "flex", gap: 7, padding: "4px 8px 10px" }}>
         {[0, 1, 2].map((dot) => (
-          <span
-            key={dot}
-            style={{ width: 11, height: 11, borderRadius: '50%', background: '#3d3d3d' }}
-          />
+          <span key={dot} style={{ width: 11, height: 11, borderRadius: "50%", background: "#3d3d3d" }} />
         ))}
       </div>
       <img
         src={src}
         alt=""
         style={{
-          display: 'block',
-          width: '100%',
+          display: "block",
+          width: "100%",
           borderRadius: 10,
           border: `1px solid ${INK.border}`,
         }}
       />
     </div>
-  )
+  );
 }
 
 /** The page's icon on a large tinted tile, inside rings that fade out. */
 function IconArt({ page }: { page: SeoPage }) {
-  const PageIcon = PAGE_ICONS[page]
-  const centre = { x: 960, y: 290 }
+  const PageIcon = PAGE_ICONS[page];
+  const centre = { x: 960, y: 290 };
   return (
     <>
       {[420, 330, 240].map((size, index) => (
         <div
           key={size}
           style={{
-            position: 'absolute',
+            position: "absolute",
             left: centre.x - size / 2,
             top: centre.y - size / 2,
             width: size,
@@ -253,15 +250,15 @@ function IconArt({ page }: { page: SeoPage }) {
       ))}
       <div
         style={{
-          position: 'absolute',
+          position: "absolute",
           left: centre.x - 80,
           top: centre.y - 80,
           width: 160,
           height: 160,
           borderRadius: 40,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
           background: `linear-gradient(140deg, ${INK.red}, ${INK.pink})`,
           boxShadow: `0 30px 90px rgba(255, 22, 22, 0.35)`,
           color: INK.page,
@@ -270,5 +267,5 @@ function IconArt({ page }: { page: SeoPage }) {
         <PageIcon width={76} height={76} strokeWidth={1.75} />
       </div>
     </>
-  )
+  );
 }

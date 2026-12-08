@@ -140,10 +140,22 @@ impl EncoderSettings {
     /// The default settings of a format with the given quality, for the formats that take one.
     pub fn with_quality(format: ItemFormat, quality: u32) -> Option<Self> {
         Some(match Self::default_for(format)? {
-            Self::Jpeg(settings) => Self::Jpeg(JpegSettings { quality, ..settings }),
-            Self::Webp(settings) => Self::Webp(WebpSettings { quality, ..settings }),
-            Self::Avif(settings) => Self::Avif(AvifSettings { quality, ..settings }),
-            Self::Jxl(settings) => Self::Jxl(JxlSettings { quality, ..settings }),
+            Self::Jpeg(settings) => Self::Jpeg(JpegSettings {
+                quality,
+                ..settings
+            }),
+            Self::Webp(settings) => Self::Webp(WebpSettings {
+                quality,
+                ..settings
+            }),
+            Self::Avif(settings) => Self::Avif(AvifSettings {
+                quality,
+                ..settings
+            }),
+            Self::Jxl(settings) => Self::Jxl(JxlSettings {
+                quality,
+                ..settings
+            }),
             other => other,
         })
     }
@@ -561,15 +573,24 @@ impl BestFormatSettings {
             None => defaults.formats,
             Some(values) => {
                 if values.is_empty() || values.len() > 5 {
-                    return Err(SettingsError::new("formats", "must list one to five formats"));
+                    return Err(SettingsError::new(
+                        "formats",
+                        "must list one to five formats",
+                    ));
                 }
                 values
                     .iter()
                     .enumerate()
                     .map(|(index, value)| {
-                        value.as_str().and_then(CandidateFormat::parse).ok_or_else(|| {
-                            SettingsError::new(format!("formats.{index}"), "is not a candidate format")
-                        })
+                        value
+                            .as_str()
+                            .and_then(CandidateFormat::parse)
+                            .ok_or_else(|| {
+                                SettingsError::new(
+                                    format!("formats.{index}"),
+                                    "is not a candidate format",
+                                )
+                            })
                     })
                     .collect::<Result<_, _>>()?
             }
@@ -635,7 +656,10 @@ impl ResponsiveSetSettings {
             None => defaults.widths,
             Some(values) => {
                 if values.is_empty() || values.len() > 12 {
-                    return Err(SettingsError::new("widths", "must list one to twelve widths"));
+                    return Err(SettingsError::new(
+                        "widths",
+                        "must list one to twelve widths",
+                    ));
                 }
                 whole_entries("widths", values, 16, MAX_RESIZE_DIMENSION)?
             }
@@ -968,7 +992,10 @@ mod tests {
     fn convert_produces_its_format_or_kept_formats() {
         let mut settings = convert(&json!({ "format": "avif" })).unwrap();
         let heic = ItemTypeSet::single(ItemFormat::Heic);
-        assert_eq!(settings.produces(heic), ItemTypeSet::single(ItemFormat::Avif));
+        assert_eq!(
+            settings.produces(heic),
+            ItemTypeSet::single(ItemFormat::Avif)
+        );
         settings.format = ConvertFormat::Original;
         assert_eq!(settings.produces(heic), kept_types(heic));
         settings.keep_smaller = true;

@@ -75,7 +75,11 @@ fn read_text(path: &Path) -> Result<String, Failure> {
         return Err(too_large());
     }
     String::from_utf8(bytes).map_err(|_| {
-        Failure::new(Exit::Pipeline, "not_pipeline_file", "This is not a .hexlode file.")
+        Failure::new(
+            Exit::Pipeline,
+            "not_pipeline_file",
+            "This is not a .hexlode file.",
+        )
     })
 }
 
@@ -113,7 +117,10 @@ mod tests {
     #[test]
     fn links_are_unpacked() {
         let file = PipelineFile::import(PIPELINE).unwrap().file;
-        let link = format!("https://hexlode.app/tools/shared#{}", link_payload(&file).unwrap());
+        let link = format!(
+            "https://hexlode.app/tools/shared#{}",
+            link_payload(&file).unwrap()
+        );
         assert_eq!(read_pipeline(&link).unwrap().file.name, "Copy");
         let fragment = format!("#{}", link_payload(&file).unwrap());
         assert_eq!(read_pipeline(&fragment).unwrap().file.name, "Copy");
@@ -125,23 +132,35 @@ mod tests {
         let path = folder.path().join("bad.hexlode");
         fs::write(&path, "not json").unwrap();
         let failure = read_pipeline(path.to_str().unwrap()).unwrap_err();
-        assert_eq!((failure.exit, failure.code.as_str()), (Exit::Pipeline, "not_pipeline_file"));
+        assert_eq!(
+            (failure.exit, failure.code.as_str()),
+            (Exit::Pipeline, "not_pipeline_file")
+        );
 
         fs::write(&path, [0xff, 0xfe, 0x00]).unwrap();
         let failure = read_pipeline(path.to_str().unwrap()).unwrap_err();
         assert_eq!(failure.code, "not_pipeline_file");
 
         let failure = read_pipeline("#1.!!!").unwrap_err();
-        assert_eq!((failure.exit, failure.code.as_str()), (Exit::Pipeline, "link_damaged"));
+        assert_eq!(
+            (failure.exit, failure.code.as_str()),
+            (Exit::Pipeline, "link_damaged")
+        );
     }
 
     #[test]
     fn missing_files_and_folders_are_input_failures() {
         let failure = read_pipeline("no/such/file.hexlode").unwrap_err();
-        assert_eq!((failure.exit, failure.code.as_str()), (Exit::Input, "pipeline_missing"));
+        assert_eq!(
+            (failure.exit, failure.code.as_str()),
+            (Exit::Input, "pipeline_missing")
+        );
         let folder = tempfile::tempdir().unwrap();
         let failure = read_pipeline(folder.path().to_str().unwrap()).unwrap_err();
-        assert_eq!((failure.exit, failure.code.as_str()), (Exit::Input, "pipeline_unreadable"));
+        assert_eq!(
+            (failure.exit, failure.code.as_str()),
+            (Exit::Input, "pipeline_unreadable")
+        );
     }
 
     #[test]
@@ -151,6 +170,9 @@ mod tests {
         let file = File::create(&path).unwrap();
         file.set_len(MAX_PIPELINE_FILE_BYTES as u64 + 10).unwrap();
         let failure = read_pipeline(path.to_str().unwrap()).unwrap_err();
-        assert_eq!((failure.exit, failure.code.as_str()), (Exit::Pipeline, "too_large"));
+        assert_eq!(
+            (failure.exit, failure.code.as_str()),
+            (Exit::Pipeline, "too_large")
+        );
     }
 }

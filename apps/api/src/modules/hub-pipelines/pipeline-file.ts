@@ -38,10 +38,7 @@ function checkPipelineFile(file: PipelineFile): HubPipelineFile {
 async function requirePublishedCustomNodes(database: Database, file: HubPipelineFile): Promise<void> {
   const wanted = [...new Set(file.requires?.customNodes.map((node) => node.sha256) ?? [])];
   if (wanted.length === 0) return;
-  const found = await database
-    .select({ sha256: hubNode.sha256 })
-    .from(hubNode)
-    .where(inArray(hubNode.sha256, wanted));
+  const found = await database.select({ sha256: hubNode.sha256 }).from(hubNode).where(inArray(hubNode.sha256, wanted));
   if (found.length !== wanted.length) throw new UnknownCustomNodeError();
 }
 

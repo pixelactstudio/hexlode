@@ -39,7 +39,10 @@ pub struct RunRequest<'a> {
 }
 
 /// Checks each file, refusing those that are not images Hexlode takes.
-pub fn check_sources(files: &[InputFile], limits: &ItemLimits) -> (Vec<SourceItem>, Vec<RefusedInput>) {
+pub fn check_sources(
+    files: &[InputFile],
+    limits: &ItemLimits,
+) -> (Vec<SourceItem>, Vec<RefusedInput>) {
     let mut sources = Vec::with_capacity(files.len());
     let mut refused = Vec::new();
     for file in files {
@@ -132,7 +135,9 @@ fn stop_on_interrupt(cancel: &Arc<AtomicBool>) {
         }
     });
     if let Err(error) = installed {
-        print_stderr(&[format!("hexlode: Ctrl-C will not stop the run cleanly: {error}")]);
+        print_stderr(&[format!(
+            "hexlode: Ctrl-C will not stop the run cleanly: {error}"
+        )]);
     }
 }
 
@@ -171,7 +176,10 @@ pub fn command(args: &RunArgs) -> Result<Exit, Failure> {
     };
     let (sources, refused_inputs) = check_sources(&files, &options.item_limits);
     // Events name sources by their index among the sources that passed their checks.
-    let names: Vec<String> = sources.iter().map(|source| source.name().to_owned()).collect();
+    let names: Vec<String> = sources
+        .iter()
+        .map(|source| source.name().to_owned())
+        .collect();
     let progress = Progress::stderr(mode, &pipeline, names);
     let request = RunRequest {
         pipeline: &pipeline,
@@ -181,7 +189,9 @@ pub fn command(args: &RunArgs) -> Result<Exit, Failure> {
         overwrite: args.overwrite,
         options,
     };
-    let summary = execute(&engine, request, &|event: &RunEvent| progress.observe(event))?;
+    let summary = execute(&engine, request, &|event: &RunEvent| {
+        progress.observe(event)
+    })?;
     progress.finish();
     if args.json {
         print_json(&summary)?;

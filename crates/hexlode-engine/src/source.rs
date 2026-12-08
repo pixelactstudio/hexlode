@@ -81,7 +81,10 @@ fn meta_for(
     if !codec::can_decode(probe.format) {
         return Err(NodeError::new(
             codes::UNSUPPORTED_FORMAT,
-            format!("This build of Hexlode cannot read {} images.", probe.format.label()),
+            format!(
+                "This build of Hexlode cannot read {} images.",
+                probe.format.label()
+            ),
         ));
     }
     Ok(ItemMeta {
@@ -115,7 +118,9 @@ impl SourceItem {
         let meta = match meta_for(name, size, &header, limits) {
             Ok(meta) => meta,
             // Some JPEGs keep large thumbnails before the frame header, so read the whole file.
-            Err(error) if size > HEADER_READ_BYTES as u64 && error.code != codes::INVALID_DIMENSIONS => {
+            Err(error)
+                if size > HEADER_READ_BYTES as u64 && error.code != codes::INVALID_DIMENSIONS =>
+            {
                 let whole = read_prefix(path, limits.max_input_bytes)?;
                 meta_for(name, size, &whole, limits)?
             }
@@ -197,8 +202,8 @@ pub(crate) mod tests {
     use hexlode_format::{ItemFormat, ItemKind};
 
     use super::*;
-    use crate::pixels::Pixels;
     use crate::item::ImageMetadata;
+    use crate::pixels::Pixels;
 
     /// Pixels whose left half is red and right half blue.
     pub(crate) fn halves(width: u32, height: u32) -> Pixels {
@@ -289,8 +294,8 @@ pub(crate) mod tests {
 
     #[test]
     fn files_that_are_not_images_are_refused() {
-        let error = SourceItem::from_bytes(b"hello".to_vec(), "a.txt", &ItemLimits::default())
-            .unwrap_err();
+        let error =
+            SourceItem::from_bytes(b"hello".to_vec(), "a.txt", &ItemLimits::default()).unwrap_err();
         assert_eq!(error.code, codes::UNSUPPORTED_FORMAT);
     }
 
@@ -311,15 +316,26 @@ pub(crate) mod tests {
 
     #[test]
     fn missing_files_cannot_be_read() {
-        let error = SourceItem::from_path(Path::new("/nonexistent/a.png"), "a.png", &ItemLimits::default())
-            .unwrap_err();
+        let error = SourceItem::from_path(
+            Path::new("/nonexistent/a.png"),
+            "a.png",
+            &ItemLimits::default(),
+        )
+        .unwrap_err();
         assert_eq!(error.code, codes::READ_FAILED);
     }
 
     #[test]
     fn test_items_are_well_formed() {
         let item = alpha_item();
-        assert!(item.image().unwrap().pixels.get().unwrap().has_transparency());
+        assert!(
+            item.image()
+                .unwrap()
+                .pixels
+                .get()
+                .unwrap()
+                .has_transparency()
+        );
         assert_eq!(png_item().meta.width, Some(4));
         assert_eq!(encoded_item("a.png", b"abc").memory_bytes(), 3);
     }

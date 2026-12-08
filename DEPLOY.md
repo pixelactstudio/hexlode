@@ -14,17 +14,17 @@ run your own copy on any Docker host, see [Self-hosting with Docker Compose](#se
 Both are built for `linux/amd64` and `linux/arm64`, each on a native runner, and scanned with Trivy
 before they are pushed. The `Release` workflow publishes them on every push to `main`.
 
-| Image | App | Port | Health route |
-| --- | --- | --- | --- |
-| `ghcr.io/pixelactstudio/hexlode` | web | `3000` | `GET /api/health` |
-| `ghcr.io/pixelactstudio/hexlode-api` | API | see `apps/api/Dockerfile` | `GET /health` |
+| Image                                | App | Port                      | Health route      |
+| ------------------------------------ | --- | ------------------------- | ----------------- |
+| `ghcr.io/pixelactstudio/hexlode`     | web | `3000`                    | `GET /api/health` |
+| `ghcr.io/pixelactstudio/hexlode-api` | API | see `apps/api/Dockerfile` | `GET /health`     |
 
-| Tag | Updated |
-| --- | --- |
-| `latest` | When that app is released. Production runs this tag. |
+| Tag            | Updated                                                                                                                |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `latest`       | When that app is released. Production runs this tag.                                                                   |
 | `1.2.3`, `1.2` | When that app is released: merging the Release Please pull request tags the web app `v1.2.3` and the API `api-v1.2.3`. |
-| `main` | On every merge to `main`, released or not. Staging runs this tag. |
-| `sha-abc1234` | On every build. Use it to pin or roll back to one commit. |
+| `main`         | On every merge to `main`, released or not. Staging runs this tag.                                                      |
+| `sha-abc1234`  | On every build. Use it to pin or roll back to one commit.                                                              |
 
 The web container listens on port `3000`, runs as an unprivileged user, and answers
 `GET /api/health` with `{"status":"ok","version":"…"}`. Its built-in health check calls that route.
@@ -52,14 +52,14 @@ In your Dokploy project: **Create Service → Application**. On the **General** 
 On the **Environment** tab, add what you use. Every variable is optional: without any, the app
 runs with analytics and error reports off.
 
-| Variable | What it does |
-| --- | --- |
-| `VITE_POSTHOG_KEY` | PostHog project key. Turns on cookieless analytics. |
-| `VITE_POSTHOG_HOST` | PostHog API host, for example `https://eu.i.posthog.com`. Defaults to the US host. |
-| `VITE_SENTRY_DSN` | Sentry DSN. Turns on error reports, logs and tracing in the browser and on the server. |
-| `VITE_API_URL` | The API's public address, such as `https://api.example.com`. Turns on the Hub, sign-in and Say it. Leave it unset to run without an API. |
-| `HEXLODE_ENVIRONMENT` | `staging` on the staging application. Leave it unset in production, which reports as `production`. |
-| `PORT` | The port the server listens on. Defaults to `3000`; change the domain's port to match. |
+| Variable              | What it does                                                                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_POSTHOG_KEY`    | PostHog project key. Turns on cookieless analytics.                                                                                      |
+| `VITE_POSTHOG_HOST`   | PostHog API host, for example `https://eu.i.posthog.com`. Defaults to the US host.                                                       |
+| `VITE_SENTRY_DSN`     | Sentry DSN. Turns on error reports, logs and tracing in the browser and on the server.                                                   |
+| `VITE_API_URL`        | The API's public address, such as `https://api.example.com`. Turns on the Hub, sign-in and Say it. Leave it unset to run without an API. |
+| `HEXLODE_ENVIRONMENT` | `staging` on the staging application. Leave it unset in production, which reports as `production`.                                       |
+| `PORT`                | The port the server listens on. Defaults to `3000`; change the domain's port to match.                                                   |
 
 The `VITE_*` values are public: they reach every visitor's browser. Never put a secret in a
 variable that starts with `VITE_`. A change takes effect on the next deploy or restart. The image
@@ -126,12 +126,12 @@ Then click **Deploy**. Open `https://your-domain/api/health` to see the running 
 The web app runs as two Dokploy applications from the same image, with the same PostHog key and
 Sentry DSN:
 
-| | Staging | Production |
-| --- | --- | --- |
-| Image | `ghcr.io/pixelactstudio/hexlode:main` | `ghcr.io/pixelactstudio/hexlode:latest` |
-| Deploys when | a pull request is merged into `main` | the Release Please pull request releases the web app |
-| `HEXLODE_ENVIRONMENT` | `staging` | unset |
-| Webhook secret in GitHub | `DOKPLOY_STAGING_WEBHOOK_URL` | `DOKPLOY_WEBHOOK_URL` |
+|                          | Staging                               | Production                                           |
+| ------------------------ | ------------------------------------- | ---------------------------------------------------- |
+| Image                    | `ghcr.io/pixelactstudio/hexlode:main` | `ghcr.io/pixelactstudio/hexlode:latest`              |
+| Deploys when             | a pull request is merged into `main`  | the Release Please pull request releases the web app |
+| `HEXLODE_ENVIRONMENT`    | `staging`                             | unset                                                |
+| Webhook secret in GitHub | `DOKPLOY_STAGING_WEBHOOK_URL`         | `DOKPLOY_WEBHOOK_URL`                                |
 
 So a merged change shows up on staging to test, and reaches production with the next release. Set
 up the staging application like production (steps 1 to 5 above) with the `main` image, its own
@@ -159,11 +159,11 @@ Both applications report to the same Sentry and PostHog projects, labelled with 
 The build uploads source maps to Sentry, then removes them from the image, when it has these
 values. Add them in GitHub under **Settings → Secrets and variables → Actions**:
 
-| Name | Kind | Value |
-| --- | --- | --- |
-| `SENTRY_AUTH_TOKEN` | Secret | An organisation token from Sentry: **Settings → Developer Settings → Organization Tokens**. |
-| `SENTRY_ORG` | Variable | The organisation slug, from the Sentry address: `https://<org>.sentry.io`. |
-| `SENTRY_PROJECT` | Variable | The project slug, from **Settings → Projects**. |
+| Name                | Kind     | Value                                                                                       |
+| ------------------- | -------- | ------------------------------------------------------------------------------------------- |
+| `SENTRY_AUTH_TOKEN` | Secret   | An organisation token from Sentry: **Settings → Developer Settings → Organization Tokens**. |
+| `SENTRY_ORG`        | Variable | The organisation slug, from the Sentry address: `https://<org>.sentry.io`.                  |
+| `SENTRY_PROJECT`    | Variable | The project slug, from **Settings → Projects**.                                             |
 
 Without them the image builds the same and Sentry shows minified stack traces.
 
@@ -215,8 +215,7 @@ other apps there.
 
 ## The API on Dokploy
 
-1. **PostgreSQL.** In the same Dokploy project: **Create Service → Database → PostgreSQL**, version
-   17. Copy its **Internal Connection URL**, so traffic stays on the VPS.
+1. **PostgreSQL.** In the same Dokploy project: **Create Service → Database → PostgreSQL**, version 17. Copy its **Internal Connection URL**, so traffic stays on the VPS.
 2. **The application.** **Create Service → Application**, **Docker** provider, image
    `ghcr.io/pixelactstudio/hexlode-api:latest` (or `:main` for staging). Pull access works as in
    step 1 above.
@@ -265,16 +264,16 @@ docker run -p 3000:3000 -e VITE_POSTHOG_KEY=phc_… -e VITE_SENTRY_DSN=https://�
 
 Under **Settings → Secrets and variables → Actions**:
 
-| Name | Kind | Used for |
-| --- | --- | --- |
-| `DOKPLOY_STAGING_WEBHOOK_URL` | Secret, `staging` environment or repository | Deploying staging after every merge. |
-| `DOKPLOY_WEBHOOK_URL` | Secret, `production` environment or repository | Deploying production after a web release. |
-| `SENTRY_AUTH_TOKEN` | Secret | Uploading source maps and recording deploys. |
-| `SENTRY_ORG`, `SENTRY_PROJECT` | Variables | The same. |
-| `RELEASE_PLEASE_TOKEN` | Secret | A fine-grained token with contents and pull requests write access, so CI runs on the release pull request. |
-| `NPM_TOKEN` | Secret | Publishing `@hexlode/format` and `@hexlode/drop`. An npm automation token. |
-| `TURBO_TOKEN` | Secret, optional | Turbo's remote cache. |
-| `TURBO_TEAM` | Variable, optional | The Turbo team the token belongs to. |
+| Name                           | Kind                                           | Used for                                                                                                   |
+| ------------------------------ | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `DOKPLOY_STAGING_WEBHOOK_URL`  | Secret, `staging` environment or repository    | Deploying staging after every merge.                                                                       |
+| `DOKPLOY_WEBHOOK_URL`          | Secret, `production` environment or repository | Deploying production after a web release.                                                                  |
+| `SENTRY_AUTH_TOKEN`            | Secret                                         | Uploading source maps and recording deploys.                                                               |
+| `SENTRY_ORG`, `SENTRY_PROJECT` | Variables                                      | The same.                                                                                                  |
+| `RELEASE_PLEASE_TOKEN`         | Secret                                         | A fine-grained token with contents and pull requests write access, so CI runs on the release pull request. |
+| `NPM_TOKEN`                    | Secret                                         | Publishing `@hexlode/format` and `@hexlode/drop`. An npm automation token.                                 |
+| `TURBO_TOKEN`                  | Secret, optional                               | Turbo's remote cache.                                                                                      |
+| `TURBO_TEAM`                   | Variable, optional                             | The Turbo team the token belongs to.                                                                       |
 
 Every check runs in GitHub Actions ([ADR 0019](./docs/adr/0019-checks-run-only-in-github-actions.md)).
 Branch protection on `main` should require the `CI OK` check and the `Conventional title` check,
