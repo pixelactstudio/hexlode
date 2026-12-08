@@ -49,6 +49,42 @@ module's own error code.
 `has_imports`, `missing_export`, `bad_signature`, `abi_version`, `bad_manifest`, `out_of_memory`,
 `timeout`, `trap`, `bad_output` and `guest_error` (a negative result from `hexlode_process`).
 
+## The native host and the SDK
+
+`crates/hexlode-wasm-host` runs custom nodes natively on wasmtime, with only its `cranelift`,
+`runtime` and `std` features: no WASI and no threads. It applies the browser's numbers and checks,
+in the browser's order, and reports the same codes.
+
+- **Fuel bounds run time instead of a clock.** wasmtime counts WebAssembly operations, so a module
+  stops at the same point on every machine: 30 billion for a call and 5 billion to read the ABI
+  version and manifest, which stand for the browser's 30 and 5 seconds. Instantiation, and so a
+  start function, runs under the same fuel.
+- **A `ResourceLimiter` grants memory growth up to 512 MB**, tables up to 100,000 elements, and
+  one instance and one memory per store. A refused growth reports `out_of_memory` whatever the
+  module does next. An allocation that returns 0 or memory outside the module's own is
+  `out_of_memory` too, as in the browser.
+- **Every call gets a fresh store and instance.** Every pointer and length a module returns is
+  checked against its memory before the host reads it, and the output header must match the output
+  length and the image limits.
+- **The host checks settings against the manifest before every call** with the same rules as
+  `validateCustomNodeSettings`, fills in defaults, and writes whole numbers without a fraction, so
+  a Rust node parses an integer setting as an integer.
+- **One engine per host, with a bounded cache of compiled modules** keyed by SHA-256, least
+  recently used first out. `Host::load_expecting` refuses bytes whose SHA-256 differs from the one
+  they were fetched under.
+- **The host has two codes of its own** for failures before a module runs: `bad_settings` and
+  `bad_input` (an image outside the limits, or pixels that do not match its size). `engine` means
+  wasmtime could not start.
+- **Where native and browser differ:** shared memories fail to compile natively, so they report
+  `invalid_module` rather than `bad_signature`; modules with more than one memory do too. The
+  settings object reaches the module with its keys in sorted order rather than the manifest's.
+
+`crates/hexlode-node-sdk` writes nodes in Rust. `hexlode_node!` writes the ABI's exports around a
+`fn(&[u8], Image) -> Result<Image, i32>`. The crate is `no_std` with `alloc`; its `runtime` feature
+brings `dlmalloc` as the global allocator and a panic handler that executes `unreachable` at once,
+so a panic is a `trap` rather than a loop until the fuel runs out. All of its unsafe code sits in
+one module, each block with a `// SAFETY:` comment.
+
 ## Costs
 
 - A worker per call adds a few milliseconds to each image, and modules are passed to every engine
@@ -56,3 +92,7 @@ module's own error code.
 - The subset of JSON Schema is deliberately small; richer settings, such as colours or nested
   groups, need a new manifest version that every engine learns at once.
 - A module that never returns holds one worker, or one API thread, until its time limit.
+- Fuel counts operations, not time, so how long a call takes natively depends on the operations
+  it uses and the machine. Compiling a module is not covered by fuel; the 4 MB module limit bounds
+  it.
+- Fuel makes compiled code a little slower, since every block counts what it runs.

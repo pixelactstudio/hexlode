@@ -1,0 +1,24 @@
+[package]
+name = "hexlode-wasm-host"
+description = "Runs Hexlode custom nodes, sandboxed WebAssembly modules, with wasmtime."
+version.workspace = true
+edition.workspace = true
+# wasmtime 48 needs Rust 1.95.
+rust-version = "1.95"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { version = "1.0.219", features = ["derive"] }
+serde_json = "1.0.140"
+sha2 = "0.11.0"
+thiserror = "2.0.12"
+# Only the compiler and the runtime: no WASI, no component model, no GC, no threads, no async.
+wasmtime = { version = "48.0.10", default-features = false, features = ["cranelift", "runtime", "std"] }
+
+[dev-dependencies]
+wat = "1.254.2"
+
+[lints]
+workspace = true

@@ -333,9 +333,13 @@ jobs:
         with:
           command: check bans licenses sources
 
+      # The release profile unwinds for the codecs. The wasm32 standard library is built to abort,
+      # and a crate cannot unwind through it, so the node build overrides the profile.
       - name: Build the node SDK examples for WebAssembly
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: cargo build -p hexlode-node-sdk --examples --target wasm32-unknown-unknown --release --locked
+        run: >-
+          cargo build -p hexlode-node-sdk --examples --target wasm32-unknown-unknown --release --locked
+          --config 'profile.release.panic="abort"'
 
   conformance:
     name: Conformance
