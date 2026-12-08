@@ -25,6 +25,8 @@ export const PIPELINE_SETTING_KEY_MAX_LENGTH = 80;
 export const PIPELINE_TOOL_LABEL_MAX_LENGTH = 80;
 
 /** Custom nodes. Their manifests are described by `customNodeManifestSchema` in `@hexlode/format`. */
+/** `public` lists everyone's nodes that are not archived; `mine` lists the caller's own, archived ones included. */
+export const HUB_NODE_SCOPES = ["public", "mine"] as const;
 export const HUB_NODE_MODULE_MAX_BYTES = 4 * 1024 * 1024;
 export const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
 /** Multipart framing around the module. */

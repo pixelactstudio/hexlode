@@ -4,6 +4,7 @@ import { customNodeManifestSchema } from "@hexlode/format";
 
 import {
   CURSOR_MAX_LENGTH,
+  HUB_NODE_SCOPES,
   PAGE_LIMIT_DEFAULT,
   PAGE_LIMIT_MAX,
   SEARCH_QUERY_MAX_LENGTH,
@@ -22,6 +23,10 @@ export const HubNodeParamsSchema = z
 export const HubNodeListQuerySchema = z
   .object({
     q: z.string().trim().min(1).max(SEARCH_QUERY_MAX_LENGTH).optional(),
+    scope: z.enum(HUB_NODE_SCOPES).default("public").openapi({
+      description:
+        "`public` lists everyone's custom nodes that are not archived; `mine` lists the caller's own, archived ones included.",
+    }),
     cursor: z.string().min(1).max(CURSOR_MAX_LENGTH).optional(),
     limit: z.coerce.number().int().min(1).max(PAGE_LIMIT_MAX).default(PAGE_LIMIT_DEFAULT),
   })

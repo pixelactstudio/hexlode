@@ -12,7 +12,7 @@ import type { Database } from "@hexlode/database/client";
 import { hubNode } from "@hexlode/database/schema";
 
 import { IMMUTABLE_CACHE_CONTROL } from "../../constants";
-import { AppError, ConflictError, NotFoundError, PayloadTooLargeError } from "../../lib/errors";
+import { AppError, ConflictError, NotFoundError, PayloadTooLargeError, UnauthorizedError } from "../../lib/errors";
 import { createRouter, defineRoute, implementRoute } from "../../lib/hono";
 import { requireCaller, requirePrincipal } from "../../middleware/principal";
 import { archiveNode } from "./hub-nodes.commands";
@@ -56,7 +56,10 @@ function matchesEntityTag(ifNoneMatch: string | undefined, entityTag: string) {
 export function createHubNodeRoutes(database: Database) {
   return createRouter().openapiRoutes([
     defineRoute(listRoute, async (c) => {
-      const page = await listNodes(database, c.req.valid("query"));
+      const query = c.req.valid("query");
+      const callerId = c.get("principal")?.userId ?? null;
+      if (query.scope === "mine" && !callerId) throw new UnauthorizedError();
+      const page = await listNodes(database, query, callerId);
       return c.json(HubNodePageSchema.parse({ items: page.rows.map(presentNode), nextCursor: page.nextCursor }), 200);
     }),
 

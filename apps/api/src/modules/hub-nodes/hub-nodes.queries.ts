@@ -32,8 +32,11 @@ function selectMetadata(database: Database) {
 
 export type HubNodeRow = Awaited<ReturnType<typeof selectMetadata>>[number];
 
-export async function listNodes(database: Database, query: HubNodeListQuery) {
-  const conditions: (SQL | undefined)[] = [isNull(hubNode.archivedAt)];
+/** Everyone's nodes that are not archived, or the caller's own with `scope=mine`, newest first. */
+export async function listNodes(database: Database, query: HubNodeListQuery, callerId: string | null) {
+  const conditions: (SQL | undefined)[] = [
+    query.scope === "mine" && callerId ? eq(hubNode.ownerId, callerId) : isNull(hubNode.archivedAt),
+  ];
   if (query.q) conditions.push(ilike(hubNode.name, containsPattern(query.q)));
   if (query.cursor) {
     const cursor = decodeCursor(query.cursor, NodeCursorSchema);
