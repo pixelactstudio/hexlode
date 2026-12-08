@@ -19,7 +19,7 @@
     },
     "generate": {
       "description": "Regenerate committed generated files, such as the web app's route tree.",
-      "outputs": ["src/routeTree.gen.ts"]
+      "outputs": ["src/routeTree.gen.ts", "schema/**"]
     },
     "check-types": {
       "description": "Type-check one workspace with tsc. Reruns when a dependency's source changes through the transit task.",

@@ -2,15 +2,8 @@
  * The pipeline being edited in the Studio: nodes, connections, selection and undo history.
  * Plain TypeScript; the canvas and inspector subscribe to it.
  */
-import {
-  analysePipeline,
-  type ConnectionCandidate,
-  type ConnectionCheck,
-  checkConnection,
-} from '#/features/engine/compatibility'
-import type { Connection, NodeRegistry, Pipeline, PipelineNode } from '#/features/engine/types'
-import { exportPipelineFile, importPipelineFile } from '#/features/pipelines/pipeline-file'
-import type { NamedPipeline } from '#/features/pipelines/types'
+import { analysePipeline, checkConnection, type ConnectionCandidate, type ConnectionCheck, type NodeRegistry } from '@hexlode/core/engine'
+import { type Connection, exportPipelineFile, importPipelineFile, type NamedPipeline, type Pipeline, type PipelineNode, type PipelineRequirements, type PipelineTool } from '@hexlode/format'
 import {
   DUPLICATE_OFFSET,
   MAX_UNDO_STEPS,
@@ -21,6 +14,12 @@ import { makeRoom, type RoomOptions } from '#/features/studio/layout'
 export interface StudioState {
   pipeline: Pipeline
   name: string
+  /**
+   * The tool and the custom nodes of the file or link the pipeline came from. The Studio does not
+   * edit them yet, so it keeps them as they were for the next save, export or link.
+   */
+  tool?: PipelineTool
+  requires?: PipelineRequirements
   savedId: string | null
   dirty: boolean
   /** The selected nodes, in the order they were selected. */
@@ -268,6 +267,16 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
 
   return {
     getState: () => state,
+    /** The pipeline with its name, and the tool and custom nodes it came with, for saving. */
+    named(): NamedPipeline {
+      const { name, pipeline, tool, requires } = state
+      return {
+        name,
+        pipeline,
+        ...(tool === undefined ? {} : { tool }),
+        ...(requires === undefined ? {} : { requires }),
+      }
+    },
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => {
@@ -276,7 +285,7 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
     },
     /** Replaces the pipeline and clears undo. A restored draft with changes loads as dirty. */
     load(
-      { name, pipeline }: NamedPipeline,
+      { name, pipeline, tool, requires }: NamedPipeline,
       savedId: string | null = null,
       { dirty = false }: { dirty?: boolean } = {},
     ) {
@@ -287,6 +296,8 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
       emit({
         pipeline,
         name,
+        tool,
+        requires,
         savedId,
         dirty,
         selectedNodeIds: [],

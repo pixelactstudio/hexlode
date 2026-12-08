@@ -3,20 +3,16 @@
  * page. Browsers never send the part after `#` to a server, so the link is the only copy of the
  * pipeline. The part after `#` is `<link version>.<base64url of the deflated pipeline file>`.
  */
-import type { NodeRegistry } from '#/features/engine/types'
+import { base64UrlToBytes, bytesToBase64Url } from '#/base64'
+import { NODE_CATALOGUE } from '#/catalogue/index'
 import {
   MAX_PIPELINE_LINK_BYTES,
   MAX_PIPELINE_LINK_PAYLOAD,
   PIPELINE_LINK_PATH,
   PIPELINE_LINK_VERSION,
-} from '#/features/pipelines/constants'
-import {
-  importPipelineFile,
-  PipelineFileError,
-  pipelineFileData,
-} from '#/features/pipelines/pipeline-file'
-import type { NamedPipeline } from '#/features/pipelines/types'
-import { base64UrlToBytes, bytesToBase64Url } from '#/lib/base64'
+} from '#/constants'
+import { importPipelineFile, PipelineFileError, pipelineFileData } from '#/pipeline-file'
+import type { NamedPipeline, NodeCatalogue } from '#/types'
 
 /** The pipeline is too large for a link, usually because of a watermark logo. */
 export class PipelineLinkTooLong extends Error {
@@ -57,8 +53,8 @@ async function transform(
 }
 
 /** The part after `#` that carries a pipeline. Throws PipelineLinkTooLong when it would not fit. */
-export async function pipelineLinkPayload({ name, pipeline }: NamedPipeline) {
-  const text = JSON.stringify(pipelineFileData({ name, pipeline }))
+export async function pipelineLinkPayload(named: NamedPipeline) {
+  const text = JSON.stringify(pipelineFileData(named))
   const packed = await transform(
     new TextEncoder().encode(text),
     new CompressionStream('deflate-raw'),
@@ -77,7 +73,7 @@ export async function pipelineLinkUrl(origin: string, named: NamedPipeline) {
  * Reads the pipeline from the part of a link after `#`, with or without the `#`. Throws a
  * PipelineFileError that says what is wrong, in words for the person who opened the link.
  */
-export async function readPipelineLink(hash: string, registry: NodeRegistry) {
+export async function readPipelineLink(hash: string, catalogue: NodeCatalogue = NODE_CATALOGUE) {
   const fragment = hash.startsWith('#') ? hash.slice(1) : hash
   if (!fragment) throw new PipelineFileError('This link has no pipeline in it.', 'link_empty')
   const dot = fragment.indexOf('.')
@@ -103,7 +99,7 @@ export async function readPipelineLink(hash: string, registry: NodeRegistry) {
     throw new PipelineFileError(DAMAGED, 'link_damaged')
   }
   try {
-    return importPipelineFile(text, registry) satisfies NamedPipeline
+    return importPipelineFile(text, catalogue) satisfies NamedPipeline
   } catch (reason) {
     // A link that unpacks to something other than a pipeline file was cut or changed.
     if (

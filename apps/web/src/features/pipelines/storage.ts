@@ -5,9 +5,10 @@
  * and a list that cannot be read is left as it is rather than written over.
  */
 import { SAVED_PIPELINES_KEY } from '#/features/pipelines/constants'
-import type { NamedPipeline, SavedPipeline } from '#/features/pipelines/types'
+import type { NamedPipeline } from '@hexlode/format'
+import type { SavedPipeline } from '#/features/pipelines/types'
 import { savedPipelinesSchema } from '#/features/pipelines/validators'
-import { createId } from '#/lib/create-id'
+import { createId } from '@hexlode/core/engine'
 
 export interface KeyValueStorage {
   getItem(key: string): string | null
@@ -112,6 +113,9 @@ export function createPipelineStore(
         id: existing?.id ?? createId(),
         name: pipeline.name,
         pipeline: pipeline.pipeline,
+        // What the .hexlode file carries besides the pipeline, kept for the next export.
+        ...(pipeline.tool ? { tool: pipeline.tool } : {}),
+        ...(pipeline.requires ? { requires: pipeline.requires } : {}),
         createdAt: existing?.createdAt ?? now(),
         updatedAt: now(),
         ...(existing?.runs ? { runs: existing.runs } : {}),
