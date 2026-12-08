@@ -1,0 +1,16 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Best format",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "best-format", "type": "best-format", "settings": { "formats": ["webp"], "quality": 80, "keepOriginal": false }, "position": { "x": 240, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 480, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "files-best-format", "source": "files", "sourcePort": "out", "target": "best-format" },
+      { "id": "best-format-output", "source": "best-format", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}

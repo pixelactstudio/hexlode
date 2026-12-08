@@ -249,3 +249,35 @@ pub(crate) fn strip(bytes: &[u8], settings: &StripMetadataSettings) -> Result<Ve
     };
     codecs::metadata::strip(bytes, &keep).map_err(|error| codec_error(&error))
 }
+
+/// Replaces the metadata of an encoded file without re-encoding it, reporting the parts its
+/// format could not hold.
+pub(crate) fn write_metadata(bytes: &[u8], metadata: &ImageMetadata) -> Result<Encoded, NodeError> {
+    let written = codecs::metadata::write(bytes, &codec_metadata(metadata))
+        .map_err(|error| codec_error(&error))?;
+    Ok(Encoded {
+        bytes: written.bytes,
+        dropped: written.dropped.into_iter().map(metadata_part).collect(),
+    })
+}
+
+/// The metadata with the artist and copyright set in its EXIF block, which is made when there is
+/// none. Empty fields leave the block's value as it is (`setExifText`).
+pub(crate) fn with_copyright(
+    metadata: &ImageMetadata,
+    artist: &str,
+    copyright: &str,
+) -> Result<ImageMetadata, NodeError> {
+    let fields = codecs::MetadataFields {
+        artist: artist.to_owned(),
+        copyright: copyright.to_owned(),
+    };
+    codecs::metadata::with_fields(&codec_metadata(metadata), &fields)
+        .map(engine_metadata)
+        .map_err(|error| codec_error(&error))
+}
+
+/// Makes a PNG file smaller without changing its pixels or metadata, at oxipng `level` 0 to 6.
+pub(crate) fn optimize_png(bytes: &[u8], level: u32) -> Result<Vec<u8>, NodeError> {
+    codecs::optimize_png(bytes, level.min(6) as u8).map_err(|error| codec_error(&error))
+}

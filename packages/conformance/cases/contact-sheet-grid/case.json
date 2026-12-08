@@ -1,0 +1,30 @@
+{
+  "description": "Contact sheet fits two images inside 64 pixel cells, two to a row with 8 pixel gaps, centred on a white sheet that shows through transparency.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [
+    { "fixture": "photo.png", "name": "photo.png" },
+    { "fixture": "alpha.png", "name": "alpha.png" }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "contact-sheet.png",
+        "format": "png",
+        "width": 152,
+        "height": 80,
+        "pixels": [
+          { "x": 4, "y": 4, "rgba": [255, 255, 255, 255] },
+          { "x": 20, "y": 12, "rgba": [255, 255, 255, 255] },
+          { "x": 20, "y": 40, "rgba": [255, 0, 0, 255], "tolerance": 2 },
+          { "x": 60, "y": 40, "rgba": [0, 0, 255, 255], "tolerance": 2 },
+          { "x": 100, "y": 25, "rgba": [255, 255, 255, 255], "tolerance": 2 },
+          { "x": 100, "y": 52, "rgba": [255, 0, 0, 255], "tolerance": 2 }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

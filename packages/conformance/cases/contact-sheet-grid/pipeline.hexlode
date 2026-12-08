@@ -1,0 +1,16 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Contact sheet",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "contact-sheet", "type": "contact-sheet", "settings": { "columns": 2, "cell": 64, "gap": 8, "fit": "contain", "background": "#ffffff", "labels": false, "rows": 0, "format": "png", "name": "contact-sheet" }, "position": { "x": 240, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 480, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "files-contact-sheet", "source": "files", "sourcePort": "out", "target": "contact-sheet" },
+      { "id": "contact-sheet-output", "source": "contact-sheet", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}

@@ -12,7 +12,7 @@ use hexlode_engine::inspect::{InspectedFile, inspect_file};
 use hexlode_engine::{
     Engine, ItemLimits, MemoryOutput, RunEvent, RunOptions, RunStatus, SourceItem,
 };
-use hexlode_format::{CATALOGUE, ItemFormat, PipelineFile};
+use hexlode_format::{CATALOGUE, PipelineFile};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -63,18 +63,30 @@ struct ExpectedOutput {
     node: String,
     path: String,
     format: String,
-    /// Stored size, required for images. Data files have none.
+    /// Required for images; not checked for data and documents.
     #[serde(default)]
     width: Option<u32>,
     #[serde(default)]
     height: Option<u32>,
-    /// Text a data file must contain.
-    #[serde(default)]
-    contains: Vec<String>,
     #[serde(default)]
     metadata: ExpectedMetadata,
     #[serde(default)]
     pixels: Vec<ExpectedPixel>,
+    /// The most bytes the file may have.
+    #[serde(default, rename = "maxBytes")]
+    max_bytes: Option<u64>,
+    /// PDF: the number of pages.
+    #[serde(default)]
+    pages: Option<usize>,
+    /// ICO: each entry's width and height, in order, 256 written as 256.
+    #[serde(default)]
+    entries: Option<Vec<[u32; 2]>>,
+    /// JSON: values the file must hold; objects match when every listed key matches.
+    #[serde(default)]
+    json: Option<serde_json::Value>,
+    /// Text: strings the file must contain.
+    #[serde(default)]
+    contains: Vec<String>,
 }
 
 #[derive(Deserialize, Default)]
@@ -219,31 +231,98 @@ fn check_output(expected: &ExpectedOutput, file: &InspectedFile, problems: &mut 
     }
 }
 
-/// Checks a delivered data file (JSON or text): its text and, for JSON, that it parses.
-fn check_data_output(
-    expected: &ExpectedOutput,
-    format: ItemFormat,
-    bytes: &[u8],
-    problems: &mut Vec<String>,
-) {
-    let mut fail = |problem: String| problems.push(format!("{}: {problem}", expected.path));
-    if expected.width.is_some() || expected.height.is_some() || !expected.pixels.is_empty() {
-        fail("data files have no size or pixels to check".to_owned());
-    }
-    let Ok(text) = std::str::from_utf8(bytes) else {
-        fail("is not UTF-8 text".to_owned());
-        return;
-    };
-    if format == ItemFormat::Json && serde_json::from_str::<serde_json::Value>(text).is_err() {
-        fail("is not valid JSON".to_owned());
-    }
-    for wanted in &expected.contains {
-        if !text.contains(wanted.as_str()) {
-            fail(format!("does not contain {wanted:?}"));
+/// Formats checked from their bytes instead of decoded as images.
+const DATA_AND_DOCUMENTS: [&str; 4] = ["pdf", "ico", "json", "text"];
+
+/// Whether `actual` holds everything in `expected`: objects by their listed keys, arrays item by
+/// item and of the same length, anything else by equality.
+fn json_matches(expected: &serde_json::Value, actual: &serde_json::Value) -> bool {
+    use serde_json::Value;
+    match (expected, actual) {
+        (Value::Object(wanted), Value::Object(found)) => wanted
+            .iter()
+            .all(|(key, value)| found.get(key).is_some_and(|found| json_matches(value, found))),
+        (Value::Array(wanted), Value::Array(found)) => {
+            wanted.len() == found.len()
+                && wanted.iter().zip(found).all(|(wanted, found)| json_matches(wanted, found))
         }
+        _ => expected == actual,
     }
 }
 
+/// The page objects of a PDF: dictionaries of `/Type /Page`, not `/Type /Pages`.
+fn pdf_pages(bytes: &[u8]) -> usize {
+    let needle = b"/Type /Page ";
+    bytes.windows(needle.len()).filter(|window| window == needle).count()
+}
+
+/// The width and height of each entry in an ICO directory, or `None` when it is not one.
+fn ico_entries(bytes: &[u8]) -> Option<Vec<[u32; 2]>> {
+    let word = |at: usize| Some(u16::from_le_bytes([*bytes.get(at)?, *bytes.get(at + 1)?]));
+    if word(0)? != 0 || word(2)? != 1 {
+        return None;
+    }
+    let count = usize::from(word(4)?);
+    let side = |value: u8| if value == 0 { 256 } else { u32::from(value) };
+    (0..count)
+        .map(|index| {
+            let at = 6 + index * 16;
+            Some([side(*bytes.get(at)?), side(*bytes.get(at + 1)?)])
+        })
+        .collect()
+}
+
+/// Checks a delivered data or document file against its expectation.
+fn check_file(expected: &ExpectedOutput, bytes: &[u8], problems: &mut Vec<String>) {
+    let mut fail = |problem: String| problems.push(format!("{}: {problem}", expected.path));
+    if expected.width.is_some() || expected.height.is_some() || !expected.pixels.is_empty() {
+        fail("width, height and pixels are for images".to_owned());
+    }
+    if !expected.contains.is_empty() && !matches!(expected.format.as_str(), "json" | "text") {
+        fail("only JSON and text files can be checked for text".to_owned());
+    }
+    match expected.format.as_str() {
+        "pdf" => {
+            if !bytes.starts_with(b"%PDF-") || !bytes.trim_ascii_end().ends_with(b"%%EOF") {
+                fail("not a PDF file".to_owned());
+            }
+            let pages = pdf_pages(bytes);
+            if expected.pages.is_some_and(|wanted| wanted != pages) {
+                fail(format!("{pages} pages"));
+            }
+        }
+        "ico" => match ico_entries(bytes) {
+            None => fail("not an ICO file".to_owned()),
+            Some(entries) => {
+                if expected.entries.as_ref().is_some_and(|wanted| *wanted != entries) {
+                    fail(format!("entries {entries:?}"));
+                }
+            }
+        },
+        "json" | "text" => {
+            let Ok(text) = std::str::from_utf8(bytes) else {
+                fail("not UTF-8 text".to_owned());
+                return;
+            };
+            if expected.format == "json" {
+                match serde_json::from_str::<serde_json::Value>(text) {
+                    Err(error) => fail(format!("not JSON: {error}")),
+                    Ok(value) => {
+                        if expected.json.as_ref().is_some_and(|wanted| !json_matches(wanted, &value)) {
+                            fail(format!("JSON {value}"));
+                        }
+                    }
+                }
+            }
+            for wanted in &expected.contains {
+                if !text.contains(wanted.as_str()) {
+                    fail(format!("does not contain {wanted:?}"));
+                }
+            }
+        }
+        other => fail(format!("{other} is not a data or document format")),
+    }
+}
 /// Runs one case, returning what went wrong.
 fn run_case(dir: &Path, case: &Case) -> Vec<String> {
     let mut problems = Vec::new();
@@ -329,8 +408,13 @@ fn run_case(dir: &Path, case: &Case) -> Vec<String> {
         let Some((_, _, bytes)) = found else {
             continue;
         };
-        if let Some(format) = ItemFormat::parse(&expected.format).filter(|format| !format.is_image()) {
-            check_data_output(expected, format, bytes, &mut problems);
+        if let Some(max) = expected.max_bytes
+            && bytes.len() as u64 > max
+        {
+            problems.push(format!("{}: {} bytes, more than {max}", expected.path, bytes.len()));
+        }
+        if DATA_AND_DOCUMENTS.contains(&expected.format.as_str()) {
+            check_file(expected, bytes, &mut problems);
             continue;
         }
         match inspect_file(bytes, &limits) {

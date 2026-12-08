@@ -51,7 +51,7 @@ The fixtures are 48 by 32 pixels, red on the left half and blue on the right hal
   - `native`: whether the native engine runs it.
   - `reason`: why an engine does not run it. Required when `browser` or `native` is `false`. A
     native node whose output differs slightly from the browser's, such as one that resizes with
-    another filter, keeps `native: true` and says how in `reason`.
+    another filter or draws text with another font, keeps `native: true` and says how in `reason`.
 
 Both runners check that the table lists every node type in the catalogue and nothing else, and each
 holds its own column to its engine's registry: `browser` to the browser engine's, `native` to the
@@ -93,12 +93,15 @@ waits for.
 - `expect.outputs`: every delivered file, and nothing else.
   - `node`: the Output node that delivered it.
   - `path`: its delivered path, after duplicate names are numbered.
-  - `format`: the file's format, such as `png`, or `json` and `text` for data files.
-  - `width`, `height`: an image's decoded stored size. Required for images; data files have
-    none.
-  - `contains`: for data files only, text the file must contain. The runner also checks that
-    the file is UTF-8 and, for `json`, that it parses. `metadata` and `pixels` apply to images
-    only.
+  - `format`: the file's format. Images (`jpeg`, `png`, `webp`, `avif`, `jxl`, `qoi`) are decoded;
+    `pdf`, `ico`, `json` and `text` are read from their bytes.
+  - `width`, `height`: an image's stored size. Required for images, not allowed for the others.
+  - `maxBytes`: the most bytes the file may have.
+  - `pages`: a PDF's page count.
+  - `entries`: an ICO file's images, each as `[width, height]`, in order.
+  - `json`: values a JSON file must hold. Objects match when every listed key matches, so a case
+    lists only the keys it checks; arrays match item by item.
+  - `contains`: strings a JSON or text file must contain. Both must be UTF-8.
   - `metadata`: facts about the file's metadata. Each key is optional; a missing key is not
     checked.
     - `exif`, `xmp`, `icc`: whether the block is present.

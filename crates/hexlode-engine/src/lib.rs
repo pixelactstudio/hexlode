@@ -25,12 +25,16 @@
 
 #![forbid(unsafe_code)]
 
+mod captured;
 mod codec;
 pub mod compat;
+mod compose;
 mod control;
 pub mod error;
 pub mod events;
 pub mod exif;
+mod file_item;
+mod ico;
 mod image;
 mod imaging;
 pub mod inspect;
@@ -40,12 +44,14 @@ pub mod names;
 pub mod node;
 pub mod nodes;
 pub mod output;
+mod pdf;
 pub mod pixels;
 mod plan;
 pub mod registry;
 mod run;
 pub mod source;
 mod spill;
+mod text;
 
 /// Warning codes the built-in nodes raise, matching the browser's.
 pub mod warnings {

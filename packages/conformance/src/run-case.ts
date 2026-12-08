@@ -2,7 +2,7 @@
  * Runs one conformance case through the browser engine and lists what differs from its
  * expectations. It checks what the native runner checks: the run status, the failing items, the
  * required warnings, the delivered (node, path) set, for each image its format, size, metadata
- * facts and sampled upright pixels, and for each data file its text.
+ * facts and sampled upright pixels, and for each data file or document what its bytes hold.
  */
 import { jsquashCodecs } from "@hexlode/core/codecs";
 import {
@@ -16,7 +16,6 @@ import { fileKind } from "@hexlode/core/file-items";
 import { applyOrientation, imageKind } from "@hexlode/core/images";
 import { productRegistry } from "@hexlode/core/nodes";
 import { decodeFile, sourceFromBytes } from "@hexlode/core/testing";
-import { DATA_FORMATS } from "@hexlode/format";
 import { offscreenTextRenderer } from "@hexlode/host-browser";
 
 import { fixtureBytes, type LoadedCase } from "#/cases";
@@ -74,32 +73,104 @@ function checkOutput(expected: ExpectedOutput, file: DecodedFile, problems: stri
   }
 }
 
-function isDataFormat(format: string): boolean {
-  return (DATA_FORMATS as readonly string[]).includes(format);
+/** Formats checked from their bytes instead of decoded as images. */
+const DATA_AND_DOCUMENTS: readonly string[] = ["pdf", "ico", "json", "text"];
+
+/** Whether `actual` holds everything in `expected`: objects by their listed keys, arrays item by item. */
+function jsonMatches(expected: unknown, actual: unknown): boolean {
+  if (Array.isArray(expected)) {
+    return (
+      Array.isArray(actual) &&
+      expected.length === actual.length &&
+      expected.every((wanted, index) => jsonMatches(wanted, actual[index]))
+    );
+  }
+  if (expected !== null && typeof expected === "object") {
+    if (actual === null || typeof actual !== "object" || Array.isArray(actual)) return false;
+    return Object.entries(expected).every(
+      ([key, wanted]) => Object.hasOwn(actual, key) && jsonMatches(wanted, (actual as Record<string, unknown>)[key]),
+    );
+  }
+  return expected === actual;
 }
 
-/** Checks a delivered data file (JSON or text): its text and, for JSON, that it parses. */
-function checkDataOutput(expected: ExpectedOutput, bytes: Uint8Array, problems: string[]) {
+/** The page objects of a PDF: dictionaries of `/Type /Page`, not `/Type /Pages`. */
+function pdfPages(bytes: Uint8Array): number {
+  const needle = new TextEncoder().encode("/Type /Page ");
+  let count = 0;
+  for (let at = 0; at + needle.length <= bytes.length; at += 1) {
+    if (needle.every((byte, offset) => bytes[at + offset] === byte)) count += 1;
+  }
+  return count;
+}
+
+/** The width and height of each entry in an ICO directory, or `undefined` when it is not one. */
+function icoEntries(bytes: Uint8Array): [number, number][] | undefined {
+  if (bytes.length < 6) return undefined;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (view.getUint16(0, true) !== 0 || view.getUint16(2, true) !== 1) return undefined;
+  const count = view.getUint16(4, true);
+  if (bytes.length < 6 + count * 16) return undefined;
+  const side = (value: number) => (value === 0 ? 256 : value);
+  return Array.from({ length: count }, (_, index): [number, number] => {
+    const at = 6 + index * 16;
+    return [side(view.getUint8(at)), side(view.getUint8(at + 1))];
+  });
+}
+
+function isUtf8(bytes: Uint8Array): string | undefined {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Checks a delivered data or document file against its expectation, from its bytes. */
+function checkFile(expected: ExpectedOutput, bytes: Uint8Array, problems: string[]) {
   const fail = (problem: string) => problems.push(`${expected.path}: ${problem}`);
   if (expected.width !== undefined || expected.height !== undefined || expected.pixels.length > 0) {
-    fail("data files have no size or pixels to check");
+    fail("width, height and pixels are for images");
   }
-  let text: string;
-  try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    fail("is not UTF-8 text");
-    return;
+  if (expected.contains.length > 0 && expected.format !== "json" && expected.format !== "text") {
+    fail("only JSON and text files can be checked for text");
   }
-  if (expected.format === "json") {
-    try {
-      JSON.parse(text);
-    } catch {
-      fail("is not valid JSON");
+  switch (expected.format) {
+    case "pdf": {
+      const head = new TextDecoder("latin1").decode(bytes.subarray(0, 5));
+      const tail = new TextDecoder("latin1").decode(bytes.subarray(Math.max(0, bytes.length - 64))).trimEnd();
+      if (head !== "%PDF-" || !tail.endsWith("%%EOF")) fail("not a PDF file");
+      const pages = pdfPages(bytes);
+      if (expected.pages !== undefined && expected.pages !== pages) fail(`${pages} pages`);
+      return;
     }
-  }
-  for (const wanted of expected.contains) {
-    if (!text.includes(wanted)) fail(`does not contain ${JSON.stringify(wanted)}`);
+    case "ico": {
+      const entries = icoEntries(bytes);
+      if (entries === undefined) {
+        fail("not an ICO file");
+      } else if (expected.entries !== undefined && JSON.stringify(entries) !== JSON.stringify(expected.entries)) {
+        fail(`entries ${JSON.stringify(entries)}`);
+      }
+      return;
+    }
+    default: {
+      const text = isUtf8(bytes);
+      if (text === undefined) {
+        fail("not UTF-8 text");
+        return;
+      }
+      if (expected.format === "json") {
+        try {
+          const value: unknown = JSON.parse(text);
+          if (expected.json !== undefined && !jsonMatches(expected.json, value)) fail(`JSON ${JSON.stringify(value)}`);
+        } catch (reason) {
+          fail(`not JSON: ${describeError(reason)}`);
+        }
+      }
+      for (const wanted of expected.contains) {
+        if (!text.includes(wanted)) fail(`does not contain ${JSON.stringify(wanted)}`);
+      }
+    }
   }
 }
 
@@ -182,8 +253,11 @@ export async function runCase(loaded: LoadedCase): Promise<string[]> {
   for (const expected of want.outputs) {
     const found = delivered.find(({ node, path }) => node === expected.node && path === expected.path);
     if (!found) continue;
-    if (isDataFormat(expected.format)) {
-      checkDataOutput(expected, found.bytes, problems);
+    if (expected.maxBytes !== undefined && found.bytes.length > expected.maxBytes) {
+      problems.push(`${expected.path}: ${found.bytes.length} bytes, more than ${expected.maxBytes}`);
+    }
+    if (DATA_AND_DOCUMENTS.includes(expected.format)) {
+      checkFile(expected, found.bytes, problems);
       continue;
     }
     let file: DecodedFile;

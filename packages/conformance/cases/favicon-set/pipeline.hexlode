@@ -1,0 +1,16 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Favicon",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "favicon", "type": "favicon", "settings": {}, "position": { "x": 240, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 480, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "files-favicon", "source": "files", "sourcePort": "out", "target": "favicon" },
+      { "id": "favicon-output", "source": "favicon", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}

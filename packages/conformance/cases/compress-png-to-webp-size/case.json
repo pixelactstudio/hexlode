@@ -1,0 +1,24 @@
+{
+  "description": "Compress to size searches the WebP quality for the best file under 2 KB and names it after the new format.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo.webp",
+        "format": "webp",
+        "width": 48,
+        "height": 32,
+        "maxBytes": 2048,
+        "pixels": [
+          { "x": 8, "y": 16, "rgba": [255, 0, 0, 255], "tolerance": 60 },
+          { "x": 40, "y": 16, "rgba": [0, 0, 255, 255], "tolerance": 60 }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

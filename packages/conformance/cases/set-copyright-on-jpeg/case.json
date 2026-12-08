@@ -1,0 +1,30 @@
+{
+  "description": "Set copyright / author replaces the artist and copyright in the JPEG's EXIF block without re-encoding, and keeps the rest of the block.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.jpg", "name": "photo.jpg" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo.jpg",
+        "format": "jpeg",
+        "width": 48,
+        "height": 32,
+        "metadata": {
+          "exif": true,
+          "gps": true,
+          "orientation": 1,
+          "artist": "Grace Example",
+          "copyright": "(c) 2027 Grace Example"
+        },
+        "pixels": [
+          { "x": 8, "y": 16, "rgba": [255, 0, 0, 255], "tolerance": 40 },
+          { "x": 40, "y": 16, "rgba": [0, 0, 255, 255], "tolerance": 40 }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

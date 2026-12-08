@@ -38,16 +38,23 @@ const expectedPixelSchema = z.strictObject({
   tolerance: channel.default(0),
 });
 
-/** An image needs `width` and `height`; a data file (`json`, `text`) has neither and may list `contains`. */
+/**
+ * An image needs `width` and `height`. Data files and documents (`pdf`, `ico`, `json`, `text`) have
+ * neither, and are checked from their bytes with `pages`, `entries`, `json` and `contains`.
+ */
 const expectedOutputSchema = z.strictObject({
   node: z.string(),
   path: z.string(),
   format: z.string(),
   width: size.optional(),
   height: size.optional(),
-  contains: z.array(z.string()).default([]),
   metadata: expectedMetadataSchema.default({}),
   pixels: z.array(expectedPixelSchema).default([]),
+  maxBytes: z.number().int().min(0).optional(),
+  pages: z.number().int().min(0).optional(),
+  entries: z.array(z.tuple([size, size])).optional(),
+  json: z.unknown().optional(),
+  contains: z.array(z.string()).default([]),
 });
 
 export type ExpectedOutput = z.infer<typeof expectedOutputSchema>;
