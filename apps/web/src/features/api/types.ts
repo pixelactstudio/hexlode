@@ -11,6 +11,8 @@ export interface ApiRequestOptions {
   query?: Record<string, QueryValue>
   /** Sent as JSON. */
   body?: unknown
+  /** Sent as multipart form data instead of `body`, such as a file upload. */
+  form?: FormData
   signal?: AbortSignal
   timeoutMs?: number
 }
