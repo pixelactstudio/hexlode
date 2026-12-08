@@ -1,0 +1,23 @@
+# The API image builds from the repository root, so these paths are relative to it.
+.git
+.github
+.idea
+.vscode
+.claude
+.agents
+crates
+docs
+**/node_modules
+**/.turbo
+**/.cache
+**/.output
+**/.nitro
+**/.tanstack
+**/coverage
+**/dist
+**/test-results
+**/playwright-report
+**/*.log
+**/.env
+**/.env.*
+!**/.env.example
