@@ -37,7 +37,7 @@ The fixtures are 48 by 32 pixels, red on the left half and blue on the right hal
   "version": 1,
   "nodes": {
     "resize": { "browser": true, "native": true },
-    "palette": { "browser": true, "native": false, "reason": "Not ported yet." }
+    "text-watermark": { "browser": true, "native": false, "reason": "Needs font rendering." }
   }
 }
 ```
@@ -46,7 +46,9 @@ The fixtures are 48 by 32 pixels, red on the left half and blue on the right hal
 - `nodes`: one entry per node type in the catalogue, keyed by type.
   - `browser`: whether the browser engine runs the node. Always `true` today.
   - `native`: whether the native engine runs it.
-  - `reason`: why an engine does not run it. Required when `native` is `false`.
+  - `reason`: why an engine does not run it. Required when `native` is `false`. A native node
+    whose output differs slightly from the browser's, such as one that resizes with another
+    filter, keeps `native: true` and says how in `reason`.
 
 The native runner checks that the table lists every node type in the catalogue and that `native`
 matches the engine's registry. A case runs in an engine only when that engine runs every node the
@@ -86,7 +88,12 @@ case uses; the runner lists the cases it skips.
 - `expect.outputs`: every delivered file, and nothing else.
   - `node`: the Output node that delivered it.
   - `path`: its delivered path, after duplicate names are numbered.
-  - `format`, `width`, `height`: the decoded file's format and stored size.
+  - `format`: the file's format, such as `png`, or `json` and `text` for data files.
+  - `width`, `height`: an image's decoded stored size. Required for images; data files have
+    none.
+  - `contains`: for data files only, text the file must contain. The runner also checks that
+    the file is UTF-8 and, for `json`, that it parses. `metadata` and `pixels` apply to images
+    only.
   - `metadata`: facts about the file's metadata. Each key is optional; a missing key is not
     checked.
     - `exif`, `xmp`, `icc`: whether the block is present.

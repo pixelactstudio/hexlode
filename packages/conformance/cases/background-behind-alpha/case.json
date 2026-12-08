@@ -1,0 +1,25 @@
+{
+  "description": "Background puts white behind a PNG whose top half is transparent: the top half turns white and the bottom half keeps its red and blue.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "alpha.png", "name": "alpha.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "alpha.png",
+        "format": "png",
+        "width": 48,
+        "height": 32,
+        "pixels": [
+          { "x": 8, "y": 4, "rgba": [255, 255, 255, 255] },
+          { "x": 40, "y": 4, "rgba": [255, 255, 255, 255] },
+          { "x": 8, "y": 28, "rgba": [255, 0, 0, 255] },
+          { "x": 40, "y": 28, "rgba": [0, 0, 255, 255] }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

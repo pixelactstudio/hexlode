@@ -1,0 +1,23 @@
+{
+  "description": "Auto-trim takes its border colour from the top-left corner. Every column of the red half matches it, so the red half is trimmed away and the blue half is left.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo.png",
+        "format": "png",
+        "width": 24,
+        "height": 32,
+        "pixels": [
+          { "x": 0, "y": 0, "rgba": [0, 0, 255, 255] },
+          { "x": 23, "y": 31, "rgba": [0, 0, 255, 255] }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

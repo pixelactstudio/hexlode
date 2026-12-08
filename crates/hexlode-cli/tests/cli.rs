@@ -44,6 +44,32 @@ fn write_pipeline(folder: &Path, nodes: &Value, connections: &Value) -> PathBuf 
     path
 }
 
+/// The module hash of a custom node the pipelines below require. The binary has no module to
+/// run, so such a pipeline cannot run natively.
+const CUSTOM_HASH: &str = "abababababababababababababababababababababababababababababababab";
+
+/// Files into a custom node, then optionally Output, with the custom node required.
+fn write_custom_pipeline(folder: &Path, with_output: bool) -> PathBuf {
+    let custom_type = format!("custom:{CUSTOM_HASH}");
+    let mut nodes = vec![node("files", "files", json!({})), node("blur", &custom_type, json!({}))];
+    let mut connections = vec![link("a", "files", "blur")];
+    if with_output {
+        nodes.push(node("output", "output", json!({})));
+        connections.push(link("b", "blur", "output"));
+    }
+    let text = json!({
+        "format": "hexlode-pipeline",
+        "version": 2,
+        "name": "Test",
+        "pipeline": { "nodes": nodes, "connections": connections },
+        "requires": { "customNodes": [{ "id": "blur", "sha256": CUSTOM_HASH }] },
+    })
+    .to_string();
+    let path = folder.join("pipeline.hexlode");
+    fs::write(&path, text).unwrap();
+    path
+}
+
 /// Files straight into an Output node.
 fn copy_pipeline(folder: &Path) -> PathBuf {
     write_pipeline(
@@ -108,11 +134,12 @@ fn nodes_lists_the_catalogue_with_native_support() {
     };
     assert!(native("resize"));
     assert!(native("convert"));
-    assert!(!native("palette"));
+    assert!(native("palette"));
+    let count = rows.iter().filter(|row| row["native"] == true).count();
 
     let output = hexlode().arg("nodes").output().unwrap();
     let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("9 of 33 node types run natively."));
+    assert!(text.contains(&format!("{count} of 33 node types run natively.")));
 }
 
 #[test]
@@ -155,15 +182,12 @@ fn validate_refuses_damaged_and_missing_pipelines() {
 #[test]
 fn validate_native_fails_on_browser_only_nodes() {
     let folder = TempDir::new().unwrap();
-    let path = write_pipeline(
-        folder.path(),
-        &json!([node("files", "files", json!({})), node("palette", "palette", json!({}))]),
-        &json!([link("a", "files", "palette")]),
-    );
+    let path = write_custom_pipeline(folder.path(), false);
     hexlode().arg("validate").arg(&path).assert().code(0);
     let output = hexlode().args(["validate", "--native"]).arg(&path).output().unwrap();
     assert_eq!(output.status.code(), Some(3));
-    assert!(String::from_utf8(output.stderr).unwrap().contains("Palette (palette)"));
+    let message = String::from_utf8(output.stderr).unwrap();
+    assert!(message.contains(&format!("Custom node (custom:{CUSTOM_HASH})")), "{message}");
 }
 
 #[test]
@@ -248,15 +272,7 @@ fn run_never_replaces_files_unless_asked() {
 #[test]
 fn run_refuses_browser_only_nodes_before_writing() {
     let folder = TempDir::new().unwrap();
-    let pipeline = write_pipeline(
-        folder.path(),
-        &json!([
-            node("files", "files", json!({})),
-            node("palette", "palette", json!({})),
-            node("output", "output", json!({})),
-        ]),
-        &json!([link("a", "files", "palette"), link("b", "palette", "output")]),
-    );
+    let pipeline = write_custom_pipeline(folder.path(), true);
     let out = folder.path().join("out");
     let output = hexlode()
         .arg("run")
@@ -267,7 +283,8 @@ fn run_refuses_browser_only_nodes_before_writing() {
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(3));
-    assert!(String::from_utf8(output.stderr).unwrap().contains("Palette (palette)"));
+    let message = String::from_utf8(output.stderr).unwrap();
+    assert!(message.contains(&format!("Custom node (custom:{CUSTOM_HASH})")), "{message}");
     assert!(!out.exists());
 }
 

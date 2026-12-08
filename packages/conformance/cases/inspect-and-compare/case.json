@@ -1,0 +1,23 @@
+{
+  "description": "Inspect and Compare record facts about each item and pass it on untouched, so Output saves the PNG as it came in.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo.png",
+        "format": "png",
+        "width": 48,
+        "height": 32,
+        "pixels": [
+          { "x": 8, "y": 16, "rgba": [255, 0, 0, 255] },
+          { "x": 40, "y": 16, "rgba": [0, 0, 255, 255] }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

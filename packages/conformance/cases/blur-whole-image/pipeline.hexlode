@@ -1,0 +1,16 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Blur",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "blur", "type": "sharpen-blur", "settings": { "effect": "blur", "radius": 1, "amount": 100, "region": "whole", "area": { "x": 25, "y": 25, "width": 50, "height": 50 } }, "position": { "x": 240, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 480, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "files-blur", "source": "files", "sourcePort": "out", "target": "blur" },
+      { "id": "blur-output", "source": "blur", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}

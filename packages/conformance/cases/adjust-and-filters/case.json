@@ -1,0 +1,34 @@
+{
+  "description": "Adjust at saturation -100 turns each pixel into its luma (0.2126 R + 0.7152 G + 0.0722 B); Filters inverts every channel but alpha at full strength. Both keep the PNG's size.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "grey",
+        "path": "photo.png",
+        "format": "png",
+        "width": 48,
+        "height": 32,
+        "pixels": [
+          { "x": 8, "y": 16, "rgba": [54, 54, 54, 255], "tolerance": 1 },
+          { "x": 40, "y": 16, "rgba": [18, 18, 18, 255], "tolerance": 1 }
+        ]
+      },
+      {
+        "node": "inverted",
+        "path": "photo.png",
+        "format": "png",
+        "width": 48,
+        "height": 32,
+        "pixels": [
+          { "x": 8, "y": 16, "rgba": [0, 255, 255, 255] },
+          { "x": 40, "y": 16, "rgba": [255, 255, 0, 255] }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

@@ -120,6 +120,59 @@ impl<'a> Tiff<'a> {
         let text = String::from_utf8_lossy(raw);
         Some(text.trim_end_matches('\0').to_owned())
     }
+
+    /// The text of an ASCII entry as `parseExif` reads it: up to the first NUL, each byte as
+    /// Latin-1, trimmed, and `None` when nothing is left.
+    fn summary_text(&self, entry: &Entry) -> Option<String> {
+        if entry.kind != ASCII {
+            return None;
+        }
+        let length = usize::try_from(entry.count).ok()?;
+        let start = if length <= 4 {
+            entry.value_at
+        } else {
+            self.offset(self.u32_at(entry.value_at)?)?
+        };
+        let raw = self.bytes.get(start..start.checked_add(length)?)?;
+        let end = raw.iter().position(|&byte| byte == 0).unwrap_or(raw.len());
+        let text: String = raw[..end].iter().map(|&byte| char::from(byte)).collect();
+        let trimmed = text.trim();
+        (!trimmed.is_empty()).then(|| trimmed.to_owned())
+    }
+
+    /// Where the Exif IFD starts, when IFD0 points to one.
+    fn exif_ifd(&self) -> Option<usize> {
+        let entry = self.find(self.ifd0()?, EXIF_IFD_TAG)?;
+        if entry.kind != LONG && entry.kind != IFD {
+            return None;
+        }
+        self.offset(self.u32_at(entry.value_at)?)
+    }
+}
+
+/// The make tag.
+pub const MAKE_TAG: u16 = 0x010f;
+/// The model tag.
+pub const MODEL_TAG: u16 = 0x0110;
+/// The pointer to the Exif IFD.
+pub const EXIF_IFD_TAG: u16 = 0x8769;
+/// When the photo was taken, in the Exif IFD.
+pub const DATE_TAKEN_TAG: u16 = 0x9003;
+
+/// The text of an ASCII tag in IFD0 as Inspect shows it (`parseExif`): up to the first NUL,
+/// trimmed, `None` when empty. Bytes are read as Latin-1, where the browser's decoder reads
+/// 0x80 to 0x9f as Windows-1252.
+pub fn summary_text(exif: &[u8], tag: u16) -> Option<String> {
+    let tiff = Tiff::parse(exif)?;
+    let entry = tiff.find(tiff.ifd0()?, tag)?;
+    tiff.summary_text(&entry)
+}
+
+/// Like [`summary_text`], for a tag in the Exif IFD such as [`DATE_TAKEN_TAG`].
+pub fn exif_ifd_summary_text(exif: &[u8], tag: u16) -> Option<String> {
+    let tiff = Tiff::parse(exif)?;
+    let entry = tiff.find(tiff.exif_ifd()?, tag)?;
+    tiff.summary_text(&entry)
 }
 
 fn orientation_entry(tiff: &Tiff<'_>) -> Option<Entry> {
@@ -300,5 +353,32 @@ mod tests {
             assert!(has_gps(&exif));
         }
         assert!(!has_gps(b"nonsense"));
+    }
+
+    #[test]
+    fn summary_text_reads_like_parse_exif() {
+        let mut writer = Writer {
+            little_endian: true,
+            bytes: b"II".to_vec(),
+        };
+        writer.u16(42);
+        writer.u32(8);
+        // IFD0 at 8: 2 entries and a next-IFD offset end at 38.
+        writer.u16(2);
+        writer.entry(MODEL_TAG, ASCII, 8, 38u32.to_le_bytes());
+        writer.entry(EXIF_IFD_TAG, LONG, 1, 46u32.to_le_bytes());
+        writer.u32(0);
+        // The model at 38: spaces around it, Latin-1 ©, and bytes after the NUL.
+        writer.bytes.extend_from_slice(b" Cam\xa9 \0x");
+        // The Exif IFD at 46 with the date inline.
+        writer.u16(1);
+        writer.entry(DATE_TAKEN_TAG, ASCII, 4, *b"2026");
+        writer.u32(0);
+        let exif = writer.bytes;
+        assert_eq!(summary_text(&exif, MODEL_TAG).as_deref(), Some("Cam\u{a9}"));
+        assert_eq!(exif_ifd_summary_text(&exif, DATE_TAKEN_TAG).as_deref(), Some("2026"));
+        assert_eq!(summary_text(&exif, MAKE_TAG), None);
+        assert_eq!(summary_text(&block(true, 1), MAKE_TAG).as_deref(), Some("Hex"));
+        assert_eq!(exif_ifd_summary_text(&block(true, 1), DATE_TAKEN_TAG), None);
     }
 }
