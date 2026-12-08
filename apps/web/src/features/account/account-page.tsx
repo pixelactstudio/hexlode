@@ -15,6 +15,7 @@ import { CustomNodesCard } from '#/features/account/custom-nodes-card'
 import {
   type AuthActionResult,
   addPasskey,
+  signInErrorMessage,
   signInWithPasskey,
   signInWithProvider,
   signOut,
@@ -48,7 +49,7 @@ function SignIn({ signInError }: { signInError: string | undefined }) {
   const refresh = useRefreshSession()
   const { running, error, run } = useAuthAction()
   const returnTo = `${window.location.origin}/account`
-  const shown = error?.message ?? (signInError ? `Sign-in did not finish (${signInError}). Try again.` : null)
+  const shown = error?.message ?? (signInError ? signInErrorMessage(signInError) : null)
   return (
     <Card padding={5}>
       <VStack gap={4}>

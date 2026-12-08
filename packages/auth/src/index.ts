@@ -100,7 +100,9 @@ export function initAuth(options: InitAuthOptions) {
     emailAndPassword: { enabled: false },
     socialProviders: socialProviders(options),
     account: {
-      accountLinking: { enabled: true, trustedProviders: ["github", "google"] },
+      // A sign-in with another provider joins the account with the same email only when that
+      // provider reports the email verified, so an unverified address cannot take an account over.
+      accountLinking: { enabled: true },
     },
     session: {
       expiresIn: SESSION_LIFETIME_SECONDS,

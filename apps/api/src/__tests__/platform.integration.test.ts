@@ -147,6 +147,11 @@ describe("the auth boundary", () => {
     expect(secure.authCookies.sessionToken.options).toMatchObject({ httpOnly: true, sameSite: "lax", secure: true });
     expect(secure.authCookies.sessionToken.options.domain).toBeUndefined();
   });
+
+  it("links a second sign-in method to an account only when the provider verified the email", async () => {
+    const context = await initAuth(AUTH_TEST_OPTIONS).$context;
+    expect(context.options.account?.accountLinking).toEqual({ enabled: true });
+  });
 });
 
 describe("the address Better Auth sees", () => {

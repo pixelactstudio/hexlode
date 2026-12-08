@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { authError } from "#/features/account/auth-actions";
+import { authError, signInErrorMessage } from "#/features/account/auth-actions";
+
+describe("signInErrorMessage", () => {
+  it("explains a sign-in that would join an account the provider has not verified the email of", () => {
+    expect(signInErrorMessage("account_not_linked")).toBe(
+      "This email already belongs to an account with another sign-in method, and this provider has not verified it. Sign in with the method you used before.",
+    );
+  });
+
+  it("names other codes as they came", () => {
+    expect(signInErrorMessage("state_mismatch")).toBe("Sign-in did not finish (state_mismatch). Try again.");
+  });
+});
 
 describe("Better Auth errors", () => {
   it("treats a closed passkey prompt as no error", () => {
