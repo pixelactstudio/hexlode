@@ -23,7 +23,7 @@ processed on your device, without uploading them.
 The same `.hexlode` pipeline file also runs as a tool page with a few pinned settings, inside other
 websites' forms with `<hexlode-drop>`, on folders with Autopilot, and from the command line with
 `hexlode`. An optional API adds accounts, API keys, the Hub for sharing pipelines and custom nodes,
-and Say it, which composes a pipeline from a description.
+Say it, which composes a pipeline from a description, and server runs on the native engine.
 
 Use it at [hexlode.damnlabs.com](https://hexlode.damnlabs.com). Hexlode is made by [Damn Labs](https://damnlabs.com),
 a [Pixelact Studio](https://pixelactstudio.com) product.
@@ -39,9 +39,10 @@ a [Pixelact Studio](https://pixelactstudio.com) product.
 | Path | What it holds |
 |---|---|
 | `apps/web` | The web app: quick tools, the Studio, tool pages, Autopilot and the Hub. |
-| `apps/api` | The API: accounts, API keys, the Hub and Say it. Hono on Bun, PostgreSQL. |
+| `apps/api` | The API: accounts, API keys, the Hub, Say it and server runs. Hono on Bun, PostgreSQL. |
+| `apps/action` | The GitHub Action that runs a pipeline with the `hexlode` command. |
 | `packages/` | Shared TypeScript: the pipeline format, the browser engine, Drop, the API contract, the database, auth, testing helpers and the conformance cases. |
-| `crates/` | The native engine in Rust, its codecs and the `hexlode` command. |
+| `crates/` | The native engine in Rust, its codecs, the custom node host and SDK, the Node-API binding for server runs, and the `hexlode` command (`run`, `validate`, `inspect`, `watch`, `mcp`). |
 | `tooling/` | Shared TypeScript and Vite+ configuration. |
 
 The product is described in [idea.md](./idea.md), the plan in

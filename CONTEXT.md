@@ -85,6 +85,16 @@ _Avoid_: plugin, extension
 The exports a custom node's module must have and how a host calls them; version 1 is the only one.
 _Avoid_: plugin API, interface
 
+**Unloaded custom node**:
+A custom node the app knows from a pipeline's `requires` but whose module it has not fetched yet.
+Its pipeline still opens and checks; it runs once the module is loaded and matches its SHA-256.
+_Avoid_: missing node, placeholder node
+
+**Custom node loader**:
+What fetches a custom node's module from the Hub, checks it against its SHA-256 and keeps it for
+the next run.
+_Avoid_: module cache, downloader
+
 **Node catalogue**:
 What `@hexlode/format` knows about each built-in node type: its ports, settings schema and
 defaults, without how it runs. The engine adds the behaviour.
@@ -104,6 +114,24 @@ _Avoid_: job, batch, execution
 A run the API does on uploaded files with the native engine, returning the delivered files as a
 ZIP. Off unless the server turns it on.
 _Avoid_: cloud job, remote run
+
+**Run slot**:
+One of the fixed number of server runs an API process does at once. A run that finds no free
+slot is refused with a time to retry, never queued.
+_Avoid_: worker, queue position
+
+**Native binding**:
+The native engine built as a Node-API addon (`hexlode-napi`), which the API loads for server runs.
+_Avoid_: native module, addon (alone), FFI layer
+
+**Watch state file**:
+The file `hexlode watch` keeps of the files it has processed, so a restart does not repeat them.
+_Avoid_: cache, database, journal
+
+**Allowed folder**:
+A folder given to `hexlode mcp` with `--allow`. Every path an MCP tool reads or writes must be
+inside one.
+_Avoid_: root, sandbox, workspace
 
 **Item**:
 One unit that flows through a pipeline: an image, data (JSON or text) or a document (PDF or ICO).

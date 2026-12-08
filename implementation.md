@@ -204,7 +204,8 @@ Version 4 is delivered by area. Items marked **in progress** are decided but not
    | Path | Package | What it holds |
    |---|---|---|
    | `apps/web` | `@hexlode/web` | The TanStack Start app. |
-   | `apps/api` | `@hexlode/api` | Hono on Bun: accounts, the Hub, API keys, Say it. |
+   | `apps/api` | `@hexlode/api` | Hono on Bun: accounts, the Hub, API keys, Say it, server runs. |
+   | `apps/action` | | The GitHub Action that runs a pipeline with the `hexlode` command. |
    | `packages/format` | `@hexlode/format` | The pipeline file, the node catalogue, the link codec and the JSON Schema. Published to npm. |
    | `packages/core` | `@hexlode/core` | The browser engine, node behaviour, images, codecs and the custom node runner. |
    | `packages/host-browser` | `@hexlode/host-browser` | The worker pool, the engine worker and the OPFS stores. |
@@ -216,6 +217,8 @@ Version 4 is delivered by area. Items marked **in progress** are decided but not
    | `packages/conformance` | `@hexlode/conformance` | The conformance cases and fixtures. |
    | `tooling/typescript-config`, `tooling/vite-config` | | Shared tsconfig bases and Vitest project helpers. |
    | `crates/hexlode-format`, `-codecs`, `-engine`, `-cli` | | The native engine and the `hexlode` command. |
+   | `crates/hexlode-wasm-host`, `-node-sdk` | | The native custom node host (wasmtime) and the SDK for writing custom nodes in Rust. |
+   | `crates/hexlode-napi` | | The native engine as a Node-API addon, for server runs. |
 
 2. Every check runs in GitHub Actions; nothing runs on a developer's machine and there are no git
    hooks. CI's autofix job formats, fixes lint, regenerates generated files and refreshes the
@@ -232,12 +235,13 @@ Version 4 is delivered by area. Items marked **in progress** are decided but not
 5. A native engine in Rust reads, checks and migrates pipeline files and links and runs them
    (`crates/hexlode-format`, `crates/hexlode-engine`), with the browser engine's semantics
    ([ADR 0020](./docs/adr/0020-a-native-engine-in-rust-held-to-the-browser-engine-by-conformance-cases.md)).
-   It runs Files, Filter, Resize, Crop, Rotate / Flip, Strip metadata, Convert, Rename and Output.
-   Every other node type is browser-only and listed with its reason in
-   `packages/conformance/support.json`.
+   It runs every built-in node type. Where its output can differ slightly from the browser's
+   (resizing filters, text drawn with its bundled Poppins font), `packages/conformance/support.json`
+   says how.
 6. Native codecs decode and encode the web app's formats, and read, strip and set metadata in
    place, in `crates/hexlode-codecs` ([ADR 0021](./docs/adr/0021-native-codecs.md)).
-7. The `hexlode` command (`crates/hexlode-cli`): `run`, `validate` and `nodes`.
+7. The `hexlode` command (`crates/hexlode-cli`): `run`, `validate`, `nodes`, `inspect`, `watch` and
+   `mcp`.
 8. Conformance cases in `packages/conformance/cases/` hold both engines to the same output. Both
    engines run every case whose nodes they support, and fail when `support.json` disagrees with
    their registry.
@@ -266,10 +270,11 @@ Version 4 is delivered by area. Items marked **in progress** are decided but not
     2 lists the modules it needs under `requires.customNodes`, and a node's type is
     `custom:<sha256>`. The browser engine runs them, the API checks uploads, and the web app adds
     Hub custom nodes to the node library and caches their modules in IndexedDB.
-15. **In progress:** the native engine does not run custom nodes yet. The planned
-    `crates/hexlode-wasm-host` (a wasmtime host, bounded by fuel or epochs) and
-    `crates/hexlode-node-sdk` (an SDK for writing custom nodes for `wasm32-unknown-unknown`) are
-    not in the tree, and the web app has no upload form; modules are uploaded through the API.
+15. `crates/hexlode-wasm-host` runs custom nodes natively with wasmtime, bounded by fuel, a memory
+    limiter and the same size limits as the browser, and `crates/hexlode-node-sdk` writes custom
+    nodes in Rust for `wasm32-unknown-unknown`. The account page uploads custom nodes to the Hub.
+    **In progress:** the native engine, the CLI and server runs taking custom nodes through the
+    host.
 
 ### Say it
 
@@ -300,20 +305,22 @@ Version 4 is delivered by area. Items marked **in progress** are decided but not
 
 ### Server runs, watch mode, MCP and the GitHub Action
 
-21. **In progress:** server runs. `POST /v1/runs` takes a pipeline and files as multipart and
-    returns a ZIP. It is off unless `HEXLODE_RUNS_ENABLED=true`, and it runs the native engine
-    through an N-API binding (`crates/hexlode-napi`) in a bounded worker pool with a timeout and a
-    memory limit per run. ADR 0024 (Server runs are opt-in) records the decision once it lands.
-    Neither the route, the setting nor the crate is in the tree; the API image keeps an empty
-    `native-addon` build stage for it.
-22. **In progress:** `hexlode watch`, the native side of Autopilot, which runs a pipeline on new
-    files in a folder without a browser.
-23. **In progress:** `hexlode mcp`, an MCP server inside the CLI, so AI agents run the same
-    pipelines. ADR 0029 (MCP lives in the CLI) records the decision once it lands. `hexlode
-    inspect` is planned beside it.
-24. **In progress:** the GitHub Action in `apps/action`, an `action.yml` that runs the `hexlode`
-    binary. The release workflow and Release Please already list it, and move its `action-v<major>`
-    tag, but the folder is not in the tree.
+21. Server runs ([ADR 0024](./docs/adr/0024-server-runs-are-opt-in.md)). `POST /v1/runs` takes a
+    pipeline and up to 20 files as multipart and returns a ZIP of the outputs and a `report.json`.
+    It is off unless `HEXLODE_RUNS_ENABLED=true`, needs a session or an API key, and runs the
+    native engine through a Node-API addon (`crates/hexlode-napi`) with two run slots per process,
+    one per caller, a 60-second timeout and an hourly limit per caller. A full pool answers 503
+    with `Retry-After` instead of queueing.
+22. `hexlode watch` runs a pipeline on new and changed files in a folder, the native side of
+    Autopilot. It waits for each file to settle, keeps a state file so a restart does not repeat
+    work, and refuses an output folder inside the watched folder unless it is excluded.
+23. `hexlode mcp` is an MCP server inside the CLI, on stdio, so AI agents run the same pipelines
+    ([ADR 0029](./docs/adr/0029-mcp-lives-in-the-cli.md)). It reads and writes only inside the
+    folders given with `--allow`. `hexlode inspect` reports an image's format, size, orientation
+    and metadata.
+24. The GitHub Action in `apps/action` downloads a released `hexlode` binary, checks its SHA-256
+    and runs a pipeline on files in the repository. **In progress:** a CI test, which needs the
+    first CLI release.
 
 25. **In progress:** end-to-end tests for the home page at 1440 × 900 and for a tool link opening
     in tool mode. The suite has only the offline tests so far.

@@ -222,8 +222,9 @@ other apps there.
 3. **The environment.** `apps/api/.env.example` lists every variable with what it does. At least
    `DATABASE_URL` (the internal connection URL), `BETTER_AUTH_URL` (the API's public address) and
    `BETTER_AUTH_SECRET` (at least 32 random characters). Sign-in with GitHub and Google and Say it
-   (`ANTHROPIC_API_KEY`) are each off until their variables are set. Server runs are not in this
-   release yet.
+   (`ANTHROPIC_API_KEY`) are each off until their variables are set. Server runs (`POST /v1/runs`)
+   are off unless `HEXLODE_RUNS_ENABLED=true`; the image carries the native engine and sets
+   `HEXLODE_NAPI_PATH` itself ([ADR 0024](./docs/adr/0024-server-runs-are-opt-in.md)).
 4. **The domain.** Its own host, such as `api.example.com`, with HTTPS, on the container port the
    image exposes. Then set `VITE_API_URL` on the web application to that address and redeploy it.
 5. **Zero-downtime deploys.** The same **Update Config** as the web app, with `/health` as the
