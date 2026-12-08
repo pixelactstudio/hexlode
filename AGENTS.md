@@ -23,6 +23,8 @@ When the user changes a decision, update the document that owns it in the same c
   `@hexlode/host-browser`.
 - `apps/api` (`@hexlode/api`): Hono on Bun, with Better Auth (`@hexlode/auth`) and Drizzle on
   Postgres (`@hexlode/database`). Its routes are zod schemas in `@hexlode/api-contract`.
+- `apps/action`: the GitHub Action, shell scripts that download a released `hexlode` binary, check
+  it and run a pipeline.
 - `packages/*`: shared libraries (`@hexlode/<name>`), exported as TypeScript source from
   `src/index.ts`. `@hexlode/format` and `@hexlode/drop` are also built and published to npm.
   `tooling/typescript-config` and `tooling/vite-config`: the shared tsconfig bases and Vitest
