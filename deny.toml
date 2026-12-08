@@ -31,6 +31,8 @@ allow = [
   "Unicode-3.0",
   "Unicode-DFS-2016",
   "MPL-2.0",
+  # webpki-roots, the Mozilla root certificates the CLI trusts when it downloads from a Hub.
+  "CDLA-Permissive-2.0",
 ]
 confidence-threshold = 0.93
 
