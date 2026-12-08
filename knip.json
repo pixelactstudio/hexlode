@@ -2,8 +2,13 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["vite.config.ts", "tooling/vite-config/src/env-access-lint-plugin.mjs"],
-      "ignore": ["commitlint.config.js"]
+      "entry": [
+        "vite.config.ts",
+        "tooling/vite-config/src/env-access-lint-plugin.mjs"
+      ],
+      "ignore": [
+        "commitlint.config.js"
+      ]
     },
     "apps/web": {
       "entry": [
@@ -73,6 +78,16 @@
     },
     "packages/conformance": {
       "entry": [
+        "src/**/__tests__/**/*.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
+    "packages/drop": {
+      "entry": [
+        "src/index.ts",
+        "src/drop.worker.ts",
         "src/**/__tests__/**/*.ts"
       ],
       "project": [
