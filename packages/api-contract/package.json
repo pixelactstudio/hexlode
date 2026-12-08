@@ -1,0 +1,27 @@
+{
+  "name": "@hexlode/api-contract",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit --checkers 1",
+    "clean": "git clean -xdf .cache .turbo node_modules",
+    "test:unit": "vp test --project unit"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hexlode/typescript-config": "workspace:*",
+    "@hexlode/vite-config": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

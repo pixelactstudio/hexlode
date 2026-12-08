@@ -1,0 +1,69 @@
+import { z } from "zod";
+
+import type { HubNodeListQuery } from "@hexlode/api-contract/hub/hub-nodes.validators";
+import type { SQL } from "@hexlode/database";
+import { and, desc, eq, ilike, isNull, sql } from "@hexlode/database";
+import type { Database } from "@hexlode/database/client";
+import { hubNode, user } from "@hexlode/database/schema";
+
+import { containsPattern, decodeCursor, encodeCursor } from "../../lib/cursor";
+
+const NodeCursorSchema = z
+  .object({ c: z.string().min(1).max(40), s: z.string().regex(/^[0-9a-f]{64}$/) })
+  .strict();
+
+/** Everything about a node except its module bytes, which only the download reads. */
+const metadataColumns = {
+  sha256: hubNode.sha256,
+  name: hubNode.name,
+  version: hubNode.version,
+  description: hubNode.description,
+  manifest: hubNode.manifest,
+  manifestVerified: hubNode.manifestVerified,
+  sizeBytes: hubNode.sizeBytes,
+  ownerId: hubNode.ownerId,
+  ownerName: user.name,
+  createdAt: hubNode.createdAt,
+  createdAtText: sql<string>`${hubNode.createdAt}::text`,
+};
+
+function selectMetadata(database: Database) {
+  return database.select(metadataColumns).from(hubNode).innerJoin(user, eq(user.id, hubNode.ownerId));
+}
+
+export type HubNodeRow = Awaited<ReturnType<typeof selectMetadata>>[number];
+
+export async function listNodes(database: Database, query: HubNodeListQuery) {
+  const conditions: (SQL | undefined)[] = [isNull(hubNode.archivedAt)];
+  if (query.q) conditions.push(ilike(hubNode.name, containsPattern(query.q)));
+  if (query.cursor) {
+    const cursor = decodeCursor(query.cursor, NodeCursorSchema);
+    conditions.push(sql`(${hubNode.createdAt}, ${hubNode.sha256}) < (${cursor.c}::timestamptz, ${cursor.s})`);
+  }
+  const rows = await selectMetadata(database)
+    .where(and(...conditions))
+    .orderBy(desc(hubNode.createdAt), desc(hubNode.sha256))
+    .limit(query.limit + 1);
+  const page = rows.slice(0, query.limit);
+  const last = page.at(-1);
+  return {
+    rows: page,
+    nextCursor: rows.length > query.limit && last ? encodeCursor({ c: last.createdAtText, s: last.sha256 }) : null,
+  };
+}
+
+export async function findNode(database: Database, sha256: string): Promise<HubNodeRow | null> {
+  const [row] = await selectMetadata(database)
+    .where(and(eq(hubNode.sha256, sha256), isNull(hubNode.archivedAt)))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function findNodeModule(database: Database, sha256: string): Promise<Uint8Array | null> {
+  const [row] = await database
+    .select({ module: hubNode.module })
+    .from(hubNode)
+    .where(and(eq(hubNode.sha256, sha256), isNull(hubNode.archivedAt)))
+    .limit(1);
+  return row?.module ?? null;
+}

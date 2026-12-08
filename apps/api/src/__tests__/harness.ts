@@ -1,0 +1,118 @@
+import { createTestAuth, seedUser, sessionCookieFor } from "@hexlode/auth/testing";
+import { relationalDb } from "@hexlode/database/client";
+
+import type { AppOptions } from "../app";
+import { createApp } from "../app";
+import { silentLogger } from "../lib/logger";
+
+/** The address integration requests come from, as Bun would report it. */
+export const TEST_CLIENT_ADDRESS = "203.0.113.10";
+export const API_ORIGIN = "http://localhost:8787";
+export const WEB_ORIGIN = "http://localhost:3000";
+
+export const testAuth = createTestAuth(relationalDb);
+
+export function createTestApp(options: AppOptions = {}) {
+  return createApp({ logger: silentLogger, logRequests: false, ...options });
+}
+
+export type TestApp = ReturnType<typeof createTestApp>;
+
+export interface CallOptions {
+  method?: string;
+  cookie?: string;
+  apiKey?: string;
+  json?: unknown;
+  body?: BodyInit;
+  headers?: Record<string, string>;
+  clientAddress?: string;
+}
+
+/** Sends a request through the whole app, middleware included, as Bun would hand it over. */
+export function call(app: TestApp, path: string, options: CallOptions = {}) {
+  const headers = new Headers(options.headers);
+  if (options.cookie) headers.set("cookie", options.cookie);
+  if (options.apiKey) headers.set("authorization", `Bearer ${options.apiKey}`);
+  let body = options.body;
+  if (options.json !== undefined) {
+    headers.set("content-type", "application/json");
+    body = JSON.stringify(options.json);
+  }
+  return app.request(
+    `${API_ORIGIN}${path}`,
+    { method: options.method ?? "GET", headers, ...(body !== undefined ? { body } : {}) },
+    { clientAddress: options.clientAddress ?? TEST_CLIENT_ADDRESS },
+  );
+}
+
+export interface TestPerson {
+  id: string;
+  name: string;
+  cookie: string;
+}
+
+/** A new user with a signed-in session. Each test makes its own, so tests never share records. */
+export async function signedInPerson(name = "Test Person"): Promise<TestPerson> {
+  const created = await seedUser(testAuth, { name });
+  return { id: created.id, name: created.name, cookie: await sessionCookieFor(testAuth, created.id) };
+}
+
+/** An API key for the person, created through the API the way the web app does. */
+export async function apiKeyFor(app: TestApp, person: TestPerson, name = "Test key"): Promise<string> {
+  const response = await call(app, "/v1/keys", { method: "POST", cookie: person.cookie, json: { name } });
+  if (response.status !== 201) throw new Error(`creating an API key answered ${response.status}`);
+  const body = (await response.json()) as { plaintext: string };
+  return body.plaintext;
+}
+
+export async function readJson(response: Response): Promise<Record<string, unknown>> {
+  return (await response.json()) as Record<string, unknown>;
+}
+
+export function pipelineFile(overrides: Record<string, unknown> = {}) {
+  return {
+    format: "hexlode-pipeline",
+    version: 2,
+    name: "Shrink for the web",
+    nodes: [
+      { id: "input", type: "input", settings: {}, position: { x: 0, y: 0 } },
+      { id: "resize", type: "resize", settings: { width: 1200 }, position: { x: 240, y: 0 } },
+      { id: "output", type: "output", settings: { format: "webp" }, position: { x: 480, y: 0 } },
+    ],
+    connections: [
+      { id: "c1", source: "input", sourcePort: "image", target: "resize" },
+      { id: "c2", source: "resize", sourcePort: "image", target: "output" },
+    ],
+    ...overrides,
+  };
+}
+
+export const ERROR_KEYS = ["error"] as const;
+export const ERROR_BODY_KEYS = ["code", "message"] as const;
+export const AUTHOR_KEYS = ["id", "name"] as const;
+export const PIPELINE_SUMMARY_KEYS = [
+  "id",
+  "slug",
+  "title",
+  "description",
+  "visibility",
+  "isTool",
+  "starCount",
+  "owner",
+  "forkedFrom",
+  "createdAt",
+  "updatedAt",
+] as const;
+export const PIPELINE_KEYS = [...PIPELINE_SUMMARY_KEYS, "pipeline", "starredByMe", "archivedAt"] as const;
+export const NODE_KEYS = [
+  "sha256",
+  "name",
+  "version",
+  "description",
+  "manifest",
+  "manifestVerified",
+  "sizeBytes",
+  "owner",
+  "createdAt",
+] as const;
+export const API_KEY_KEYS = ["id", "name", "start", "createdAt", "expiresAt", "lastUsedAt"] as const;

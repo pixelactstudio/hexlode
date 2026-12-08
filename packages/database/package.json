@@ -1,0 +1,36 @@
+{
+  "name": "@hexlode/database",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./env": "./env.ts",
+    "./schema": "./src/schema/index.ts",
+    "./enums/*": "./src/enums/*.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit --checkers 1",
+    "clean": "git clean -xdf .cache .turbo node_modules",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "test:unit": "vp test --project unit"
+  },
+  "dependencies": {
+    "@t3-oss/env-core": "catalog:",
+    "drizzle-kit": "catalog:",
+    "drizzle-orm": "catalog:",
+    "pg": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hexlode/typescript-config": "workspace:*",
+    "@hexlode/vite-config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

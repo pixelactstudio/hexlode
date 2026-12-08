@@ -1,6 +1,7 @@
 # Database and accounts stay in the code, unused
 
-Superseded in version 4: the dormant code left the web app when it became `apps/web`
+Superseded in version 4 by [ADR 0022](./0022-the-api-hono-on-bun-better-auth-and-drizzle.md): the
+dormant code left the web app when it became `apps/web`
 ([ADR 0018](./0018-a-pnpm-and-turbo-monorepo-on-vite-plus.md)), and the database and accounts
 return as the `@hexlode/database` and `@hexlode/auth` packages that the API uses.
 

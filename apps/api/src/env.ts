@@ -1,0 +1,44 @@
+import { createEnv } from "@t3-oss/env-core";
+import { z } from "zod";
+
+import { authEnv } from "@hexlode/auth/env";
+import { env as databaseEnv } from "@hexlode/database/env";
+
+import { MAX_WEB_ORIGINS, RATE_LIMIT_MAX_PER_MINUTE } from "./constants";
+
+const originSchema = z.url().refine((value) => new URL(value).origin === value, {
+  message: "Expected an origin such as https://hexlode.app, without a path or a trailing slash",
+});
+
+const webOriginsSchema = z
+  .string()
+  .transform((value) =>
+    value
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter((origin) => origin.length > 0),
+  )
+  .pipe(z.array(originSchema).min(1).max(MAX_WEB_ORIGINS));
+
+const perMinuteSchema = (fallback: number) =>
+  z.coerce.number().int().min(1).max(RATE_LIMIT_MAX_PER_MINUTE).default(fallback);
+
+export const env = createEnv({
+  extends: [databaseEnv, authEnv()],
+  server: {
+    HOST: z.string().min(1).default("0.0.0.0"),
+    PORT: z.coerce.number().int().min(1).max(65_535).default(8787),
+    WEB_ORIGINS: webOriginsSchema,
+    APP_REVISION: z.string().min(1).max(64).default("dev"),
+    RATE_LIMIT_PER_IP: perMinuteSchema(300),
+    RATE_LIMIT_PER_CALLER: perMinuteSchema(600),
+  },
+  shared: {
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  },
+  runtimeEnv: process.env,
+  emptyStringAsUndefined: true,
+  skipValidation: !!process.env.SKIP_ENV_VALIDATION,
+});
+
+export type Env = typeof env;

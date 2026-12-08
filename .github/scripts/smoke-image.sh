@@ -111,9 +111,7 @@ smoke_api() {
     --env "DATABASE_URL=postgres://hexlode:hexlode@$database_container:5432/hexlode" \
     --env "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" \
     --env "BETTER_AUTH_URL=http://127.0.0.1:$host_port" \
-    --env "HEXLODE_API_URL=http://127.0.0.1:$host_port" \
-    --env HEXLODE_WEB_URL=http://127.0.0.1:3000 \
-    --env CORS_ORIGINS=http://127.0.0.1:3000 \
+    --env WEB_ORIGINS=http://127.0.0.1:3000 \
     "$image" >/dev/null
   wait_for_url "http://127.0.0.1:$host_port/health" 180 || fail "The api image did not answer /health within 180 seconds."
   body="$(curl -fsS "http://127.0.0.1:$host_port/health")" || fail "/health did not return 200."
