@@ -2,6 +2,12 @@
 export const API_TIMEOUT_MS = 15_000
 
 /**
+ * Composing a pipeline waits for the model: the API gives up after two and a half minutes, so the
+ * client waits a little longer to read its answer.
+ */
+export const COMPOSE_TIMEOUT_MS = 165_000
+
+/**
  * Pages rendered on the server ask the API with a shorter limit, so a slow API delays the first
  * paint by this much at most. The browser asks again after it loads.
  */

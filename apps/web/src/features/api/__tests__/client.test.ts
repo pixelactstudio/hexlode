@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 
+import { PIPELINE_FILE_FORMAT, PIPELINE_FILE_VERSION } from '@hexlode/format'
+
 import { createApiClient } from '#/features/api/client'
-import { ApiError, analyticsErrorCode, toApiError } from '#/features/api/errors'
+import { ApiError, analyticsErrorCode, parseRetryAfter, toApiError } from '#/features/api/errors'
 import { parseApiOrigin } from '#/features/api/validators'
 
 const BASE_URL = 'https://api.example.test'
@@ -203,6 +205,144 @@ describe('the API client', () => {
 
     const signedOut = recordingFetch(() => json(null))
     expect(await createApiClient({ baseUrl: BASE_URL, fetch: signedOut.fetch }).session()).toBeNull()
+  })
+})
+
+const COMPOSED_FILE = {
+  format: PIPELINE_FILE_FORMAT,
+  version: PIPELINE_FILE_VERSION,
+  name: 'Web photos',
+  pipeline: {
+    nodes: [
+      { id: 'files', type: 'files', settings: {}, position: { x: 0, y: 0 } },
+      { id: 'resize', type: 'resize', settings: { width: 1600 }, position: { x: 240, y: 0 } },
+      { id: 'output', type: 'output', settings: {}, position: { x: 480, y: 0 } },
+    ],
+    connections: [
+      { id: 'files-out-resize', source: 'files', sourcePort: 'out', target: 'resize' },
+      { id: 'resize-out-output', source: 'resize', sourcePort: 'out', target: 'output' },
+    ],
+  },
+}
+
+describe('the API client: compose', () => {
+  it('posts the trimmed prompt and the current pipeline file, and parses the answer', async () => {
+    const { fetch, requests } = recordingFetch(() =>
+      json({ pipeline: COMPOSED_FILE, summary: 'Resizes to 1600 pixels wide.' }),
+    )
+    const client = createApiClient({ baseUrl: BASE_URL, fetch })
+
+    const answer = await client.compose({
+      prompt: '  make them 1600 wide  ',
+      pipeline: {
+        name: 'Shop photos',
+        pipeline: COMPOSED_FILE.pipeline,
+        tool: { title: 'Shop photos', pinned: [{ node: 'resize', setting: 'width' }] },
+      },
+    })
+
+    expect(answer.summary).toBe('Resizes to 1600 pixels wide.')
+    expect(answer.pipeline.name).toBe('Web photos')
+    expect(answer.pipeline.pipeline.nodes.map((node) => node.type)).toEqual(['files', 'resize', 'output'])
+    const request = requests[0]
+    expect(request?.method).toBe('POST')
+    expect(request?.credentials).toBe('include')
+    expect(new URL(request?.url ?? '').pathname).toBe('/v1/compose')
+    expect(await request?.json()).toEqual({
+      prompt: 'make them 1600 wide',
+      pipeline: {
+        format: PIPELINE_FILE_FORMAT,
+        version: PIPELINE_FILE_VERSION,
+        name: 'Shop photos',
+        pipeline: COMPOSED_FILE.pipeline,
+        tool: { title: 'Shop photos', pinned: [{ node: 'resize', setting: 'width' }] },
+      },
+    })
+  })
+
+  it('leaves the pipeline out when composing a new one', async () => {
+    const { fetch, requests } = recordingFetch(() => json({ pipeline: COMPOSED_FILE, summary: 'New.' }))
+    await createApiClient({ baseUrl: BASE_URL, fetch }).compose({ prompt: 'shrink for the web' })
+    expect(await requests[0]?.json()).toEqual({ prompt: 'shrink for the web' })
+  })
+
+  it('refuses an answer whose pipeline is not a current pipeline file', async () => {
+    const { fetch } = recordingFetch(() =>
+      json({ pipeline: { ...COMPOSED_FILE, version: 1 }, summary: 'Old.' }),
+    )
+    const error = await failure(createApiClient({ baseUrl: BASE_URL, fetch }).compose({ prompt: 'x' }))
+    expect(error.code).toBe('INVALID_RESPONSE')
+  })
+
+  it('maps a used-up quota to a 429 with the seconds from Retry-After', async () => {
+    const { fetch } = recordingFetch(
+      () =>
+        new Response(
+          JSON.stringify({
+            error: { code: 'COMPOSE_QUOTA_EXCEEDED', message: "You have used today's 20 compose prompts" },
+          }),
+          { status: 429, headers: { 'content-type': 'application/json', 'retry-after': '5400' } },
+        ),
+    )
+    const error = await failure(createApiClient({ baseUrl: BASE_URL, fetch }).compose({ prompt: 'x' }))
+    expect(error.status).toBe(429)
+    expect(error.code).toBe('COMPOSE_QUOTA_EXCEEDED')
+    expect(error.retryAfterSeconds).toBe(5400)
+    expect(analyticsErrorCode(error)).toBe('compose_quota_exceeded')
+  })
+
+  it('maps an unavailable composer (503) and a server without one (404)', async () => {
+    const unavailable = recordingFetch(() =>
+      json(
+        {
+          error: {
+            code: 'COMPOSE_UNAVAILABLE',
+            message: 'Composing is unavailable right now. Try again in a few minutes.',
+          },
+        },
+        503,
+      ),
+    )
+    const down = await failure(
+      createApiClient({ baseUrl: BASE_URL, fetch: unavailable.fetch }).compose({ prompt: 'x' }),
+    )
+    expect(down.status).toBe(503)
+    expect(down.code).toBe('COMPOSE_UNAVAILABLE')
+    expect(down.message).toBe('Composing is unavailable right now. Try again in a few minutes.')
+    expect(down.retryAfterSeconds).toBeNull()
+
+    const missing = recordingFetch(() => json({ error: { code: 'NOT_FOUND', message: 'Route not found' } }, 404))
+    const absent = await failure(
+      createApiClient({ baseUrl: BASE_URL, fetch: missing.fetch }).compose({ prompt: 'x' }),
+    )
+    expect(absent.status).toBe(404)
+    expect(absent.code).toBe('NOT_FOUND')
+  })
+
+  it('stops when its signal aborts', async () => {
+    const hanging = recordingFetch(
+      (request) =>
+        new Promise<Response>((_resolve, reject) => {
+          request.signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+        }),
+    )
+    const controller = new AbortController()
+    const pending = failure(
+      createApiClient({ baseUrl: BASE_URL, fetch: hanging.fetch }).compose({ prompt: 'x' }, controller.signal),
+    )
+    controller.abort()
+    expect((await pending).code).toBe('ABORTED')
+  })
+})
+
+describe('parseRetryAfter', () => {
+  it('reads seconds or an HTTP date, and null for anything else', () => {
+    const now = Date.parse('2026-12-09T10:00:00Z')
+    expect(parseRetryAfter('120', now)).toBe(120)
+    expect(parseRetryAfter('Wed, 09 Dec 2026 11:00:00 GMT', now)).toBe(3600)
+    expect(parseRetryAfter('Wed, 09 Dec 2026 09:00:00 GMT', now)).toBe(0)
+    expect(parseRetryAfter('soon', now)).toBeNull()
+    expect(parseRetryAfter(null, now)).toBeNull()
   })
 })
 

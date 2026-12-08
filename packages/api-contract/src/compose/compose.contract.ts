@@ -7,20 +7,6 @@ import { ComposeBodySchema } from "./compose.validators";
 
 export const COMPOSE_BASE_PATH = `${API_VERSION_PREFIX}/compose`;
 
-/** The error codes this route adds to the shared ones, for clients that react to each. */
-export const COMPOSE_ERROR_CODES = {
-  /** 400: the pipeline sent along does not open with the format's parser. */
-  invalidPipeline: "INVALID_PIPELINE",
-  /** 400: the pipeline sent along uses custom nodes, which composing does not handle. */
-  customNodes: "CUSTOM_NODES_UNSUPPORTED",
-  /** 429: the caller has used today's compose prompts; `Retry-After` says when the next day starts. */
-  quotaExceeded: "COMPOSE_QUOTA_EXCEEDED",
-  /** 503: the model's answers did not make a valid pipeline, or it declined the description. */
-  failed: "COMPOSE_FAILED",
-  /** 503: the model could not be reached in time. */
-  unavailable: "COMPOSE_UNAVAILABLE",
-} as const;
-
 export const composePipelineRoute = defineContractRoute(COMPOSE_BASE_PATH, {
   method: "post",
   path: "/",
