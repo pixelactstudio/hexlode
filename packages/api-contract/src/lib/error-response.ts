@@ -1,4 +1,4 @@
-import { z } from "@hono/zod-openapi";
+import { z } from "./zod";
 
 /** Every error the API answers with: a stable machine code, a sentence for people, optional details. */
 export const ErrorResponseSchema = z

@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./auth-policy": "./src/auth-policy.ts",
+    "./client": "./src/client.ts",
     "./client-ip": "./src/client-ip.ts",
     "./env": "./env.ts",
     "./testing": "./src/testing.ts"

@@ -1,4 +1,4 @@
-import { z } from "@hono/zod-openapi";
+import { z } from "../lib/zod";
 
 const timestampSchema = z.iso.datetime({ offset: true });
 
