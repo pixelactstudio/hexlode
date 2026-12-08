@@ -11,6 +11,12 @@ interface NativeRunFile {
   bytes: Buffer;
 }
 
+/** A custom node module as the binding takes it: the SHA-256 the pipeline lists and the bytes. */
+export interface NativeCustomNode {
+  sha256: string;
+  bytes: Buffer;
+}
+
 /** How one run uses the machine; the binding refuses anything but whole numbers within its ceilings. */
 interface NativeRunOptions {
   jobs: number;
@@ -46,14 +52,24 @@ export type NativeRunResult = z.infer<typeof nativeResultSchema>;
 
 /** The native engine as the runs module uses it. Tests pass their own. */
 export interface NativeEngine {
-  /** Node types the native engine runs. */
+  /** Node types the native engine runs. `custom` means it runs custom nodes whose modules it is given. */
   readonly nodeTypes: ReadonlySet<string>;
   /** Runs on the libuv thread pool; rejects with a `<code>: <message>` error when the binding refuses. */
-  run: (pipelineJson: string, files: NativeRunFile[], options: NativeRunOptions) => Promise<NativeRunResult>;
+  run: (
+    pipelineJson: string,
+    files: NativeRunFile[],
+    options: NativeRunOptions,
+    customNodes: NativeCustomNode[],
+  ) => Promise<NativeRunResult>;
 }
 
 interface NativeAddon {
-  runPipeline: (pipelineJson: string, files: NativeRunFile[], options: NativeRunOptions) => Promise<unknown>;
+  runPipeline: (
+    pipelineJson: string,
+    files: NativeRunFile[],
+    options: NativeRunOptions,
+    customNodes?: NativeCustomNode[],
+  ) => Promise<unknown>;
   nodes: () => unknown;
 }
 
@@ -68,8 +84,8 @@ export function nativeEngineFromAddon(addon: NativeAddon): NativeEngine {
   const nodeTypes = new Set(z.array(z.string()).parse(addon.nodes()));
   return {
     nodeTypes,
-    run: async (pipelineJson, files, options) =>
-      nativeResultSchema.parse(await addon.runPipeline(pipelineJson, files, options)),
+    run: async (pipelineJson, files, options, customNodes) =>
+      nativeResultSchema.parse(await addon.runPipeline(pipelineJson, files, options, customNodes)),
   };
 }
 
@@ -100,6 +116,9 @@ const NATIVE_ERROR_CODES = [
   "invalid_options",
   "invalid_pipeline",
   "unsupported_nodes",
+  "custom_node_missing",
+  "invalid_custom_node",
+  "invalid_custom_nodes",
   "no_files",
   "too_many_files",
   "file_too_large",

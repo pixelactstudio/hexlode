@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { HubNodeListQuery } from "@hexlode/api-contract/hub/hub-nodes.validators";
 import type { SQL } from "@hexlode/database";
-import { and, desc, eq, ilike, isNull, sql } from "@hexlode/database";
+import { and, desc, eq, ilike, inArray, isNull, sql } from "@hexlode/database";
 import type { Database } from "@hexlode/database/client";
 import { hubNode, user } from "@hexlode/database/schema";
 
@@ -63,4 +63,23 @@ export async function findNode(database: Database, sha256: string): Promise<HubN
 export async function findNodeModule(database: Database, sha256: string): Promise<Uint8Array | null> {
   const [row] = await database.select({ module: hubNode.module }).from(hubNode).where(eq(hubNode.sha256, sha256)).limit(1);
   return row?.module ?? null;
+}
+
+/** Which of these hashes the Hub holds, archived or not, without reading their modules. */
+export async function findNodeHashes(database: Database, hashes: readonly string[]): Promise<Set<string>> {
+  if (hashes.length === 0) return new Set();
+  const rows = await database.select({ sha256: hubNode.sha256 }).from(hubNode).where(inArray(hubNode.sha256, [...hashes]));
+  return new Set(rows.map((row) => row.sha256));
+}
+
+/** The modules of these hashes, archived or not, for server runs of pipelines that use them. */
+export async function findNodeModules(
+  database: Database,
+  hashes: readonly string[],
+): Promise<{ sha256: string; module: Uint8Array }[]> {
+  if (hashes.length === 0) return [];
+  return database
+    .select({ sha256: hubNode.sha256, module: hubNode.module })
+    .from(hubNode)
+    .where(inArray(hubNode.sha256, [...hashes]));
 }
