@@ -1,0 +1,150 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommits",
+    ":semanticCommitScope(deps)",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "baseBranchPatterns": ["main"],
+  "timezone": "Asia/Kolkata",
+  "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "rangeStrategy": "bump",
+  "postUpdateOptions": ["pnpmDedupe"],
+  "enabledManagers": [
+    "npm",
+    "cargo",
+    "github-actions",
+    "dockerfile",
+    "docker-compose",
+    "nodenv",
+    "custom.regex"
+  ],
+  "labels": ["dependencies"],
+  "prConcurrentLimit": 10,
+  "prHourlyLimit": 0,
+  "platformAutomerge": false,
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "labels": ["dependencies", "security"]
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on monday"],
+    "automerge": true
+  },
+  "packageRules": [
+    {
+      "description": "Major updates wait on the Dependency Dashboard until someone approves them",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true,
+      "labels": ["dependencies", "major"]
+    },
+    {
+      "description": "Minor updates arrive in one reviewed PR unless an ecosystem group below claims them",
+      "matchUpdateTypes": ["minor"],
+      "groupName": "minor updates"
+    },
+    {
+      "matchPackageNames": ["@tanstack/**"],
+      "groupName": "TanStack"
+    },
+    {
+      "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"],
+      "groupName": "React"
+    },
+    {
+      "matchPackageNames": ["better-auth", "@better-auth/**"],
+      "groupName": "Better Auth"
+    },
+    {
+      "matchPackageNames": ["drizzle-orm", "drizzle-kit", "drizzle-zod"],
+      "groupName": "Drizzle"
+    },
+    {
+      "matchPackageNames": ["hono", "@hono/**"],
+      "groupName": "Hono"
+    },
+    {
+      "matchPackageNames": ["testcontainers", "@testcontainers/**"],
+      "groupName": "Testcontainers"
+    },
+    {
+      "matchPackageNames": ["@jsquash/**"],
+      "groupName": "jSquash codecs"
+    },
+    {
+      "description": "Minor releases below 1.0 may break, so they wait for approval like majors",
+      "matchCurrentVersion": "<1.0.0",
+      "matchUpdateTypes": ["minor"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Patch updates merge into main on their own once every CI check passes",
+      "matchUpdateTypes": ["patch"],
+      "groupName": "patch updates",
+      "automerge": true
+    },
+    {
+      "description": "Rust crates move together in one reviewed PR, so Cargo.lock changes once per week",
+      "matchManagers": ["cargo"],
+      "groupName": "Rust crates",
+      "automerge": false
+    },
+    {
+      "description": "GitHub Actions digests move together in one PR",
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions",
+      "automerge": false
+    },
+    {
+      "description": "Vite+ moves the whole toolchain (Vitest, Oxlint, Oxfmt, the Vite core), so every update waits for approval; this rule comes after the update-type rules so none of them splits it",
+      "matchPackageNames": [
+        "vite",
+        "vite-plus",
+        "@voidzero-dev/**",
+        "vitest",
+        "@vitest/**",
+        "@vitejs/**"
+      ],
+      "groupName": "Vite+",
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+    {
+      "description": "turbo moves in one PR wherever it is pinned; this rule comes last so no update-type group splits it",
+      "matchPackageNames": ["turbo"],
+      "groupName": "turbo"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Versions pinned in workflows, actions and CI scripts behind a `# renovate:` comment",
+      "managerFilePatterns": [
+        "/^\\.github/(workflows|actions/[^/]+)/.+\\.ya?ml$/",
+        "/^\\.github/scripts/.+\\.sh$/",
+        "/^scripts/.+\\.sh$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s+[A-Za-z_-]+\\s*[:=]\\s*\"?(?<currentValue>[^\"\\s]+)\"?"
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "Container images that workflows and scripts start with docker run",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.ya?ml$/",
+        "/^\\.github/scripts/.+\\.sh$/",
+        "/^scripts/.+\\.sh$/"
+      ],
+      "matchStrings": [
+        "(?<depName>ghcr\\.io/gitleaks/gitleaks|semgrep/semgrep|rhysd/actionlint|koalaman/shellcheck|hadolint/hadolint):(?<currentValue>v?\\d+\\.\\d+\\.\\d+)"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ]
+}
