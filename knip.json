@@ -71,6 +71,14 @@
         "src/**/*.ts"
       ]
     },
+    "packages/conformance": {
+      "entry": [
+        "src/**/__tests__/**/*.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
     "packages/*": {
       "entry": [
         "src/index.ts",

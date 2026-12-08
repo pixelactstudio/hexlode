@@ -1,0 +1,31 @@
+{
+  "name": "@hexlode/conformance",
+  "version": "0.4.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit --checkers 1",
+    "test": "vp test --project conformance",
+    "clean": "git clean -xdf .cache .turbo node_modules"
+  },
+  "dependencies": {
+    "@hexlode/core": "workspace:*",
+    "@hexlode/format": "workspace:*",
+    "@hexlode/host-browser": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hexlode/typescript-config": "workspace:*",
+    "@hexlode/vite-config": "workspace:*",
+    "@types/node": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "playwright": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

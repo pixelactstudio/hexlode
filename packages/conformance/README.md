@@ -4,9 +4,12 @@ Hexlode has two engines: the browser engine in TypeScript and the native engine 
 conformance case is a pipeline, its input files and the outputs it must deliver. Every case is
 meant for both engines, so a Pipeline file gives the same results wherever it runs (ADR 0020).
 
-The native runner is `crates/hexlode-engine/tests/conformance.rs`. It runs with `cargo test`. The
-browser engine has no runner for these files yet, so expected outputs are taken from running the
-pipeline in the Studio.
+Two runners read these files and check the same things:
+
+- The browser runner is `src/__tests__/conformance.browser.test.ts`, which runs every case through
+  `@hexlode/core` in headless Chromium (Vitest browser mode). CI runs it with
+  `pnpm --filter @hexlode/conformance test`.
+- The native runner is `crates/hexlode-engine/tests/conformance.rs`. It runs with `cargo test`.
 
 ## Layout
 
@@ -46,11 +49,13 @@ The fixtures are 48 by 32 pixels, red on the left half and blue on the right hal
 - `nodes`: one entry per node type in the catalogue, keyed by type.
   - `browser`: whether the browser engine runs the node. Always `true` today.
   - `native`: whether the native engine runs it.
-  - `reason`: why an engine does not run it. Required when `native` is `false`.
+  - `reason`: why an engine does not run it. Required when `browser` or `native` is `false`.
 
-The native runner checks that the table lists every node type in the catalogue and that `native`
-matches the engine's registry. A case runs in an engine only when that engine runs every node the
-case uses; the runner lists the cases it skips.
+Both runners check that the table lists every node type in the catalogue and nothing else, and each
+holds its own column to its engine's registry: `browser` to the browser engine's, `native` to the
+native engine's. A case runs in an engine only when that engine runs every node the case uses; each
+runner lists the cases it skips. The browser runner names a skipped case with the node types it
+waits for.
 
 ## `case.json`
 
@@ -96,7 +101,9 @@ case uses; the runner lists the cases it skips.
   - `pixels`: pixels to check, in upright coordinates (after the file's orientation tag). Each
     channel may differ from `rgba` by at most `tolerance`, which defaults to 0. Lossy formats
     need a tolerance.
-- `expect.failures`: every item failure, as the node and the error code. Defaults to none.
+- `expect.failures`: every item failure, as the node and the error code. Defaults to none. The
+  browser engine reports failures without codes, so the browser runner compares the failing nodes
+  only.
 - `expect.warnings`: warning codes that must appear. Other warnings are allowed.
 
 ## Adding a case
