@@ -2,8 +2,9 @@ name: CI
 
 # Every check runs here: nobody runs them locally (ADR 0019). Pull requests into main, pushes to
 # main and runs dispatched on main take the full tier and run every job. Other branches run the jobs
-# whose area changed. Autofix commits formatting and lockfile fixes back to the branch and starts a
-# new run on that commit. Branch protection requires the "CI OK" job.
+# whose area changed. Autofix runs the fixers with a read-only token, and a separate job that runs
+# none of the branch's code commits the fix back to the branch and starts a new run on that commit.
+# Branch protection requires the "CI OK" job.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -90,6 +91,9 @@ jobs:
           retention-days: 14
           overwrite: true
 
+  # Autofix runs the branch's generators, formatters and lint fixers, and with them every package
+  # they load, so it holds a read-only token and keeps no credentials in the checkout. It uploads
+  # the fix as a patch; autofix-push commits it.
   autofix:
     name: Autofix
     needs: plan
@@ -101,16 +105,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      actions: write
-      contents: write
+      contents: read
     outputs:
       stop: ${{ steps.autofix.outputs.stop }}
+      commit: ${{ steps.autofix.outputs.commit }}
     steps:
       - name: Check out the branch with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Node.js and pnpm without installing
         uses: ./.github/actions/setup
@@ -123,13 +128,88 @@ jobs:
           components: rustfmt
           cache: "false"
 
-      - name: Refresh the lockfiles, regenerate and format, then push any change
+      - name: Refresh the lockfiles, regenerate and format, and write any change as a patch
         id: autofix
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
           BASE: ${{ needs.plan.outputs.base }}
-          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ runner.temp }}/autofix/autofix.patch
         run: bash .github/scripts/autofix.sh
+
+      - name: Upload the fix for the push job
+        if: steps.autofix.outputs.stop == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: autofix-patch
+          path: ${{ runner.temp }}/autofix/autofix.patch
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+
+  # Commits the fix autofix found and pushes it. It runs no code from the branch: it checks out the
+  # commit autofix fixed, applies the patch with git and pushes, so the write token never meets the
+  # branch's tools or dependencies.
+  autofix-push:
+    name: Autofix push
+    needs: autofix
+    if: needs.autofix.result == 'success' && needs.autofix.outputs.stop == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+    steps:
+      - name: Download the fix with actions/download-artifact v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: autofix-patch
+          path: ${{ runner.temp }}/autofix
+
+      - name: Check out the commit autofix fixed with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.autofix.outputs.commit }}
+
+      - name: Commit the fix, push it to the branch and start CI on it
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          PATCH: ${{ runner.temp }}/autofix/autofix.patch
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          message="chore: apply formatters and refresh lockfiles"
+          max_bytes=$((64 * 1024 * 1024))
+          if [ "$BRANCH" = main ]; then
+            echo "::error::Autofix never pushes to main."
+            exit 1
+          fi
+          if [ "$(stat -c %s "$PATCH")" -gt "$max_bytes" ]; then
+            echo "::error::The fix is larger than 64 MiB, so autofix does not push it."
+            exit 1
+          fi
+          git apply --index --whitespace=nowarn "$PATCH"
+          # The workflow token may not push workflow files, and autofix never changes them.
+          if [ -n "$(git diff --cached --name-only -- .github/workflows)" ]; then
+            echo "::error::The fix changes files in .github/workflows, which autofix never pushes."
+            exit 1
+          fi
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            -c core.hooksPath=/dev/null commit --quiet --no-verify --message "$message"
+          if ! git push origin "HEAD:refs/heads/$BRANCH"; then
+            echo "::notice::$BRANCH moved while autofix ran, so the newer commit's run takes over."
+            exit 0
+          fi
+          # A push with the workflow token starts no workflow, so CI is started on the new commit.
+          gh workflow run ci.yml --ref "$BRANCH" --repo "$GITHUB_REPOSITORY"
+          {
+            echo "### Autofix"
+            echo
+            echo "Pushed \`$message\` as $(git rev-parse --short HEAD) and started CI on it. This run stops here."
+            echo
+            echo '```'
+            git show --stat --format= HEAD
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   checks:
     name: Checks
@@ -492,7 +572,7 @@ jobs:
 
   ci-ok:
     name: CI OK
-    needs: [plan, autofix, checks, tests, rust, conformance, e2e, images]
+    needs: [plan, autofix, autofix-push, checks, tests, rust, conformance, e2e, images]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -500,7 +580,8 @@ jobs:
       - name: Every job passed or had nothing to do
         env:
           NEEDS: ${{ toJSON(needs) }}
-          STOPPED: ${{ needs.autofix.outputs.stop }}
+          # Autofix found a fix and its push job committed it, or found the branch moved on.
+          STOPPED: ${{ needs.autofix.outputs.stop == 'true' && needs.autofix-push.result == 'success' }}
         run: |
           if [ "$STOPPED" = "true" ]; then
             echo "Autofix superseded this commit; the run on the new commit decides." >> "$GITHUB_STEP_SUMMARY"

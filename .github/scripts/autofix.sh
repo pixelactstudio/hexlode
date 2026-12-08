@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
 # Refreshes the lockfiles, regenerates generated files and applies the formatters and lint fixes,
-# then commits and pushes the result to the branch and dispatches CI on the new commit. Nobody runs
-# these tools locally (ADR 0019), so this is where they run.
+# then writes the change as a binary patch to PATCH. Nobody runs these tools locally (ADR 0019), so
+# this is where they run. It runs the branch's tools with a read-only token and pushes nothing: the
+# autofix-push job in ci.yml commits the patch, pushes it and dispatches CI on the new commit.
 #
-# Writes `stop=true` to GITHUB_OUTPUT when this run's commit is superseded: either a fix commit was
-# pushed, or the branch moved on while this ran. The rest of the run then skips.
+# Writes `stop=true` and the fixed `commit` to GITHUB_OUTPUT when there is a fix, since this run's
+# commit is then superseded and the rest of the run skips.
 set -euo pipefail
 shopt -s inherit_errexit
 
 branch="${BRANCH:?BRANCH must name the branch to fix}"
 base="${BASE:-}"
+patch="${PATCH:?PATCH must name the file to write the fix into}"
 output="${GITHUB_OUTPUT:-/dev/stdout}"
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
 commit_message="chore: apply formatters and refresh lockfiles"
 bot_name="github-actions[bot]"
-bot_email="41898282+github-actions[bot]@users.noreply.github.com"
 # Turbo writes task logs into each workspace; they are never committed.
 pathspec=(. ':!:**/.turbo/**')
 
@@ -72,7 +73,7 @@ keep_workflows_unchanged() {
   # The workflow token cannot push changes to workflow files, so those stay as they are and the
   # checks job reports them.
   if [ -n "$(git status --porcelain -- .github/workflows)" ]; then
-    echo "::warning::The formatter changed files in .github/workflows. The workflow token cannot push them; format them in the branch."
+    echo "::warning::The formatter changed files in .github/workflows. Autofix never pushes them; format them in the branch."
     git checkout -- .github/workflows
   fi
 }
@@ -81,16 +82,11 @@ last_commit_is_autofix() {
   [ "$(git log -1 --format='%an')" = "$bot_name" ] && [ "$(git log -1 --format='%s')" = "$commit_message" ]
 }
 
-commit_and_push() {
-  git config user.name "$bot_name"
-  git config user.email "$bot_email"
+write_patch() {
+  mkdir -p "$(dirname "$patch")"
   git add --all -- "${pathspec[@]}"
-  git commit --quiet --no-verify --message "$commit_message"
-  if ! git push origin "HEAD:refs/heads/$branch"; then
-    echo "::notice::$branch moved while autofix ran, so the newer commit's run takes over."
-    echo "stop=true" >>"$output"
-    exit 0
-  fi
+  # A binary patch carries new files, such as a new lockfile, and binary ones.
+  git diff --cached --binary --no-color --no-ext-diff --no-textconv >"$patch"
 }
 
 main() {
@@ -114,18 +110,20 @@ main() {
     exit 1
   fi
 
-  commit_and_push
-  gh workflow run ci.yml --ref "$branch"
+  write_patch
+  {
+    echo "commit=$(git rev-parse HEAD)"
+    echo "stop=true"
+  } >>"$output"
   {
     echo "### Autofix"
     echo
-    echo "Pushed \`$commit_message\` as $(git rev-parse --short HEAD) and started CI on it. This run stops here."
+    echo "Found fixes; the push job commits them as \`$commit_message\` and starts CI on that commit. This run stops here."
     echo
     echo '```'
     printf '%s\n' "$changed_files"
     echo '```'
   } >>"$summary"
-  echo "stop=true" >>"$output"
 }
 
 main
