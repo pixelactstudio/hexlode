@@ -15,12 +15,17 @@ import { Info, ListFilter, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-
 import { useState } from 'react'
 
 import { IconTile } from '#/features/app-shell/icon-tile'
-import { describeTypes, type NodeCategory } from '@hexlode/format'
+import { describeTypes, isCustomNodeType, type NodeCategory } from '@hexlode/format'
 import type { AnyNodeDefinition, NodeRegistry } from '@hexlode/core/engine'
+import { useIsApiConfigured } from '#/features/api/api-context'
 import { NODE_DRAG_TYPE } from '#/features/studio/constants'
+import { CustomNodeGroup } from '#/features/studio/custom-node-group'
 import { CATEGORIES, NODE_ICONS, toneOf } from '#/features/studio/node-ui'
+import type { CustomNodeChoice } from '#/features/studio/studio-store'
 
 const ALL = 'all'
+/** The filter for custom nodes from the Hub. */
+const CUSTOM = 'custom'
 
 function accepts(definition: AnyNodeDefinition) {
   try {
@@ -101,29 +106,41 @@ function LibraryRail({
 }
 
 /**
- * Every node type by category. Search by name or description, narrow to one category with the
- * filter menu, then click a node to add it or drag it onto the canvas. The library folds into a
- * rail of icons to give the canvas more room.
+ * Every node type by category, and custom nodes from the Hub when the app has an API. Search by
+ * name or description, narrow to one category with the filter menu, then click a node to add it
+ * or drag a built-in one onto the canvas. The library folds into a rail of icons to give the
+ * canvas more room.
  */
 export function NodeLibrary({
   registry,
   onAdd,
+  onAddCustom,
   hasFiles,
   isCollapsed,
   onCollapsedChange,
 }: {
   registry: NodeRegistry
   onAdd: (type: string, method: 'click' | 'search') => void
+  /** Adds a custom node from the Hub. Without it, the library shows only built-in nodes. */
+  onAddCustom?: (choice: CustomNodeChoice, method: 'click' | 'search') => void
   hasFiles: boolean
   isCollapsed: boolean
   onCollapsedChange: (collapsed: boolean) => void
 }) {
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState<NodeCategory | typeof ALL>(ALL)
+  const [category, setCategory] = useState<NodeCategory | typeof ALL | typeof CUSTOM>(ALL)
+  const hasHub = useIsApiConfigured() && onAddCustom !== undefined
   const search = query.trim().toLocaleLowerCase()
-  const all = registry.list().filter((node) => !(node.type === 'files' && hasFiles))
+  // Custom nodes the Studio knows are in the registry too; the library lists them from the Hub.
+  const all = registry
+    .list()
+    .filter((node) => !isCustomNodeType(node.type) && !(node.type === 'files' && hasFiles))
   const used = CATEGORIES.filter((entry) => all.some((node) => node.category === entry.id))
-  const chosen = used.find((entry) => entry.id === category)
+  const chosen =
+    category === CUSTOM && hasHub
+      ? { label: 'Custom', tone: 'gray' as const }
+      : used.find((entry) => entry.id === category)
+  const showsCustom = hasHub && (category === ALL || category === CUSTOM)
   const available = all
     .filter((node) => category === ALL || node.category === category)
     .filter(
@@ -181,12 +198,13 @@ export function NodeLibrary({
           <DropdownMenuRadioGroup
             aria-label="Category"
             value={category}
-            onChange={(value) => setCategory(value as NodeCategory | typeof ALL)}
+            onChange={(value) => setCategory(value as NodeCategory | typeof ALL | typeof CUSTOM)}
           >
             <DropdownMenuRadioItem value={ALL} label="All nodes" />
             {used.map((entry) => (
               <DropdownMenuRadioItem key={entry.id} value={entry.id} label={entry.label} />
             ))}
+            {hasHub ? <DropdownMenuRadioItem value={CUSTOM} label="Custom" /> : null}
           </DropdownMenuRadioGroup>
         </DropdownMenu>
       </HStack>
@@ -237,7 +255,8 @@ export function NodeLibrary({
           </VStack>
         )
       })}
-      {available.length === 0 ? (
+      {showsCustom && onAddCustom ? <CustomNodeGroup search={query} onAdd={onAddCustom} /> : null}
+      {available.length === 0 && !showsCustom ? (
         <Text type="supporting">No node matches.</Text>
       ) : (
         <Text type="supporting">Click to add, or drag onto the canvas.</Text>

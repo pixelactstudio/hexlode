@@ -18,6 +18,7 @@ import {
   PackageCheck,
   PaintBucket,
   Palette,
+  Puzzle,
   Repeat2,
   RotateCw,
   Scaling,
@@ -36,7 +37,7 @@ import {
 import type { ComponentType, SVGProps } from 'react'
 
 import type { Tone } from '#/features/app-shell/icon-tile'
-import type { NodeCategory } from '@hexlode/format'
+import { isCustomNodeType, type NodeCategory } from '@hexlode/format'
 
 export const NODE_ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   files: Images,
@@ -87,3 +88,11 @@ export const CATEGORIES: { id: NodeCategory; label: string; short: string; tone:
 export function toneOf(category: NodeCategory | undefined): Tone {
   return CATEGORIES.find((entry) => entry.id === category)?.tone ?? 'gray'
 }
+
+/** The icon of a node type: its own, or the custom node icon for any custom node. */
+export function iconOf(type: string): ComponentType<SVGProps<SVGSVGElement>> | undefined {
+  return NODE_ICONS[type] ?? (isCustomNodeType(type) ? Puzzle : undefined)
+}
+
+/** The icon custom nodes share. */
+export const CUSTOM_NODE_ICON = Puzzle
