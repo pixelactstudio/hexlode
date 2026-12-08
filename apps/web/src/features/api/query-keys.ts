@@ -11,5 +11,6 @@ export const apiQueryKeys = {
   hubNodes: (baseUrl: string) => ['api', baseUrl, 'hub', 'nodes'] as const,
   hubNodeList: (baseUrl: string, query: Pick<HubNodeQuery, 'q'>) =>
     ['api', baseUrl, 'hub', 'nodes', 'list', query] as const,
+  hubNode: (baseUrl: string, sha256: string) => ['api', baseUrl, 'hub', 'nodes', 'detail', sha256] as const,
   ownHubNodes: (baseUrl: string, userId: string) => ['api', baseUrl, 'hub', 'nodes', 'own', userId] as const,
 }

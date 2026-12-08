@@ -1,6 +1,6 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { HubPipeline, HubPipelineStar, HubPipelineVisibility } from "@hexlode/api-contract/client";
+import type { HubNode, HubPipeline, HubPipelineStar, HubPipelineVisibility } from "@hexlode/api-contract/client";
 
 import { useApiConnection } from "#/features/api/api-context";
 import type { HubListQuery } from "#/features/api/client";
@@ -159,4 +159,24 @@ export function usePublishPipeline() {
       });
     },
   });
+}
+
+/**
+ * The Hub's metadata of each custom node by SHA-256, as it arrives: its manifest, without the
+ * module. A node the Hub does not answer for is missing from the map.
+ */
+export function useHubNodeDetails(hashes: readonly string[]): ReadonlyMap<string, HubNode> {
+  const { client, baseUrl } = useApiConnection();
+  const results = useQueries({
+    queries: hashes.map((sha256) => ({
+      queryKey: apiQueryKeys.hubNode(baseUrl, sha256),
+      queryFn: ({ signal }: { signal: AbortSignal }) => client.hub.nodes.get(sha256, signal),
+      // A hash names the same bytes, and so the same manifest, for ever.
+      staleTime: Number.POSITIVE_INFINITY,
+      retry: false,
+    })),
+  });
+  const details = new Map<string, HubNode>();
+  for (const result of results) if (result.data) details.set(result.data.sha256, result.data);
+  return details;
 }

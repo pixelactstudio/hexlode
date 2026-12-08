@@ -17,10 +17,9 @@ import type { HubPipeline } from "@hexlode/api-contract/client";
 import { toApiError } from "#/features/api/errors";
 import { useSession } from "#/features/api/session";
 import { PageColumn } from "#/features/app-shell/page-column";
-import { fromHubPipelineFile } from "#/features/hub/hub-pipeline-file";
-import { HubSteps } from "#/features/hub/hub-steps";
+import { openHubPipeline } from "#/features/hub/open-hub-pipeline";
+import { HubPipelineSteps } from "#/features/hub/hub-steps";
 import { useForkPipeline, useHubPipeline, useStarPipeline } from "#/features/hub/queries";
-import { productRegistry } from "@hexlode/core/nodes";
 import { openInStudio } from "#/features/pipeline-tools/open-in-studio";
 import { PipelineFileError, PipelineLinkTooLong, pipelineLinkPayload } from "@hexlode/format";
 import type { NamedPipeline } from "@hexlode/format";
@@ -32,7 +31,7 @@ type Opened = { status: "ready"; named: NamedPipeline } | { status: "failed"; me
 function useOpened(pipeline: HubPipeline): Opened {
   return useMemo(() => {
     try {
-      return { status: "ready", named: fromHubPipelineFile(pipeline.pipeline, productRegistry) };
+      return { status: "ready", named: openHubPipeline(pipeline.pipeline) };
     } catch (reason) {
       const message =
         reason instanceof PipelineFileError ? reason.message : "This pipeline cannot run in this version of Hexlode.";
@@ -179,7 +178,7 @@ function PipelineDetails({ pipeline }: { pipeline: HubPipeline }) {
               Steps
             </Text>
             {opened.status === "ready" ? (
-              <HubSteps pipeline={opened.named.pipeline} registry={productRegistry} />
+              <HubPipelineSteps named={opened.named} />
             ) : (
               <Text type="supporting" color="secondary">
                 The steps are shown once this version of Hexlode can read the pipeline.

@@ -2,12 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { type HubPipelineFile, PIPELINE_FILE_MAX_BYTES } from "@hexlode/api-contract/client";
 
-import {
-  fromHubPipelineFile,
-  HubPipelineFileError,
-  openHubPipeline,
-  toHubPipelineFile,
-} from "#/features/hub/hub-pipeline-file";
+import { fromHubPipelineFile, HubPipelineFileError, toHubPipelineFile } from "#/features/hub/hub-pipeline-file";
+import { openHubPipeline } from "#/features/hub/open-hub-pipeline";
 import { productRegistry } from "@hexlode/core/nodes";
 import { exportPipelineFile, type NamedPipeline, PipelineFileError, pipelineFileData } from "@hexlode/format";
 
