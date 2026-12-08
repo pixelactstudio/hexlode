@@ -3,7 +3,8 @@ name = "hexlode-engine"
 description = "Runs Hexlode pipelines natively, with the browser engine's semantics."
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
+# hexlode-codecs needs Rust 1.94 for its JPEG XL encoder.
+rust-version = "1.94"
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

@@ -23,6 +23,8 @@ allow = [
   "ISC",
   "Zlib",
   "BSL-1.0",
+  # The Independent JPEG Group licence, used by jpeg-encoder.
+  "IJG",
   "CC0-1.0",
   "0BSD",
   "Unlicense",

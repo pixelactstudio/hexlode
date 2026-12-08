@@ -186,17 +186,14 @@ pub(crate) fn encode_image(
     } else {
         image.metadata.clone()
     };
-    let mut bytes = codec::encode(pixels, settings, &metadata)?;
-    if !metadata.is_empty() {
-        let written = codec::read_metadata(&bytes);
-        let stripped = stripped_parts(image, orientation);
-        let dropped: Vec<MetadataPart> = metadata
-            .parts()
-            .into_iter()
-            .filter(|part| !written.parts().contains(part) && !stripped.contains(part))
-            .collect();
-        warn_dropped(context, format, &dropped);
-    }
+    let codec::Encoded { mut bytes, dropped } = codec::encode(pixels, settings, &metadata)?;
+    // Parts a waiting Strip metadata removes anyway are not reported as dropped.
+    let stripped = stripped_parts(image, orientation);
+    let dropped: Vec<MetadataPart> = dropped
+        .into_iter()
+        .filter(|part| !stripped.contains(part))
+        .collect();
+    warn_dropped(context, format, &dropped);
     if !image.pending_strip.is_empty() {
         for strip in &image.pending_strip {
             bytes = codec::strip(&bytes, strip)?;

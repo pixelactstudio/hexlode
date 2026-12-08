@@ -9,7 +9,7 @@ use hexlode_format::catalogue::output::EncoderSettings;
 use hexlode_format::catalogue::{StripMetadataSettings, StripMode};
 
 use crate::error::{NodeError, codes};
-use crate::item::ImageMetadata;
+use crate::item::{ImageMetadata, MetadataPart};
 use crate::limits::ItemLimits;
 use crate::pixels::Pixels;
 
@@ -167,23 +167,32 @@ pub(crate) fn read_metadata(bytes: &[u8]) -> ImageMetadata {
     codecs::metadata::read(bytes).map_or_else(|_| ImageMetadata::default(), engine_metadata)
 }
 
-/// Encodes pixels with the encoder settings, writing the metadata where the format holds it.
+/// An encoded file, and the metadata parts its format could not hold.
+pub(crate) struct Encoded {
+    pub bytes: Vec<u8>,
+    pub dropped: Vec<MetadataPart>,
+}
+
+fn metadata_part(part: codecs::MetadataPart) -> MetadataPart {
+    match part {
+        codecs::MetadataPart::Exif => MetadataPart::Exif,
+        codecs::MetadataPart::Xmp => MetadataPart::Xmp,
+        codecs::MetadataPart::Icc => MetadataPart::Icc,
+    }
+}
+
+/// Encodes pixels with the encoder settings, then writes the metadata into the new file where
+/// the format holds it.
 pub(crate) fn encode(
     pixels: &Pixels,
     settings: &EncoderSettings,
     metadata: &ImageMetadata,
-) -> Result<Vec<u8>, NodeError> {
+) -> Result<Encoded, NodeError> {
     let format = settings.format();
     let Some(target) = codec_format(format).filter(|_| can_encode(format)) else {
         return Err(unsupported(format, "Encoding"));
     };
-    let mut options = codecs::EncodeOptions {
-        format: target,
-        quality: None,
-        lossless: false,
-        effort: None,
-        metadata: (!metadata.is_empty()).then(|| codec_metadata(metadata)),
-    };
+    let mut options = codecs::EncodeOptions::new(target);
     let byte = |value: u32| Some(value.min(u32::from(u8::MAX)) as u8);
     match settings {
         EncoderSettings::Jpeg(jpeg) => options.quality = byte(jpeg.quality),
@@ -213,7 +222,19 @@ pub(crate) fn encode(
         height: pixels.height,
         pixels: pixels.data.clone(),
     };
-    codecs::encode(&image, &options).map_err(|error| codec_error(&error))
+    let bytes = codecs::encode(&image, &options).map_err(|error| codec_error(&error))?;
+    if metadata.is_empty() {
+        return Ok(Encoded {
+            bytes,
+            dropped: Vec::new(),
+        });
+    }
+    let written = codecs::metadata::write(&bytes, &codec_metadata(metadata))
+        .map_err(|error| codec_error(&error))?;
+    Ok(Encoded {
+        bytes: written.bytes,
+        dropped: written.dropped.into_iter().map(metadata_part).collect(),
+    })
 }
 
 /// Removes metadata from an encoded file, as Strip metadata does.
