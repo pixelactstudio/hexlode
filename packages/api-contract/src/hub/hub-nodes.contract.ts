@@ -1,0 +1,81 @@
+import { z } from "@hono/zod-openapi";
+
+import { API_VERSION_PREFIX } from "../constants";
+import { defineContractRoute } from "../lib/contract-route";
+import { OPENAPI_TAG_NAMES, SESSION_OR_KEY_SECURITY } from "../lib/openapi-tags";
+import { errorResponses, jsonContent } from "../lib/responses";
+import { HubNodePageSchema, HubNodeSchema } from "./hub-nodes.responses";
+import { HubNodeListQuerySchema, HubNodeParamsSchema, UploadHubNodeFormSchema } from "./hub-nodes.validators";
+
+export const HUB_NODES_BASE_PATH = `${API_VERSION_PREFIX}/hub/nodes`;
+
+const tags = [OPENAPI_TAG_NAMES.hubNodes];
+
+export const hubNodesListRoute = defineContractRoute(HUB_NODES_BASE_PATH, {
+  method: "get",
+  path: "/",
+  tags,
+  summary: "List custom nodes",
+  description: "Lists published custom nodes, newest first. Search names with `q` and page with `cursor`.",
+  operationId: "hubNodesList",
+  request: { query: HubNodeListQuerySchema },
+  responses: {
+    200: jsonContent(HubNodePageSchema, "A page of custom nodes"),
+    ...errorResponses(400),
+  },
+});
+
+export const hubNodesGetRoute = defineContractRoute(HUB_NODES_BASE_PATH, {
+  method: "get",
+  path: "/{sha256}",
+  tags,
+  summary: "Get a custom node",
+  description: "Returns a custom node's manifest and metadata, without its module.",
+  operationId: "hubNodesGet",
+  request: { params: HubNodeParamsSchema },
+  responses: {
+    200: jsonContent(HubNodeSchema, "The custom node"),
+    ...errorResponses(400, 404),
+  },
+});
+
+export const hubNodesUploadRoute = defineContractRoute(HUB_NODES_BASE_PATH, {
+  method: "post",
+  path: "/",
+  tags,
+  security: SESSION_OR_KEY_SECURITY,
+  summary: "Publish a custom node",
+  description:
+    "Uploads a WebAssembly module of at most 4 MB with its manifest. The module is addressed by its SHA-256; uploading the same bytes twice answers 409.",
+  operationId: "hubNodesUpload",
+  request: {
+    body: { content: { "multipart/form-data": { schema: UploadHubNodeFormSchema } }, required: true },
+  },
+  responses: {
+    201: jsonContent(HubNodeSchema, "The published custom node"),
+    ...errorResponses(400, 401, 409, 413),
+  },
+});
+
+export const hubNodesDownloadRoute = defineContractRoute(HUB_NODES_BASE_PATH, {
+  method: "get",
+  path: "/{sha256}/module",
+  tags,
+  summary: "Download a custom node's module",
+  description:
+    "Returns the WebAssembly module. Its address is its hash, so responses are cacheable forever; check the hash after download.",
+  operationId: "hubNodesDownload",
+  request: { params: HubNodeParamsSchema },
+  responses: {
+    200: {
+      description: "The WebAssembly module",
+      headers: z.object({
+        "cache-control": z.string().openapi({ example: "public, max-age=31536000, immutable" }),
+        etag: z.string(),
+      }),
+      content: { "application/wasm": { schema: z.string().openapi({ type: "string", format: "binary" }) } },
+    },
+    304: { description: "The cached copy is current" },
+    ...errorResponses(400, 404),
+  },
+});
