@@ -5,11 +5,6 @@ const isServer = typeof window === 'undefined'
 
 export const env = createEnv({
   server: {
-    DATABASE_URL: z.url().optional(),
-    BETTER_AUTH_SECRET: z.string().min(32).optional(),
-    BETTER_AUTH_URL: z.url().optional(),
-    GOOGLE_CLIENT_ID: z.string().min(1).optional(),
-    GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
     // Build time only: the Sentry Vite plugin uploads source maps with them.
     SENTRY_AUTH_TOKEN: z.string().min(1).optional(),
     SENTRY_ORG: z.string().min(1).optional(),
@@ -27,19 +22,4 @@ export const env = createEnv({
   isServer,
   skipValidation: isServer && process.env.SKIP_ENV_VALIDATION === '1',
   emptyStringAsUndefined: true,
-  createFinalSchema: (shape) =>
-    z
-      .object(shape)
-      .refine(
-        ({ BETTER_AUTH_SECRET, BETTER_AUTH_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET }) =>
-          (!GOOGLE_CLIENT_ID && !GOOGLE_CLIENT_SECRET) ||
-          Boolean(
-            BETTER_AUTH_SECRET && BETTER_AUTH_URL && GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET,
-          ),
-        {
-          message:
-            'Google sign-in requires its client ID, client secret, auth URL, and auth secret',
-          path: ['GOOGLE_CLIENT_ID'],
-        },
-      ),
 })

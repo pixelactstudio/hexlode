@@ -6,11 +6,6 @@
   "includeExamples": false,
   "tailwind": true,
   "projectPreset": "default",
-  "addOnOptions": {
-    "drizzle": {
-      "database": "postgresql"
-    }
-  },
   "git": true,
   "install": true,
   "intent": true,
@@ -18,16 +13,13 @@
   "version": 1,
   "framework": "react",
   "chosenAddOns": [
-    "biome",
     "nitro",
     "tanstack-query",
     "posthog",
     "store",
-    "better-auth",
     "t3env",
     "mcp",
     "form",
-    "drizzle",
     "compiler",
     "sentry"
   ]
