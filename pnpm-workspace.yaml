@@ -74,3 +74,9 @@ minimumReleaseAge: 10080
 blockExoticSubdeps: true
 
 trustPolicy: no-downgrade
+
+# undici-types 6.21.0 (through @types/node 22, which @types/pg asks for) was published without the
+# provenance earlier releases carried, which the trust policy reads as a downgrade. It is a types-only
+# package from the Node.js undici team.
+trustPolicyExclude:
+  - undici-types@6.21.0
