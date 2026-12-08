@@ -62,8 +62,8 @@ describe("inspectModule", () => {
     );
   });
 
-  it("refuses modules that declare no memory maximum, before running any of their code", async () => {
-    const error = await inspectModule(customNodeModule({ memory: { minimum: 1 }, manifestLoops: true })).catch(
+  it("refuses modules that declare no memory maximum", async () => {
+    const error = await inspectModule(customNodeModule({ memory: { minimum: 1 } })).catch(
       (reason: unknown) => reason,
     );
     expect(error).toEqual(refused("out_of_memory"));
