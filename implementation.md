@@ -272,7 +272,7 @@ Version 4 is delivered by area. Items marked **in progress** are decided but not
 15. **In progress:** the native engine does not run custom nodes yet. The planned
     `crates/hexlode-wasm-host` (a wasmtime host, bounded by fuel or epochs) and
     `crates/hexlode-node-sdk` (an SDK for writing custom nodes for `wasm32-unknown-unknown`) are
-    not in the tree, and the web app has no upload form; modules are uploaded through the API.
+    not in the tree. The account page uploads modules built elsewhere.
 
 ### Say it
 
@@ -293,7 +293,9 @@ Version 4 is delivered by area. Items marked **in progress** are decided but not
 
 19. `@hexlode/drop` publishes `<hexlode-drop>`, a form field that runs a pipeline on the visitor's
     device before upload ([ADR 0027](./docs/adr/0027-drop-processes-images-before-upload.md)). The
-    Studio copies the HTML that embeds the open pipeline with Drop.
+    Studio copies the HTML that embeds the open pipeline with Drop. Drop runs built-in nodes only
+    and needs an Output node, so the Studio's menu item is disabled, with the reason, for any
+    other pipeline.
 
 ### Autopilot
 
