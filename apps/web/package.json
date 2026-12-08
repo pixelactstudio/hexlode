@@ -26,6 +26,8 @@
   "dependencies": {
     "@astryxdesign/core": "^0.2.0",
     "@fontsource-variable/figtree": "^5.3.0",
+    "@hexlode/api-contract": "workspace:*",
+    "@hexlode/auth": "workspace:*",
     "@hexlode/core": "workspace:*",
     "@hexlode/format": "workspace:*",
     "@hexlode/host-browser": "workspace:*",

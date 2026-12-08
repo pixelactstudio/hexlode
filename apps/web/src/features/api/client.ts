@@ -1,0 +1,152 @@
+import type { z } from 'zod'
+
+import {
+  API_VERSION_PREFIX,
+  ApiKeyListSchema,
+  CreatedApiKeySchema,
+  HubPipelinePageSchema,
+  HubPipelineSchema,
+  HubPipelineStarSchema,
+  RevokedApiKeySchema,
+  type CreateApiKeyBody,
+  type CreateHubPipelineBody,
+  type ForkHubPipelineBody,
+  type HubPipelineListQuery,
+} from '@hexlode/api-contract/client'
+import { AUTH_BASE_PATH } from '@hexlode/auth/constants'
+
+import {
+  API_MAX_RESPONSE_CHARACTERS,
+  API_TIMEOUT_MS,
+  SESSION_PATH,
+} from '#/features/api/constants'
+import {
+  abortedError,
+  errorFromResponse,
+  invalidResponseError,
+  networkError,
+  timeoutError,
+} from '#/features/api/errors'
+import type { ApiClientOptions, ApiRequestOptions, SignedInUser } from '#/features/api/types'
+import { sessionResponseSchema } from '#/features/api/validators'
+
+const HUB_PIPELINES_PATH = `${API_VERSION_PREFIX}/hub/pipelines`
+const API_KEYS_PATH = `${API_VERSION_PREFIX}/keys`
+
+/** The list query the client sends; the API fills in the defaults. */
+export type HubListQuery = Partial<Pick<HubPipelineListQuery, 'q' | 'sort' | 'cursor' | 'limit'>>
+
+function urlOf(baseUrl: string, path: string, query: ApiRequestOptions['query'] = {}) {
+  const url = new URL(path, baseUrl)
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '') url.searchParams.set(key, String(value))
+  }
+  return url
+}
+
+/**
+ * The API client: every call carries the session cookie, gives up after a timeout or when its
+ * signal aborts, and parses the answer with the contract's response schema. Failures throw an
+ * ApiError: the API's own error envelope when it answered, or a client code when it did not.
+ */
+export function createApiClient({
+  baseUrl,
+  fetch: fetchImpl = globalThis.fetch.bind(globalThis),
+  timeoutMs = API_TIMEOUT_MS,
+}: ApiClientOptions) {
+  async function request<Schema extends z.ZodType>(
+    path: string,
+    schema: Schema,
+    options: ApiRequestOptions = {},
+  ): Promise<z.output<Schema>> {
+    const { method = 'GET', query, body, signal } = options
+    const controller = new AbortController()
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, options.timeoutMs ?? timeoutMs)
+    const forwardAbort = () => controller.abort()
+    if (signal?.aborted) controller.abort()
+    signal?.addEventListener('abort', forwardAbort, { once: true })
+
+    let status: number
+    let ok: boolean
+    let text: string
+    try {
+      const response = await fetchImpl(urlOf(baseUrl, path, query), {
+        method,
+        credentials: 'include',
+        headers:
+          body === undefined
+            ? { accept: 'application/json' }
+            : { accept: 'application/json', 'content-type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: controller.signal,
+      })
+      status = response.status
+      ok = response.ok
+      text = await response.text()
+    } catch {
+      if (timedOut) throw timeoutError()
+      if (signal?.aborted) throw abortedError()
+      throw networkError()
+    } finally {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', forwardAbort)
+    }
+
+    if (text.length > API_MAX_RESPONSE_CHARACTERS) throw invalidResponseError()
+    if (!ok) throw errorFromResponse(status, text)
+    let json: unknown
+    try {
+      json = text === '' ? null : JSON.parse(text)
+    } catch {
+      throw invalidResponseError()
+    }
+    const parsed = schema.safeParse(json)
+    if (!parsed.success) throw invalidResponseError()
+    return parsed.data
+  }
+
+  const pipelinePath = (slug: string) => `${HUB_PIPELINES_PATH}/${encodeURIComponent(slug)}`
+
+  return {
+    baseUrl,
+    request,
+    /** The person signed in, or null. */
+    async session(signal?: AbortSignal): Promise<SignedInUser | null> {
+      const session = await request(`${AUTH_BASE_PATH}${SESSION_PATH}`, sessionResponseSchema, {
+        signal,
+      })
+      if (!session) return null
+      const { id, name, email, image } = session.user
+      return { id, name, email, image: image ?? null }
+    },
+    hub: {
+      list: (query: HubListQuery, signal?: AbortSignal) =>
+        request(HUB_PIPELINES_PATH, HubPipelinePageSchema, { query, signal }),
+      get: (slug: string, options: Pick<ApiRequestOptions, 'signal' | 'timeoutMs'> = {}) =>
+        request(pipelinePath(slug), HubPipelineSchema, options),
+      publish: (body: CreateHubPipelineBody) =>
+        request(HUB_PIPELINES_PATH, HubPipelineSchema, { method: 'POST', body }),
+      star: (slug: string) =>
+        request(`${pipelinePath(slug)}/star`, HubPipelineStarSchema, { method: 'PUT' }),
+      unstar: (slug: string) =>
+        request(`${pipelinePath(slug)}/star`, HubPipelineStarSchema, { method: 'DELETE' }),
+      fork: (slug: string, body: Partial<ForkHubPipelineBody> = {}) =>
+        request(`${pipelinePath(slug)}/fork`, HubPipelineSchema, { method: 'POST', body }),
+    },
+    keys: {
+      list: (signal?: AbortSignal) => request(API_KEYS_PATH, ApiKeyListSchema, { signal }),
+      create: (body: CreateApiKeyBody) =>
+        request(API_KEYS_PATH, CreatedApiKeySchema, { method: 'POST', body }),
+      revoke: (keyId: string) =>
+        request(`${API_KEYS_PATH}/${encodeURIComponent(keyId)}`, RevokedApiKeySchema, {
+          method: 'DELETE',
+        }),
+    },
+  }
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>

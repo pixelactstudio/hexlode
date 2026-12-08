@@ -49,6 +49,11 @@ const clientRestrictedImportPaths = [
     message: "Backend-only. Import the client helpers from @hexlode/auth/client.",
     allowTypeImports: true,
   },
+  {
+    name: "@hexlode/api-contract",
+    message: "The route definitions pull Hono in. Import the schemas from @hexlode/api-contract/client.",
+    allowTypeImports: true,
+  },
   { name: "drizzle-orm", message: "Backend-only ORM.", allowTypeImports: true },
   { name: "better-auth", message: "Backend-only. Import the client helpers from @hexlode/auth/client." },
   { name: "pg", message: CLIENT_BOUNDARY_MESSAGE },
@@ -59,8 +64,13 @@ const clientRestrictedImportPaths = [
 const clientRestrictedImportPatterns = [
   { group: ["@hexlode/database/*"], message: CLIENT_BOUNDARY_MESSAGE, allowTypeImports: true },
   {
-    group: ["@hexlode/auth/*", "!@hexlode/auth/client"],
-    message: "Backend-only. Import the client helpers from @hexlode/auth/client.",
+    group: ["@hexlode/auth/*", "!@hexlode/auth/client", "!@hexlode/auth/constants"],
+    message: "Backend-only. Import the client helpers from @hexlode/auth/client or @hexlode/auth/constants.",
+    allowTypeImports: true,
+  },
+  {
+    group: ["@hexlode/api-contract/*", "!@hexlode/api-contract/client"],
+    message: "The route definitions pull Hono in. Import the schemas from @hexlode/api-contract/client.",
     allowTypeImports: true,
   },
   { group: ["drizzle-orm/*"], message: "Backend-only ORM.", allowTypeImports: true },

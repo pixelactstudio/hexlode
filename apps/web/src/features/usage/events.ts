@@ -47,7 +47,17 @@ export const EVENTS = {
     description: 'A page was opened.',
     properties: z
       .object({
-        page: z.enum(['home', 'quick-tool', 'pipeline-tool', 'built-in-tool', 'studio', 'privacy']),
+        page: z.enum([
+          'home',
+          'quick-tool',
+          'pipeline-tool',
+          'built-in-tool',
+          'studio',
+          'privacy',
+          'hub',
+          'hub-pipeline',
+          'account',
+        ]),
         tool: tool.optional(),
         builtInTool: builtInTool.optional(),
       })
@@ -173,6 +183,45 @@ export const EVENTS = {
     description:
       'A page could not run the engine: it was opened over plain HTTP, or the browser lacks Web Workers or the Origin Private File System.',
     properties: z.object({ reason: z.enum(['insecure', 'unsupported']) }).strict(),
+  },
+  hub_listed: {
+    description:
+      'A page of Hub pipelines was loaded: the sort, whether a search was used (not its words), whether it was a later page, how many came back, and how long it took.',
+    properties: z
+      .object({
+        sort: z.enum(['stars', 'recent']),
+        searched: z.boolean(),
+        more: z.boolean(),
+        resultCount: count,
+        durationMs: z.number().nonnegative(),
+        errorCode: code.optional(),
+      })
+      .strict(),
+  },
+  hub_action: {
+    description:
+      'A Hub pipeline was published, starred, unstarred, forked or opened in the Studio or as a tool, with its node count and an error code when it failed.',
+    properties: z
+      .object({
+        action: z.enum(['publish', 'star', 'unstar', 'fork', 'open_studio', 'open_tool']),
+        result: z.enum(['ok', 'error']),
+        nodeCount: count,
+        visibility: z.enum(['public', 'unlisted']).optional(),
+        errorCode: code.optional(),
+      })
+      .strict(),
+  },
+  account_action: {
+    description:
+      'Someone signed in or out, added a passkey, or created or revoked an API key, with the sign-in method and an error code when it failed.',
+    properties: z
+      .object({
+        action: z.enum(['sign_in', 'sign_out', 'add_passkey', 'create_key', 'revoke_key']),
+        method: z.enum(['github', 'google', 'passkey']).optional(),
+        result: z.enum(['ok', 'error']),
+        errorCode: code.optional(),
+      })
+      .strict(),
   },
   colour_mode_changed: {
     description: 'The colour mode was changed.',

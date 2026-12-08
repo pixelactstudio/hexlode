@@ -1,4 +1,4 @@
-import { z } from "@hono/zod-openapi";
+import { z } from "../lib/zod";
 
 import { API_KEY_EXPIRY_DAYS_MAX, API_KEY_EXPIRY_DAYS_MIN, API_KEY_NAME_MAX_LENGTH } from "../constants";
 

@@ -56,4 +56,18 @@ describe('public config', () => {
     expect(parsePublicConfigJson('{broken')).toEqual({})
     expect(parsePublicConfigJson(null)).toEqual({})
   })
+
+  // Without VITE_API_URL the Hub, accounts and sign-in stay hidden, so only an origin counts.
+  it('reads the API origin, and leaves it out when it is not an origin', () => {
+    expect(parsePublicConfig({ VITE_API_URL: 'https://api.hexlode.app' }).apiUrl).toBe(
+      'https://api.hexlode.app',
+    )
+    for (const value of ['https://api.hexlode.app/', 'https://api.hexlode.app/v1', 'ftp://x.y', 'api', '']) {
+      expect(parsePublicConfig({ VITE_API_URL: value })).not.toHaveProperty('apiUrl')
+    }
+    expect(parsePublicConfigJson(JSON.stringify({ apiUrl: 'http://localhost:8787' }))).toEqual({
+      apiUrl: 'http://localhost:8787',
+    })
+    expect(parsePublicConfigJson(JSON.stringify({ apiUrl: 'javascript:alert(1)' }))).toEqual({})
+  })
 })

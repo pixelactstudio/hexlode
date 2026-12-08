@@ -1,11 +1,13 @@
 import { z } from 'zod'
 
+import { parseApiOrigin } from '#/features/api/validators'
 import { ENVIRONMENT_PATTERN } from '#/features/usage/constants'
 import type { PublicConfig } from '#/features/usage/types'
 
 const optionalText = z.string().trim().min(1).optional().catch(undefined)
 const optionalUrl = z.url().optional().catch(undefined)
 const optionalEnvironment = z.string().regex(ENVIRONMENT_PATTERN).optional().catch(undefined)
+const optionalOrigin = z.unknown().transform(parseApiOrigin)
 
 function withoutEmpty(config: PublicConfig): PublicConfig {
   return Object.fromEntries(
@@ -23,6 +25,7 @@ export function parsePublicConfig(env: Record<string, string | undefined>): Publ
     environment:
       optionalEnvironment.parse(env.HEXLODE_ENVIRONMENT) ??
       (env.NODE_ENV === 'production' ? 'production' : 'development'),
+    apiUrl: parseApiOrigin(env.VITE_API_URL),
   })
 }
 
@@ -32,6 +35,7 @@ const publicConfigSchema = z.object({
   sentryDsn: optionalUrl,
   appVersion: optionalText,
   environment: optionalEnvironment,
+  apiUrl: optionalOrigin,
 })
 
 /** Reads the settings the server wrote into the page. Anything malformed is left out. */

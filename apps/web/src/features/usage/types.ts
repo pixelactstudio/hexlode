@@ -14,4 +14,9 @@ export interface PublicConfig {
    * it and PostHog labels events with it, so staging stays out of production numbers.
    */
   environment?: string
+  /**
+   * The Hexlode API's origin, from `VITE_API_URL`. Without it the Hub, accounts and sign-in are
+   * hidden and the app never calls an API.
+   */
+  apiUrl?: string
 }

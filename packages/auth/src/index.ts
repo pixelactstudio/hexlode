@@ -17,6 +17,7 @@ import {
 } from "./api-keys";
 import { authPolicy } from "./auth-policy";
 import type { ClientIpHeader } from "./client-ip";
+import { AUTH_BASE_PATH } from "./constants";
 
 export {
   API_KEY_MAX_EXPIRY_DAYS,
@@ -30,7 +31,7 @@ export { CLIENT_IP_HEADERS, readClientIp } from "./client-ip";
 export type { ClientIpHeader } from "./client-ip";
 export { APIError } from "better-auth";
 
-export const AUTH_BASE_PATH = "/api/auth";
+export { AUTH_BASE_PATH } from "./constants";
 
 /**
  * Session cookies carry no `Domain` attribute, so they stay on the API host (host-only), and they

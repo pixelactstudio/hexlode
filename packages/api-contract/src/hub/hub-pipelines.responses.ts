@@ -1,4 +1,4 @@
-import { z } from "@hono/zod-openapi";
+import { z } from "../lib/zod";
 
 import { PipelineFileSchema } from "./pipeline-file";
 import { HubPipelineSlugSchema, HubPipelineVisibilitySchema } from "./hub-pipelines.validators";
