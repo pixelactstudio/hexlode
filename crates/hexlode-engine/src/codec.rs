@@ -1,0 +1,230 @@
+//! The only module that calls `hexlode_codecs`. It converts between the codec crate's types and
+//! the engine's, so a change in the codec interface stays in this file.
+
+use std::sync::Arc;
+
+use hexlode_codecs as codecs;
+use hexlode_format::ItemFormat;
+use hexlode_format::catalogue::output::EncoderSettings;
+use hexlode_format::catalogue::{StripMetadataSettings, StripMode};
+
+use crate::error::{NodeError, codes};
+use crate::item::ImageMetadata;
+use crate::limits::ItemLimits;
+use crate::pixels::Pixels;
+
+/// What a file's header says about its image.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Probe {
+    pub format: ItemFormat,
+    pub width: u32,
+    pub height: u32,
+    /// The orientation still to apply to decoded pixels, 1 to 8.
+    pub orientation: u16,
+}
+
+fn item_format(format: &codecs::Format) -> Option<ItemFormat> {
+    Some(match format {
+        codecs::Format::Jpeg => ItemFormat::Jpeg,
+        codecs::Format::Png => ItemFormat::Png,
+        codecs::Format::Webp => ItemFormat::Webp,
+        codecs::Format::Avif => ItemFormat::Avif,
+        codecs::Format::Jxl => ItemFormat::Jxl,
+        codecs::Format::Qoi => ItemFormat::Qoi,
+        codecs::Format::Heic => ItemFormat::Heic,
+        // The browser does not take GIF, BMP or TIFF files, so neither does the native engine.
+        codecs::Format::Gif | codecs::Format::Bmp | codecs::Format::Tiff => return None,
+    })
+}
+
+fn codec_format(format: ItemFormat) -> Option<codecs::Format> {
+    Some(match format {
+        ItemFormat::Jpeg => codecs::Format::Jpeg,
+        ItemFormat::Png => codecs::Format::Png,
+        ItemFormat::Webp => codecs::Format::Webp,
+        ItemFormat::Avif => codecs::Format::Avif,
+        ItemFormat::Jxl => codecs::Format::Jxl,
+        ItemFormat::Qoi => codecs::Format::Qoi,
+        ItemFormat::Heic => codecs::Format::Heic,
+        ItemFormat::Json | ItemFormat::Text | ItemFormat::Pdf | ItemFormat::Ico => return None,
+    })
+}
+
+fn codec_error(error: &codecs::CodecError) -> NodeError {
+    match error {
+        codecs::CodecError::Unsupported { format, operation } => {
+            let name = item_format(format).map_or("this format", ItemFormat::label);
+            NodeError::new(
+                codes::UNSUPPORTED_FORMAT,
+                format!("{operation} is not supported for {name}."),
+            )
+        }
+        codecs::CodecError::TooLarge(detail) => NodeError::new(
+            codes::INVALID_DIMENSIONS,
+            format!("The image is too large: {detail}"),
+        ),
+        codecs::CodecError::Corrupt(detail) => NodeError::new(
+            codes::DAMAGED,
+            format!("The image is damaged or incomplete: {detail}"),
+        ),
+        codecs::CodecError::Io(detail) => NodeError::new(
+            codes::CODEC_FAILED,
+            format!("The image could not be processed: {detail}"),
+        ),
+    }
+}
+
+fn unsupported(format: ItemFormat, operation: &str) -> NodeError {
+    NodeError::new(
+        codes::UNSUPPORTED_FORMAT,
+        format!("{operation} is not supported for {}.", format.label()),
+    )
+}
+
+/// Whether this build can decode a format.
+pub(crate) fn can_decode(format: ItemFormat) -> bool {
+    codec_format(format).is_some_and(codecs::can_decode)
+}
+
+/// Whether this build can encode a format.
+pub(crate) fn can_encode(format: ItemFormat) -> bool {
+    format != ItemFormat::Heic && codec_format(format).is_some_and(codecs::can_encode)
+}
+
+/// Reads a file's format, size and orientation without decoding its pixels.
+pub(crate) fn probe(bytes: &[u8]) -> Result<Probe, NodeError> {
+    let sniffed = codecs::sniff(bytes).ok_or_else(|| {
+        NodeError::new(codes::UNSUPPORTED_FORMAT, "This file is not an image Hexlode can read.")
+    })?;
+    let Some(format) = item_format(&sniffed) else {
+        return Err(NodeError::new(
+            codes::UNSUPPORTED_FORMAT,
+            "Hexlode does not take GIF, BMP or TIFF files.",
+        ));
+    };
+    let header = codecs::read_header(bytes).map_err(|error| codec_error(&error))?;
+    Ok(Probe {
+        format,
+        width: header.width,
+        height: header.height,
+        orientation: if (1..=8).contains(&header.orientation) {
+            header.orientation
+        } else {
+            1
+        },
+    })
+}
+
+/// Decodes a file to pixels in stored orientation.
+pub(crate) fn decode(bytes: &[u8], limits: &ItemLimits) -> Result<Pixels, NodeError> {
+    let codec_limits = codecs::Limits {
+        max_bytes: limits.max_input_bytes,
+        max_pixels: limits.max_decode_bytes / 4,
+        max_dimension: limits.max_dimension,
+    };
+    let decoded = codecs::decode(bytes, &codec_limits).map_err(|error| codec_error(&error))?;
+    let codecs::Image {
+        width,
+        height,
+        pixels,
+    } = decoded.image;
+    if !limits.allows_size(width, height) {
+        return Err(NodeError::new(
+            codes::INVALID_DIMENSIONS,
+            "The image is larger than Hexlode can open.",
+        ));
+    }
+    Pixels::new(width, height, pixels).ok_or_else(|| {
+        NodeError::new(codes::CODEC_FAILED, "The decoder returned pixels of the wrong size.")
+    })
+}
+
+fn block(bytes: Option<Vec<u8>>) -> Option<Arc<[u8]>> {
+    bytes.filter(|bytes| !bytes.is_empty()).map(Arc::from)
+}
+
+fn engine_metadata(metadata: codecs::Metadata) -> ImageMetadata {
+    let codecs::Metadata { exif, xmp, icc } = metadata;
+    ImageMetadata {
+        exif: block(exif),
+        xmp: block(xmp),
+        icc: block(icc),
+    }
+}
+
+fn codec_metadata(metadata: &ImageMetadata) -> codecs::Metadata {
+    let copy = |block: &Option<Arc<[u8]>>| block.as_ref().map(|bytes| bytes.to_vec());
+    codecs::Metadata {
+        exif: copy(&metadata.exif),
+        xmp: copy(&metadata.xmp),
+        icc: copy(&metadata.icc),
+    }
+}
+
+/// The metadata blocks of a file. A file whose metadata cannot be read has none, as the
+/// browser's `readMetadata` treats it.
+pub(crate) fn read_metadata(bytes: &[u8]) -> ImageMetadata {
+    codecs::metadata::read(bytes).map_or_else(|_| ImageMetadata::default(), engine_metadata)
+}
+
+/// Encodes pixels with the encoder settings, writing the metadata where the format holds it.
+pub(crate) fn encode(
+    pixels: &Pixels,
+    settings: &EncoderSettings,
+    metadata: &ImageMetadata,
+) -> Result<Vec<u8>, NodeError> {
+    let format = settings.format();
+    let Some(target) = codec_format(format).filter(|_| can_encode(format)) else {
+        return Err(unsupported(format, "Encoding"));
+    };
+    let mut options = codecs::EncodeOptions {
+        format: target,
+        quality: None,
+        lossless: false,
+        effort: None,
+        metadata: (!metadata.is_empty()).then(|| codec_metadata(metadata)),
+    };
+    let byte = |value: u32| Some(value.min(u32::from(u8::MAX)) as u8);
+    match settings {
+        EncoderSettings::Jpeg(jpeg) => options.quality = byte(jpeg.quality),
+        EncoderSettings::Webp(webp) => {
+            options.quality = byte(webp.quality);
+            options.lossless = webp.lossless;
+            options.effort = byte(webp.effort);
+        }
+        EncoderSettings::Avif(avif) => {
+            options.quality = byte(avif.quality);
+            options.lossless = avif.lossless;
+            options.effort = byte(avif.effort);
+        }
+        EncoderSettings::Jxl(jxl) => {
+            options.quality = byte(jxl.quality);
+            options.lossless = jxl.lossless;
+            options.effort = byte(jxl.effort);
+        }
+        EncoderSettings::Png(png) => {
+            options.lossless = true;
+            options.effort = byte(png.optimisation_level);
+        }
+        EncoderSettings::Qoi => options.lossless = true,
+    }
+    let image = codecs::Image {
+        width: pixels.width,
+        height: pixels.height,
+        pixels: pixels.data.clone(),
+    };
+    codecs::encode(&image, &options).map_err(|error| codec_error(&error))
+}
+
+/// Removes metadata from an encoded file, as Strip metadata does.
+pub(crate) fn strip(bytes: &[u8], settings: &StripMetadataSettings) -> Result<Vec<u8>, NodeError> {
+    let keep = codecs::metadata::StripKeep {
+        mode: match settings.mode {
+            StripMode::All => codecs::metadata::StripMode::All,
+            StripMode::Location => codecs::metadata::StripMode::Location,
+            StripMode::Copyright => codecs::metadata::StripMode::Copyright,
+        },
+        keep_colour_profile: settings.keep_colour_profile,
+    };
+    codecs::metadata::strip(bytes, &keep).map_err(|error| codec_error(&error))
+}
