@@ -62,6 +62,7 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
+          persist-credentials: false
 
       - name: Choose the tier and the jobs
         id: plan
@@ -143,6 +144,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       # Both scans read the committed tree, so they run before any step can change a file.
       - name: Secret scan (gitleaks)
@@ -265,6 +267,8 @@ jobs:
     steps:
       - name: Check out repository with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up the workspace
         uses: ./.github/actions/setup
@@ -308,6 +312,8 @@ jobs:
     steps:
       - name: Check out repository with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Rust
         id: setup
@@ -359,6 +365,8 @@ jobs:
     steps:
       - name: Check out repository with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up the workspace
         id: setup
@@ -392,6 +400,8 @@ jobs:
     steps:
       - name: Check out repository with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up the workspace
         uses: ./.github/actions/setup
@@ -445,6 +455,8 @@ jobs:
       - name: Check out repository with actions/checkout v7
         if: steps.changes.outputs.build == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Docker Buildx v4
         if: steps.changes.outputs.build == 'true'
