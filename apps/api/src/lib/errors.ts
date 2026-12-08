@@ -76,14 +76,14 @@ export class PayloadTooLargeError extends AppError {
 export class TooManyRequestsError extends AppError {
   readonly retryAfterSeconds: number;
 
-  constructor(retryAfterSeconds: number) {
-    super(429, "RATE_LIMITED", "Too many requests");
+  constructor(retryAfterSeconds: number, code = "RATE_LIMITED", message = "Too many requests") {
+    super(429, code, message);
     this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
 export class ServiceUnavailableError extends AppError {
-  constructor(message = "Service unavailable") {
-    super(503, "UNAVAILABLE", message);
+  constructor(message = "Service unavailable", code = "UNAVAILABLE") {
+    super(503, code, message);
   }
 }

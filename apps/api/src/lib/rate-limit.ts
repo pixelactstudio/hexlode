@@ -1,9 +1,17 @@
+/** When windows may be deleted: request windows and daily quota windows last differently long. */
+interface SweepCutoffs {
+  /** Request windows that started before this are over. */
+  requests: Date;
+  /** Quota windows, whose keys start with `QUOTA_KEY_PREFIX`, that started before this are over. */
+  quotas: Date;
+}
+
 /** Counts requests per key in fixed windows. Implementations must increment atomically. */
 export interface RateLimitStore {
   /** Adds one request to the key's window and returns the window's count including it. */
   increment(key: string, windowStart: Date): Promise<number>;
-  /** Deletes windows that ended before `before`. */
-  sweep(before: Date): Promise<void>;
+  /** Deletes windows that are over. */
+  sweep(cutoffs: SweepCutoffs): Promise<void>;
 }
 
 export interface RateLimitDecision {

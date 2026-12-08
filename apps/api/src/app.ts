@@ -1,3 +1,4 @@
+import { COMPOSE_BASE_PATH } from "@hexlode/api-contract/compose/compose.contract";
 import { API_KEYS_BASE_PATH } from "@hexlode/api-contract/keys/api-keys.contract";
 import { HUB_NODES_BASE_PATH } from "@hexlode/api-contract/hub/hub-nodes.contract";
 import { HUB_PIPELINES_BASE_PATH } from "@hexlode/api-contract/hub/hub-pipelines.contract";
@@ -6,7 +7,7 @@ import { AUTH_BASE_PATH } from "@hexlode/auth";
 import type { Database } from "@hexlode/database/client";
 import { db } from "@hexlode/database/client";
 
-import { RATE_LIMIT_WINDOW_MS } from "./constants";
+import { COMPOSE_PROMPTS_PER_USER_PER_DAY, QUOTA_WINDOW_MS, RATE_LIMIT_WINDOW_MS } from "./constants";
 import { env } from "./env";
 import { createAuth } from "./lib/auth";
 import { createRouter } from "./lib/hono";
@@ -25,6 +26,9 @@ import { requestId } from "./middleware/request-id";
 import { requestLogger } from "./middleware/request-logger";
 import { strictSecureHeaders } from "./middleware/secure-headers";
 import { createApiKeyRoutes } from "./modules/api-keys/api-keys.routes";
+import { createClaudeComposer } from "./modules/compose/claude-composer";
+import { createComposeRoutes } from "./modules/compose/compose.routes";
+import type { Composer } from "./modules/compose/composer";
 import { createHubNodeRoutes } from "./modules/hub-nodes/hub-nodes.routes";
 import { createHubPipelineRoutes } from "./modules/hub-pipelines/hub-pipelines.routes";
 import { createHealthRoutes } from "./routes/health";
@@ -33,6 +37,12 @@ import { mountOpenApi } from "./routes/openapi";
 export interface RateLimitSettings {
   perIp: number;
   perCaller: number;
+}
+
+interface ComposeSettings {
+  /** Null turns compose off. By default it is on when `ANTHROPIC_API_KEY` is set. */
+  composer?: Composer | null;
+  promptsPerDay?: number;
 }
 
 export interface AppOptions {
@@ -46,6 +56,11 @@ export interface AppOptions {
   /** Off in tests, which assert on responses rather than log lines. */
   logRequests?: boolean;
   revision?: string;
+  compose?: ComposeSettings;
+}
+
+function defaultComposer(): Composer | null {
+  return env.ANTHROPIC_API_KEY ? createClaudeComposer({ apiKey: env.ANTHROPIC_API_KEY, model: env.COMPOSE_MODEL }) : null;
 }
 
 export function createApp(options: AppOptions = {}) {
@@ -53,11 +68,12 @@ export function createApp(options: AppOptions = {}) {
   const auth = options.auth ?? createAuth(env);
   const logger = options.logger ?? defaultLogger;
   const rateLimits = options.rateLimits ?? { perIp: env.RATE_LIMIT_PER_IP, perCaller: env.RATE_LIMIT_PER_CALLER };
-  const limiter = createRateLimiter({
-    store: options.rateLimitStore ?? createPostgresRateLimitStore(database),
-    windowMs: RATE_LIMIT_WINDOW_MS,
-    ...(options.now ? { now: options.now } : {}),
-  });
+  const rateLimitStore = options.rateLimitStore ?? createPostgresRateLimitStore(database);
+  const clock = options.now ? { now: options.now } : {};
+  const limiter = createRateLimiter({ store: rateLimitStore, windowMs: RATE_LIMIT_WINDOW_MS, ...clock });
+  const quotaLimiter = createRateLimiter({ store: rateLimitStore, windowMs: QUOTA_WINDOW_MS, ...clock });
+  const configuredComposer = options.compose?.composer;
+  const composer = configuredComposer === undefined ? defaultComposer() : configuredComposer;
   const revision = options.revision ?? env.APP_REVISION;
 
   const app = createRouter();
@@ -85,6 +101,15 @@ export function createApp(options: AppOptions = {}) {
   app.route(HUB_PIPELINES_BASE_PATH, createHubPipelineRoutes(database));
   app.route(HUB_NODES_BASE_PATH, createHubNodeRoutes(database));
   app.route(API_KEYS_BASE_PATH, createApiKeyRoutes(database));
+  app.route(
+    COMPOSE_BASE_PATH,
+    createComposeRoutes({
+      composer,
+      quotaLimiter,
+      promptsPerDay: options.compose?.promptsPerDay ?? COMPOSE_PROMPTS_PER_USER_PER_DAY,
+      logger,
+    }),
+  );
   app.route("/", createHealthRoutes(database, revision, logger));
   mountOpenApi(app, revision);
 

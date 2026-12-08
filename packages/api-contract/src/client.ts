@@ -2,6 +2,9 @@
  * What browsers need from the contract: limits, request and response schemas and their types. It
  * leaves out the route definitions, which are built with `@hono/zod-openapi` and pull Hono in.
  */
+export * from "./compose/compose.constants";
+export * from "./compose/compose.responses";
+export * from "./compose/compose.validators";
 export * from "./constants";
 export * from "./hub/hub-nodes.responses";
 export * from "./hub/hub-nodes.validators";
