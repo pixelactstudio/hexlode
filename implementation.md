@@ -315,8 +315,10 @@ Version 4 is delivered by area. Items marked **in progress** are decided but not
     binary. The release workflow and Release Please already list it, and move its `action-v<major>`
     tag, but the folder is not in the tree.
 
-25. **In progress:** end-to-end tests for the home page at 1440 × 900 and for a tool link opening
-    in tool mode. The suite has only the offline tests so far.
+25. End-to-end tests against the production build: the home page fits 1440 × 900 without
+    scrolling, a quick tool and the Studio run on a fixture and offer the result for download, a
+    tool link opens in tool mode with its pinned settings, and the app works offline after one
+    visit. They run without `VITE_API_URL`.
 
 Exit gate: CI passes on `main` with every job, including the Rust job, both conformance runners and
 both Docker images; the API image starts against an empty Postgres and answers `/health`; the end

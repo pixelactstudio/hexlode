@@ -88,6 +88,8 @@ function testConfig(): ViteUserConfig {
             // Generous, so a busy machine slows the first visit's downloads without failing them.
             testTimeout: 180_000,
             hookTimeout: 300_000,
+            // Each file starts its own server and Chromium; one at a time keeps the runner calm.
+            fileParallelism: false,
           },
         },
         browserProject({

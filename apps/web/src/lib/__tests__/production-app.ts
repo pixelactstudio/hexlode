@@ -1,14 +1,14 @@
 /**
  * The production build for end-to-end tests: the server started the way `pnpm start` starts it,
- * and Chromium, through Playwright, after one online visit that installs the service worker.
- * Run `pnpm build` first.
+ * and Chromium, through Playwright, at 1440 × 900. By default after one online visit that
+ * installs the service worker, for the offline tests. Run `pnpm build` first.
  */
 import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright";
 
-export const ROOT = join(import.meta.dirname, "../../../..");
+export const ROOT = join(import.meta.dirname, "../../..");
 /** The engine's image fixtures, in `@hexlode/core`. */
 export const FIXTURES = join(ROOT, "../../packages/core/src/images/__tests__/fixtures");
 const SERVER = join(ROOT, ".output/server/index.mjs");
@@ -33,12 +33,22 @@ export interface ProductionApp {
   close(): Promise<void>;
 }
 
+export interface ProductionAppOptions {
+  /**
+   * Whether to visit the home page once and wait until the service worker controls it, as the
+   * offline tests need. Online tests skip the wait. Defaults to true.
+   */
+  installServiceWorker?: boolean;
+}
+
 /**
  * Starts the server and a browser, and visits the home page once online until the service
- * worker controls it. `prepare` runs in that first page, such as to save a pipeline tool.
+ * worker controls it, unless `installServiceWorker` is false. `prepare` runs in that first page,
+ * such as to save a pipeline tool.
  */
 export async function startProductionApp(
   prepare: (page: Page) => Promise<void> = async () => {},
+  { installServiceWorker = true }: ProductionAppOptions = {},
 ): Promise<ProductionApp> {
   if (!existsSync(SERVER)) throw new Error("Run pnpm build first: this test needs the build.");
   const port = 41_000 + Math.floor(Math.random() * 2000);
@@ -67,10 +77,12 @@ export async function startProductionApp(
     context.setDefaultTimeout(60_000);
     const page = await context.newPage();
     await page.goto(`${base}/`);
-    // The worker takes control once it has downloaded the whole build.
-    await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
-      timeout: 240_000,
-    });
+    if (installServiceWorker) {
+      // The worker takes control once it has downloaded the whole build.
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
+        timeout: 240_000,
+      });
+    }
     await prepare(page);
     await page.close();
     const open = async (path: string) => {
@@ -88,9 +100,14 @@ export async function startProductionApp(
 /** Presses a tool page's run button, then Download, and returns the downloaded file. */
 export async function runAndDownload(page: Page, runLabel: string) {
   await page.getByRole("button", { name: runLabel }).click();
-  const download = page.waitForEvent("download");
+  return download(page);
+}
+
+/** Presses Download once it shows and returns the downloaded file. */
+export async function download(page: Page) {
+  const downloaded = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download", exact: true }).click();
-  return new Uint8Array(readFileSync(await (await download).path()));
+  return new Uint8Array(readFileSync(await (await downloaded).path()));
 }
 
 /** Waits until the page shows this exact text somewhere visible. */

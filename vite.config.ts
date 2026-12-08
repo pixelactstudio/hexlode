@@ -263,7 +263,7 @@ export default defineConfig({
         files: [
           "apps/web/instrument.server.mjs",
           "apps/web/scripts/seo-build.tsx",
-          "apps/web/src/features/offline/__tests__/production-app.ts",
+          "apps/web/src/lib/__tests__/production-app.ts",
           "apps/web/src/features/offline/register.ts",
           "apps/web/src/features/usage/error-reports.ts",
           "apps/web/src/features/usage/public-config.ts",

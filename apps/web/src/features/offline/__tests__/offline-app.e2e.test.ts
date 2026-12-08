@@ -13,7 +13,7 @@ import {
   startProductionApp,
   waitForHeading,
   waitForText,
-} from "#/features/offline/__tests__/production-app";
+} from "#/lib/__tests__/production-app";
 import { SAVED_PIPELINES_KEY } from "#/features/pipelines/constants";
 import { QUICK_TOOL_DEFINITIONS, quickToolPipeline } from "#/features/quick-tools/tools";
 
