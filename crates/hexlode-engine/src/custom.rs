@@ -171,6 +171,12 @@ impl CustomNodes {
         if !missing.is_empty() {
             return Err(CustomNodeRefusal::Missing(missing));
         }
+        self.check_settings(pipeline)
+    }
+
+    /// Refuses a pipeline that gives a custom node settings its manifest refuses. Custom nodes
+    /// without their module here are left out.
+    pub fn check_settings(&self, pipeline: &ValidPipeline) -> Result<(), CustomNodeRefusal> {
         for (node, settings) in pipeline.pipeline().nodes.iter().zip(&pipeline.settings) {
             let NodeSettings::Custom(custom) = settings else {
                 continue;
@@ -197,6 +203,12 @@ pub fn missing_custom_nodes(pipeline: &ValidPipeline, registry: &Registry) -> Ve
     missing_modules(pipeline, |sha256| {
         registry.implements(&format!("{}:{sha256}", CUSTOM_NODE.node_type))
     })
+}
+
+/// The custom nodes a pipeline uses, each once, in node order, with the id the pipeline's
+/// `requires` gives them. Modules a pipeline lists but no node uses are left out.
+pub fn used_custom_nodes(pipeline: &ValidPipeline) -> Vec<CustomNodeRef> {
+    missing_modules(pipeline, |_| false)
 }
 
 /// Whether a pipeline uses any custom node.
