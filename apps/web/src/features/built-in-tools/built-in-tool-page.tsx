@@ -7,7 +7,7 @@ import { useCallback, useRef } from 'react'
 
 import { builtInToolProblem } from '#/features/built-in-tools/tools'
 import type { BuiltInTool } from '#/features/built-in-tools/types'
-import type { Pipeline } from '#/features/engine/types'
+import type { Pipeline } from '@hexlode/format'
 import { openInStudio } from '#/features/pipeline-tools/open-in-studio'
 import { PipelineToolBody } from '#/features/pipeline-tools/pipeline-tool-page'
 import { ToolPageFrame } from '#/features/tools/tool-page'

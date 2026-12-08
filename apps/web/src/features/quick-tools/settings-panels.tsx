@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { ASPECT_PRESETS } from '#/features/nodes/definitions/crop'
+import { ASPECT_PRESETS } from '@hexlode/format'
 import { AspectShape, CropDiagram } from '#/features/quick-tools/crop-diagram'
 import {
   type CompressToolSettings,

@@ -129,4 +129,16 @@ describe('saved pipelines', () => {
       expect(storage.values.get('hexlode:pipelines')).toBe(damaged)
     }
   })
+
+  it('keeps the tool and custom nodes of a pipeline through saving and reading back', () => {
+    const storage = memoryStorage()
+    const tool = { title: 'Shop', pinned: [{ node: 'resize', setting: 'width', label: 'Width' }] }
+    const requires = { customNodes: [{ id: '@someone/glow@1.0.0', sha256: 'd'.repeat(64) }] }
+    const saved = createPipelineStore(storage).save({ name: 'Shop', pipeline, tool, requires })
+    expect(saved).toMatchObject({ tool, requires })
+    expect(createPipelineStore(storage).get(saved.id)).toMatchObject({ tool, requires })
+    const plain = createPipelineStore(storage).save({ name: 'Plain', pipeline })
+    expect(plain).not.toHaveProperty('tool')
+    expect(plain).not.toHaveProperty('requires')
+  })
 })

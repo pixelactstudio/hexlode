@@ -2,10 +2,9 @@
  * Turns a chosen logo file into the Image watermark setting. PNG and WebP are kept as they are;
  * SVG is drawn to a PNG here, because workers cannot draw SVG.
  */
-import { inspectImageHeader } from '#/features/image-input/validators'
-import { MAX_LOGO_BYTES, SVG_LOGO_EDGE } from '#/features/nodes/constants'
-import type { Logo } from '#/features/nodes/definitions/image-watermark'
-import { bytesToBase64 } from '#/lib/base64'
+import { inspectImageHeader } from '@hexlode/core/image-input'
+import { bytesToBase64, type Logo, MAX_LOGO_BYTES } from '@hexlode/format'
+import { SVG_LOGO_EDGE } from '@hexlode/core/nodes'
 
 export const LOGO_ACCEPT = 'image/png,image/webp,image/svg+xml,.svg'
 

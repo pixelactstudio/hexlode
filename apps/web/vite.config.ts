@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs'
 import babel from '@rolldown/plugin-babel'
 import { sentryTanstackStart } from '@sentry/tanstackstart-react/vite'
 import tailwindcss from '@tailwindcss/vite'
@@ -6,90 +5,22 @@ import { devtools } from '@tanstack/devtools-vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact, { reactCompilerPreset } from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
-import { defineConfig, type Plugin, type ViteUserConfig } from 'vite-plus'
+import { defineConfig, type ViteUserConfig } from 'vite-plus'
 
 import { isWebkitOnly } from '@hexlode/vite-config/browsers'
 import { TEST_BROWSERS } from '@hexlode/vite-config/test-browser'
 import { browserProject, testFiles, unitProject } from '@hexlode/vite-config/test-projects'
 
-import { engineBuild } from '#/features/engine/build-plugin'
+import { codecLicences, ENGINE_OPTIMIZE_DEPS, engineBuild } from '@hexlode/host-browser/vite'
 import { serviceWorker } from '#/features/offline/build-plugin'
 import { OFFLINE_PAGES } from '#/features/offline/pages'
 import { browserMemory, writeReport } from './vitest.commands.ts'
-
-/** jSquash loads its WebAssembly with `new URL(..., import.meta.url)`, which pre-bundling breaks. */
-const JSQUASH_PACKAGES = [
-  '@jsquash/avif',
-  '@jsquash/jpeg',
-  '@jsquash/jxl',
-  '@jsquash/oxipng',
-  '@jsquash/png',
-  '@jsquash/qoi',
-  '@jsquash/resize',
-  '@jsquash/webp',
-]
-
-/**
- * Where the HEIC decoder's source is, as the LGPL asks (ADR 0016). libheif-js packs the build of
- * libheif-emscripten with the same version, which runs libheif's own build-emscripten.sh; that
- * script names the libde265 version it compiles in.
- */
-function libheifNotice() {
-  const { version } = JSON.parse(readFileSync('node_modules/libheif-js/package.json', 'utf8'))
-  return [
-    `Hexlode decodes HEIC and HEIF photos with libheif and its libde265 HEVC decoder, both under`,
-    `the GNU Lesser General Public License 3.0, compiled to WebAssembly by libheif-js ${version}.`,
-    'They are served as separate files (libheif.js and libheif.wasm) and loaded only when a HEIC',
-    'image is opened, so they can be replaced with another build of the same library.',
-    '',
-    'Source code:',
-    `  libheif-js         https://github.com/catdad-experiments/libheif-js/tree/${version}`,
-    `  libheif build      https://github.com/catdad-experiments/libheif-emscripten/tree/v${version}`,
-    `  libheif            https://github.com/strukturag/libheif/tree/v${version}`,
-    `  libde265 version   https://github.com/strukturag/libheif/blob/v${version}/build-emscripten.sh`,
-    '  libde265           https://github.com/strukturag/libde265',
-  ].join('\n')
-}
-
-/**
- * Ships every codec's licence with the app, as ADRs 0002 and 0016 require, at
- * /licenses/jsquash.txt: the jSquash codecs, then libheif.
- */
-function codecLicences(): Plugin {
-  return {
-    name: 'hexlode:codec-licences',
-    apply: 'build',
-    generateBundle() {
-      if (this.environment?.name !== 'client') return
-      const section = (path: string) =>
-        `==> ${path.replace('node_modules/', '')} <==\n\n${readFileSync(path, 'utf8')}`
-      const jsquash = JSQUASH_PACKAGES.flatMap((name) =>
-        [`node_modules/${name}/LICENSE`, `node_modules/${name}/codec/LICENSE.codec.md`]
-          .filter((path) => existsSync(path))
-          .map(section),
-      )
-      const libheif = section('node_modules/libheif-js/libheif-wasm/LICENSE')
-      this.emitFile({
-        type: 'asset',
-        fileName: 'licenses/jsquash.txt',
-        source: [
-          'Hexlode encodes and decodes images with jSquash codecs, and decodes HEIC with libheif.',
-          ...jsquash,
-          libheifNotice(),
-          libheif,
-        ].join('\n\n'),
-      })
-    },
-  }
-}
 
 /**
  * Playwright's WebKit build fails every OPFS call with UnknownError, so a WebKit-only run skips
  * the suites that need OPFS. Chromium and Firefox run them; WebKit still runs codecs and metadata.
  */
 const OPFS_SUITES = [
-  'src/features/engine/__tests__/opfs.browser.test.ts',
-  'src/features/engine/__tests__/pool-host.browser.test.ts',
   'src/features/runs/__tests__/run-controller.browser.test.ts',
   'src/features/runs/__tests__/run-results.browser.test.ts',
   'src/features/studio/__tests__/studio-session.browser.test.ts',
@@ -98,12 +29,8 @@ const OPFS_SUITES = [
 /** Options the app and its tests share. */
 const shared = {
   resolve: { tsconfigPaths: true },
-  // libheif-js ships a CommonJS loader, which must be pre-bundled. Listing it keeps a first run
-  // from finding it late and reloading the page while tests or the app are running.
-  optimizeDeps: {
-    exclude: JSQUASH_PACKAGES,
-    include: ['libheif-js/libheif-wasm/libheif.js'],
-  },
+  // The engine's codecs: jSquash stays out of pre-bundling, libheif-js's CommonJS loader goes in.
+  optimizeDeps: ENGINE_OPTIMIZE_DEPS,
   worker: { format: 'es' },
 } satisfies ViteUserConfig
 

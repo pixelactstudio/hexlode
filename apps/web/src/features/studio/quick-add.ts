@@ -2,8 +2,7 @@
  * The node types the quick add popover offers, ranked by what the source output can feed and by
  * how well they match what was typed. Plain TypeScript.
  */
-import type { ConnectionCheck } from '#/features/engine/compatibility'
-import type { AnyNodeDefinition } from '#/features/engine/types'
+import type { AnyNodeDefinition, ConnectionCheck } from '@hexlode/core/engine'
 
 export interface NodeChoice {
   type: string

@@ -228,6 +228,26 @@ home page fits a 1440 × 900 screen without scrolling.
   full, the least recently used results are deleted. A node whose results were deleted runs again
   from the nearest earlier node that still has a step cache, and the estimate includes that work.
 - The engine is plain TypeScript with no React. The UI subscribes to engine events.
+- The engine lives in three packages:
+  - `@hexlode/format` (`packages/format`) is the pipeline file both engines read: its types, zod
+    schemas, limits, migrations, the link codec and the node catalogue, which holds each node's
+    ports, settings schema and defaults but no behaviour. It runs without a DOM and is published to
+    npm with a JSON Schema of the file, which its `generate` script writes.
+  - `@hexlode/core` (`packages/core`) holds the engine, node behaviour and the registry, cost,
+    images, codecs, file items and image input. A node is its catalogue entry plus its behaviour
+    (`defineNode`). Core uses no DOM-only API: the host injects what needs one through
+    `EngineServices`, namely the codecs, the text renderer, the output sink and the OPFS-backed
+    step cache and spill stores.
+  - `@hexlode/host-browser` (`packages/host-browser`) runs core in browsers: the worker pool and
+    pool host, `engine.worker`, their message protocol, pool size, the OPFS stores and the
+    OffscreenCanvas text renderer. `@hexlode/host-browser/engine-worker` starts the engine worker
+    and `@hexlode/host-browser/vite` gives an app's Vite config the engine build id and the
+    dependency options for the codecs.
+- Vite bundles the engine worker from the package's source through
+  `new Worker(new URL('./engine.worker.ts', import.meta.url))`. jSquash stays out of dependency
+  pre-bundling so its `new URL(wasm, import.meta.url)` keeps pointing at the WebAssembly files;
+  libheif-js's CommonJS loader is pre-bundled through `@hexlode/core`, and its `.wasm` is imported
+  with `?url`.
 
 ## Testing
 
@@ -245,7 +265,7 @@ removed.
 - Worker, OPFS, codec and ZIP tests run in real browsers through Vitest browser mode. Locally they
   run in Chromium with `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`; `VITEST_BROWSERS=firefox` or
   `webkit` picks another engine. CI runs Chromium, Firefox and WebKit. Playwright's WebKit has no
-  working OPFS, so WebKit skips the OPFS suites listed in `apps/web/vite.config.ts`.
+  working OPFS, so WebKit skips the OPFS suites listed in each workspace's `vite.config.ts`.
 - The web app's `test:coverage` script runs the unit and browser tests with coverage. The floors in
   `apps/web/vite.config.ts` sit a few points under current coverage; raise them as coverage grows.
 - Test-only node types with data and document items, one-to-many and many-to-one behaviour prove

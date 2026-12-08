@@ -5,8 +5,7 @@ import { Text } from '@astryxdesign/core/Text'
 import { Handle, type Node, type NodeProps, Position } from '@xyflow/react'
 
 import { IconTile } from '#/features/app-shell/icon-tile'
-import { FORMAT_LABELS } from '#/features/engine/item-types'
-import type { ItemFormat, NodeCategory, Port } from '#/features/engine/types'
+import { FORMAT_LABELS, type ItemFormat, type NodeCategory, type Port } from '@hexlode/format'
 import type { NodeStats } from '#/features/runs/run-stats'
 import { NODE_ICONS, toneOf } from '#/features/studio/node-ui'
 import {

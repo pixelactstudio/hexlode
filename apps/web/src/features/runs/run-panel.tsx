@@ -8,7 +8,7 @@ import { Heading, Text } from '@astryxdesign/core/Text'
 import { Download } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { describeEstimate } from '#/features/engine/estimate'
+import { describeEstimate } from '@hexlode/core/engine'
 import { FileDrop } from '#/features/runs/file-drop'
 import { ResultsTable, resultRows } from '#/features/runs/results-table'
 import {

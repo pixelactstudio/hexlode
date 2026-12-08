@@ -1,4 +1,5 @@
-import type { NodeRegistry, Pipeline } from '#/features/engine/types'
+import type { NodeRegistry } from '@hexlode/core/engine'
+import type { Pipeline } from '@hexlode/format'
 import type { PipelineShape } from '#/features/usage/events'
 
 const SAFE_STRING = /^[a-z0-9.:-]{0,24}$/i

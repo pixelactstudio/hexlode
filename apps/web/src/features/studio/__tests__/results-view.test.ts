@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import type { Pipeline } from '#/features/engine/types'
+import type { Pipeline } from '@hexlode/format'
 import { createRunStats } from '#/features/runs/run-stats'
 import { pageOf, resultOutputs } from '#/features/studio/results-view'
 

@@ -10,7 +10,7 @@ import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
-import type { NodeRegistry } from '#/features/engine/types'
+import type { NodeRegistry } from '@hexlode/core/engine'
 import type { NodeView } from '#/features/previews/previewer'
 import { VIEWER_CANVAS_MIN_HEIGHT, VIEWER_MIN_HEIGHT } from '#/features/studio/constants'
 import type { PreviewView, StudioSession } from '#/features/studio/studio-session'

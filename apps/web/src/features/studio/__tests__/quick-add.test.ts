@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { productRegistry } from '#/features/nodes/registry'
+import { productRegistry } from '@hexlode/core/nodes'
 import { TEMPLATES } from '#/features/pipelines/templates'
 import { nodeChoices } from '#/features/studio/quick-add'
 import { createStudioStore } from '#/features/studio/studio-store'

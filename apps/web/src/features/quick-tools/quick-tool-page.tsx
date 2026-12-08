@@ -1,6 +1,6 @@
 import { VStack } from '@astryxdesign/core/Stack'
 import { useEffect, useState } from 'react'
-import { productRegistry } from '#/features/nodes/registry'
+import { productRegistry } from '@hexlode/core/nodes'
 import { SettingsPanel } from '#/features/quick-tools/settings-panels'
 import {
   OUTPUT_NODE_ID,

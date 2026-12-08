@@ -1,10 +1,10 @@
 import { draftStore } from '#/features/pipelines/draft'
-import type { NamedPipeline } from '#/features/pipelines/types'
+import type { NamedPipeline } from '@hexlode/format'
 
 /**
- * Makes a pipeline this tab's Studio draft, unsaved, so `/studio` opens it. Call it right before
- * going to the Studio.
+ * Makes a pipeline this tab's Studio draft, unsaved, so `/studio` opens it, with the tool and
+ * custom nodes its link carried. Call it right before going to the Studio.
  */
 export function openInStudio(named: NamedPipeline) {
-  draftStore().write({ name: named.name, pipeline: named.pipeline, savedId: null, dirty: true })
+  draftStore().write({ ...named, savedId: null, dirty: true })
 }

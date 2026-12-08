@@ -15,8 +15,8 @@ import { Info, ListFilter, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-
 import { useState } from 'react'
 
 import { IconTile } from '#/features/app-shell/icon-tile'
-import { describeTypes } from '#/features/engine/item-types'
-import type { AnyNodeDefinition, NodeCategory, NodeRegistry } from '#/features/engine/types'
+import { describeTypes, type NodeCategory } from '@hexlode/format'
+import type { AnyNodeDefinition, NodeRegistry } from '@hexlode/core/engine'
 import { NODE_DRAG_TYPE } from '#/features/studio/constants'
 import { CATEGORIES, NODE_ICONS, toneOf } from '#/features/studio/node-ui'
 

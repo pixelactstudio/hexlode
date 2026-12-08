@@ -1,9 +1,4 @@
-import type { Pipeline } from '#/features/engine/types'
-
-export interface NamedPipeline {
-  name: string
-  pipeline: Pipeline
-}
+import type { NamedPipeline } from '@hexlode/format'
 
 export interface SavedPipeline extends NamedPipeline {
   id: string

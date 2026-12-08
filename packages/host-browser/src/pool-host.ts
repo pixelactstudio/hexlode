@@ -1,0 +1,237 @@
+/**
+ * Runs flows in a pool of engine workers. Each worker carries one source item at a time through
+ * the whole pipeline, so the number of items held in memory is bounded by the pool size, not by
+ * the batch size.
+ */
+import { ENGINE_CRASHED_MESSAGE, ENGINE_LOAD_FAILED_MESSAGE } from '#/constants'
+import { appDirectory } from '#/opfs/files'
+import { clearRuns, createOpfsOutputStore, type FolderTarget, holdRun } from '#/opfs/run-stores'
+import type { StepCacheIndex } from '#/opfs/step-cache'
+import { createId, type OutputStore, type RunEvent, type RunHost } from '@hexlode/core/engine'
+import { type WorkerRequest, type WorkerResponse, workerResponseSchema } from '#/worker-protocol'
+
+export interface PoolHostOptions {
+  size: number
+  createWorker: () => Worker
+  /** The step cache index, or null to run without a step cache. */
+  index: StepCacheIndex | null
+  root?: FileSystemDirectoryHandle
+  folders?: Map<string, FolderTarget>
+  archiveNames?: Map<string, string>
+  singleFileAsIs?: boolean
+}
+
+interface Task {
+  emit: (event: RunEvent) => void
+  resolve: () => void
+  reject: (reason: Error) => void
+  /** The index of the source item the task carries. Absent for combining nodes. */
+  source?: number
+}
+
+interface PoolWorker {
+  worker: Worker
+  busy: boolean
+  /** Tasks sent to this worker that have not finished. */
+  tasks: Map<string, Task>
+  /** Set once the worker sends a message, which shows its script loaded. */
+  loaded: boolean
+  /** Set once the worker fails to start, for example when its script fails to load. */
+  failure?: Error
+}
+
+export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { dispose(): void } {
+  let workers: PoolWorker[] = []
+  let waiting: ((worker: PoolWorker) => void)[] = []
+  let output:
+    | (OutputStore & { record: ReturnType<typeof createOpfsOutputStore>['record'] })
+    | undefined
+  let beginMessage: WorkerRequest | undefined
+  /** The current run's Files node, where an item whose worker crashed is reported failed. */
+  let filesId: string | undefined
+  /** Releases this host's hold on its latest run, whose deliveries may still be downloaded. */
+  let releaseRun: (() => void) | undefined
+
+  const onMessage = (entry: PoolWorker) => (event: MessageEvent<unknown>) => {
+    const parsed = workerResponseSchema.safeParse(event.data)
+    if (!parsed.success) return
+    entry.loaded = true
+    const message: WorkerResponse = parsed.data
+    switch (message.type) {
+      case 'event':
+        entry.tasks.get(message.taskId)?.emit(message.event as unknown as RunEvent)
+        break
+      case 'cache-used':
+        options.index?.used(message.key)
+        break
+      case 'cache-stored':
+        void options.index?.stored(message.key, message.bytes, message.entry as never)
+        break
+      case 'output':
+        output?.record(message.written)
+        break
+      case 'done':
+        entry.tasks.get(message.taskId)?.resolve()
+        entry.tasks.delete(message.taskId)
+        break
+      case 'failed':
+        entry.tasks.get(message.taskId)?.reject(new Error(message.message))
+        entry.tasks.delete(message.taskId)
+        break
+    }
+  }
+
+  /** Reports a source item as failed so the run goes on; other tasks fail with the crash. */
+  const failCrashed = (task: Task) => {
+    if (task.source === undefined || filesId === undefined) {
+      task.reject(new Error(ENGINE_CRASHED_MESSAGE))
+      return
+    }
+    task.emit({
+      type: 'node-item',
+      nodeId: filesId,
+      source: task.source,
+      status: 'failed',
+      ms: 0,
+      error: ENGINE_CRASHED_MESSAGE,
+    })
+    task.resolve()
+  }
+
+  const spawn = (): PoolWorker => {
+    const worker = options.createWorker()
+    const entry: PoolWorker = { worker, busy: false, tasks: new Map(), loaded: false }
+    worker.onmessage = onMessage(entry)
+    worker.onerror = (event) => {
+      event.preventDefault()
+      const tasks = [...entry.tasks.values()]
+      entry.tasks.clear()
+      // A worker that crashes while working is replaced and only its own items fail. A script
+      // that fails to load errors with no message; that worker stays failed until the next run.
+      if (tasks.length > 0 && (entry.loaded || event.message)) {
+        replace(entry)
+        for (const task of tasks) failCrashed(task)
+        return
+      }
+      entry.failure = new Error(event.message || ENGINE_LOAD_FAILED_MESSAGE)
+      for (const task of tasks) task.reject(entry.failure)
+    }
+    if (beginMessage) worker.postMessage(beginMessage)
+    return entry
+  }
+
+  const replace = (entry: PoolWorker) => {
+    entry.worker.terminate()
+    const index = workers.indexOf(entry)
+    if (index === -1) return
+    const fresh = spawn()
+    workers[index] = fresh
+    release(fresh)
+  }
+
+  const terminateAll = () => {
+    const stopped = workers
+    workers = []
+    for (const { worker, tasks } of stopped) {
+      worker.terminate()
+      for (const task of tasks.values()) task.reject(new Error('The run was cancelled.'))
+      tasks.clear()
+    }
+  }
+
+  const acquire = () =>
+    new Promise<PoolWorker>((resolve) => {
+      const idle = workers.find((entry) => !entry.busy)
+      if (idle) {
+        idle.busy = true
+        resolve(idle)
+      } else {
+        waiting.push((entry) => {
+          entry.busy = true
+          resolve(entry)
+        })
+      }
+    })
+
+  const release = (entry: PoolWorker) => {
+    entry.busy = false
+    const next = waiting.shift()
+    if (next) next(entry)
+  }
+
+  const dispatch = async (
+    request: (taskId: string) => WorkerRequest,
+    emit: (event: RunEvent) => void,
+    signal: AbortSignal,
+    source?: number,
+  ) => {
+    if (signal.aborted) return
+    const entry = await acquire()
+    const taskId = createId()
+    const onAbort = () => terminateAll()
+    signal.addEventListener('abort', onAbort, { once: true })
+    try {
+      if (entry.failure) throw entry.failure
+      await new Promise<void>((resolve, reject) => {
+        entry.tasks.set(taskId, { emit, resolve, reject, source })
+        entry.worker.postMessage(request(taskId))
+      })
+    } finally {
+      signal.removeEventListener('abort', onAbort)
+      if (workers.includes(entry)) release(entry)
+    }
+  }
+
+  return {
+    concurrency: options.size,
+    async begin({ runId, pipeline, plan }) {
+      const root = options.root ?? (await appDirectory())
+      releaseRun?.()
+      releaseRun = await holdRun(runId)
+      await clearRuns(root, runId)
+      output = createOpfsOutputStore(root, runId, {
+        folders: options.folders,
+        archiveNames: options.archiveNames,
+        singleFileAsIs: options.singleFileAsIs,
+      })
+      beginMessage = { type: 'begin', runId, pipeline, stepCache: options.index !== null }
+      filesId = plan?.filesId ?? pipeline.nodes.find((node) => node.type === 'files')?.id
+      waiting = []
+      if (workers.length !== options.size || workers.some((entry) => entry.failure)) {
+        for (const { worker } of workers) worker.terminate()
+        workers = Array.from({ length: options.size }, spawn)
+      } else {
+        for (const { worker } of workers) worker.postMessage(beginMessage)
+      }
+    },
+    runSource(source, emit, signal) {
+      if (!source.file) throw new Error('Worker runs need the file of each source item.')
+      const file = source.file
+      return dispatch(
+        (taskId) => ({
+          type: 'source',
+          taskId,
+          source: { index: source.index, key: source.key, meta: source.meta, file },
+        }),
+        emit,
+        signal,
+        source.index,
+      )
+    },
+    runCombining(nodeId, emit, signal) {
+      return dispatch((taskId) => ({ type: 'combining', taskId, nodeId }), emit, signal)
+    },
+    deliver(nodeId) {
+      if (!output) throw new Error('The run has not started.')
+      return output.deliver(nodeId)
+    },
+    async end() {
+      await options.index?.persist()
+    },
+    dispose() {
+      terminateAll()
+      releaseRun?.()
+      releaseRun = undefined
+    },
+  }
+}

@@ -3,7 +3,7 @@
  * show dimmed underneath; changed ones run from faint red for the smallest change to solid yellow,
  * so the noise of lossy encoding does not hide the image.
  */
-import type { Pixels } from '#/features/images/types'
+import type { Pixels } from '@hexlode/core/images'
 import { DIFF_GAIN } from '#/features/previews/constants'
 
 export interface PixelDiff {

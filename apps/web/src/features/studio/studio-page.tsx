@@ -19,21 +19,15 @@ import { type ReactFlowInstance, ReactFlowProvider, useReactFlow } from '@xyflow
 import { CircleHelp, Download, Link2, Play, Plus, Redo2, Save, Settings, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
-import { describeEstimate } from '#/features/engine/estimate'
-import type { FolderTarget } from '#/features/engine/opfs/run-stores'
+import { describeEstimate } from '@hexlode/core/engine'
+import type { FolderTarget } from '@hexlode/host-browser'
 import { pickOutputFolder } from '#/features/image-input/folder'
-import { productRegistry } from '#/features/nodes/registry'
+import { productRegistry } from '@hexlode/core/nodes'
 import { useSharePipeline } from '#/features/pipeline-tools/use-share-pipeline'
 import { draftStore, type RecoverableDraft } from '#/features/pipelines/draft'
-import {
-  exportPipelineFile,
-  importPipelineFile,
-  PipelineFileError,
-  pipelineFileName,
-  validatePipeline,
-} from '#/features/pipelines/pipeline-file'
+import { exportPipelineFile, importPipelineFile, type NamedPipeline, PipelineFileError, pipelineFileName, validatePipeline } from '@hexlode/format'
 import { pipelineStore } from '#/features/pipelines/storage'
-import type { NamedPipeline, SavedPipeline } from '#/features/pipelines/types'
+import type { SavedPipeline } from '#/features/pipelines/types'
 import { QUICK_TOOL_GROUPS } from '#/features/quick-tools/tool-ui'
 import { QUICK_TOOL_DEFINITIONS } from '#/features/quick-tools/tools'
 import { EngineGate } from '#/features/runs/engine-unavailable'
@@ -207,8 +201,8 @@ function Studio({
     let timer: ReturnType<typeof setTimeout> | undefined
     const write = () => {
       timer = undefined
-      const { name, pipeline, savedId, dirty } = store.getState()
-      draftStore().write({ name, pipeline, savedId, dirty })
+      const { savedId, dirty } = store.getState()
+      draftStore().write({ ...store.named(), savedId, dirty })
     }
     const flush = () => {
       if (timer === undefined) return
@@ -358,9 +352,9 @@ function Studio({
     let result: SavedPipeline
     try {
       result = pipelineStore().save({
+        ...store.named(),
         id: studio.savedId ?? undefined,
         name,
-        pipeline: studio.pipeline,
       })
     } catch (reason) {
       const body = reason instanceof Error ? reason.message : 'The pipeline could not be saved.'
@@ -376,7 +370,7 @@ function Studio({
   }
 
   const exportFile = () => {
-    const text = exportPipelineFile({ name: studio.name, pipeline: studio.pipeline })
+    const text = exportPipelineFile(store.named())
     downloadBlob(new Blob([text], { type: 'application/json' }), pipelineFileName(studio.name))
     track('pipeline_file', {
       action: 'export',
@@ -470,7 +464,7 @@ function Studio({
             icon={<Link2 size={16} />}
             variant="ghost"
             size="sm"
-            onClick={() => void share({ name: studio.name, pipeline: studio.pipeline })}
+            onClick={() => void share(store.named())}
           />
           {studio.dirty ? (
             <StatusDot variant="warning" label="Unsaved changes" tooltip="Unsaved changes" />
@@ -486,7 +480,7 @@ function Studio({
               { label: 'Export .hexlode file', onClick: exportFile },
               {
                 label: 'Copy pipeline link',
-                onClick: () => void share({ name: studio.name, pipeline: studio.pipeline }),
+                onClick: () => void share(store.named()),
               },
               ...(studio.savedId
                 ? [

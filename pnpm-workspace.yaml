@@ -32,6 +32,7 @@ catalog:
   "@vitest/browser-playwright": 4.1.10
   "@vitest/coverage-v8": 4.1.10
   better-auth: 1.7.25
+  client-zip: ^2.5.0
   drizzle-kit: ^0.31.10
   drizzle-orm: ^0.45.2
   hono: 4.12.25
@@ -41,6 +42,7 @@ catalog:
   react-dom: ^19.2.8
   tailwindcss: ^4.3.3
   testcontainers: 11.14.0
+  tsx: ^4.21.0
   typescript: 7.0.2
   vite: "npm:@voidzero-dev/vite-plus-core@0.2.9"
   vite-plus: 0.2.9

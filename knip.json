@@ -16,16 +16,66 @@
         "src/features/offline/service-worker.ts",
         "src/**/__tests__/**/*.{ts,tsx}"
       ],
-      "project": ["*.{ts,mjs}", "scripts/**/*.{mjs,ts,tsx}", "src/**/*.{ts,tsx}"],
-      "ignore": ["src/routeTree.gen.ts", "src/features/theme/hexlode.js", "src/features/theme/*.d.ts"],
+      "project": [
+        "*.{ts,mjs}",
+        "scripts/**/*.{mjs,ts,tsx}",
+        "src/**/*.{ts,tsx}"
+      ],
+      "ignore": [
+        "src/routeTree.gen.ts",
+        "src/features/theme/hexlode.js",
+        "src/features/theme/*.d.ts"
+      ],
       "vite": false,
       "vitest": false
     },
     "tooling/*": {
-      "entry": ["vite.config.ts", "src/**/*.{ts,mjs}"]
+      "entry": [
+        "vite.config.ts",
+        "src/**/*.{ts,mjs}"
+      ]
+    },
+    "packages/format": {
+      "entry": [
+        "src/index.ts",
+        "scripts/*.ts",
+        "src/**/__tests__/**/*.ts"
+      ],
+      "project": [
+        "scripts/**/*.ts",
+        "src/**/*.ts"
+      ]
+    },
+    "packages/core": {
+      "entry": [
+        "src/index.ts",
+        "src/*/index.ts",
+        "src/images/codecs.ts",
+        "scripts/*.mjs",
+        "src/**/__tests__/**/*.ts"
+      ],
+      "project": [
+        "scripts/**/*.mjs",
+        "src/**/*.ts"
+      ]
+    },
+    "packages/host-browser": {
+      "entry": [
+        "src/index.ts",
+        "src/engine-worker.ts",
+        "src/vite.ts",
+        "src/**/*.worker.ts",
+        "src/**/__tests__/**/*.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
     },
     "packages/*": {
-      "entry": ["src/index.ts", "src/**/__tests__/**/*.ts"]
+      "entry": [
+        "src/index.ts",
+        "src/**/__tests__/**/*.ts"
+      ]
     }
   }
 }

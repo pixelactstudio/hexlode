@@ -2,7 +2,7 @@
  * What the Studio's results drawer lists: the Output nodes of a finished run, named by what they
  * save, and one page of results at a time. Plain TypeScript; `results-drawer.tsx` shows it.
  */
-import type { Pipeline } from '#/features/engine/types'
+import type { Pipeline } from '@hexlode/format'
 import type { RunSnapshot } from '#/features/runs/run-stats'
 
 export interface ResultOutput {

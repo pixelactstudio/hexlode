@@ -1,5 +1,5 @@
 /** Compares pipelines by what they do, apart from how they are laid out on the canvas. */
-import type { Pipeline } from '#/features/engine/types'
+import type { Pipeline } from '@hexlode/format'
 
 const sameValue = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
 

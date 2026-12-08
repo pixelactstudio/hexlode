@@ -43,8 +43,8 @@ import {
   useState,
 } from 'react'
 
-import type { ConnectionCheck } from '#/features/engine/compatibility'
-import type { NodeRegistry, Pipeline } from '#/features/engine/types'
+import type { ConnectionCheck, NodeRegistry } from '@hexlode/core/engine'
+import type { Pipeline } from '@hexlode/format'
 import type { RunControllerState } from '#/features/runs/run-controller'
 import {
   FIT_VIEW,

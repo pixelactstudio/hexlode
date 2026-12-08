@@ -1,7 +1,7 @@
 /**
  * Main-thread side of live previews. The latest render request wins; older ones resolve to null.
  */
-import type { Pipeline } from '#/features/engine/types'
+import type { Pipeline } from '@hexlode/format'
 import { PREVIEW_STOPPED_MESSAGE } from '#/features/previews/constants'
 import {
   type NodePreview,

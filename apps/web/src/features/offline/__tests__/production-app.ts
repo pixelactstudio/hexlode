@@ -9,7 +9,8 @@ import { join } from 'node:path'
 import { type Browser, type BrowserContext, chromium, type Page } from 'playwright'
 
 export const ROOT = join(import.meta.dirname, '../../../..')
-export const FIXTURES = join(ROOT, 'src/features/images/__tests__/fixtures')
+/** The engine's image fixtures, in `@hexlode/core`. */
+export const FIXTURES = join(ROOT, '../../packages/core/src/images/__tests__/fixtures')
 const SERVER = join(ROOT, '.output/server/index.mjs')
 
 async function waitForServer(base: string) {

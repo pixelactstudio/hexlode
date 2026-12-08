@@ -1,4 +1,4 @@
-import type { Pipeline } from '#/features/engine/types'
+import type { Pipeline } from '@hexlode/format'
 
 /** Every built-in tool's slug, as in `/tools/<slug>`. */
 export type BuiltInToolSlug =

@@ -3,7 +3,7 @@
  * ZIP without compression, so a file is a slice of the archive: only the central directory and
  * the file's own header are read, never the whole archive. Plain TypeScript.
  */
-import type { Delivery } from '#/features/engine/types'
+import type { Delivery } from '@hexlode/core/engine'
 
 const LOCAL_HEADER = 0x04034b50
 const CENTRAL_HEADER = 0x02014b50

@@ -3,7 +3,8 @@
  * and live previews on the sample image. Plain TypeScript; the page subscribes.
  */
 
-import type { NodeRegistry, Pipeline } from '#/features/engine/types'
+import type { NodeRegistry } from '@hexlode/core/engine'
+import type { Pipeline } from '@hexlode/format'
 import { sameGraph } from '#/features/pipelines/graph'
 import {
   createPreviewer,

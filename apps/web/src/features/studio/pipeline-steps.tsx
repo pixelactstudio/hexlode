@@ -4,7 +4,8 @@ import { Token } from '@astryxdesign/core/Token'
 import { ChevronRight } from 'lucide-react'
 import { Fragment } from 'react'
 
-import type { NodeRegistry, Pipeline } from '#/features/engine/types'
+import type { NodeRegistry } from '@hexlode/core/engine'
+import type { Pipeline } from '@hexlode/format'
 import { pipelineSteps } from '#/features/studio/node-summary'
 import { NODE_ICONS, toneOf } from '#/features/studio/node-ui'
 

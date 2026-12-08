@@ -4,19 +4,8 @@
  */
 import { describe, expect, it } from 'vite-plus/test'
 
-import {
-  ALL_FORMAT_FIXTURES,
-  BLUE,
-  decodeFile,
-  fixtureBytes,
-  near,
-  pixelAt,
-  pngInput,
-  RED,
-  run,
-  solidPixels,
-} from '#/features/nodes/__tests__/harness'
-import { productRegistry } from '#/features/nodes/registry'
+import { ALL_FORMAT_FIXTURES, BLUE, decodeFile, fixtureBytes, near, pixelAt, pngInput, RED, run, solidPixels } from '@hexlode/core/testing'
+import { productRegistry } from '@hexlode/core/nodes'
 import { availableTemplates } from '#/features/pipelines/templates'
 import {
   OUTPUT_NODE_ID,

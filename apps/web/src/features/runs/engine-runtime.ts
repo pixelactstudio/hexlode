@@ -2,10 +2,9 @@
  * The engine's browser resources, created once per page: the OPFS directory, the step cache
  * index and the workers. Temporary run files from earlier visits are deleted on start.
  */
-import { GIGABYTE } from '#/features/engine/constants'
-import { appDirectory } from '#/features/engine/opfs/files'
-import { clearRuns } from '#/features/engine/opfs/run-stores'
-import { createStepCacheIndex, type StepCacheIndex } from '#/features/engine/opfs/step-cache'
+import { createEngineWorker as startEngineWorker } from '@hexlode/host-browser/engine-worker'
+import { GIGABYTE } from '@hexlode/core/engine'
+import { appDirectory, clearRuns, createStepCacheIndex, type StepCacheIndex } from '@hexlode/host-browser'
 import { readSettings } from '#/features/settings/settings'
 
 interface Runtime {
@@ -50,7 +49,7 @@ export function engineProblem(): 'insecure' | 'unsupported' | null {
 }
 
 export function createEngineWorker() {
-  return new Worker(new URL('../engine/engine.worker.ts', import.meta.url), { type: 'module' })
+  return startEngineWorker()
 }
 
 export function createPreviewWorker() {

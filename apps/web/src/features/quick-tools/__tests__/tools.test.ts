@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { productRegistry } from '#/features/nodes/registry'
-import { validatePipeline } from '#/features/pipelines/pipeline-file'
+import { productRegistry } from '@hexlode/core/nodes'
+import { validatePipeline } from '@hexlode/format'
 import { QUICK_TOOL_DEFINITIONS, quickToolPipeline } from '#/features/quick-tools/tools'
 
 const settingsOf = (pipeline: ReturnType<typeof quickToolPipeline>, type: string) =>

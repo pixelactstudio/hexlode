@@ -5,7 +5,7 @@
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 
-import { inspectImageHeader } from '#/features/image-input/validators'
+import { inspectImageHeader } from '@hexlode/core/image-input'
 import {
   FIXTURES,
   type ProductionApp,

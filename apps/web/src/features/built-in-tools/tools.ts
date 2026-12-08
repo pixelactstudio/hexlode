@@ -4,7 +4,8 @@
  * says why in `reason`. No page exists only to catch a search.
  */
 import type { BuiltInTool, BuiltInToolSlug } from '#/features/built-in-tools/types'
-import type { NodeRegistry, Pipeline } from '#/features/engine/types'
+import type { NodeRegistry } from '@hexlode/core/engine'
+import type { Pipeline } from '@hexlode/format'
 import { line } from '#/features/pipelines/templates'
 
 export const BUILT_IN_TOOLS: BuiltInTool[] = [

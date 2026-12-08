@@ -4,15 +4,14 @@
  * QOI, one at a time so a long list never holds more than one decoded image.
  */
 
-import { jsquashCodecs } from '#/features/images/codecs'
-import { loadImageItem, uprightPixelsOf } from '#/features/images/image-item'
-import { displayBlob, scaleDown } from '#/features/images/thumbnail'
+import { jsquashCodecs } from '@hexlode/core/codecs'
+import { loadImageItem, scaleDown, uprightPixelsOf } from '@hexlode/core/images'
 import {
   type ThumbnailRequest,
   type ThumbnailResponse,
   thumbnailRequestSchema,
 } from '#/features/previews/protocol'
-import { fromOwnerPage } from '#/lib/worker-message'
+import { displayBlob, fromOwnerPage } from '@hexlode/host-browser'
 
 const scope = self as unknown as DedicatedWorkerGlobalScope
 const post = (message: ThumbnailResponse) => scope.postMessage(message)

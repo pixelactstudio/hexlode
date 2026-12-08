@@ -2,8 +2,7 @@
  * What the Viewer says about the selected node's output on the sample: format, dimensions and
  * size, with the size change against what the node received.
  */
-import { FORMAT_LABELS } from '#/features/engine/item-types'
-import type { ItemFormat, Pipeline } from '#/features/engine/types'
+import { FORMAT_LABELS, type ItemFormat, type Pipeline } from '@hexlode/format'
 import type { NodePreview } from '#/features/previews/protocol'
 import { formatBytes, formatChange } from '#/lib/format'
 

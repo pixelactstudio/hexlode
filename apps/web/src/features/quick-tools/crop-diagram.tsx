@@ -1,7 +1,7 @@
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 
-import { planCrop } from '#/features/nodes/definitions/crop'
+import { planCrop } from '@hexlode/core/nodes'
 import type { CropToolSettings } from '#/features/quick-tools/tools'
 
 /** Photo shapes the diagram draws the crop on, in pixels. */

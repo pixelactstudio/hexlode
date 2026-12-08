@@ -3,8 +3,7 @@
  * one processing node, Output.
  */
 
-import type { Pipeline } from '#/features/engine/types'
-import type { ASPECT_PRESETS, CROP_POSITIONS } from '#/features/nodes/definitions/crop'
+import type { ASPECT_PRESETS, CROP_POSITIONS, Pipeline } from '@hexlode/format'
 import type { QUICK_TOOLS } from '#/features/usage/events'
 
 export type QuickTool = (typeof QUICK_TOOLS)[number]

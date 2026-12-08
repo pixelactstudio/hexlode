@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { chain } from '#/features/nodes/__tests__/harness'
-import { productRegistry } from '#/features/nodes/registry'
+import { chain } from '@hexlode/core/testing'
+import { productRegistry } from '@hexlode/core/nodes'
 import { EVENTS } from '#/features/usage/events'
 import { pipelineShape } from '#/features/usage/pipeline-shape'
 import {
