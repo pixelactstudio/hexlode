@@ -32,6 +32,10 @@ export const env = createEnv({
     APP_REVISION: z.string().min(1).max(64).default("dev"),
     RATE_LIMIT_PER_IP: perMinuteSchema(300),
     RATE_LIMIT_PER_CALLER: perMinuteSchema(600),
+    /** Server runs (`POST /v1/runs`) answer 404 unless this is true (ADR 0024). */
+    HEXLODE_RUNS_ENABLED: z.stringbool().default(false),
+    /** The native engine's Node-API library (`.node`). Runs answer 503 while it is missing. */
+    HEXLODE_NAPI_PATH: z.string().min(1).optional(),
   },
   shared: {
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),

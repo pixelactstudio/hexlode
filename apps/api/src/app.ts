@@ -1,12 +1,19 @@
 import { API_KEYS_BASE_PATH } from "@hexlode/api-contract/keys/api-keys.contract";
 import { HUB_NODES_BASE_PATH } from "@hexlode/api-contract/hub/hub-nodes.contract";
 import { HUB_PIPELINES_BASE_PATH } from "@hexlode/api-contract/hub/hub-pipelines.contract";
+import { RUNS_PER_CALLER_PER_HOUR } from "@hexlode/api-contract/runs/runs.constants";
+import { RUNS_BASE_PATH } from "@hexlode/api-contract/runs/runs.contract";
 import type { Auth } from "@hexlode/auth";
 import { AUTH_BASE_PATH } from "@hexlode/auth";
 import type { Database } from "@hexlode/database/client";
 import { db } from "@hexlode/database/client";
 
-import { RATE_LIMIT_WINDOW_MS } from "./constants";
+import {
+  RATE_LIMIT_WINDOW_MS,
+  RUNS_MAX_CONCURRENT,
+  RUNS_MAX_CONCURRENT_PER_CALLER,
+  RUNS_RATE_LIMIT_WINDOW_MS,
+} from "./constants";
 import { env } from "./env";
 import { createAuth } from "./lib/auth";
 import { createRouter } from "./lib/hono";
@@ -27,6 +34,9 @@ import { strictSecureHeaders } from "./middleware/secure-headers";
 import { createApiKeyRoutes } from "./modules/api-keys/api-keys.routes";
 import { createHubNodeRoutes } from "./modules/hub-nodes/hub-nodes.routes";
 import { createHubPipelineRoutes } from "./modules/hub-pipelines/hub-pipelines.routes";
+import { loadNativeEngine } from "./modules/runs/native-engine";
+import type { RunsSettings } from "./modules/runs/runs.routes";
+import { createRunRoutes } from "./modules/runs/runs.routes";
 import { createHealthRoutes } from "./routes/health";
 import { mountOpenApi } from "./routes/openapi";
 
@@ -46,6 +56,8 @@ export interface AppOptions {
   /** Off in tests, which assert on responses rather than log lines. */
   logRequests?: boolean;
   revision?: string;
+  /** Server runs; tests enable them and pass their own engine and limits. */
+  runs?: Partial<RunsSettings>;
 }
 
 export function createApp(options: AppOptions = {}) {
@@ -53,11 +65,26 @@ export function createApp(options: AppOptions = {}) {
   const auth = options.auth ?? createAuth(env);
   const logger = options.logger ?? defaultLogger;
   const rateLimits = options.rateLimits ?? { perIp: env.RATE_LIMIT_PER_IP, perCaller: env.RATE_LIMIT_PER_CALLER };
+  const rateLimitStore = options.rateLimitStore ?? createPostgresRateLimitStore(database);
   const limiter = createRateLimiter({
-    store: options.rateLimitStore ?? createPostgresRateLimitStore(database),
+    store: rateLimitStore,
     windowMs: RATE_LIMIT_WINDOW_MS,
     ...(options.now ? { now: options.now } : {}),
   });
+  const runsLimiter = createRateLimiter({
+    store: rateLimitStore,
+    windowMs: RUNS_RATE_LIMIT_WINDOW_MS,
+    ...(options.now ? { now: options.now } : {}),
+  });
+  const runs: RunsSettings = {
+    // Strictly true: without env validation the raw string "false" would read as on.
+    enabled: env.HEXLODE_RUNS_ENABLED === true,
+    maxConcurrent: RUNS_MAX_CONCURRENT,
+    maxConcurrentPerCaller: RUNS_MAX_CONCURRENT_PER_CALLER,
+    perCallerPerHour: RUNS_PER_CALLER_PER_HOUR,
+    loadEngine: () => loadNativeEngine(env.HEXLODE_NAPI_PATH, logger),
+    ...options.runs,
+  };
   const revision = options.revision ?? env.APP_REVISION;
 
   const app = createRouter();
@@ -85,6 +112,7 @@ export function createApp(options: AppOptions = {}) {
   app.route(HUB_PIPELINES_BASE_PATH, createHubPipelineRoutes(database));
   app.route(HUB_NODES_BASE_PATH, createHubNodeRoutes(database));
   app.route(API_KEYS_BASE_PATH, createApiKeyRoutes(database));
+  app.route(RUNS_BASE_PATH, createRunRoutes({ settings: runs, limiter: runsLimiter, logger }));
   app.route("/", createHealthRoutes(database, revision, logger));
   mountOpenApi(app, revision);
 
