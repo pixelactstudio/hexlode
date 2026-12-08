@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
 import { PROSE_WIDTH, REPOSITORY_URL } from '#/features/app-shell/constants'
 import { IconTile, type Tone } from '#/features/app-shell/icon-tile'
 import { PageColumn } from '#/features/app-shell/page-column'
-import { PRIVACY_UPDATED, STORED_IN_BROWSER } from '#/features/privacy/constants'
+import { PRIVACY_UPDATED, STORED_IN_BROWSER, WITH_THE_API } from '#/features/privacy/constants'
 import { EVENTS } from '#/features/usage/events'
 
 const SUMMARY: {
@@ -22,7 +22,7 @@ const SUMMARY: {
     icon: MonitorSmartphone,
     tone: 'green',
     title: 'Processed on your device',
-    text: 'Images are decoded, edited and encoded in your browser.',
+    text: 'Images can be decoded, edited and encoded in your browser without uploading.',
   },
   {
     icon: Cookie,
@@ -67,7 +67,7 @@ export function PrivacyPage() {
           </Heading>
           <span className="max-w-lg text-pretty">
             <Text type="large" color="secondary" weight="normal">
-              Hexlode edits images in your browser. In this version, images, file names and metadata
+              Everything in Hexlode can run in your browser, so images, file names and metadata can
               stay on your device.
             </Text>
           </span>
@@ -98,6 +98,27 @@ export function PrivacyPage() {
           </Paragraph>
           <List hasDividers>
             {STORED_IN_BROWSER.map((item) => (
+              <ListItem
+                key={item.label}
+                label={item.label}
+                description={
+                  <Text type="supporting" color="secondary">
+                    {item.description}
+                  </Text>
+                }
+              />
+            ))}
+          </List>
+        </Section>
+
+        <Section title="When this site is connected to a Hexlode API">
+          <Paragraph>
+            Some sites run Hexlode with an API for accounts, the Hub and Describe. You can use every
+            tool and the Studio without it. When you use these features, this is what the API keeps
+            or receives.
+          </Paragraph>
+          <List hasDividers>
+            {WITH_THE_API.map((item) => (
               <ListItem
                 key={item.label}
                 label={item.label}
@@ -190,8 +211,7 @@ export function PrivacyPage() {
 
         <Section title="Questions">
           <Paragraph>
-            Open an issue on GitHub. Accounts and cloud processing are planned; this page will be
-            updated before either arrives.
+            Open an issue on GitHub.
           </Paragraph>
           <Link href={`${REPOSITORY_URL}/issues`} isExternalLink isStandalone>
             Ask on GitHub

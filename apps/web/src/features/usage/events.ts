@@ -160,12 +160,25 @@ export const EVENTS = {
   },
   pipeline_link: {
     description:
-      'A pipeline link was copied or opened, with an error code when it could not be made or read.',
+      'A pipeline link was copied or opened, or copied inside a website embed snippet, with an error code when it could not be made or read.',
     properties: z
       .object({
-        action: z.enum(['copy', 'open']),
+        action: z.enum(['copy', 'open', 'embed']),
         result: z.enum(['ok', 'error']),
         nodeCount: count,
+        errorCode: code.optional(),
+      })
+      .strict(),
+  },
+  pipeline_composed: {
+    description:
+      'Describe in the Studio asked the API to compose a pipeline: whether it worked, the node counts before and after, how long it took and an error code. Never the description.',
+    properties: z
+      .object({
+        result: z.enum(['ok', 'error', 'cancelled']),
+        currentNodeCount: count,
+        nodeCount: count,
+        durationMs: z.number().nonnegative(),
         errorCode: code.optional(),
       })
       .strict(),

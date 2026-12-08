@@ -1,5 +1,5 @@
 /** When the privacy page last changed in substance. Update it with the page. */
-export const PRIVACY_UPDATED = '10 November 2026'
+export const PRIVACY_UPDATED = '9 December 2026'
 
 /** Everything Hexlode keeps in the browser, for the privacy page. */
 export const STORED_IN_BROWSER = [
@@ -30,5 +30,33 @@ export const STORED_IN_BROWSER = [
     label: 'Photos shared to the app',
     description:
       'On Android, photos you share to the installed app wait here until Strip metadata opens them, then they are deleted.',
+  },
+] as const
+
+/** What a Hexlode API keeps or receives, when this site is connected to one, for the privacy page. */
+export const WITH_THE_API = [
+  {
+    label: 'Your account',
+    description:
+      'Signing in is optional. The API keeps the name, email address and picture your sign-in provider shares, so you can publish and manage keys.',
+  },
+  {
+    label: 'The Hub',
+    description:
+      'Stores what you publish, pipelines and custom nodes, with your name. Anyone can find public ones; unlisted ones open only from their link.',
+  },
+  {
+    label: 'API keys',
+    description: 'Stored hashed. The full key is shown once, when you create it.',
+  },
+  {
+    label: 'Describe',
+    description:
+      "Sends your description and the pipeline on the canvas to the API, which asks Anthropic's Claude to compose a pipeline. Your images are not sent.",
+  },
+  {
+    label: 'Server runs',
+    description:
+      'Where the server offers them, runs on the server process the files you upload and keep nothing after the response.',
   },
 ] as const

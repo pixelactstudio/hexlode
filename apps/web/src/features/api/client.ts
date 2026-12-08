@@ -3,6 +3,7 @@ import type { z } from 'zod'
 import {
   API_VERSION_PREFIX,
   ApiKeyListSchema,
+  ComposeResponseSchema,
   CreatedApiKeySchema,
   HubPipelinePageSchema,
   HubPipelineSchema,
@@ -14,10 +15,12 @@ import {
   type HubPipelineListQuery,
 } from '@hexlode/api-contract/client'
 import { AUTH_BASE_PATH } from '@hexlode/auth/constants'
+import { type NamedPipeline, pipelineFileData } from '@hexlode/format'
 
 import {
   API_MAX_RESPONSE_CHARACTERS,
   API_TIMEOUT_MS,
+  COMPOSE_TIMEOUT_MS,
   SESSION_PATH,
 } from '#/features/api/constants'
 import {
@@ -32,6 +35,14 @@ import { sessionResponseSchema } from '#/features/api/validators'
 
 const HUB_PIPELINES_PATH = `${API_VERSION_PREFIX}/hub/pipelines`
 const API_KEYS_PATH = `${API_VERSION_PREFIX}/keys`
+const COMPOSE_PATH = `${API_VERSION_PREFIX}/compose`
+
+/** What to compose: a description, and the pipeline to change when there is one. */
+interface ComposeInput {
+  prompt: string
+  /** The pipeline open in the Studio, sent as its `.hexlode` file. Leave it out for a new one. */
+  pipeline?: NamedPipeline
+}
 
 /** The list query the client sends; the API fills in the defaults. */
 export type HubListQuery = Partial<Pick<HubPipelineListQuery, 'q' | 'sort' | 'cursor' | 'limit'>>
@@ -73,6 +84,7 @@ export function createApiClient({
     let status: number
     let ok: boolean
     let text: string
+    let retryAfter: string | null
     try {
       const response = await fetchImpl(urlOf(baseUrl, path, query), {
         method,
@@ -86,6 +98,7 @@ export function createApiClient({
       })
       status = response.status
       ok = response.ok
+      retryAfter = response.headers.get('retry-after')
       text = await response.text()
     } catch {
       if (timedOut) throw timeoutError()
@@ -97,7 +110,7 @@ export function createApiClient({
     }
 
     if (text.length > API_MAX_RESPONSE_CHARACTERS) throw invalidResponseError()
-    if (!ok) throw errorFromResponse(status, text)
+    if (!ok) throw errorFromResponse(status, text, retryAfter)
     let json: unknown
     try {
       json = text === '' ? null : JSON.parse(text)
@@ -137,6 +150,20 @@ export function createApiClient({
       fork: (slug: string, body: Partial<ForkHubPipelineBody> = {}) =>
         request(`${pipelinePath(slug)}/fork`, HubPipelineSchema, { method: 'POST', body }),
     },
+    /**
+     * Composes a pipeline from a description with the API's Say it route, or changes the pipeline
+     * sent along. Composing can take a couple of minutes, so it waits longer than other calls.
+     */
+    compose: ({ prompt, pipeline }: ComposeInput, signal?: AbortSignal) =>
+      request(COMPOSE_PATH, ComposeResponseSchema, {
+        method: 'POST',
+        body: {
+          prompt: prompt.trim(),
+          ...(pipeline === undefined ? {} : { pipeline: pipelineFileData(pipeline) }),
+        },
+        signal,
+        timeoutMs: COMPOSE_TIMEOUT_MS,
+      }),
     keys: {
       list: (signal?: AbortSignal) => request(API_KEYS_PATH, ApiKeyListSchema, { signal }),
       create: (body: CreateApiKeyBody) =>

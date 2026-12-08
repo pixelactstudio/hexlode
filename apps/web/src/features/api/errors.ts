@@ -26,23 +26,28 @@ export class ApiError extends Error {
   readonly status: number
   readonly code: string
   readonly details: unknown
+  /** From the answer's `Retry-After`: seconds until trying again can work, or null. */
+  readonly retryAfterSeconds: number | null
 
   constructor({
     status,
     code,
     message,
     details,
+    retryAfterSeconds = null,
   }: {
     status: number
     code: string
     message: string
     details?: unknown
+    retryAfterSeconds?: number | null
   }) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.details = details
+    this.retryAfterSeconds = retryAfterSeconds
   }
 
   /** The caller has to sign in first. */
@@ -59,19 +64,43 @@ function parseJson(text: string): unknown {
   }
 }
 
+/**
+ * Seconds from a `Retry-After` value: a whole number of seconds or an HTTP date. Null when it is
+ * missing or unreadable.
+ */
+export function parseRetryAfter(value: string | null, now: number = Date.now()): number | null {
+  if (value === null) return null
+  const trimmed = value.trim()
+  if (/^\d{1,10}$/.test(trimmed)) return Number(trimmed)
+  const at = Date.parse(trimmed)
+  if (Number.isNaN(at)) return null
+  return Math.max(0, Math.ceil((at - now) / 1000))
+}
+
 /** Turns an error answer into an ApiError, from the API's envelope when the body is one. */
-export function errorFromResponse(status: number, text: string): ApiError {
+export function errorFromResponse(status: number, text: string, retryAfter: string | null = null): ApiError {
+  const retryAfterSeconds = parseRetryAfter(retryAfter)
   const body = parseJson(text)
   const envelope = ErrorResponseSchema.safeParse(body)
   if (envelope.success) {
     const { code, message, details } = envelope.data.error
-    return new ApiError({ status, code, message, details })
+    return new ApiError({ status, code, message, details, retryAfterSeconds })
   }
   const auth = authErrorSchema.safeParse(body)
   if (auth.success) {
-    return new ApiError({ status, code: auth.data.code ?? `HTTP_${status}`, message: auth.data.message })
+    return new ApiError({
+      status,
+      code: auth.data.code ?? `HTTP_${status}`,
+      message: auth.data.message,
+      retryAfterSeconds,
+    })
   }
-  return new ApiError({ status, code: `HTTP_${status}`, message: STATUS_MESSAGES[status] ?? FALLBACK_MESSAGE })
+  return new ApiError({
+    status,
+    code: `HTTP_${status}`,
+    message: STATUS_MESSAGES[status] ?? FALLBACK_MESSAGE,
+    retryAfterSeconds,
+  })
 }
 
 export function networkError() {

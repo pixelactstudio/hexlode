@@ -1,6 +1,7 @@
 import { createMiddleware } from "hono/factory";
 
-import { COMPOSE_ERROR_CODES, composePipelineRoute } from "@hexlode/api-contract/compose/compose.contract";
+import { COMPOSE_ERROR_CODES } from "@hexlode/api-contract/compose/compose.constants";
+import { composePipelineRoute } from "@hexlode/api-contract/compose/compose.contract";
 import { ComposeResponseSchema } from "@hexlode/api-contract/compose/compose.responses";
 import type { NamedPipeline } from "@hexlode/format";
 import { importPipelineFile, isCustomNodeType, PipelineFileError } from "@hexlode/format";

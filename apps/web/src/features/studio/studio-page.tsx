@@ -20,6 +20,8 @@ import { CircleHelp, Download, Link2, Play, Plus, Redo2, Save, Settings, Undo2 }
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { describeEstimate } from '@hexlode/core/engine'
+import { useIsApiConfigured } from '#/features/api/api-context'
+import { PublishToHubDialog } from '#/features/hub/publish-to-hub-dialog'
 import type { FolderTarget } from '@hexlode/host-browser'
 import { pickOutputFolder } from '#/features/image-input/folder'
 import { productRegistry } from '@hexlode/core/nodes'
@@ -41,6 +43,7 @@ import {
   LIBRARY_WIDTH,
   STUDIO_MIN_WIDTH,
 } from '#/features/studio/constants'
+import { DescribeBox } from '#/features/studio/describe-box'
 import { isForSomethingElse } from '#/features/studio/keyboard'
 import { NodeInspector } from '#/features/studio/node-inspector'
 import { NodeLibrary } from '#/features/studio/node-library'
@@ -58,6 +61,7 @@ import {
   TemplatePicker,
 } from '#/features/studio/studio-dialogs'
 import { ToolDialog } from '#/features/studio/tool-dialog'
+import { useEmbedPipeline } from '#/features/studio/use-embed-pipeline'
 import { createStudioSession, type StudioSession } from '#/features/studio/studio-session'
 import { ViewerPanel } from '#/features/studio/viewer-panel'
 import { pipelineShape } from '#/features/usage/pipeline-shape'
@@ -170,10 +174,12 @@ function Studio({
   const flow = useReactFlow()
   const showToast = useToast()
   const share = useSharePipeline()
+  const embed = useEmbedPipeline()
+  const hasApi = useIsApiConfigured()
   const navigate = useNavigate()
   const importInput = useRef<HTMLInputElement>(null)
   const [dialog, setDialog] = useState<
-    'templates' | 'discard' | 'save' | 'open' | 'settings' | 'tool' | null
+    'templates' | 'discard' | 'save' | 'open' | 'settings' | 'tool' | 'hub' | null
   >(null)
   /** Unsaved changes from another tab, offered when this tab starts without a pipeline. */
   const [recovery, setRecovery] = useState<RecoverableDraft | null>(null)
@@ -494,6 +500,8 @@ function Studio({
               { type: 'divider' },
               { label: 'Tool page…', onClick: () => setDialog('tool') },
               { label: 'Share as a tool', onClick: shareAsTool },
+              { label: 'Embed on a website', onClick: () => void embed(store.named()) },
+              ...(hasApi ? [{ label: 'Publish to the Hub…', onClick: () => setDialog('hub') }] : []),
               ...(studio.savedId
                 ? [
                     {
@@ -509,6 +517,12 @@ function Studio({
               { type: 'divider' },
               { label: 'Autopilot…', onClick: () => void navigate({ to: '/autopilot' }) },
             ]}
+          />
+          <DescribeBox
+            store={store}
+            registry={registry}
+            isDisabled={run.running}
+            onComposed={() => requestAnimationFrame(() => void flow.fitView(FIT_VIEW))}
           />
         </HStack>
         <HStack gap={1} vAlign="center">
@@ -722,6 +736,11 @@ function Studio({
       <SettingsDialog
         isOpen={dialog === 'settings'}
         onOpenChange={(open) => setDialog(open ? 'settings' : null)}
+      />
+      <PublishToHubDialog
+        isOpen={dialog === 'hub'}
+        onOpenChange={(open) => setDialog(open ? 'hub' : null)}
+        pipeline={store.named()}
       />
       <ToolDialog
         isOpen={dialog === 'tool'}
