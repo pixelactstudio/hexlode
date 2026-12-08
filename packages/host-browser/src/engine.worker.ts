@@ -13,7 +13,9 @@ import { type WorkerRequest, workerRequestSchema, type WorkerResponse } from '#/
 import { fileKind } from '@hexlode/core/file-items'
 import { jsquashCodecs } from '@hexlode/core/codecs'
 import { imageKind, loadImageItem } from '@hexlode/core/images'
-import { productRegistry } from '@hexlode/core/nodes'
+import { productRegistry, withCustomNodes } from '@hexlode/core/nodes'
+import { checkModule, CustomNodeError } from '@hexlode/core/custom-nodes'
+import { createBrowserCustomNodeService } from '#/custom-nodes'
 import { offscreenTextRenderer } from '#/offscreen-text'
 import { fromOwnerPage } from '#/worker-message'
 
@@ -26,11 +28,32 @@ let current: Omit<FlowDeps, 'emit' | 'signal'> | undefined
 let beginFailure: Error | undefined
 let queue = Promise.resolve()
 
-async function begin(runId: string, pipeline: Pipeline, stepCache: boolean) {
+type BeginRequest = Extract<WorkerRequest, { type: 'begin' }>
+type CustomNodeModules = NonNullable<BeginRequest['customNodes']>
+
+/** Compiles each custom node's module once per run, checking it hashes to its SHA-256. */
+async function compileCustomNodes(customNodes: CustomNodeModules) {
+  const modules = new Map<string, WebAssembly.Module>()
+  for (const node of customNodes) {
+    const { sha256, module } = await checkModule(node.module)
+    if (sha256 !== node.sha256) {
+      throw new CustomNodeError('hash_mismatch', 'A custom node module does not match its SHA-256.')
+    }
+    modules.set(sha256, module)
+  }
+  return modules
+}
+
+async function begin(request: BeginRequest) {
   current = undefined
   beginFailure = undefined
   try {
-    current = await setUp(runId, pipeline, stepCache)
+    current = await setUp(
+      request.runId,
+      request.pipeline as Pipeline,
+      request.stepCache,
+      request.customNodes ?? [],
+    )
   } catch (reason) {
     beginFailure = reason instanceof Error ? reason : new Error('The run could not start.')
   }
@@ -40,13 +63,16 @@ async function setUp(
   runId: string,
   pipeline: Pipeline,
   stepCache: boolean,
+  customNodes: CustomNodeModules,
 ): Promise<Omit<FlowDeps, 'emit' | 'signal'>> {
   const root = await appDirectory()
+  const modules = await compileCustomNodes(customNodes)
   return {
-    plan: createFlowPlan(pipeline, productRegistry),
+    plan: createFlowPlan(pipeline, withCustomNodes(productRegistry, customNodes)),
     services: {
       codecs: jsquashCodecs,
       text: offscreenTextRenderer,
+      customNodes: createBrowserCustomNodeService({ modules }),
       output: createOpfsOutputSink(root, runId, (written) => post({ type: 'output', written })),
     },
     spill: createOpfsSpillStore(root, runId, (item) =>
@@ -74,7 +100,7 @@ function depsFor(taskId: string): FlowDeps {
 
 async function handle(request: WorkerRequest) {
   if (request.type === 'begin') {
-    await begin(request.runId, request.pipeline as Pipeline, request.stepCache)
+    await begin(request)
     return
   }
   try {

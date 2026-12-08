@@ -184,7 +184,7 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
 
   return {
     concurrency: options.size,
-    async begin({ runId, pipeline, plan }) {
+    async begin({ runId, pipeline, plan, customNodes }) {
       const root = options.root ?? (await appDirectory())
       releaseRun?.()
       releaseRun = await holdRun(runId)
@@ -194,7 +194,13 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
         archiveNames: options.archiveNames,
         singleFileAsIs: options.singleFileAsIs,
       })
-      beginMessage = { type: 'begin', runId, pipeline, stepCache: options.index !== null }
+      beginMessage = {
+        type: 'begin',
+        runId,
+        pipeline,
+        stepCache: options.index !== null,
+        customNodes: customNodes?.map(({ sha256, manifest, bytes }) => ({ sha256, manifest, module: bytes })),
+      }
       filesId = plan?.filesId ?? pipeline.nodes.find((node) => node.type === 'files')?.id
       waiting = []
       if (workers.length !== options.size || workers.some((entry) => entry.failure)) {
