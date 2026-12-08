@@ -57,9 +57,26 @@ describe("inspectModule", () => {
   });
 
   it("refuses modules that start with more than 512 MB of memory", async () => {
-    await expect(inspectModule(customNodeModule({ memory: { minimum: 8193 } }))).rejects.toEqual(
+    await expect(inspectModule(customNodeModule({ memory: { minimum: 8193, maximum: 8193 } }))).rejects.toEqual(
       refused("out_of_memory"),
     );
+  });
+
+  it("refuses modules that declare no memory maximum", async () => {
+    const error = await inspectModule(customNodeModule({ memory: { minimum: 1 } })).catch(
+      (reason: unknown) => reason,
+    );
+    expect(error).toEqual(refused("out_of_memory"));
+    expect((error as CustomNodeError).message).toContain("maximum");
+  });
+
+  it("refuses modules that declare a memory maximum above 512 MB", async () => {
+    await expect(inspectModule(customNodeModule({ memory: { minimum: 1, maximum: 8193 } }))).rejects.toEqual(
+      refused("out_of_memory"),
+    );
+    await expect(
+      inspectModule(customNodeModule({ memory: { minimum: 1, maximum: 8192 } })),
+    ).resolves.toMatchObject({ manifest: INVERT_MANIFEST });
   });
 
   it("accepts a declared maximum within the limit", async () => {
@@ -124,10 +141,6 @@ describe("processWithModule", () => {
 
   it("reports a trap", async () => {
     await expect(run({ process: "trap" })).rejects.toEqual(refused("trap"));
-  });
-
-  it("stops a module that grows its memory past 512 MB", async () => {
-    await expect(run({ process: "grow" })).rejects.toEqual(refused("out_of_memory"));
   });
 
   it("refuses output whose length does not match its header", async () => {

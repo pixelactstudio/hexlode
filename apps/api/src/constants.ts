@@ -53,8 +53,32 @@ export const RUNS_BODY_MAX_BYTES = RUN_BODY_MAX_BYTES;
 /** Slugs are the title in kebab-case plus a random suffix, so titles need not be unique. */
 export const SLUG_TITLE_MAX_LENGTH = 48;
 export const SLUG_SUFFIX_LENGTH = 6;
+/** 60 random bits: an unlisted pipeline's link is all that keeps it from strangers. */
+export const UNLISTED_SLUG_SUFFIX_LENGTH = 12;
 export const SLUG_SUFFIX_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
 export const SLUG_CREATE_ATTEMPTS = 3;
+
+/**
+ * Custom node uploads. Each upload runs the module's code on a worker thread, so a process checks
+ * only a few at once. The daily and storage limits callers see live in `@hexlode/api-contract`.
+ */
+export const HUB_NODE_MAX_CONCURRENT_INSPECTIONS = 2;
+/** What an uploader is told to wait when every check is taken; a check lasts at most 5 seconds. */
+export const HUB_NODE_BUSY_RETRY_AFTER_SECONDS = 5;
+/**
+ * The JavaScript heap of the thread that checks a module. A module's WebAssembly memory is not part
+ * of it; the declared memory maximum bounds that.
+ */
+export const HUB_NODE_INSPECTOR_OLD_GENERATION_MB = 128;
+export const HUB_NODE_INSPECTOR_YOUNG_GENERATION_MB = 16;
+
+/**
+ * Parts a multipart form, or fields a URL-encoded one, may hold, counted before it is parsed. A
+ * form of many tiny parts costs far more to parse than its bytes suggest. Each bound leaves room
+ * above what the route takes, so the validator still names a form with a few parts too many.
+ */
+export const HUB_NODE_FORM_MAX_PARTS = 8;
+export const RUNS_FORM_MAX_PARTS = 32;
 
 /** Content-addressed modules never change, so caches may keep them for a year. */
 export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
@@ -65,7 +89,7 @@ export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
  */
 /** Runs one process works on at once. Each blocks a thread of the libuv pool, which has four. */
 export const RUNS_MAX_CONCURRENT = 2;
-/** Runs one caller may have in progress at once, across the process. */
+/** Runs one user may have in progress at once, across the process and their session and API keys. */
 export const RUNS_MAX_CONCURRENT_PER_CALLER = 1;
 /** Worker threads of one run. */
 export const RUN_JOBS = 2;
@@ -77,6 +101,12 @@ export const RUNS_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 export const RUNS_BUSY_RETRY_AFTER_SECONDS = 15;
 /** Expired rate limit windows older than the longest window are deleted. */
 export const RATE_LIMIT_LONGEST_WINDOW_MS = Math.max(RATE_LIMIT_WINDOW_MS, RUNS_RATE_LIMIT_WINDOW_MS);
+
+/**
+ * How long `/health` reuses its last database check. The route has no rate limit, so container
+ * health checks always reach it; repeated calls cost at most one query per window.
+ */
+export const HEALTH_CHECK_CACHE_MS = 5_000;
 
 export const API_KEY_HEADER = "x-api-key";
 export const REQUEST_ID_HEADER = "x-request-id";

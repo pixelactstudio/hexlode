@@ -44,6 +44,7 @@ const summaryColumns = {
   ownerName: user.name,
   parentSlug: parent.slug,
   parentOwnerId: parent.ownerId,
+  parentVisibility: parent.visibility,
   parentArchivedAt: parent.archivedAt,
   createdAt: hubPipeline.createdAt,
   updatedAt: hubPipeline.updatedAt,

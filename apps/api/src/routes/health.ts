@@ -3,6 +3,7 @@ import { healthCheckRoute, HealthSchema } from "@hexlode/api-contract/health/hea
 import { sql } from "@hexlode/database";
 import type { Database } from "@hexlode/database/client";
 
+import { HEALTH_CHECK_CACHE_MS } from "../constants";
 import { createRouter, defineRoute, implementRoute } from "../lib/hono";
 import type { Logger } from "../lib/logger";
 import { describeError } from "../lib/logger";
@@ -25,11 +26,25 @@ async function pingDatabase(database: Database, logger: Logger): Promise<boolean
   }
 }
 
-export function createHealthRoutes(database: Database, revision: string, logger: Logger) {
+export function createHealthRoutes(
+  database: Database,
+  revision: string,
+  logger: Logger,
+  now: () => number = Date.now,
+) {
   const route = implementRoute(healthCheckRoute, [] as const);
+  // Calls within the window share one check, the one still running included.
+  let lastCheck: { startedAt: number; databaseUp: Promise<boolean> } | null = null;
+  const checkDatabase = () => {
+    const startedAt = now();
+    if (!lastCheck || startedAt - lastCheck.startedAt >= HEALTH_CHECK_CACHE_MS) {
+      lastCheck = { startedAt, databaseUp: pingDatabase(database, logger) };
+    }
+    return lastCheck.databaseUp;
+  };
   return createRouter().openapiRoutes([
     defineRoute(route, async (c) => {
-      const databaseUp = await pingDatabase(database, logger);
+      const databaseUp = await checkDatabase();
       const body: Health = HealthSchema.parse({
         status: databaseUp ? "ok" : "unavailable",
         database: databaseUp ? "ok" : "unavailable",

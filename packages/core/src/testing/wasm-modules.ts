@@ -162,6 +162,9 @@ export const INVERT_MANIFEST = {
   },
 };
 
+/** One page to start with, and the most memory a host allows as the declared maximum. */
+const DEFAULT_MEMORY = { minimum: 1, maximum: 8192 };
+
 /** Where the manifest and the fixed output of `process: { output }` sit in memory. */
 const MANIFEST_OFFSET = 16;
 const OUTPUT_OFFSET = 32 * 1024;
@@ -173,8 +176,6 @@ export type ProcessBehaviour =
   | "trap"
   /** Never returns. */
   | "loop"
-  /** Grows its memory past 512 MB, then returns nothing. */
-  | "grow"
   /** Returns a negative error code. */
   | { error: number }
   /** Returns these bytes, written to memory at a fixed place, as its output. */
@@ -202,7 +203,6 @@ export interface CustomNodeModuleOptions {
 function processBody(behaviour: ProcessBehaviour, alloc: number): { body: number[]; locals: ValueType[] } {
   if (behaviour === "trap") return { body: [OP.unreachable], locals: [] };
   if (behaviour === "loop") return { body: [OP.loop, OP.emptyBlock, OP.br, 0, OP.end, ...i64(0n)], locals: [] };
-  if (behaviour === "grow") return { body: [...i32(8192), OP.memoryGrow, 0x00, OP.drop, ...i64(0n)], locals: [] };
   if (behaviour !== "invert") {
     if ("error" in behaviour) return { body: i64(BigInt(behaviour.error)), locals: [] };
     return { body: i64((BigInt(OUTPUT_OFFSET) << 32n) | BigInt(behaviour.output.byteLength)), locals: [] };
@@ -350,7 +350,7 @@ export function customNodeModule(options: CustomNodeModuleOptions = {}): Uint8Ar
   return encodeWasmModule({
     imports,
     functions,
-    memory: { ...(options.memory ?? { minimum: 1 }), export: exported("memory") },
+    memory: { ...(options.memory ?? DEFAULT_MEMORY), export: exported("memory") },
     data,
     label: options.label,
   });

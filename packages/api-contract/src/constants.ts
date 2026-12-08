@@ -31,6 +31,10 @@ export const HUB_NODE_MODULE_MAX_BYTES = 4 * 1024 * 1024;
 export const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
 /** Multipart framing around the module. */
 export const HUB_NODE_UPLOAD_MAX_BYTES = HUB_NODE_MODULE_MAX_BYTES + 64 * 1024;
+/** Uploads per user per day, across their session and API keys, refused ones included. */
+export const HUB_NODE_UPLOADS_PER_USER_PER_DAY = 20;
+/** The module bytes one owner may keep in the Hub, archived nodes included. */
+export const HUB_NODE_STORED_BYTES_PER_OWNER = 64 * 1024 * 1024;
 
 /** API keys. */
 export const API_KEY_NAME_MAX_LENGTH = 32;

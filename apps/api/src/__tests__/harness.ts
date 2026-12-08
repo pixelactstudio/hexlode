@@ -26,10 +26,26 @@ export interface CallOptions {
   body?: BodyInit;
   headers?: Record<string, string>;
   clientAddress?: string;
+  /** Sends the body without a `Content-Length`, as a client streaming it in chunks would. */
+  omitContentLength?: boolean;
+}
+
+/**
+ * The body as bytes, with the `Content-Length` and `Content-Type` a client sends along. A request
+ * built in a test has no length until it is sent, and a client sends one with every body it knows
+ * the size of.
+ */
+async function encodeBody(body: BodyInit, headers: Headers): Promise<ArrayBuffer> {
+  const encoded = new Request(API_ORIGIN, { method: "POST", body });
+  const bytes = await encoded.arrayBuffer();
+  const contentType = encoded.headers.get("content-type");
+  if (contentType && !headers.has("content-type")) headers.set("content-type", contentType);
+  headers.set("content-length", String(bytes.byteLength));
+  return bytes;
 }
 
 /** Sends a request through the whole app, middleware included, as Bun would hand it over. */
-export function call(app: TestApp, path: string, options: CallOptions = {}) {
+export async function call(app: TestApp, path: string, options: CallOptions = {}) {
   const headers = new Headers(options.headers);
   if (options.cookie) headers.set("cookie", options.cookie);
   if (options.apiKey) headers.set("authorization", `Bearer ${options.apiKey}`);
@@ -38,6 +54,7 @@ export function call(app: TestApp, path: string, options: CallOptions = {}) {
     headers.set("content-type", "application/json");
     body = JSON.stringify(options.json);
   }
+  if (body !== undefined && !options.omitContentLength) body = await encodeBody(body, headers);
   return app.request(
     `${API_ORIGIN}${path}`,
     { method: options.method ?? "GET", headers, ...(body !== undefined ? { body } : {}) },

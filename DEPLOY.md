@@ -227,6 +227,12 @@ other apps there.
    (`ANTHROPIC_API_KEY`) are each off until their variables are set. Server runs (`POST /v1/runs`)
    are off unless `HEXLODE_RUNS_ENABLED=true`; the image carries the native engine and sets
    `HEXLODE_NAPI_PATH` itself ([ADR 0024](./docs/adr/0024-server-runs-are-opt-in.md)).
+   Set `CLIENT_IP_HEADER=x-forwarded-for`: Dokploy's Traefik drops the `X-Forwarded-For`
+   a visitor sends and appends the address it received the request from, so the
+   rightmost entry is the visitor's. `CLIENT_IP_TRUSTED_PROXIES` stays at its default of 1, for
+   Traefik alone; add one for each further proxy that appends to the header, such as a CDN in front
+   of Traefik. Without the header setting, every visitor shares Traefik's address and one rate limit.
+   Keep `NODE_ENV=production`, which the image sets, so Better Auth's own sign-in limits stay on.
 4. **The domain.** Its own host, such as `api.example.com`, with HTTPS, on the container port the
    image exposes. Then set `VITE_API_URL` on the web application to that address and redeploy it.
 5. **Zero-downtime deploys.** The same **Update Config** as the web app, with `/health` as the
@@ -253,6 +259,17 @@ API's secret and public addresses, and the web app's public settings. Docker Com
 data in a named volume, so `docker compose down` keeps it and `docker compose down --volumes`
 deletes it. Put a reverse proxy with HTTPS in front of both apps: browsers only allow the file
 storage Hexlode processes images in on secure pages, and session cookies need HTTPS too.
+
+The API limits requests by the caller's address. Behind the proxy every request comes from the
+proxy, so tell the API which header holds the caller's address: set `CLIENT_IP_HEADER` to
+`x-forwarded-for` when the proxy appends the address it received the request from to that header
+(Caddy, Traefik and nginx with `proxy_add_x_forwarded_for` do), or to `x-real-ip` when the proxy
+overwrites that one with it (nginx with `proxy_set_header X-Real-IP $remote_addr`). With
+`x-forwarded-for`, the API reads the entry `CLIENT_IP_TRUSTED_PROXIES` from the right, 1 by default
+for one proxy. Set the header only when the API is reachable through the proxy alone: compose.yaml
+publishes port 8787 on every interface, so bind it to `127.0.0.1:8787:8787` or close it in the
+firewall, or anyone could write the header themselves. compose.yaml runs both apps with
+`NODE_ENV=production`, which keeps Better Auth's own sign-in limits on.
 
 To update, `git pull && docker compose up -d --build`. The API migrates the database as it
 starts.

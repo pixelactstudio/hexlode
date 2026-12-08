@@ -701,6 +701,37 @@ describe("POST /v1/hub/pipelines/{slug}/fork", () => {
     expect(await db.$count(hubPipeline)).toBe(before);
   });
 
+  it("names an unlisted parent only to its owner, so a fork does not give its link away", async () => {
+    const owner = await signedInPerson();
+    const forker = await signedInPerson();
+    const visitor = await signedInPerson();
+    const title = `Hidden ${crypto.randomUUID().slice(0, 8)}`;
+    const hidden = await publish(owner, { title, visibility: "unlisted" });
+    const fork = await readJson(
+      await call(app, `/v1/hub/pipelines/${String(hidden.slug)}/fork`, {
+        method: "POST",
+        cookie: forker.cookie,
+        json: { visibility: "public" },
+      }),
+    );
+    expect(fork.forkedFrom).toBeNull();
+    const forkPath = `/v1/hub/pipelines/${String(fork.slug)}`;
+    for (const viewer of [{}, { cookie: forker.cookie }, { cookie: visitor.cookie }]) {
+      expect((await readJson(await call(app, forkPath, viewer))).forkedFrom).toBeNull();
+    }
+    expect((await readJson(await call(app, forkPath, { cookie: owner.cookie }))).forkedFrom).toBe(hidden.slug);
+    const listed = await readJson(await call(app, `/v1/hub/pipelines?q=${encodeURIComponent(title)}`));
+    const items = listed.items as Record<string, unknown>[];
+    expect(items.map((item) => [item.slug, item.forkedFrom])).toEqual([[fork.slug, null]]);
+  });
+
+  it("gives unlisted pipelines a longer link than public ones", async () => {
+    const owner = await signedInPerson();
+    const suffixOf = (slug: unknown) => String(slug).slice(String(slug).lastIndexOf("-") + 1);
+    expect(suffixOf((await publish(owner, { visibility: "unlisted" })).slug)).toHaveLength(12);
+    expect(suffixOf((await publish(owner, { visibility: "public" })).slug)).toHaveLength(6);
+  });
+
   it("stops naming the parent once it is archived", async () => {
     const owner = await signedInPerson();
     const forker = await signedInPerson();

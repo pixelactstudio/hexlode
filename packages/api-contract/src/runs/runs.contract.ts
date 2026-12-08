@@ -32,7 +32,9 @@ export const runsCreateRoute = defineContractRoute(RUNS_BASE_PATH, {
     `(${RUN_TOTAL_MAX_BYTES / MIB} MB together, ${RUN_MAX_PIXELS} pixels per image)`,
     "with the native engine, and answers a zip of the delivered files in",
     `\`${RUN_OUTPUTS_FOLDER}/\` with a \`${RUN_REPORT_FILE_NAME}\`.`,
-    `A run stops after ${RUN_TIMEOUT_MS / 1000} seconds, and each caller may start ${RUNS_PER_CALLER_PER_HOUR} runs an hour.`,
+    `A run stops after ${RUN_TIMEOUT_MS / 1000} seconds, and each user may start ${RUNS_PER_CALLER_PER_HOUR} runs an hour`,
+    "and have one in progress, across their session and API keys.",
+    "The body must state its `Content-Length` (411 otherwise).",
     "Pipelines with nodes the native engine does not run answer 400 with the list.",
     "The route answers 404 unless the server enables runs, and 503 with `Retry-After` while it is busy.",
   ].join(" "),
@@ -45,6 +47,6 @@ export const runsCreateRoute = defineContractRoute(RUNS_BASE_PATH, {
       description: `A zip of the delivered files and \`${RUN_REPORT_FILE_NAME}\``,
       content: { "application/zip": { schema: z.string().openapi({ type: "string", format: "binary" }) } },
     },
-    ...errorResponses(400, 401, 404, 413, 503),
+    ...errorResponses(400, 401, 404, 411, 413, 503),
   },
 });

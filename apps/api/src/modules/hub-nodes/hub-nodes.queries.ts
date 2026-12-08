@@ -69,3 +69,12 @@ export async function findNodeModule(database: Database, sha256: string): Promis
     .limit(1);
   return row?.module ?? null;
 }
+
+/** The module bytes an owner keeps in the Hub, archived nodes included, since their modules stay. */
+export async function storedModuleBytesOf(database: Database, ownerId: string): Promise<number> {
+  const [row] = await database
+    .select({ total: sql<number>`coalesce(sum(${hubNode.sizeBytes}), 0)`.mapWith(Number) })
+    .from(hubNode)
+    .where(eq(hubNode.ownerId, ownerId));
+  return row?.total ?? 0;
+}

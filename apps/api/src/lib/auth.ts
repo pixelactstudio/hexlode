@@ -24,7 +24,6 @@ export function createAuth(env: Env): Auth {
     github: credentials(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET),
     google: credentials(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
     passkeyRpId: passkeyRpIdOf(env),
-    clientIpHeader: env.CLIENT_IP_HEADER,
     rateLimitEnabled: env.NODE_ENV === "production",
   });
 }

@@ -8,6 +8,8 @@ import { type CustomNodeModuleOptions, customNodeModule, INVERT_MANIFEST } from 
 import { assertNoSensitiveFields, expectExactKeys, requireResponseRecord } from "@hexlode/testing/assertions";
 
 import type { TestApp, TestPerson } from "../../../__tests__/harness";
+import { HUB_NODE_BUSY_RETRY_AFTER_SECONDS, HUB_NODE_FORM_MAX_PARTS } from "../../../constants";
+import { createInspectionSlots } from "../inspection-slots";
 import {
   apiKeyFor,
   AUTHOR_KEYS,
@@ -19,6 +21,9 @@ import {
 } from "../../../__tests__/harness";
 
 let app: TestApp;
+
+/** A fixed clock, so the uploads of one test always share a daily quota window. */
+const MID_DAY = () => 1_800_000_000_000;
 
 beforeAll(() => {
   app = createTestApp();
@@ -140,6 +145,8 @@ describe("POST /v1/hub/nodes", () => {
         }),
     ],
     ["out_of_memory", () => wasmModule({ memory: { minimum: 8193 } })],
+    ["out_of_memory", () => wasmModule({ memory: { minimum: 1 } })],
+    ["out_of_memory", () => wasmModule({ memory: { minimum: 1, maximum: 8193 } })],
     ["timeout", () => wasmModule({ manifestLoops: true })],
   ])("refuses a module that fails the %s check with 400 and stores nothing", async (check, build) => {
     const owner = await signedInPerson();
@@ -151,6 +158,19 @@ describe("POST /v1/hub/nodes", () => {
     });
     const error = await expectError(response, 400, "INVALID_MODULE");
     expect(error.details).toEqual({ code: check });
+    expect(await db.$count(hubNode)).toBe(before);
+  });
+
+  it("refuses a form of many small parts before parsing it, storing nothing", async () => {
+    const owner = await signedInPerson();
+    const before = await db.$count(hubNode);
+    const crowded = uploadForm(wasmModule());
+    for (let index = 0; index < HUB_NODE_FORM_MAX_PARTS; index += 1) crowded.append(`extra${index}`, "x");
+    await expectError(
+      await call(app, "/v1/hub/nodes", { method: "POST", cookie: owner.cookie, body: crowded }),
+      400,
+      "TOO_MANY_PARTS",
+    );
     expect(await db.$count(hubNode)).toBe(before);
   });
 
@@ -168,6 +188,93 @@ describe("POST /v1/hub/nodes", () => {
       "VALIDATION_FAILED",
     );
     expect(await db.$count(hubNode)).toBe(before);
+  });
+
+  it("limits the custom nodes each user uploads per day, across their session and API keys", async () => {
+    const limited = createTestApp({ hubNodes: { uploadsPerDay: 2 }, now: MID_DAY });
+    const owner = await signedInPerson();
+    const key = await apiKeyFor(limited, owner);
+    for (const credentials of [{ cookie: owner.cookie }, { apiKey: key }]) {
+      const response = await call(limited, "/v1/hub/nodes", {
+        method: "POST",
+        ...credentials,
+        body: uploadForm(wasmModule()),
+      });
+      expect(response.status).toBe(201);
+    }
+    const before = await db.$count(hubNode);
+    const refused = await call(limited, "/v1/hub/nodes", {
+      method: "POST",
+      cookie: owner.cookie,
+      body: uploadForm(wasmModule()),
+    });
+    expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
+    await expectError(refused, 429, "NODE_QUOTA_EXCEEDED");
+    expect(await db.$count(hubNode)).toBe(before);
+
+    const other = await signedInPerson();
+    const response = await call(limited, "/v1/hub/nodes", {
+      method: "POST",
+      cookie: other.cookie,
+      body: uploadForm(wasmModule()),
+    });
+    expect(response.status).toBe(201);
+  });
+
+  it("refuses an upload that would take its owner past the stored module limit, archived nodes included", async () => {
+    const module = wasmModule();
+    const limited = createTestApp({ hubNodes: { storedBytesPerOwner: module.byteLength * 2 + 10 } });
+    const owner = await signedInPerson();
+    for (const bytes of [module, wasmModule()]) {
+      const response = await call(limited, "/v1/hub/nodes", { method: "POST", cookie: owner.cookie, body: uploadForm(bytes) });
+      expect(response.status).toBe(201);
+    }
+    await call(limited, `/v1/hub/nodes/${sha256Of(module)}/archive`, { method: "POST", cookie: owner.cookie });
+    const before = await db.$count(hubNode);
+    const error = await expectError(
+      await call(limited, "/v1/hub/nodes", { method: "POST", cookie: owner.cookie, body: uploadForm(wasmModule()) }),
+      413,
+      "NODE_STORAGE_FULL",
+    );
+    expect(error.message).toContain(String(module.byteLength * 2 + 10));
+    expect(await db.$count(hubNode)).toBe(before);
+
+    const other = await signedInPerson();
+    const response = await call(limited, "/v1/hub/nodes", {
+      method: "POST",
+      cookie: other.cookie,
+      body: uploadForm(wasmModule()),
+    });
+    expect(response.status).toBe(201);
+  });
+
+  it("answers 503 with Retry-After while every module check is taken, and checks again once one frees", async () => {
+    const inspections = createInspectionSlots(1);
+    const limited = createTestApp({ hubNodes: { inspections } });
+    const owner = await signedInPerson();
+    const held = inspections.tryAcquire();
+    expect(held).not.toBeNull();
+    const before = await db.$count(hubNode);
+    const busy = await call(limited, "/v1/hub/nodes", {
+      method: "POST",
+      cookie: owner.cookie,
+      body: uploadForm(wasmModule()),
+    });
+    expect(busy.headers.get("retry-after")).toBe(String(HUB_NODE_BUSY_RETRY_AFTER_SECONDS));
+    await expectError(busy, 503, "NODE_CHECKS_BUSY");
+    expect(await db.$count(hubNode)).toBe(before);
+
+    held?.();
+    const response = await call(limited, "/v1/hub/nodes", {
+      method: "POST",
+      cookie: owner.cookie,
+      body: uploadForm(wasmModule()),
+    });
+    expect(response.status).toBe(201);
+    // The slot the upload took was given back.
+    const again = inspections.tryAcquire();
+    expect(again).not.toBeNull();
+    again?.();
   });
 
   it("refuses modules over 4 MB", async () => {

@@ -15,7 +15,7 @@ export const RUN_TOTAL_MAX_BYTES = 100 * 1024 * 1024;
 export const RUN_MAX_PIXELS = 50_000_000;
 /** A run stops with an error once it has taken this long. */
 export const RUN_TIMEOUT_MS = 60_000;
-/** Runs one caller (a user or an API key) may start per hour. */
+/** Runs one user may start per hour, across their session and API keys. */
 export const RUNS_PER_CALLER_PER_HOUR = 60;
 /** The longest image name, in bytes. */
 export const RUN_FILE_NAME_MAX_BYTES = 255;

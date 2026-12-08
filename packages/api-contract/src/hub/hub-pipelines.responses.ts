@@ -22,7 +22,8 @@ export const HubPipelineSummarySchema = z
     starCount: z.number().int().nonnegative(),
     owner: HubAuthorSchema,
     forkedFrom: HubPipelineSlugSchema.nullable().openapi({
-      description: "The slug of the pipeline this one was forked from, when that one is still readable.",
+      description:
+        "The slug of the pipeline this one was forked from, while that one is public and not archived, or to its owner.",
     }),
     createdAt: timestampSchema,
     updatedAt: timestampSchema,

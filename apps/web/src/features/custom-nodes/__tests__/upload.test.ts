@@ -50,6 +50,32 @@ describe('uploadErrorMessage', () => {
     )
   })
 
+  it('explains a memory without a declared maximum', () => {
+    const error = new ApiError({
+      status: 400,
+      code: 'INVALID_MODULE',
+      message: 'The module was refused.',
+      details: { code: 'out_of_memory' },
+    })
+    expect(uploadErrorMessage(error).description).toMatch(/declare a memory maximum of at most 512 MB/)
+  })
+
+  it('tells a full account, a used-up day and a busy server apart from a module that is too large', () => {
+    expect(
+      uploadErrorMessage(
+        new ApiError({ status: 413, code: 'NODE_STORAGE_FULL', message: 'Your custom nodes may take up at most 67108864 bytes together' }),
+      ),
+    ).toEqual({ title: 'No room left', description: 'Your custom nodes may take up at most 67108864 bytes together' })
+    expect(
+      uploadErrorMessage(
+        new ApiError({ status: 429, code: 'NODE_QUOTA_EXCEEDED', message: 'You have uploaded today’s 20 custom nodes' }),
+      ),
+    ).toEqual({ title: 'Daily limit reached', description: 'You have uploaded today’s 20 custom nodes' })
+    expect(
+      uploadErrorMessage(new ApiError({ status: 503, code: 'NODE_CHECKS_BUSY', message: 'Busy.' })),
+    ).toEqual({ title: 'Try again shortly', description: 'Busy.' })
+  })
+
   it('asks to sign in again, and passes other failures on as they are', () => {
     expect(uploadErrorMessage(new ApiError({ status: 401, code: 'UNAUTHORIZED', message: 'No.' })).title).toBe(
       'Not signed in',

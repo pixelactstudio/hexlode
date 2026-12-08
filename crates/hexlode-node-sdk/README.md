@@ -133,21 +133,37 @@ fn two_levels_make_each_channel_black_or_white() {
 
 ## Build it
 
+A module's memory must declare a maximum of at most 512 MB, or every host refuses it with
+`out_of_memory`. Rust's wasm32 target declares none by default, so tell the linker in
+`.cargo/config.toml` beside `Cargo.toml`:
+
+```toml
+[target.wasm32-unknown-unknown]
+# 512 MB, the most memory a custom node may declare.
+rustflags = ["-C", "link-arg=--max-memory=536870912"]
+```
+
+Then build:
+
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo build --target wasm32-unknown-unknown --release
 ```
 
 The module is `target/wasm32-unknown-unknown/release/posterize_node.wasm`. It must be at most 4 MB.
+A `RUSTFLAGS` environment variable replaces the flags in `.cargo/config.toml`, so add the linker
+argument to it when you set one.
 
 In this repository, build the examples with:
 
 ```sh
 cargo build -p hexlode-node-sdk --examples --target wasm32-unknown-unknown --release \
-  --config 'profile.release.panic="abort"'
+  --config 'profile.release.panic="abort"' \
+  --config 'target.wasm32-unknown-unknown.rustflags=["-C", "link-arg=--max-memory=536870912"]'
 ```
 
-The override is needed because the workspace's release profile unwinds for the codecs.
+The overrides are needed because the workspace's release profile unwinds for the codecs, and the
+workspace sets no wasm32 linker flags.
 
 ### `no_std` and `std`
 
@@ -167,16 +183,17 @@ calls into JavaScript through `wasm-bindgen`, or a WASI target, makes a module e
 
 ## The limits
 
-| Limit                     | Value                                                     | When it fails              |
-| ------------------------- | --------------------------------------------------------- | -------------------------- |
-| Module size               | 4 MB                                                      | `module_too_large`         |
-| Memory, declared or grown | 512 MB                                                    | `out_of_memory`            |
-| Manifest                  | 16 KB                                                     | `bad_manifest`             |
-| Settings                  | 16 KB                                                     | `bad_settings`             |
-| Image side                | 1 to 16,383 pixels                                        | `bad_output` for an output |
-| Image size                | 400 MB of RGBA                                            | `bad_output` for an output |
-| Time per call             | 30 seconds in the browser, 30 billion operations natively | `timeout`                  |
-| Time to read the manifest | 5 seconds in the browser, 5 billion operations natively   | `timeout`                  |
+| Limit | Value | When it fails |
+|---|---|---|
+| Module size | 4 MB | `module_too_large` |
+| Memory maximum, which a module must declare | 512 MB | `out_of_memory` |
+| Memory, declared or grown | 512 MB | `out_of_memory` |
+| Manifest | 16 KB | `bad_manifest` |
+| Settings | 16 KB | `bad_settings` |
+| Image side | 1 to 16,383 pixels | `bad_output` for an output |
+| Image size | 400 MB of RGBA | `bad_output` for an output |
+| Time per call | 30 seconds in the browser, 30 billion operations natively | `timeout` |
+| Time to read the manifest | 5 seconds in the browser, 5 billion operations natively | `timeout` |
 
 The settings, the input and the output share the module's 512 MB of memory, so a module runs out of
 memory on images well below the 400 MB image limit. A node that changes the input `Image` in place

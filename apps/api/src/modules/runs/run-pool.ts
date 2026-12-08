@@ -10,7 +10,7 @@ interface RunPoolLimits {
   maxConcurrentPerCaller: number;
 }
 
-interface RunPool {
+export interface RunPool {
   /** Takes a slot without waiting: a full pool answers at once, so the caller can be told to retry. */
   tryAcquire: (callerKey: string) => RunSlot;
   /** Runs in progress, for tests and logs. */

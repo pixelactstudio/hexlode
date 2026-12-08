@@ -22,6 +22,17 @@ const FALLBACK_MESSAGES: Record<number, string> = {
   429: "Too many attempts. Wait a minute and try again.",
 };
 
+/** Codes Better Auth puts in the address after a social sign-in, that a person can act on. */
+const SIGN_IN_ERROR_MESSAGES: Record<string, string> = {
+  account_not_linked:
+    "This email already belongs to an account with another sign-in method, and this provider has not verified it. Sign in with the method you used before.",
+};
+
+/** What a failed social sign-in, named by the code in the address, means. */
+export function signInErrorMessage(code: string): string {
+  return SIGN_IN_ERROR_MESSAGES[code] ?? `Sign-in did not finish (${code}). Try again.`;
+}
+
 /** A Better Auth client error as an ApiError, or null when the person cancelled. */
 export function authError(error: AuthClientError): ApiError | null {
   const code = error.code ?? `HTTP_${error.status}`;

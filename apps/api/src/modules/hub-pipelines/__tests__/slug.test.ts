@@ -24,10 +24,20 @@ describe("slugifyTitle", () => {
 describe("createSlug", () => {
   it("always matches the slug pattern and length limit", () => {
     for (const title of ["x", "A very long title ".repeat(10), "画像", "Mixed 123 Case"]) {
-      const slug = createSlug(title);
+      const slug = createSlug(title, "public");
       expect(slug).toMatch(HUB_PIPELINE_SLUG_PATTERN);
       expect(slug.length).toBeLessThanOrEqual(HUB_PIPELINE_SLUG_MAX_LENGTH);
     }
+  });
+
+  it("gives unlisted pipelines a suffix too long to guess, and public ones a short one", () => {
+    const suffixOf = (slug: string) => slug.slice(slug.lastIndexOf("-") + 1);
+    const unlisted = createSlug("Shrink for the web", "unlisted");
+    expect(unlisted).toMatch(HUB_PIPELINE_SLUG_PATTERN);
+    expect(suffixOf(unlisted)).toMatch(/^[abcdefghijkmnpqrstuvwxyz23456789]{12}$/);
+    expect(suffixOf(createSlug("Shrink for the web", "public"))).toHaveLength(6);
+    const longest = createSlug("A very long title ".repeat(10), "unlisted");
+    expect(longest.length).toBeLessThanOrEqual(HUB_PIPELINE_SLUG_MAX_LENGTH);
   });
 
   it("draws the suffix from the alphabet", () => {

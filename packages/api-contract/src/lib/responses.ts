@@ -8,6 +8,7 @@ const ERROR_DESCRIPTIONS = {
   403: "Forbidden",
   404: "Resource not found",
   409: "Conflict",
+  411: "Content-Length required",
   413: "Request too large",
   429: "Too many requests",
   500: "Internal server error",

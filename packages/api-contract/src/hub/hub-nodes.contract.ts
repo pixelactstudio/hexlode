@@ -1,6 +1,6 @@
 import { z } from "@hono/zod-openapi";
 
-import { API_VERSION_PREFIX } from "../constants";
+import { API_VERSION_PREFIX, HUB_NODE_STORED_BYTES_PER_OWNER, HUB_NODE_UPLOADS_PER_USER_PER_DAY } from "../constants";
 import { defineContractRoute } from "../lib/contract-route";
 import { OPENAPI_TAG_NAMES, SESSION_OR_KEY_SECURITY } from "../lib/openapi-tags";
 import { errorResponses, jsonContent } from "../lib/responses";
@@ -10,6 +10,7 @@ import { HubNodeListQuerySchema, HubNodeParamsSchema, UploadHubNodeFormSchema } 
 export const HUB_NODES_BASE_PATH = `${API_VERSION_PREFIX}/hub/nodes`;
 
 const tags = [OPENAPI_TAG_NAMES.hubNodes];
+const MIB = 1024 * 1024;
 
 export const hubNodesListRoute = defineContractRoute(HUB_NODES_BASE_PATH, {
   method: "get",
@@ -47,15 +48,22 @@ export const hubNodesUploadRoute = defineContractRoute(HUB_NODES_BASE_PATH, {
   tags,
   security: SESSION_OR_KEY_SECURITY,
   summary: "Publish a custom node",
-  description:
-    "Uploads a WebAssembly module of at most 4 MB. The API checks it against custom node ABI version 1 and stores the manifest the module reports; a module that fails a check answers 400 with `INVALID_MODULE` and the check's code in `details.code`. The module is addressed by its SHA-256; uploading the same bytes twice answers 409.",
+  description: [
+    "Uploads a WebAssembly module of at most 4 MB. The API checks it against custom node ABI version 1 and stores the manifest the module reports;",
+    "a module that fails a check answers 400 with `INVALID_MODULE` and the check's code in `details.code`.",
+    "The module is addressed by its SHA-256; uploading the same bytes twice answers 409.",
+    "Its memory must declare a maximum of at most 512 MB.",
+    `Each user uploads at most ${HUB_NODE_UPLOADS_PER_USER_PER_DAY} modules a day (429 \`NODE_QUOTA_EXCEEDED\`)`,
+    `and keeps at most ${HUB_NODE_STORED_BYTES_PER_OWNER / MIB} MB of modules (413 \`NODE_STORAGE_FULL\`).`,
+    "While the server checks too many modules at once it answers 503 `NODE_CHECKS_BUSY` with `Retry-After`.",
+  ].join(" "),
   operationId: "hubNodesUpload",
   request: {
     body: { content: { "multipart/form-data": { schema: UploadHubNodeFormSchema } }, required: true },
   },
   responses: {
     201: jsonContent(HubNodeSchema, "The published custom node"),
-    ...errorResponses(400, 401, 409, 413),
+    ...errorResponses(400, 401, 409, 413, 503),
   },
 });
 

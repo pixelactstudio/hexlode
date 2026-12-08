@@ -24,7 +24,7 @@ import {
   API_KEY_VISIBLE_START_LENGTH,
 } from "./api-keys";
 import { authPolicy } from "./auth-policy";
-import type { ClientIpHeader } from "./client-ip";
+import { RESOLVED_CLIENT_IP_HEADER } from "./client-ip";
 import { AUTH_BASE_PATH } from "./constants";
 
 export {
@@ -35,7 +35,12 @@ export {
   looksLikeApiKey,
 } from "./api-keys";
 export { authPolicy, isPublicAuthHttpPath, PUBLIC_AUTH_HTTP_PATHS } from "./auth-policy";
-export { CLIENT_IP_HEADERS, readClientIp } from "./client-ip";
+export {
+  CLIENT_IP_HEADERS,
+  DEFAULT_TRUSTED_PROXIES,
+  readClientIp,
+  RESOLVED_CLIENT_IP_HEADER,
+} from "./client-ip";
 export type { ClientIpHeader } from "./client-ip";
 export { APIError } from "better-auth";
 
@@ -67,7 +72,6 @@ export interface InitAuthOptions {
   google?: OAuthClientCredentials | undefined;
   /** The passkey relying party: the web app's host name, which passkeys are bound to. */
   passkeyRpId: string;
-  clientIpHeader?: ClientIpHeader | undefined;
   /** Better Auth's own request limits on its HTTP surface. */
   rateLimitEnabled: boolean;
 }
@@ -96,7 +100,9 @@ export function initAuth(options: InitAuthOptions) {
     emailAndPassword: { enabled: false },
     socialProviders: socialProviders(options),
     account: {
-      accountLinking: { enabled: true, trustedProviders: ["github", "google"] },
+      // A sign-in with another provider joins the account with the same email only when that
+      // provider reports the email verified, so an unverified address cannot take an account over.
+      accountLinking: { enabled: true },
     },
     session: {
       expiresIn: SESSION_LIFETIME_SECONDS,
@@ -109,7 +115,9 @@ export function initAuth(options: InitAuthOptions) {
     },
     advanced: {
       useSecureCookies: isSecure,
-      ...(options.clientIpHeader ? { ipAddress: { ipAddressHeaders: [options.clientIpHeader] } } : {}),
+      // Only the address the API resolved, which it sets after dropping any copy the client sent.
+      // Better Auth would otherwise read `x-forwarded-for`, which any client can write.
+      ipAddress: { ipAddressHeaders: [RESOLVED_CLIENT_IP_HEADER] },
     },
     telemetry: { enabled: false },
     logger: {
