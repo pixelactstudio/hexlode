@@ -38,7 +38,8 @@
       "package-name": "hexlode-cli",
       "component": "hexlode-cli",
       "initial-version": "0.1.0",
-      "changelog-path": "CHANGELOG.md"
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "generic", "path": "/apps/action/action.yml" }]
     },
     "apps/action": {
       "release-type": "simple",

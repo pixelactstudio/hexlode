@@ -1,5 +1,7 @@
 //! The `hexlode` command. It runs `.hexlode` pipelines and pipeline links on local files with the
-//! native engine, checks pipelines, and lists the node types this build runs.
+//! native engine, checks pipelines, lists the node types this build runs, inspects images,
+//! watches folders (`hexlode watch`), and serves the same functions to agents as a Model Context
+//! Protocol server (`hexlode mcp`).
 //!
 //! The binary in `main.rs` only parses the command line and calls [`commands::dispatch`]. Each
 //! command lives in [`commands`] and returns an [`Exit`] or a [`Failure`], so other front ends,
@@ -10,12 +12,12 @@
 //! - **A subcommand.** Add a variant to [`cli::Command`] with its arguments, a module in
 //!   [`commands`] with a `command` function, and an arm in [`commands::dispatch`]. Report
 //!   failures as a [`Failure`] with the [`Exit`] class that fits, so scripts can tell them apart.
-//! - **`watch`.** Read the pipeline once with [`pipeline_source::read_pipeline`], then for each
-//!   batch of new files call [`inputs::collect`] and [`commands::run::execute`] with a fresh
-//!   [`hexlode_engine::DirectoryOutput`]. Each batch is one Run with its own Delivery.
-//! - **`mcp`.** Serve [`commands::nodes::rows`], [`commands::validate::check`] and
-//!   [`commands::run::execute`] as tools. Their results are `Serialize`, so the tool results
-//!   are the same JSON that `--json` prints.
+//! - **`watch`.** [`commands::watch`] reads the pipeline once, then runs each batch of settled
+//!   files through [`commands::run::execute`]. Each batch is one Run with its own Delivery.
+//! - **`mcp`.** [`commands::mcp`] serves [`commands::nodes::rows`],
+//!   [`commands::validate::check`], [`commands::run::execute`] and
+//!   [`commands::inspect::inspect_path`] as tools, inside the folders `--allow` names. Their
+//!   results are `Serialize`, so the tool results are the same JSON that `--json` prints.
 //! - **Progress.** [`progress::Progress`] turns run events into lines on stderr. Any closure
 //!   taking a [`hexlode_engine::RunEvent`] can take its place in [`commands::run::execute`].
 
@@ -25,6 +27,7 @@ pub mod cli;
 pub mod commands;
 pub mod exit;
 pub mod inputs;
+pub mod paths;
 pub mod pipeline_source;
 pub mod progress;
 pub mod report;
