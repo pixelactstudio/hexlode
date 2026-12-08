@@ -11,10 +11,16 @@ import { CustomNodeError, type InspectedModule } from "@hexlode/core/custom-node
 import type { Database } from "@hexlode/database/client";
 import { hubNode } from "@hexlode/database/schema";
 
-import { HUB_NODE_BUSY_RETRY_AFTER_SECONDS, IMMUTABLE_CACHE_CONTROL, QUOTA_KEY_PREFIX } from "../../constants";
+import {
+  HUB_NODE_BUSY_RETRY_AFTER_SECONDS,
+  HUB_NODE_FORM_MAX_PARTS,
+  IMMUTABLE_CACHE_CONTROL,
+  QUOTA_KEY_PREFIX,
+} from "../../constants";
 import { AppError, ConflictError, NotFoundError, PayloadTooLargeError, TooManyRequestsError } from "../../lib/errors";
 import { createRouter, defineRoute, implementRoute } from "../../lib/hono";
 import type { RateLimiter } from "../../lib/rate-limit";
+import { limitFormParts } from "../../middleware/form-parts";
 import { requireCaller, requirePrincipal } from "../../middleware/principal";
 import { archiveNode } from "./hub-nodes.commands";
 import { presentNode } from "./hub-nodes.presenter";
@@ -44,7 +50,10 @@ function uploadQuotaKey(userId: string) {
 
 const listRoute = implementRoute(hubNodesListRoute, [] as const);
 const getRoute = implementRoute(hubNodesGetRoute, [] as const);
-const uploadRoute = implementRoute(hubNodesUploadRoute, [requireCaller] as const);
+const uploadRoute = implementRoute(hubNodesUploadRoute, [
+  requireCaller,
+  limitFormParts(HUB_NODE_FORM_MAX_PARTS),
+] as const);
 const downloadRoute = implementRoute(hubNodesDownloadRoute, [] as const);
 const archiveRoute = implementRoute(hubNodesArchiveRoute, [requireCaller] as const);
 

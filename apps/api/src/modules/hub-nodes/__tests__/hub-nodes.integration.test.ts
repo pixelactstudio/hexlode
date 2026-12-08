@@ -8,7 +8,7 @@ import { type CustomNodeModuleOptions, customNodeModule, INVERT_MANIFEST } from 
 import { assertNoSensitiveFields, expectExactKeys, requireResponseRecord } from "@hexlode/testing/assertions";
 
 import type { TestApp, TestPerson } from "../../../__tests__/harness";
-import { HUB_NODE_BUSY_RETRY_AFTER_SECONDS } from "../../../constants";
+import { HUB_NODE_BUSY_RETRY_AFTER_SECONDS, HUB_NODE_FORM_MAX_PARTS } from "../../../constants";
 import { createInspectionSlots } from "../inspection-slots";
 import {
   apiKeyFor,
@@ -158,6 +158,19 @@ describe("POST /v1/hub/nodes", () => {
     });
     const error = await expectError(response, 400, "INVALID_MODULE");
     expect(error.details).toEqual({ code: check });
+    expect(await db.$count(hubNode)).toBe(before);
+  });
+
+  it("refuses a form of many small parts before parsing it, storing nothing", async () => {
+    const owner = await signedInPerson();
+    const before = await db.$count(hubNode);
+    const crowded = uploadForm(wasmModule());
+    for (let index = 0; index < HUB_NODE_FORM_MAX_PARTS; index += 1) crowded.append(`extra${index}`, "x");
+    await expectError(
+      await call(app, "/v1/hub/nodes", { method: "POST", cookie: owner.cookie, body: crowded }),
+      400,
+      "TOO_MANY_PARTS",
+    );
     expect(await db.$count(hubNode)).toBe(before);
   });
 

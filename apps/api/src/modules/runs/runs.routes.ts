@@ -4,13 +4,14 @@ import { createMiddleware } from "hono/factory";
 import { RUN_MAX_PIXELS, RUN_TIMEOUT_MS } from "@hexlode/api-contract/runs/runs.constants";
 import { runsCreateRoute } from "@hexlode/api-contract/runs/runs.contract";
 
-import { RUN_JOBS, RUN_MEMORY_BYTES, RUNS_BUSY_RETRY_AFTER_SECONDS } from "../../constants";
+import { RUN_JOBS, RUN_MEMORY_BYTES, RUNS_BUSY_RETRY_AFTER_SECONDS, RUNS_FORM_MAX_PARTS } from "../../constants";
 import { AppError, NotFoundError, TooManyRequestsError } from "../../lib/errors";
 import type { AppEnv } from "../../lib/hono";
 import { createRouter, defineRoute, implementRoute } from "../../lib/hono";
 import type { Logger } from "../../lib/logger";
 import { describeError } from "../../lib/logger";
 import type { RateLimiter } from "../../lib/rate-limit";
+import { limitFormParts } from "../../middleware/form-parts";
 import { requireCaller, requirePrincipal } from "../../middleware/principal";
 import type { NativeEngine, NativeErrorCode, NativeRunResult } from "./native-engine";
 import { nativeRefusalOf } from "./native-engine";
@@ -127,6 +128,7 @@ export function createRunRoutes({ settings, limiter, logger }: RunRoutesOptions)
     requireCaller,
     limitRunsPerHour(limiter, settings.perCallerPerHour),
     holdRunSlot(pool),
+    limitFormParts(RUNS_FORM_MAX_PARTS),
   ] as const);
 
   return createRouter().openapiRoutes([

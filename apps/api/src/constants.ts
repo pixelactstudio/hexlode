@@ -70,6 +70,14 @@ export const HUB_NODE_BUSY_RETRY_AFTER_SECONDS = 5;
 export const HUB_NODE_INSPECTOR_OLD_GENERATION_MB = 128;
 export const HUB_NODE_INSPECTOR_YOUNG_GENERATION_MB = 16;
 
+/**
+ * Parts a multipart form, or fields a URL-encoded one, may hold, counted before it is parsed. A
+ * form of many tiny parts costs far more to parse than its bytes suggest. Each bound leaves room
+ * above what the route takes, so the validator still names a form with a few parts too many.
+ */
+export const HUB_NODE_FORM_MAX_PARTS = 8;
+export const RUNS_FORM_MAX_PARTS = 32;
+
 /** Content-addressed modules never change, so caches may keep them for a year. */
 export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 

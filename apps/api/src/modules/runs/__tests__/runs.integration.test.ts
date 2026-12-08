@@ -6,6 +6,7 @@ import { expectExactKeys, requireResponseRecord } from "@hexlode/testing/asserti
 
 import type { TestApp } from "../../../__tests__/harness";
 import { apiKeyFor, call, createTestApp, readJson, signedInPerson } from "../../../__tests__/harness";
+import { RUNS_FORM_MAX_PARTS } from "../../../constants";
 import { env } from "../../../env";
 import type { RunsSettings } from "../runs.routes";
 import type { NativeEngine, NativeRunResult } from "../native-engine";
@@ -301,6 +302,28 @@ describe("POST /v1/runs", () => {
       await call(app, "/v1/runs", { method: "POST", cookie: second.cookie, body: unread }),
       400,
       "VALIDATION_FAILED",
+    );
+  });
+
+  it("refuses a form of many small parts before parsing it", async () => {
+    const person = await signedInPerson();
+    const crowded = runForm();
+    for (let index = 0; index < RUNS_FORM_MAX_PARTS; index += 1) crowded.append(`extra${index}`, "x");
+    await expectError(
+      await call(runsApp(), "/v1/runs", { method: "POST", cookie: person.cookie, body: crowded }),
+      400,
+      "TOO_MANY_PARTS",
+    );
+    const encoded = Array.from({ length: RUNS_FORM_MAX_PARTS + 1 }, (_, index) => `extra${index}=x`).join("&");
+    await expectError(
+      await call(runsApp(), "/v1/runs", {
+        method: "POST",
+        cookie: person.cookie,
+        body: encoded,
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+      }),
+      400,
+      "TOO_MANY_PARTS",
     );
   });
 
