@@ -42,3 +42,21 @@ export const MAX_PIPELINE_LINK_BYTES = 2 * 1024 * 1024;
 
 /** A `#rrggbb` or `#rrggbbaa` colour in node settings. */
 export const HEX_COLOUR = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
+
+/** A custom node's manifest: what its module says about itself through `hexlode_manifest`. */
+export const MAX_CUSTOM_NODE_MANIFEST_BYTES = 16 * 1024;
+export const MAX_CUSTOM_NODE_NAME_LENGTH = 60;
+export const MAX_CUSTOM_NODE_VERSION_LENGTH = 32;
+export const MAX_CUSTOM_NODE_DESCRIPTION_LENGTH = 500;
+/** A custom node's settings, and the values one enumerated setting may take. */
+export const MAX_CUSTOM_NODE_SETTINGS = 32;
+export const MAX_CUSTOM_NODE_ENUM_VALUES = 32;
+export const MAX_CUSTOM_NODE_LABEL_LENGTH = 80;
+/** The longest text a custom node's string setting may hold. */
+export const MAX_CUSTOM_NODE_TEXT_LENGTH = 1000;
+/** A custom node's settings as JSON, the way they are copied into its module. */
+export const MAX_CUSTOM_NODE_SETTINGS_BYTES = 16 * 1024;
+/** `1.2.3` or `1.2.3-beta.1`. */
+export const CUSTOM_NODE_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+/** A custom node's setting key: a letter, then letters, digits or underscores. */
+export const CUSTOM_NODE_SETTING_KEY = /^[A-Za-z][A-Za-z0-9_]*$/;

@@ -33,19 +33,11 @@ export const PIPELINE_COORDINATE_LIMIT = 1_000_000;
 /** Built-in node types are kebab-case words; custom nodes are named by the SHA-256 of their module. */
 export const PIPELINE_NODE_TYPE_PATTERN = /^(?:[a-z][a-z0-9-]{0,39}|custom:[0-9a-f]{64})$/;
 
-/** Custom nodes. */
+/** Custom nodes. Their manifests are described by `customNodeManifestSchema` in `@hexlode/format`. */
 export const HUB_NODE_MODULE_MAX_BYTES = 4 * 1024 * 1024;
-export const HUB_NODE_MANIFEST_MAX_BYTES = 16 * 1024;
-export const HUB_NODE_NAME_MAX_LENGTH = 60;
-export const HUB_NODE_VERSION_MAX_LENGTH = 32;
-export const HUB_NODE_DESCRIPTION_MAX_LENGTH = 500;
-export const HUB_NODE_MAX_SETTINGS = 32;
-export const HUB_NODE_SETTING_TYPES = ["number", "boolean", "string", "select", "color"] as const;
 export const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
-/** `\0asm` followed by version 1, little-endian. */
-export const WASM_MODULE_HEADER = [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00] as const;
-/** Multipart framing around the module and the manifest. */
-export const HUB_NODE_UPLOAD_MAX_BYTES = HUB_NODE_MODULE_MAX_BYTES + HUB_NODE_MANIFEST_MAX_BYTES + 64 * 1024;
+/** Multipart framing around the module. */
+export const HUB_NODE_UPLOAD_MAX_BYTES = HUB_NODE_MODULE_MAX_BYTES + 64 * 1024;
 
 /** API keys. */
 export const API_KEY_NAME_MAX_LENGTH = 32;

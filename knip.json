@@ -34,6 +34,9 @@
       "vite": false,
       "vitest": false
     },
+    "apps/api": {
+      "entry": ["src/index.ts", "src/**/*.worker.ts", "src/**/__tests__/**/*.ts"]
+    },
     "tooling/*": {
       "entry": [
         "vite.config.ts",

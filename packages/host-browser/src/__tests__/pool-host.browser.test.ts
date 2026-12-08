@@ -9,6 +9,9 @@ import type { Pipeline } from '@hexlode/format'
 import { loadImageItem } from '@hexlode/core/images'
 import { ALL_FORMAT_FIXTURES, chain, decodeFile, fixtureBytes, unzip } from '@hexlode/core/testing'
 import { productRegistry } from '@hexlode/core/nodes'
+import { loadCustomNodes } from '@hexlode/core/custom-nodes'
+import { customNodeModule } from '@hexlode/core/testing/wasm-modules'
+import { inspectModuleInWorker } from '#/custom-nodes'
 
 
 const createWorker = createEngineWorker
@@ -423,5 +426,34 @@ describe('worker pool', () => {
     host.dispose()
     expect(down.result.status).toBe('failed')
     expect(up.result.status).toBe('complete')
+  })
+
+  it('runs a custom node in workers the engine workers start', async () => {
+    const bytes = customNodeModule({ label: 'pool' })
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+    const sha256 = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')
+    const customNodes = await loadCustomNodes(
+      { customNodes: [{ id: 'invert', sha256 }] },
+      { source: { load: async () => bytes }, inspect: (module) => inspectModuleInWorker(module) },
+    )
+    const host = createWorkerPoolHost({ size: 2, createWorker, index: null })
+    const events: RunEvent[] = []
+    const result = await runPipeline({
+      pipeline: chain([`custom:${sha256}`]),
+      registry: productRegistry,
+      customNodes,
+      sources: await sources(['photo.png']),
+      host,
+      onEvent: (event) => events.push(event),
+    })
+    host.dispose()
+    expect(result.status).toBe('complete')
+    expect(events).not.toContainEqual(expect.objectContaining({ status: 'failed' }))
+    const [entry] = await unzip(result.deliveries[0].archive as Blob)
+    const output = await decodeFile(entry.bytes)
+    const input = await decodeFile(await fixtureBytes('photo.png'))
+    expect(output).toMatchObject({ format: 'png', width: input.width, height: input.height })
+    const expected = input.pixels.data.map((value, index) => (index % 4 === 3 ? value : 255 - value))
+    expect([...output.pixels.data]).toEqual([...expected])
   })
 })

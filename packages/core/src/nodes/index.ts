@@ -1,4 +1,5 @@
 export * from '#/nodes/constants'
+export * from '#/nodes/custom-node'
 export * from '#/nodes/define-node'
 export * from '#/nodes/definitions/adjust'
 export * from '#/nodes/definitions/auto-trim'

@@ -46,7 +46,7 @@ export const hubNodesUploadRoute = defineContractRoute(HUB_NODES_BASE_PATH, {
   security: SESSION_OR_KEY_SECURITY,
   summary: "Publish a custom node",
   description:
-    "Uploads a WebAssembly module of at most 4 MB with its manifest. The module is addressed by its SHA-256; uploading the same bytes twice answers 409.",
+    "Uploads a WebAssembly module of at most 4 MB. The API checks it against custom node ABI version 1 and stores the manifest the module reports; a module that fails a check answers 400 with `INVALID_MODULE` and the check's code in `details.code`. The module is addressed by its SHA-256; uploading the same bytes twice answers 409.",
   operationId: "hubNodesUpload",
   request: {
     body: { content: { "multipart/form-data": { schema: UploadHubNodeFormSchema } }, required: true },

@@ -5,34 +5,37 @@ import {
   hubNodesUploadRoute,
 } from "@hexlode/api-contract/hub/hub-nodes.contract";
 import { HubNodePageSchema } from "@hexlode/api-contract/hub/hub-nodes.responses";
-import { HubNodeManifestSchema } from "@hexlode/api-contract/hub/hub-nodes.validators";
 import { HUB_NODE_MODULE_MAX_BYTES } from "@hexlode/api-contract/constants";
+import { CustomNodeError, type InspectedModule } from "@hexlode/core/custom-nodes";
 import type { Database } from "@hexlode/database/client";
 import { hubNode } from "@hexlode/database/schema";
 
 import { IMMUTABLE_CACHE_CONTROL } from "../../constants";
-import { BadRequestError, ConflictError, NotFoundError, PayloadTooLargeError, ValidationError } from "../../lib/errors";
+import { AppError, ConflictError, NotFoundError, PayloadTooLargeError } from "../../lib/errors";
 import { createRouter, defineRoute, implementRoute } from "../../lib/hono";
 import { requireCaller, requirePrincipal } from "../../middleware/principal";
 import { presentNode } from "./hub-nodes.presenter";
 import { findNode, findNodeModule, listNodes } from "./hub-nodes.queries";
-import { hasWasmHeader, isWithinModuleLimit, sha256Hex } from "./wasm-module";
+import { inspectModuleIsolated } from "./verify-module";
 
 const listRoute = implementRoute(hubNodesListRoute, [] as const);
 const getRoute = implementRoute(hubNodesGetRoute, [] as const);
 const uploadRoute = implementRoute(hubNodesUploadRoute, [requireCaller] as const);
 const downloadRoute = implementRoute(hubNodesDownloadRoute, [] as const);
 
-function parseManifest(text: string) {
-  let json: unknown;
+/**
+ * Checks a module against custom node ABI version 1 and reads its manifest from it. A refused
+ * module answers 400 `INVALID_MODULE`, with the check that failed in `details.code`.
+ */
+async function verifyModule(bytes: Uint8Array): Promise<InspectedModule> {
   try {
-    json = JSON.parse(text);
-  } catch {
-    throw new BadRequestError("The manifest is not valid JSON", "INVALID_MANIFEST");
+    return await inspectModuleIsolated(bytes);
+  } catch (reason) {
+    if (reason instanceof CustomNodeError) {
+      throw new AppError(400, "INVALID_MODULE", reason.message, { code: reason.code });
+    }
+    throw reason;
   }
-  const manifest = HubNodeManifestSchema.safeParse(json);
-  if (!manifest.success) throw new ValidationError(manifest.error);
-  return manifest.data;
 }
 
 function entityTagOf(sha256: string) {
@@ -64,11 +67,9 @@ export function createHubNodeRoutes(database: Database) {
       const caller = requirePrincipal(c.get("principal"));
       const form = c.req.valid("form");
       if (form.module.size > HUB_NODE_MODULE_MAX_BYTES) throw new PayloadTooLargeError(HUB_NODE_MODULE_MAX_BYTES);
-      if (!isWithinModuleLimit(form.module.size)) throw new BadRequestError("The module is empty", "INVALID_MODULE");
       const bytes = new Uint8Array(await form.module.arrayBuffer());
-      if (!hasWasmHeader(bytes)) throw new BadRequestError("The module is not a WebAssembly binary", "INVALID_MODULE");
-      const manifest = parseManifest(form.manifest);
-      const sha256 = await sha256Hex(bytes);
+      // The manifest stored is the one the module reports, never one the uploader sends.
+      const { sha256, manifest } = await verifyModule(bytes);
 
       const [inserted] = await database
         .insert(hubNode)
@@ -79,7 +80,7 @@ export function createHubNodeRoutes(database: Database) {
           version: manifest.version,
           description: manifest.description,
           manifest,
-          manifestVerified: false,
+          manifestVerified: true,
           sizeBytes: bytes.byteLength,
           module: bytes,
         })

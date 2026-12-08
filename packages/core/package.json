@@ -13,10 +13,12 @@
     "./engine": "./src/engine/index.ts",
     "./images": "./src/images/index.ts",
     "./codecs": "./src/images/codecs.ts",
+    "./custom-nodes": "./src/custom-nodes/index.ts",
     "./image-input": "./src/image-input/index.ts",
     "./file-items": "./src/file-items/index.ts",
     "./nodes": "./src/nodes/index.ts",
     "./testing": "./src/testing/index.ts",
+    "./testing/wasm-modules": "./src/testing/wasm-modules.ts",
     "./package.json": "./package.json"
   },
   "scripts": {

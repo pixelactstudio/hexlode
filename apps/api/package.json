@@ -16,6 +16,7 @@
     "@anthropic-ai/sdk": "1.16.0",
     "@hexlode/api-contract": "workspace:*",
     "@hexlode/auth": "workspace:*",
+    "@hexlode/core": "workspace:*",
     "@hexlode/database": "workspace:*",
     "@hexlode/format": "workspace:*",
     "@hono/zod-openapi": "catalog:",

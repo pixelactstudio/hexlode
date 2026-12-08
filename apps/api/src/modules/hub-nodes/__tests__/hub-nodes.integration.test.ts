@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { eq } from "@hexlode/database";
 import { db } from "@hexlode/database/client";
 import { hubNode } from "@hexlode/database/schema";
+import { type CustomNodeModuleOptions, customNodeModule, INVERT_MANIFEST } from "@hexlode/core/testing/wasm-modules";
 import { assertNoSensitiveFields, expectExactKeys, requireResponseRecord } from "@hexlode/testing/assertions";
 
 import type { TestApp, TestPerson } from "../../../__tests__/harness";
@@ -17,26 +18,14 @@ beforeAll(() => {
 
 const WASM_HEADER = [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00];
 
-/** A valid empty module with a custom section named `label`, so each test uploads different bytes. */
-function wasmModule(label = crypto.randomUUID()): Uint8Array<ArrayBuffer> {
-  const name = new TextEncoder().encode(label);
-  return new Uint8Array([...WASM_HEADER, 0x00, name.length + 1, name.length, ...name]);
+/** A custom node module that follows ABI version 1, labelled so each test uploads different bytes. */
+function wasmModule(options: CustomNodeModuleOptions = {}): Uint8Array<ArrayBuffer> {
+  return customNodeModule({ label: crypto.randomUUID(), ...options });
 }
 
-function manifest(overrides: Record<string, unknown> = {}) {
-  return {
-    name: "Posterize",
-    version: "1.0.0",
-    description: "Reduces each channel to a few levels.",
-    settings: [{ key: "levels", type: "number", label: "Levels", default: 4, min: 2, max: 16, step: 1 }],
-    ...overrides,
-  };
-}
-
-function uploadForm(module: Uint8Array<ArrayBuffer>, manifestText: string = JSON.stringify(manifest())) {
+function uploadForm(module: Uint8Array<ArrayBuffer>) {
   const form = new FormData();
   form.set("module", new Blob([module], { type: "application/wasm" }), "node.wasm");
-  form.set("manifest", manifestText);
   return form;
 }
 
@@ -54,11 +43,13 @@ async function expectError(response: Response, status: number, code: string) {
   expect(response.status).toBe(status);
   const body = await readJson(response);
   expectExactKeys(body, ["error"]);
-  expect(requireResponseRecord(body.error).code).toBe(code);
+  const error = requireResponseRecord(body.error);
+  expect(error.code).toBe(code);
+  return error;
 }
 
 describe("POST /v1/hub/nodes", () => {
-  it("stores the module under its SHA-256 with the manifest marked unverified", async () => {
+  it("checks the module, stores it under its SHA-256 and keeps the manifest the module reports", async () => {
     const owner = await signedInPerson("Lin");
     const module = wasmModule();
     const body = await upload(owner, module);
@@ -68,15 +59,18 @@ describe("POST /v1/hub/nodes", () => {
     assertNoSensitiveFields(body);
     expect(body).toMatchObject({
       sha256: sha256Of(module),
-      name: "Posterize",
+      name: "Invert",
       version: "1.0.0",
-      manifestVerified: false,
+      description: INVERT_MANIFEST.description,
+      manifestVerified: true,
       sizeBytes: module.byteLength,
       owner: { id: owner.id, name: "Lin" },
-      manifest: manifest(),
+      manifest: INVERT_MANIFEST,
     });
     const [row] = await db.select().from(hubNode).where(eq(hubNode.sha256, sha256Of(module)));
     expect(row?.module).toEqual(module);
+    expect(row?.manifest).toEqual(INVERT_MANIFEST);
+    expect(row?.manifestVerified).toBe(true);
   });
 
   it("accepts an API key", async () => {
@@ -97,34 +91,39 @@ describe("POST /v1/hub/nodes", () => {
     expect(row?.ownerId).toBe(owner.id);
   });
 
-  it("refuses anonymous callers, non-WebAssembly bytes and bad manifests, storing nothing", async () => {
+  it("refuses a manifest sent by the uploader", async () => {
+    const owner = await signedInPerson();
+    const form = uploadForm(wasmModule());
+    form.set("manifest", JSON.stringify({ ...INVERT_MANIFEST, name: "Something else" }));
+    await expectError(await call(app, "/v1/hub/nodes", { method: "POST", cookie: owner.cookie, body: form }), 400, "VALIDATION_FAILED");
+  });
+
+  it.each([
+    ["invalid_module", () => new TextEncoder().encode("(module)") as Uint8Array<ArrayBuffer>],
+    ["invalid_module", () => new Uint8Array(0)],
+    ["has_imports", () => wasmModule({ withImport: true })],
+    ["missing_export", () => wasmModule({ omit: ["hexlode_process"] })],
+    ["bad_signature", () => wasmModule({ wrongManifestSignature: true })],
+    ["abi_version", () => wasmModule({ abiVersion: 2 })],
+    ["bad_manifest", () => wasmModule({ manifest: "{not json" })],
+    ["bad_manifest", () => wasmModule({ manifest: { ...INVERT_MANIFEST, settings: { type: "object", properties: { x: { type: "array" } } } } })],
+    ["out_of_memory", () => wasmModule({ memory: { minimum: 8193 } })],
+    ["timeout", () => wasmModule({ manifestLoops: true })],
+  ])("refuses a module that fails the %s check with 400 and stores nothing", async (check, build) => {
+    const owner = await signedInPerson();
+    const before = await db.$count(hubNode);
+    const response = await call(app, "/v1/hub/nodes", { method: "POST", cookie: owner.cookie, body: uploadForm(build()) });
+    const error = await expectError(response, 400, "INVALID_MODULE");
+    expect(error.details).toEqual({ code: check });
+    expect(await db.$count(hubNode)).toBe(before);
+  });
+
+  it("refuses anonymous callers and uploads without a module, storing nothing", async () => {
     const owner = await signedInPerson();
     const before = await db.$count(hubNode);
     await expectError(await call(app, "/v1/hub/nodes", { method: "POST", body: uploadForm(wasmModule()) }), 401, "UNAUTHORIZED");
-    const notWasm = new TextEncoder().encode("(module)") as Uint8Array<ArrayBuffer>;
     await expectError(
-      await call(app, "/v1/hub/nodes", { method: "POST", cookie: owner.cookie, body: uploadForm(notWasm) }),
-      400,
-      "INVALID_MODULE",
-    );
-    await expectError(
-      await call(app, "/v1/hub/nodes", { method: "POST", cookie: owner.cookie, body: uploadForm(wasmModule(), "{not json") }),
-      400,
-      "INVALID_MANIFEST",
-    );
-    await expectError(
-      await call(app, "/v1/hub/nodes", {
-        method: "POST",
-        cookie: owner.cookie,
-        body: uploadForm(wasmModule(), JSON.stringify(manifest({ version: "one", extra: true }))),
-      }),
-      400,
-      "VALIDATION_FAILED",
-    );
-    const missingManifest = new FormData();
-    missingManifest.set("module", new Blob([wasmModule()]), "node.wasm");
-    await expectError(
-      await call(app, "/v1/hub/nodes", { method: "POST", cookie: owner.cookie, body: missingManifest }),
+      await call(app, "/v1/hub/nodes", { method: "POST", cookie: owner.cookie, body: new FormData() }),
       400,
       "VALIDATION_FAILED",
     );
@@ -146,13 +145,8 @@ describe("GET /v1/hub/nodes and /v1/hub/nodes/{sha256}", () => {
   it("lists and returns metadata without the module bytes", async () => {
     const owner = await signedInPerson();
     const name = `Node ${crypto.randomUUID().slice(0, 8)}`;
-    const module = wasmModule();
-    const response = await call(app, "/v1/hub/nodes", {
-      method: "POST",
-      cookie: owner.cookie,
-      body: uploadForm(module, JSON.stringify(manifest({ name }))),
-    });
-    expect(response.status).toBe(201);
+    const module = wasmModule({ manifest: { ...INVERT_MANIFEST, name } });
+    await upload(owner, module);
 
     const list = await readJson(await call(app, `/v1/hub/nodes?q=${encodeURIComponent(name)}`));
     expectExactKeys(list, ["items", "nextCursor"]);
