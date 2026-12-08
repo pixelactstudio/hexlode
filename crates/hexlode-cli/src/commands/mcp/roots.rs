@@ -115,10 +115,22 @@ impl AllowedRoots {
         Ok(canonical)
     }
 
+    /// Whether the nearest folder above `candidate` that exists lies inside an allowed folder.
+    fn nearest_existing_is_inside(&self, candidate: &Path) -> bool {
+        candidate
+            .ancestors()
+            .find_map(|ancestor| ancestor.canonicalize().ok())
+            .is_some_and(|existing| self.contains(&existing))
+    }
+
     /// The canonical form of a folder that may not exist yet, inside an allowed folder.
     pub fn folder(&self, path: &str) -> Result<PathBuf, Failure> {
         let candidate = self.checked_text(path)?;
         let resolved = resolve(&candidate).map_err(|error| {
+            // Like `existing`, nothing is told about a path outside the allowed folders.
+            if !self.nearest_existing_is_inside(&candidate) {
+                return outside(path);
+            }
             Failure::new(
                 Exit::Output,
                 "output_failed",
@@ -181,6 +193,28 @@ mod tests {
             .folder(&text(&allowed.path().join("out/nested")))
             .unwrap();
         assert!(new.starts_with(allowed.path().canonicalize().unwrap()));
+    }
+
+    #[test]
+    fn folders_outside_that_cannot_be_resolved_tell_nothing() {
+        let allowed = tempfile::tempdir().unwrap();
+        let other = tempfile::tempdir().unwrap();
+        fs::write(allowed.path().join("file"), b"x").unwrap();
+        fs::write(other.path().join("file"), b"x").unwrap();
+        let roots = AllowedRoots::new(&[allowed.path().to_path_buf()]).unwrap();
+        // A file where a folder should be, and `..` inside a missing folder, fail to resolve.
+        for outside in [
+            other.path().join("file/out"),
+            other.path().join("missing/../out"),
+        ] {
+            let failure = roots.folder(&text(&outside)).unwrap_err();
+            assert_eq!(failure.code, "path_not_allowed");
+            assert!(!failure.message.contains("directory"));
+        }
+        let inside = roots
+            .folder(&text(&allowed.path().join("file/out")))
+            .unwrap_err();
+        assert_eq!(inside.code, "output_failed");
     }
 
     #[test]
