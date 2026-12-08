@@ -21,8 +21,8 @@ use hexlode_engine::{
     Engine, ItemFailure, ItemLimits, ItemWarning, RunLimits, RunOptions, RunStatus, SourceItem,
 };
 use hexlode_format::ValidPipeline;
-use notify_debouncer_full::notify::RecursiveMode;
-use notify_debouncer_full::{DebounceEventResult, new_debouncer};
+use notify_debouncer_full::notify::{Config, RecommendedWatcher, RecursiveMode};
+use notify_debouncer_full::{DebounceEventResult, RecommendedCache, new_debouncer_opt};
 use serde::Serialize;
 
 use crate::cli::WatchArgs;
@@ -178,6 +178,32 @@ impl FolderRules {
         self.recursive && self.relative(path).is_some()
     }
 
+    /// Whether `path` lies in the folder and no part of it below the folder is a link, so a file
+    /// is never reached through a link to somewhere else.
+    fn is_reached_without_links(&self, path: &Path) -> bool {
+        let Ok(inside) = path.strip_prefix(&self.root) else {
+            return false;
+        };
+        let mut current = self.root.clone();
+        for component in inside.components() {
+            let Component::Normal(part) = component else {
+                return false;
+            };
+            current.push(part);
+            match fs::symlink_metadata(&current) {
+                Ok(metadata) if !metadata.file_type().is_symlink() => {}
+                _ => return false,
+            }
+        }
+        true
+    }
+
+    /// Whether a settled file is still the regular file it was when it settled, reached without
+    /// links. A file swapped for a link, or moved behind one, is not read.
+    fn unchanged(&self, path: &Path, signature: Signature) -> bool {
+        self.is_reached_without_links(path) && Signature::read(path) == Some(signature)
+    }
+
     /// Every file the folder gives under `folder`, without following links, up to `limit`.
     /// Returns whether the walk ended early.
     pub fn scan(&self, folder: &Path, limit: usize, found: &mut Vec<(PathBuf, String)>) -> bool {
@@ -246,6 +272,9 @@ impl Intake {
         if self.waiting.len() >= MAX_PENDING {
             return false;
         }
+        if !self.rules.is_reached_without_links(&path) {
+            return true;
+        }
         let Some(seen) = Signature::read(&path) else {
             return true;
         };
@@ -310,9 +339,15 @@ impl Intake {
     /// queue, in name order, while it has room.
     fn settle(&mut self, now: Instant) {
         let settle = self.settle;
+        let rules = &self.rules;
         let mut ready: Vec<(String, PathBuf)> = Vec::new();
-        self.waiting
-            .retain(|path, waiting| match Signature::read(path) {
+        self.waiting.retain(|path, waiting| {
+            let signature = if rules.is_reached_without_links(path) {
+                Signature::read(path)
+            } else {
+                None
+            };
+            match signature {
                 None => false,
                 Some(signature) if signature != waiting.seen => {
                     waiting.seen = signature;
@@ -324,7 +359,8 @@ impl Intake {
                     true
                 }
                 Some(_) => true,
-            });
+            }
+        });
         ready.sort_unstable();
         for (_, path) in ready {
             if self.queue.len() >= MAX_QUEUED {
@@ -716,7 +752,17 @@ pub fn command(args: &WatchArgs) -> Result<Exit, Failure> {
     };
 
     let (sender, receiver) = mpsc::channel::<DebounceEventResult>();
-    let mut watcher = new_debouncer(DEBOUNCE, None, sender).map_err(|error| {
+    // Links are not followed, so a link inside the folder never adds a folder elsewhere to the
+    // watch.
+    let config = Config::default().with_follow_symlinks(false);
+    let mut watcher = new_debouncer_opt::<_, RecommendedWatcher, RecommendedCache>(
+        DEBOUNCE,
+        None,
+        sender,
+        RecommendedCache::new(),
+        config,
+    )
+    .map_err(|error| {
         Failure::new(
             Exit::Internal,
             "watch_failed",
@@ -858,7 +904,12 @@ fn watch_loop(
         intake.settle(Instant::now());
         while !intake.queue.is_empty() && !stop.load(Ordering::SeqCst) {
             let count = batch.min(intake.queue.len());
-            let files: Vec<Ready> = intake.queue.drain(..count).collect();
+            let mut files: Vec<Ready> = intake.queue.drain(..count).collect();
+            // A file changed or replaced by a link since it settled waits for its next event.
+            files.retain(|file| intake.rules.unchanged(&file.path, file.signature));
+            if files.is_empty() {
+                continue;
+            }
             let finished = session.run(files, out)?;
             for (name, signature) in finished {
                 intake.done.record(&name, signature);
@@ -987,6 +1038,89 @@ mod tests {
         fs::write(&path, b"changed").unwrap();
         assert!(intake.offer(path, "a.png".to_owned(), Instant::now()));
         assert_eq!(intake.waiting.len(), 1);
+    }
+
+    fn intake(root: &Path) -> Intake {
+        Intake {
+            rules: rules(root, true),
+            settle: Duration::from_millis(100),
+            waiting: HashMap::new(),
+            queue: VecDeque::new(),
+            baseline: HashMap::new(),
+            done: Remembered::default(),
+            rescan: false,
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn files_behind_a_link_in_the_folder_are_not_taken() {
+        let (_folder, root) = tree();
+        let elsewhere = tempfile::tempdir().unwrap();
+        fs::write(elsewhere.path().join("secret.png"), b"x").unwrap();
+        std::os::unix::fs::symlink(elsewhere.path(), root.join("linked")).unwrap();
+        std::os::unix::fs::symlink(
+            elsewhere.path().join("secret.png"),
+            root.join("link.png"),
+        )
+        .unwrap();
+        let mut intake = intake(&root);
+        let now = Instant::now();
+        assert!(intake.offer(
+            root.join("linked/secret.png"),
+            "linked/secret.png".to_owned(),
+            now
+        ));
+        assert!(intake.offer(root.join("link.png"), "link.png".to_owned(), now));
+        assert!(intake.waiting.is_empty());
+        let names: Vec<String> = list(&intake.rules).into_keys().collect();
+        assert_eq!(names, ["2024/b.jpg", "a.png"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_settled_file_swapped_for_a_link_is_not_read() {
+        let (_folder, root) = tree();
+        let elsewhere = tempfile::tempdir().unwrap();
+        let secret = elsewhere.path().join("secret.png");
+        fs::write(&secret, b"x").unwrap();
+        let mut intake = intake(&root);
+        let start = Instant::now();
+        let path = root.join("a.png");
+        assert!(intake.offer(path.clone(), "a.png".to_owned(), start));
+        intake.settle(start + Duration::from_millis(400));
+        let ready = intake.queue.pop_front().unwrap();
+        assert!(intake.rules.unchanged(&ready.path, ready.signature));
+        fs::remove_file(&path).unwrap();
+        std::os::unix::fs::symlink(&secret, &path).unwrap();
+        assert!(!intake.rules.unchanged(&ready.path, ready.signature));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_settled_file_moved_behind_a_linked_folder_is_not_read() {
+        let (_folder, root) = tree();
+        let path = root.join("2024/b.jpg");
+        let mut intake = intake(&root);
+        let start = Instant::now();
+        assert!(intake.offer(path.clone(), "2024/b.jpg".to_owned(), start));
+        intake.settle(start + Duration::from_millis(400));
+        let ready = intake.queue.pop_front().unwrap();
+        // The same size and modified time elsewhere, so only the link gives the swap away.
+        let elsewhere = tempfile::tempdir().unwrap();
+        let copy = elsewhere.path().join("b.jpg");
+        fs::write(&copy, b"x").unwrap();
+        let modified = fs::metadata(&path).unwrap().modified().unwrap();
+        fs::File::options()
+            .write(true)
+            .open(&copy)
+            .unwrap()
+            .set_modified(modified)
+            .unwrap();
+        assert_eq!(Signature::read(&copy), Some(ready.signature));
+        fs::remove_dir_all(root.join("2024")).unwrap();
+        std::os::unix::fs::symlink(elsewhere.path(), root.join("2024")).unwrap();
+        assert!(!intake.rules.unchanged(&ready.path, ready.signature));
     }
 
     #[test]
