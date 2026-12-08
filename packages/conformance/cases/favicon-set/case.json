@@ -1,0 +1,79 @@
+{
+  "description": "Favicon / App icons writes an ICO with three sizes, six PNG icons, a web app manifest and the HTML that links them, in a folder named after the image.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo/favicon.ico",
+        "format": "ico",
+        "entries": [[16, 16], [32, 32], [48, 48]]
+      },
+      {
+        "node": "output",
+        "path": "photo/icon-512.png",
+        "format": "png",
+        "width": 512,
+        "height": 512,
+        "pixels": [
+          { "x": 100, "y": 256, "rgba": [255, 0, 0, 255], "tolerance": 2 },
+          { "x": 400, "y": 256, "rgba": [0, 0, 255, 255], "tolerance": 2 }
+        ]
+      },
+      {
+        "node": "output",
+        "path": "photo/icon-maskable-512.png",
+        "format": "png",
+        "width": 512,
+        "height": 512,
+        "pixels": [
+          { "x": 256, "y": 10, "rgba": [255, 255, 255, 255] },
+          { "x": 100, "y": 256, "rgba": [255, 255, 255, 255] },
+          { "x": 140, "y": 256, "rgba": [255, 0, 0, 255], "tolerance": 2 }
+        ]
+      },
+      { "node": "output", "path": "photo/icon-192.png", "format": "png", "width": 192, "height": 192 },
+      {
+        "node": "output",
+        "path": "photo/apple-touch-icon.png",
+        "format": "png",
+        "width": 180,
+        "height": 180,
+        "pixels": [{ "x": 90, "y": 5, "rgba": [255, 255, 255, 255] }]
+      },
+      { "node": "output", "path": "photo/favicon-32x32.png", "format": "png", "width": 32, "height": 32 },
+      { "node": "output", "path": "photo/favicon-16x16.png", "format": "png", "width": 16, "height": 16 },
+      {
+        "node": "output",
+        "path": "photo/site.webmanifest",
+        "format": "json",
+        "json": {
+          "name": "photo",
+          "short_name": "photo",
+          "icons": [
+            { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+            { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+            { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+          ],
+          "theme_color": "#ffffff",
+          "background_color": "#ffffff",
+          "display": "standalone"
+        }
+      },
+      {
+        "node": "output",
+        "path": "photo/favicon.html",
+        "format": "text",
+        "contains": [
+          "<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">",
+          "<link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">",
+          "<link rel=\"manifest\" href=\"/site.webmanifest\">"
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

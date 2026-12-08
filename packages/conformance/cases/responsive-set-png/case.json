@@ -1,0 +1,36 @@
+{
+  "description": "Responsive set makes each requested width below the image's own, adds the image's own width because a larger one was asked for, and writes the srcset snippet.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      { "node": "output", "path": "photo-16w.png", "format": "png", "width": 16, "height": 11 },
+      { "node": "output", "path": "photo-32w.png", "format": "png", "width": 32, "height": 21 },
+      {
+        "node": "output",
+        "path": "photo-48w.png",
+        "format": "png",
+        "width": 48,
+        "height": 32,
+        "pixels": [
+          { "x": 8, "y": 16, "rgba": [255, 0, 0, 255] },
+          { "x": 40, "y": 16, "rgba": [0, 0, 255, 255] }
+        ]
+      },
+      {
+        "node": "output",
+        "path": "photo.html",
+        "format": "text",
+        "contains": [
+          "  src=\"photo-48w.png\"\n",
+          "  srcset=\"photo-16w.png 16w, photo-32w.png 32w, photo-48w.png 48w\"\n",
+          "  sizes=\"100vw\"\n",
+          "  width=\"48\"\n  height=\"32\"\n"
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

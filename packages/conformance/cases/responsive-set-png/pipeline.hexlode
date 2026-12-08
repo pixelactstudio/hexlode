@@ -1,0 +1,16 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Responsive set",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "responsive-set", "type": "responsive-set", "settings": { "widths": [16, 32, 100], "format": "png", "quality": 80, "sizes": "100vw", "path": "" }, "position": { "x": 240, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 480, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "files-responsive-set", "source": "files", "sourcePort": "out", "target": "responsive-set" },
+      { "id": "responsive-set-output", "source": "responsive-set", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}

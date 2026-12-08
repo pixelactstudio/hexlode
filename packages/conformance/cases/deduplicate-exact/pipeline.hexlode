@@ -1,0 +1,16 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Deduplicate",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "deduplicate", "type": "deduplicate", "settings": { "mode": "exact", "keep": "first" }, "position": { "x": 240, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 480, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "files-deduplicate", "source": "files", "sourcePort": "out", "target": "deduplicate" },
+      { "id": "deduplicate-output", "source": "deduplicate", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}

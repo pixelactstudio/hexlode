@@ -1,0 +1,25 @@
+{
+  "description": "Optimize PNG recompresses a PNG losslessly: the name, size and every pixel stay the same.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo.png",
+        "format": "png",
+        "width": 48,
+        "height": 32,
+        "pixels": [
+          { "x": 0, "y": 0, "rgba": [255, 0, 0, 255] },
+          { "x": 23, "y": 31, "rgba": [255, 0, 0, 255] },
+          { "x": 24, "y": 0, "rgba": [0, 0, 255, 255] },
+          { "x": 47, "y": 31, "rgba": [0, 0, 255, 255] }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

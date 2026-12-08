@@ -1,0 +1,18 @@
+{
+  "description": "Placeholder writes JSON with the image's name, displayed size and average colour, and a BlurHash.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "trip/photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "trip/photo.placeholder.json",
+        "format": "json",
+        "json": { "image": "trip/photo.png", "width": 48, "height": 32, "colour": "#800080" }
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

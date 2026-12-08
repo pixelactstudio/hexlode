@@ -46,7 +46,8 @@ The fixtures are 48 by 32 pixels, red on the left half and blue on the right hal
 - `nodes`: one entry per node type in the catalogue, keyed by type.
   - `browser`: whether the browser engine runs the node. Always `true` today.
   - `native`: whether the native engine runs it.
-  - `reason`: why an engine does not run it. Required when `native` is `false`.
+  - `reason`: why an engine does not run it. Required when `native` is `false`. A native node may
+    keep one to note a known difference, such as text drawn with another font.
 
 The native runner checks that the table lists every node type in the catalogue and that `native`
 matches the engine's registry. A case runs in an engine only when that engine runs every node the
@@ -86,7 +87,15 @@ case uses; the runner lists the cases it skips.
 - `expect.outputs`: every delivered file, and nothing else.
   - `node`: the Output node that delivered it.
   - `path`: its delivered path, after duplicate names are numbered.
-  - `format`, `width`, `height`: the decoded file's format and stored size.
+  - `format`: the file's format. Images (`jpeg`, `png`, `webp`, `avif`, `jxl`, `qoi`) are decoded;
+    `pdf`, `ico`, `json` and `text` are read from their bytes.
+  - `width`, `height`: an image's stored size. Required for images, not allowed for the others.
+  - `maxBytes`: the most bytes the file may have.
+  - `pages`: a PDF's page count.
+  - `entries`: an ICO file's images, each as `[width, height]`, in order.
+  - `json`: values a JSON file must hold. Objects match when every listed key matches, so a case
+    lists only the keys it checks; arrays match item by item.
+  - `contains`: strings a text file must contain.
   - `metadata`: facts about the file's metadata. Each key is optional; a missing key is not
     checked.
     - `exif`, `xmp`, `icc`: whether the block is present.
