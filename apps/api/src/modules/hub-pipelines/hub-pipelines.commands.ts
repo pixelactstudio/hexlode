@@ -31,7 +31,7 @@ export async function insertPipeline(database: Database, values: NewPipeline): P
     const [row] = await database
       .insert(hubPipeline)
       .values({
-        slug: createSlug(values.title),
+        slug: createSlug(values.title, values.visibility),
         ownerId: values.ownerId,
         title: values.title,
         description: values.description,

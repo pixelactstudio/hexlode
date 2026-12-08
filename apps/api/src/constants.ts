@@ -53,6 +53,8 @@ export const RUNS_BODY_MAX_BYTES = RUN_BODY_MAX_BYTES;
 /** Slugs are the title in kebab-case plus a random suffix, so titles need not be unique. */
 export const SLUG_TITLE_MAX_LENGTH = 48;
 export const SLUG_SUFFIX_LENGTH = 6;
+/** 60 random bits: an unlisted pipeline's link is all that keeps it from strangers. */
+export const UNLISTED_SLUG_SUFFIX_LENGTH = 12;
 export const SLUG_SUFFIX_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
 export const SLUG_CREATE_ATTEMPTS = 3;
 

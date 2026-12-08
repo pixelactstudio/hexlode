@@ -3,11 +3,15 @@ import { HubPipelineSchema, HubPipelineSummarySchema } from "@hexlode/api-contra
 
 import type { HubPipelineDetailRow, HubPipelineSummaryRow } from "./hub-pipelines.queries";
 
-/** The parent of a fork is named only while the caller could still open it. */
+/**
+ * The parent of a fork is named only to its owner, or while it is public and not archived. An
+ * unlisted pipeline is hidden by its link alone, so a fork must not hand that link to others.
+ */
 function forkedFromOf(row: HubPipelineSummaryRow, callerId: string | null): string | null {
   if (!row.parentSlug) return null;
-  const parentReadable = row.parentArchivedAt === null || row.parentOwnerId === callerId;
-  return parentReadable ? row.parentSlug : null;
+  const ownsParent = callerId !== null && row.parentOwnerId === callerId;
+  const parentListed = row.parentVisibility === "public" && row.parentArchivedAt === null;
+  return ownsParent || parentListed ? row.parentSlug : null;
 }
 
 function summaryFields(row: HubPipelineSummaryRow, callerId: string | null) {
