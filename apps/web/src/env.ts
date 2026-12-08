@@ -17,6 +17,8 @@ export const env = createEnv({
     VITE_POSTHOG_KEY: z.string().min(1).optional(),
     VITE_POSTHOG_HOST: z.url().optional(),
     VITE_SENTRY_DSN: z.url().optional(),
+    /** The Hexlode API. Without it the Hub, sign-in and custom nodes from the Hub are off. */
+    VITE_API_URL: z.url().optional(),
   },
   runtimeEnv: isServer ? process.env : import.meta.env,
   isServer,
