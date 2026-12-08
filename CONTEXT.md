@@ -60,6 +60,21 @@ _Avoid_: autosave, backup
 A pipeline exported as a `.hexlode` file.
 _Avoid_: recipe file, export
 
+**Pinned setting**:
+A setting of one node that the pipeline file lists under `tool`, for people who use the pipeline as
+a tool to change without opening the Studio.
+_Avoid_: exposed setting, parameter
+
+**Custom node**:
+A node whose type is `custom:<sha256>`, run from a WebAssembly module that the pipeline file names
+under `requires`. Only listed custom nodes are allowed.
+_Avoid_: plugin, extension
+
+**Node catalogue**:
+What `@hexlode/format` knows about each built-in node type: its ports, settings schema and
+defaults, without how it runs. The engine adds the behaviour.
+_Avoid_: registry (the registry is the engine's runnable nodes)
+
 **Pipeline link**:
 A link to Hexlode that carries a whole pipeline file, compressed, after its `#`.
 _Avoid_: share URL, permalink
