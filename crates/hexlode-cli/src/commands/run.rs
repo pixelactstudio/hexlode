@@ -59,12 +59,40 @@ pub fn check_sources(
     (sources, refused)
 }
 
+/// Judges the canonical folder an output store opened, before anything is delivered into it.
+pub type OutputCheck<'a> = &'a dyn Fn(&Path) -> Result<(), Failure>;
+
 /// Runs a pipeline over checked sources and delivers into a folder, sending every event to
 /// `events`. Node types this build cannot run are refused before anything is written.
 pub fn execute(
     engine: &Engine,
     request: RunRequest<'_>,
     events: &(dyn Fn(&RunEvent) + Send + Sync),
+) -> Result<RunSummary, Failure> {
+    execute_checked(engine, request, events, &|_| Ok(()))
+}
+
+/// Opens the output store, then lets `check` judge the folder it resolved to. The store resolves
+/// the folder again, so a link put in its way after the caller checked it is caught here. A
+/// refused store is dropped, which removes its staging folder.
+fn open_store(
+    output: &Path,
+    options: DirectoryOptions,
+    check: OutputCheck<'_>,
+) -> Result<DirectoryOutput, Failure> {
+    let store = DirectoryOutput::create(output, options)
+        .map_err(|error| Failure::new(Exit::Output, "output_failed", error.message))?;
+    check(store.root())?;
+    Ok(store)
+}
+
+/// Like [`execute`], with `check` judging the folder the output store opened before the run
+/// starts, as the MCP server does with its allowed folders.
+pub fn execute_checked(
+    engine: &Engine,
+    request: RunRequest<'_>,
+    events: &(dyn Fn(&RunEvent) + Send + Sync),
+    check: OutputCheck<'_>,
 ) -> Result<RunSummary, Failure> {
     let missing = missing_nodes(request.pipeline, engine.registry());
     if !missing.is_empty() {
@@ -94,14 +122,14 @@ pub fn execute(
         .iter()
         .filter(|settings| settings.info().delivers)
         .count();
-    let store = DirectoryOutput::create(
+    let store = open_store(
         output,
         DirectoryOptions {
             overwrite,
             folder_per_node: outputs > 1,
         },
-    )
-    .map_err(|error| Failure::new(Exit::Output, "output_failed", error.message))?;
+        check,
+    )?;
     let report = engine
         .run(pipeline, sources, &store, &options, events)
         .map_err(|error| match error {
@@ -200,4 +228,52 @@ pub fn command(args: &RunArgs) -> Result<Exit, Failure> {
         print_stderr(&run_lines(&summary));
     }
     Ok(summary.exit)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use super::*;
+
+    fn inside(allowed: &Path) -> impl Fn(&Path) -> Result<(), Failure> + '_ {
+        move |root: &Path| {
+            if root.starts_with(allowed) {
+                Ok(())
+            } else {
+                Err(Failure::new(Exit::Usage, "path_not_allowed", "outside"))
+            }
+        }
+    }
+
+    #[test]
+    fn the_store_opens_a_folder_the_check_accepts() {
+        let allowed = tempfile::tempdir().unwrap();
+        let canonical = allowed.path().canonicalize().unwrap();
+        let check = inside(&canonical);
+        let store = open_store(
+            &allowed.path().join("out"),
+            DirectoryOptions::default(),
+            &check,
+        )
+        .unwrap();
+        assert_eq!(store.root(), canonical.join("out"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_that_resolves_elsewhere_is_refused_and_left_empty() {
+        let allowed = tempfile::tempdir().unwrap();
+        let other = tempfile::tempdir().unwrap();
+        let canonical = allowed.path().canonicalize().unwrap();
+        // The folder was checked, then swapped for a link to somewhere else.
+        let output = allowed.path().join("out");
+        std::os::unix::fs::symlink(other.path(), &output).unwrap();
+        let check = inside(&canonical);
+        let failure = open_store(&output, DirectoryOptions::default(), &check)
+            .err()
+            .unwrap();
+        assert_eq!(failure.code, "path_not_allowed");
+        assert_eq!(fs::read_dir(other.path()).unwrap().count(), 0);
+    }
 }
