@@ -19,6 +19,9 @@
 //!   [`Registry::register`]. Node types without an implementation get
 //!   [`NotImplemented`](registry::NotImplemented), which fails each item with the code
 //!   `not_implemented`; [`Registry::missing`] lists them before a run.
+//! - **Custom nodes.** Load WebAssembly modules into a [`custom::CustomNodes`] set and run with
+//!   its registry. A pipeline that uses a custom node without its module is refused before it
+//!   starts with `custom_node_missing`.
 //! - **Progress.** Every [`RunEvent`] goes to the event sink, from worker threads. Use a closure,
 //!   [`events::channel_sink`] to hand events to another thread, or [`events::ignore_events`].
 //! - **Storage.** Implement [`OutputStore`] to deliver files somewhere else.
@@ -28,6 +31,7 @@
 mod codec;
 pub mod compat;
 mod control;
+pub mod custom;
 pub mod error;
 pub mod events;
 pub mod exif;

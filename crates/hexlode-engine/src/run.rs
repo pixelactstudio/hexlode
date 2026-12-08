@@ -11,11 +11,12 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use hexlode_format::ValidPipeline;
+use hexlode_format::{CustomNodeRef, ValidPipeline};
 use rayon::prelude::*;
 use serde::Serialize;
 
 use crate::control::{RunControl, Stop};
+use crate::custom::{MAX_MEMORY_BYTES, missing_custom_nodes, missing_message, uses_custom_nodes};
 use crate::error::{NodeError, codes};
 use crate::events::{EventSink, ItemStatus, RunEvent, RunStatus};
 use crate::item::{Item, ItemMeta};
@@ -73,6 +74,10 @@ pub enum RunError {
     /// The worker threads could not start.
     #[error("The worker threads could not start: {0}")]
     Threads(String),
+    /// Custom nodes the pipeline uses that the registry has no module for, each once, in node
+    /// order (`custom_node_missing`).
+    #[error("{}", missing_message(.0))]
+    MissingCustomNodes(Vec<CustomNodeRef>),
 }
 
 /// What happened at one node.
@@ -187,8 +192,18 @@ impl Engine {
                 max: limits.max_sources,
             });
         }
+        let missing = missing_custom_nodes(pipeline, &self.registry);
+        if !missing.is_empty() {
+            return Err(RunError::MissingCustomNodes(missing));
+        }
         let started = Instant::now();
-        let concurrency = concurrency(options, sources);
+        // A custom node's module may grow its memory to the limit while it runs on a worker.
+        let guest_memory = if uses_custom_nodes(pipeline) {
+            MAX_MEMORY_BYTES as u64
+        } else {
+            0
+        };
+        let concurrency = concurrency(options, sources, guest_memory);
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(concurrency)
             .stack_size(WORKER_STACK_BYTES)
@@ -242,8 +257,9 @@ impl Engine {
 }
 
 /// Worker threads: the jobs asked for, fewer when the memory budget cannot hold that many of the
-/// largest image at once (`WORKER_MEMORY_PER_DECODED_BYTE`), and never more than the sources.
-fn concurrency(options: &RunOptions, sources: &[SourceItem]) -> usize {
+/// largest image at once (`WORKER_MEMORY_PER_DECODED_BYTE`) plus `guest_memory` each, and never
+/// more than the sources.
+fn concurrency(options: &RunOptions, sources: &[SourceItem], guest_memory: u64) -> usize {
     let jobs = if options.jobs == 0 {
         std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get)
     } else {
@@ -254,7 +270,10 @@ fn concurrency(options: &RunOptions, sources: &[SourceItem]) -> usize {
         .map(SourceItem::decoded_bytes)
         .max()
         .unwrap_or(0);
-    let per_source = largest.saturating_mul(MEMORY_PER_DECODED_BYTE).max(1);
+    let per_source = largest
+        .saturating_mul(MEMORY_PER_DECODED_BYTE)
+        .saturating_add(guest_memory)
+        .max(1);
     let by_memory = options.memory_budget.map_or(usize::MAX, |budget| {
         usize::try_from(budget / per_source).unwrap_or(usize::MAX)
     });
@@ -736,12 +755,12 @@ mod tests {
             jobs: 8,
             ..RunOptions::default()
         };
-        assert_eq!(concurrency(&options, &[]), 1);
+        assert_eq!(concurrency(&options, &[], 0), 1);
         let budgeted = RunOptions {
             jobs: 8,
             memory_budget: Some(1),
             ..RunOptions::default()
         };
-        assert_eq!(concurrency(&budgeted, &[]), 1);
+        assert_eq!(concurrency(&budgeted, &[], 0), 1);
     }
 }

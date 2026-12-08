@@ -26,6 +26,25 @@ pub mod codes {
     pub const TOO_MANY_OUTPUTS: &str = "too_many_outputs";
     /// The node received an item it cannot handle.
     pub const WRONG_ITEM: &str = "wrong_item";
+    /// The run stopped, by cancellation or its time limit, before the node could start.
+    pub const CANCELLED: &str = "cancelled";
+
+    // Custom nodes (`crate::custom`). An item that fails inside a custom node carries the code
+    // of `hexlode-wasm-host`, as the browser reports it: `trap`, `timeout`, `out_of_memory`,
+    // `bad_output`, `guest_error`, `bad_settings` or `bad_input`. Loading a module fails with
+    // `module_too_large`, `invalid_module`, `hash_mismatch`, `has_imports`, `missing_export`,
+    // `bad_signature`, `abi_version` or `bad_manifest`.
+
+    /// A pipeline uses a custom node whose module was not given.
+    pub const CUSTOM_NODE_MISSING: &str = "custom_node_missing";
+    /// A custom node's settings do not fit its module's manifest.
+    pub const BAD_SETTINGS: &str = "bad_settings";
+    /// A custom node returned an output the host cannot accept.
+    pub const BAD_OUTPUT: &str = "bad_output";
+    /// A custom node module is not WebAssembly the host can run.
+    pub const INVALID_MODULE: &str = "invalid_module";
+    /// A custom node module's bytes do not hash to the SHA-256 they were fetched under.
+    pub const HASH_MISMATCH: &str = "hash_mismatch";
 }
 
 /// Why a node could not process an item. The item fails at that node; the run goes on.
