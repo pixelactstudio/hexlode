@@ -349,6 +349,23 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
         checks: checksOf(pipeline),
       })
     },
+    /**
+     * Replaces the pipeline and its tool together as one undo step, keeping the undo history, as
+     * when Describe composes a pipeline. Undo brings back both. `name`, when given, renames the
+     * pipeline; names are not part of undo. Clears the selection.
+     */
+    replacePipeline({ pipeline, tool, name }: { pipeline: Pipeline; tool?: PipelineTool; name?: string }) {
+      record(undefined)
+      emit({
+        pipeline,
+        tool: prunePins(tool, pipeline, registry),
+        ...(name === undefined ? {} : { name }),
+        dirty: true,
+        checks: checksOf(pipeline),
+        selectedNodeIds: [],
+        selectedNodeId: null,
+      })
+    },
     /** Adds a node with default settings. Returns null for a second Files node. */
     addNode(type: string, position: { x: number; y: number }) {
       const definition = registry.get(type)
