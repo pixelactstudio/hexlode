@@ -1,20 +1,8 @@
-import { ELSE_PORT, filterEntry, type FilterRule, intersect, typesOf } from '@hexlode/format'
-import type { ImageFormat, ItemMeta, ItemType, ItemTypeSet } from '#/engine/types'
+import { ELSE_PORT, filterEntry, type FilterRule } from '@hexlode/format'
+import type { ImageFormat, ItemMeta } from '#/engine/types'
 import { asImage, codecsOf, pixelsOf } from '#/images/image-item'
 import { displaySize, hasTransparency } from '#/images/pixel-ops'
 import { defineNode } from '#/nodes/define-node'
-
-/** Item types a rule matches whatever the pixels are, or undefined when it depends on content. */
-function alwaysMatched(rule: FilterRule, available: ItemTypeSet): ItemTypeSet {
-  if (rule.field !== 'format') return new Set()
-  const formats = typesOf('image', rule.formats)
-  if (rule.operator === 'is') return intersect(available, formats)
-  return new Set([...available].filter((type) => !formats.has(type)))
-}
-
-function withoutTypes(set: ItemTypeSet, removed: ItemTypeSet) {
-  return new Set<ItemType>([...set].filter((type) => !removed.has(type)))
-}
 
 function matchesFromMeta(rule: FilterRule, meta: ItemMeta): boolean | null {
   const size = displaySize(meta)

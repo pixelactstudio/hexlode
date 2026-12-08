@@ -1,5 +1,5 @@
-import { compressToSizeEntry, LOSSY_IMAGE_TYPES, union } from '@hexlode/format'
-import type { EncodableFormat, ImageFormat, ItemType, NodeWarning } from '#/engine/types'
+import { compressToSizeEntry } from '@hexlode/format'
+import type { EncodableFormat, ImageFormat, NodeWarning } from '#/engine/types'
 import { asImage, codecsOf, DEFAULT_ENCODE, encodeImage, keptFormatWarning, pixelsOf, replaceExtension } from '#/images/image-item'
 import type { EncodeOptions, ImageItem } from '#/images/types'
 import { COMPRESS_MAX_QUALITY, COMPRESS_MIN_QUALITY, COMPRESS_SEARCH_STEPS } from '#/nodes/constants'
@@ -16,10 +16,6 @@ function withQuality(format: EncodableFormat, quality: number): EncodeOptions {
   const base = DEFAULT_ENCODE[format]
   return { ...base, options: { ...base.options, quality } } as EncodeOptions
 }
-
-const HEIC = new Set<ItemType>(['image:heic'])
-/** With Original, the lossy formats keep theirs. HEIC is lossy too, and becomes JPEG. */
-const ORIGINAL_ACCEPTS = union([LOSSY_IMAGE_TYPES, HEIC])
 
 /** The lossy format an image is compressed in when it keeps its own. */
 function sizedFormat(format: ImageFormat) {
