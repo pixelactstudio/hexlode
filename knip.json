@@ -2,7 +2,8 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["vite.config.ts", "tooling/vite-config/src/env-access-lint-plugin.mjs"]
+      "entry": ["vite.config.ts", "tooling/vite-config/src/env-access-lint-plugin.mjs"],
+      "ignore": ["commitlint.config.js"]
     },
     "apps/web": {
       "entry": [

@@ -1,30 +1,42 @@
-# Deploying Hexlode on Dokploy
+# Deploying Hexlode
 
-Hexlode runs as one Docker container. CI publishes the image to GitHub's container registry, and
-Dokploy pulls it, sets its environment and serves it on your domain with HTTPS. The image never
-needs rebuilding to change a setting ([ADR 0008](./docs/adr/0008-one-image-configured-at-runtime.md)).
+Hexlode is two Docker images. The web app (`apps/web`) is everything a visitor uses and works on its
+own: without an API, images are processed on the visitor's device and the Hub, sign-in and Say it
+stay hidden. The API (`apps/api`) adds accounts, the Hub, API keys, server runs and Say it, and
+needs PostgreSQL. CI publishes both images to GitHub's container registry. They never need
+rebuilding to change a setting ([ADR 0008](./docs/adr/0008-one-image-configured-at-runtime.md)).
 
-## The image
+The hosted site runs on Dokploy, described below from [First deployment](#first-deployment). To
+run your own copy on any Docker host, see [Self-hosting with Docker Compose](#self-hosting-with-docker-compose).
 
-`ghcr.io/pixelactstudio/hexlode`, for `linux/amd64` and `linux/arm64`.
+## The images
+
+Both are built for `linux/amd64` and `linux/arm64`, each on a native runner, and scanned with Trivy
+before they are pushed. The `Release` workflow publishes them on every push to `main`.
+
+| Image | App | Port | Health route |
+| --- | --- | --- | --- |
+| `ghcr.io/pixelactstudio/hexlode` | web | `3000` | `GET /api/health` |
+| `ghcr.io/pixelactstudio/hexlode-api` | API | see `apps/api/Dockerfile` | `GET /health` |
 
 | Tag | Updated |
 | --- | --- |
-| `latest` | On every release. Production runs this tag. |
-| `1.2.3`, `1.2` | On every release: merging the Release Please pull request tags `v1.2.3`. |
+| `latest` | When that app is released. Production runs this tag. |
+| `1.2.3`, `1.2` | When that app is released: merging the Release Please pull request tags the web app `v1.2.3` and the API `api-v1.2.3`. |
 | `main` | On every merge to `main`, released or not. Staging runs this tag. |
 | `sha-abc1234` | On every build. Use it to pin or roll back to one commit. |
 
-The container listens on port `3000`, runs as an unprivileged user, and answers `GET /api/health`
-with `{"status":"ok","version":"…"}`. Its built-in health check calls that route.
+The web container listens on port `3000`, runs as an unprivileged user, and answers
+`GET /api/health` with `{"status":"ok","version":"…"}`. Its built-in health check calls that route.
+The API container applies its database migrations when it starts, then answers `GET /health`.
 
 ## First deployment
 
 ### 1. Let Dokploy pull the image
 
-After the first run of the `Docker image` workflow, open the `hexlode` package on GitHub
-(organisation → Packages → hexlode → Package settings) and set its visibility to **Public**. The
-repository is public, so nothing private is exposed.
+After the first run of the `Release` workflow, open the `hexlode` and `hexlode-api` packages on
+GitHub (organisation → Packages → the package → Package settings) and set their visibility to
+**Public**. The repository is public, so nothing private is exposed.
 
 To keep the package private instead, create a GitHub token with the `read:packages` scope and add
 it in Dokploy under **Settings → Registry** (registry `ghcr.io`, your GitHub username, the token
@@ -45,6 +57,7 @@ runs with analytics and error reports off.
 | `VITE_POSTHOG_KEY` | PostHog project key. Turns on cookieless analytics. |
 | `VITE_POSTHOG_HOST` | PostHog API host, for example `https://eu.i.posthog.com`. Defaults to the US host. |
 | `VITE_SENTRY_DSN` | Sentry DSN. Turns on error reports, logs and tracing in the browser and on the server. |
+| `VITE_API_URL` | The API's public address, such as `https://api.example.com`. Turns on the Hub, sign-in and Say it. Leave it unset to run without an API. |
 | `HEXLODE_ENVIRONMENT` | `staging` on the staging application. Leave it unset in production, which reports as `production`. |
 | `PORT` | The port the server listens on. Defaults to `3000`; change the domain's port to match. |
 
@@ -110,13 +123,13 @@ Then click **Deploy**. Open `https://your-domain/api/health` to see the running 
 
 ## Staging and production
 
-Hexlode runs as two Dokploy applications from the same image, with the same PostHog key and Sentry
-DSN:
+The web app runs as two Dokploy applications from the same image, with the same PostHog key and
+Sentry DSN:
 
 | | Staging | Production |
 | --- | --- | --- |
 | Image | `ghcr.io/pixelactstudio/hexlode:main` | `ghcr.io/pixelactstudio/hexlode:latest` |
-| Deploys when | a pull request is merged into `main` | the Release Please pull request is merged |
+| Deploys when | a pull request is merged into `main` | the Release Please pull request releases the web app |
 | `HEXLODE_ENVIRONMENT` | `staging` | unset |
 | Webhook secret in GitHub | `DOKPLOY_STAGING_WEBHOOK_URL` | `DOKPLOY_WEBHOOK_URL` |
 
@@ -194,28 +207,75 @@ is listed on the package's GitHub page. Switch back to `latest` to follow releas
 
 ## Building on the server instead
 
-Dokploy can also build the Dockerfile from the repository (the **GitHub** or **Git** provider with
-the **Dockerfile** build type). It works the same, but builds on the VPS, which takes CPU and
-memory from the other apps there.
+Dokploy can also build an image from the repository (the **GitHub** or **Git** provider with the
+**Dockerfile** build type). Set the Dockerfile path to `apps/web/Dockerfile` or
+`apps/api/Dockerfile` and the build context to the repository root, because both images build from
+the whole workspace. It works the same, but builds on the VPS, which takes CPU and memory from the
+other apps there.
 
-## Later: database and workers
+## The API on Dokploy
 
-The database and accounts code is dormant for version 1
-([ADR 0006](./docs/adr/0006-dormant-database-and-accounts.md)). When cloud features arrive, they use
-the same image and the same kind of settings:
+1. **PostgreSQL.** In the same Dokploy project: **Create Service → Database → PostgreSQL**, version
+   17. Copy its **Internal Connection URL**, so traffic stays on the VPS.
+2. **The application.** **Create Service → Application**, **Docker** provider, image
+   `ghcr.io/pixelactstudio/hexlode-api:latest` (or `:main` for staging). Pull access works as in
+   step 1 above.
+3. **The environment.** `apps/api/.env.example` lists every variable with what it does. At least
+   `DATABASE_URL` (the internal connection URL), `BETTER_AUTH_URL` (the API's public address) and
+   `BETTER_AUTH_SECRET` (at least 32 random characters). Sign-in with GitHub and Google, server runs
+   (`HEXLODE_RUNS_ENABLED=true`) and Say it (`ANTHROPIC_API_KEY`) are each off until their
+   variables are set.
+4. **The domain.** Its own host, such as `api.example.com`, with HTTPS, on the container port the
+   image exposes. Then set `VITE_API_URL` on the web application to that address and redeploy it.
+5. **Zero-downtime deploys.** The same **Update Config** as the web app, with `/health` as the
+   health route.
 
-- **PostgreSQL:** create it in the same Dokploy project (**Create Service → Database →
-  PostgreSQL**) and set `DATABASE_URL` on the Hexlode application to its **Internal Connection
-  URL**, so traffic stays on the VPS.
-- **Accounts:** `BETTER_AUTH_URL` (your public address), `BETTER_AUTH_SECRET` (at least 32 random
-  characters) and, for Google sign-in, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Google
-  sign-in needs all four; with only some of them set, the server reports a configuration error.
-- **Workers:** a background worker can be a second Dokploy application from the same image with a
-  different start command, sharing the database settings.
+The API applies pending migrations when it starts, so a deploy that adds a migration needs nothing
+else. The `Release` workflow publishes the API image but calls no deploy webhook for it: redeploy
+the API application in Dokploy after an API release.
 
-## Running the image anywhere
+## Self-hosting with Docker Compose
+
+`compose.yaml` at the repository root runs the web app, the API and PostgreSQL together from the
+published images:
+
+```bash
+git clone https://github.com/pixelactstudio/hexlode.git
+cd hexlode
+docker compose up -d
+```
+
+The comments in `compose.yaml` list the variables to set, such as the API's secret and public
+addresses. Put them in a `.env` file next to it; Docker Compose reads it. The database keeps its
+data in a named volume, so `docker compose down` keeps it and `docker compose down --volumes`
+deletes it. Put a reverse proxy with HTTPS in front of both apps: browsers only allow the file
+storage Hexlode processes images in on secure pages, and session cookies need HTTPS too.
+
+To update, `docker compose pull && docker compose up -d`. The API migrates the database as it
+starts.
+
+## Running the web image alone
 
 ```bash
 docker run -p 3000:3000 -e VITE_POSTHOG_KEY=phc_… -e VITE_SENTRY_DSN=https://… \
   ghcr.io/pixelactstudio/hexlode:latest
 ```
+
+## Secrets and settings in GitHub
+
+Under **Settings → Secrets and variables → Actions**:
+
+| Name | Kind | Used for |
+| --- | --- | --- |
+| `DOKPLOY_STAGING_WEBHOOK_URL` | Secret, `staging` environment or repository | Deploying staging after every merge. |
+| `DOKPLOY_WEBHOOK_URL` | Secret, `production` environment or repository | Deploying production after a web release. |
+| `SENTRY_AUTH_TOKEN` | Secret | Uploading source maps and recording deploys. |
+| `SENTRY_ORG`, `SENTRY_PROJECT` | Variables | The same. |
+| `RELEASE_PLEASE_TOKEN` | Secret | A fine-grained token with contents and pull requests write access, so CI runs on the release pull request. |
+| `NPM_TOKEN` | Secret | Publishing `@hexlode/format` and `@hexlode/drop`. An npm automation token. |
+| `TURBO_TOKEN` | Secret, optional | Turbo's remote cache. |
+| `TURBO_TEAM` | Variable, optional | The Turbo team the token belongs to. |
+
+Every check runs in GitHub Actions ([ADR 0019](./docs/adr/0019-checks-run-only-in-github-actions.md)).
+Branch protection on `main` should require the `CI OK` check and the `Conventional title` check,
+and the Renovate GitHub App should be installed for dependency updates.

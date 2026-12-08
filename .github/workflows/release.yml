@@ -1,0 +1,349 @@
+name: Release
+
+# Release Please keeps one release pull request open on main for every component with releasable
+# Conventional Commits, and merging it tags and releases those components. Every push to main also
+# publishes the main images and deploys staging. See DEPLOY.md.
+#   web          v<version>          image ghcr.io/<owner>/hexlode, deploys production
+#   api          api-v<version>      image ghcr.io/<owner>/hexlode-api
+#   format       format-v<version>   npm @hexlode/format
+#   drop         drop-v<version>     npm @hexlode/drop
+#   hexlode-cli  hexlode-cli-v<...>  binaries and checksums on the GitHub release
+#   action       action-v<version>   moves the action-v<major> tag
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release Please
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      web: ${{ steps.release.outputs['apps/web--release_created'] }}
+      web-version: ${{ steps.release.outputs['apps/web--version'] }}
+      api: ${{ steps.release.outputs['apps/api--release_created'] }}
+      api-version: ${{ steps.release.outputs['apps/api--version'] }}
+      format: ${{ steps.release.outputs['packages/format--release_created'] }}
+      drop: ${{ steps.release.outputs['packages/drop--release_created'] }}
+      cli: ${{ steps.release.outputs['crates/hexlode-cli--release_created'] }}
+      cli-tag: ${{ steps.release.outputs['crates/hexlode-cli--tag_name'] }}
+      cli-version: ${{ steps.release.outputs['crates/hexlode-cli--version'] }}
+      action: ${{ steps.release.outputs['apps/action--release_created'] }}
+      action-major: ${{ steps.release.outputs['apps/action--major'] }}
+    steps:
+      # A pull request opened with the workflow token starts no workflows, so CI would never run on
+      # the release pull request. RELEASE_PLEASE_TOKEN, a fine-grained token with contents and pull
+      # requests write access, makes it a normal pull request.
+      - name: Open or update the release pull request, or release what it merged
+        id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  web-image:
+    name: Web image
+    needs: release-please
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    uses: ./.github/workflows/image.yml
+    with:
+      app: web
+      image: hexlode
+      version: ${{ needs.release-please.outputs.web == 'true' && needs.release-please.outputs.web-version || '' }}
+    secrets:
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+
+  api-image:
+    name: API image
+    needs: release-please
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    uses: ./.github/workflows/image.yml
+    with:
+      app: api
+      image: hexlode-api
+      version: ${{ needs.release-please.outputs.api == 'true' && needs.release-please.outputs.api-version || '' }}
+
+  # Each deploy calls its Dokploy application's webhook, and is skipped until that secret is set.
+  deploy-staging:
+    name: Deploy staging
+    needs: web-image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: staging
+    env:
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+    steps:
+      - name: Call the staging deploy webhook
+        id: deploy
+        env:
+          WEBHOOK_URL: ${{ secrets.DOKPLOY_STAGING_WEBHOOK_URL }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "::notice::DOKPLOY_STAGING_WEBHOOK_URL is not set, so staging was not deployed."
+            exit 0
+          fi
+          curl -fsS --retry 3 --retry-all-errors -X POST "$WEBHOOK_URL"
+          echo
+          echo "Dokploy is deploying the main image to staging." >> "$GITHUB_STEP_SUMMARY"
+          echo "called=true" >> "$GITHUB_OUTPUT"
+
+      # Records the deploy on the release the image reports, so Sentry's Releases page shows when
+      # each one reached staging. Skipped without the token.
+      - name: Check out repository with actions/checkout v7
+        if: steps.deploy.outputs.called == 'true' && env.SENTRY_AUTH_TOKEN != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Record the deploy in Sentry
+        if: steps.deploy.outputs.called == 'true' && env.SENTRY_AUTH_TOKEN != ''
+        uses: getsentry/action-release@ff07929a6537bac57790c3451cf4d364aca38528 # v3.7.0
+        with:
+          release: ${{ needs.web-image.outputs.release-name }}
+          environment: staging
+          # Linking commits needs Sentry's GitHub integration. Switch to `auto` once it is installed.
+          set_commits: skip
+          disable_telemetry: true
+
+  deploy-production:
+    name: Deploy production
+    needs: [release-please, web-image]
+    if: needs.release-please.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    env:
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+    steps:
+      - name: Call the production deploy webhook
+        id: deploy
+        env:
+          WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "::notice::DOKPLOY_WEBHOOK_URL is not set, so production was not deployed."
+            exit 0
+          fi
+          curl -fsS --retry 3 --retry-all-errors -X POST "$WEBHOOK_URL"
+          echo
+          echo "Dokploy is deploying the release to production." >> "$GITHUB_STEP_SUMMARY"
+          echo "called=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check out repository with actions/checkout v7
+        if: steps.deploy.outputs.called == 'true' && env.SENTRY_AUTH_TOKEN != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Record the deploy in Sentry
+        if: steps.deploy.outputs.called == 'true' && env.SENTRY_AUTH_TOKEN != ''
+        uses: getsentry/action-release@ff07929a6537bac57790c3451cf4d364aca38528 # v3.7.0
+        with:
+          release: ${{ needs.web-image.outputs.release-name }}
+          environment: production
+          set_commits: skip
+          disable_telemetry: true
+
+  npm:
+    name: Publish ${{ matrix.package }}
+    needs: release-please
+    if: needs.release-please.outputs.format == 'true' || needs.release-please.outputs.drop == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: "@hexlode/format"
+            directory: packages/format
+            component: format
+          - package: "@hexlode/drop"
+            directory: packages/drop
+            component: drop
+    steps:
+      - name: Decide whether ${{ matrix.package }} was released
+        id: released
+        env:
+          COMPONENT: ${{ matrix.component }}
+          FORMAT: ${{ needs.release-please.outputs.format }}
+          DROP: ${{ needs.release-please.outputs.drop }}
+        run: |
+          if { [ "$COMPONENT" = format ] && [ "$FORMAT" = true ]; } || { [ "$COMPONENT" = drop ] && [ "$DROP" = true ]; }; then
+            echo "value=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out repository with actions/checkout v7
+        if: steps.released.outputs.value == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up the workspace
+        if: steps.released.outputs.value == 'true'
+        uses: ./.github/actions/setup
+
+      - name: Build ${{ matrix.package }} and the workspaces it depends on
+        if: steps.released.outputs.value == 'true'
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: pnpm --filter "$PACKAGE..." run --if-present build
+
+      # pnpm replaces workspace: and catalog: ranges with real versions as it packs. The provenance
+      # statement links the published version to this workflow run.
+      - name: Publish ${{ matrix.package }} to npm with provenance
+        if: steps.released.outputs.value == 'true'
+        working-directory: ${{ matrix.directory }}
+        env:
+          PACKAGE: ${{ matrix.package }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::NPM_TOKEN is not set, so $PACKAGE cannot be published."
+            exit 1
+          fi
+          version="$(jq -r .version package.json)"
+          if npm view "$PACKAGE@$version" version >/dev/null 2>&1; then
+            echo "::notice::$PACKAGE@$version is already on npm."
+            exit 0
+          fi
+          # The runner is discarded after the job, and the file is removed even if publishing fails.
+          trap 'rm -f "$HOME/.npmrc"' EXIT
+          printf '//registry.npmjs.org/:_authToken=%s\n' "$NODE_AUTH_TOKEN" > "$HOME/.npmrc"
+          pnpm publish --access public --provenance --no-git-checks
+          echo "Published $PACKAGE@$version to npm." >> "$GITHUB_STEP_SUMMARY"
+
+  cli:
+    name: CLI (${{ matrix.target }})
+    needs: release-please
+    if: needs.release-please.outputs.cli == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-24.04
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+          - target: aarch64-apple-darwin
+            runner: macos-14
+          - target: x86_64-pc-windows-msvc
+            runner: windows-2025
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out repository with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Rust for ${{ matrix.target }}
+        uses: ./.github/actions/setup-rust
+        with:
+          targets: ${{ matrix.target }}
+          cache: "false"
+
+      # Static musl binaries run on any Linux distribution.
+      - name: Install the musl C toolchain
+        if: contains(matrix.target, 'musl')
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends musl-tools
+          target_variable="${TARGET//-/_}"
+          echo "CC_${target_variable}=musl-gcc" >> "$GITHUB_ENV"
+
+      - name: Build the release binary
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo build --release --package hexlode-cli --target "$TARGET"
+
+      - name: Pack the binary with its checksum
+        env:
+          TARGET: ${{ matrix.target }}
+          VERSION: ${{ needs.release-please.outputs.cli-version }}
+        run: bash .github/scripts/package-cli.sh "$TARGET" "$VERSION" dist
+
+      - name: Attest the archive's build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/hexlode-*
+
+      - name: Attach the archive to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.cli-tag }}
+        run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+
+  cli-checksums:
+    name: CLI checksums
+    needs: [release-please, cli]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Collect the archive checksums into SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.cli-tag }}
+        run: |
+          directory="$(mktemp -d)"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.sha256' --dir "$directory"
+          cat "$directory"/*.sha256 | sort -k 2 > "$directory/SHA256SUMS"
+          gh release upload "$TAG" "$directory/SHA256SUMS" --clobber --repo "$GITHUB_REPOSITORY"
+          {
+            echo "## $TAG checksums"
+            echo
+            echo '```'
+            cat "$directory/SHA256SUMS"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  action-tag:
+    name: Move the action's major tag
+    needs: release-please
+    if: needs.release-please.outputs.action == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Workflows pin `uses: <owner>/hexlode/apps/action@action-v<major>`, which follows the latest
+      # release of that major version.
+      - name: Point action-v<major> at this release
+        env:
+          MAJOR: ${{ needs.release-please.outputs.action-major }}
+        run: |
+          tag="action-v$MAJOR"
+          git tag --force "$tag" "$GITHUB_SHA"
+          git push --force origin "refs/tags/$tag"
+          echo "$tag now points at ${GITHUB_SHA::7}." >> "$GITHUB_STEP_SUMMARY"
