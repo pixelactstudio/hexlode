@@ -49,6 +49,31 @@ export function pipelineText() {
   ]);
 }
 
+/**
+ * Files, then each custom node in turn, then the `then` nodes, then Output, with every module listed
+ * in `requires`. A hash may appear more than once, as two nodes of the same module.
+ */
+export function customPipelineText(
+  customNodes: { sha256: string; id: string; settings?: Record<string, unknown> }[],
+  then: FixtureNode[] = [],
+) {
+  const nodes = [
+    { id: "files", type: "files" },
+    ...customNodes.map((node, index) => ({
+      id: `custom-${index}`,
+      type: `custom:${node.sha256}`,
+      ...(node.settings ? { settings: node.settings } : {}),
+    })),
+    ...then,
+    { id: "output", type: "output" },
+  ];
+  const listed = new Map(customNodes.map((node) => [node.sha256, node.id]));
+  return JSON.stringify({
+    ...JSON.parse(chainPipeline(nodes)),
+    requires: { customNodes: [...listed].map(([sha256, id]) => ({ id, sha256 })) },
+  });
+}
+
 /** Files straight to Output, with a Palette node the native engine does not run beside them. */
 export function unsupportedPipelineText() {
   return chainPipeline(
@@ -120,4 +145,56 @@ export function webpSize(bytes: Uint8Array) {
     return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
   }
   throw new Error(`Unexpected WebP chunk ${chunk}`);
+}
+
+/** Decodes a QOI file into its size and RGBA pixels, following the format's specification. */
+export function decodeQoi(bytes: Uint8Array) {
+  if (ascii(bytes, 0, 4) !== "qoif") throw new Error("Not a QOI file");
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const width = view.getUint32(4);
+  const height = view.getUint32(8);
+  const pixels = new Uint8Array(width * height * 4);
+  const seen = new Uint8Array(64 * 4);
+  let cursor = 14;
+  const next = () => {
+    const value = bytes[cursor];
+    if (value === undefined) throw new Error("The QOI data ends early");
+    cursor += 1;
+    return value;
+  };
+  let [r, g, b, a] = [0, 0, 0, 255];
+  let run = 0;
+  for (let offset = 0; offset < pixels.length; offset += 4) {
+    if (run > 0) {
+      run -= 1;
+    } else {
+      const op = next();
+      if (op === 0xfe) {
+        [r, g, b] = [next(), next(), next()];
+      } else if (op === 0xff) {
+        [r, g, b, a] = [next(), next(), next(), next()];
+      } else if (op >> 6 === 0) {
+        [r, g, b, a] = [...seen.subarray(op * 4, op * 4 + 4)] as [number, number, number, number];
+      } else if (op >> 6 === 1) {
+        r = (r + ((op >> 4) & 3) - 2) & 0xff;
+        g = (g + ((op >> 2) & 3) - 2) & 0xff;
+        b = (b + (op & 3) - 2) & 0xff;
+      } else if (op >> 6 === 2) {
+        const second = next();
+        const green = (op & 0x3f) - 32;
+        r = (r + green - 8 + ((second >> 4) & 0x0f)) & 0xff;
+        g = (g + green) & 0xff;
+        b = (b + green - 8 + (second & 0x0f)) & 0xff;
+      } else {
+        run = op & 0x3f;
+      }
+      seen.set([r, g, b, a], ((r * 3 + g * 5 + b * 7 + a * 11) % 64) * 4);
+    }
+    pixels.set([r, g, b, a], offset);
+  }
+  return {
+    width,
+    height,
+    pixel: (x: number, y: number) => [...pixels.subarray((y * width + x) * 4, (y * width + x) * 4 + 4)],
+  };
 }

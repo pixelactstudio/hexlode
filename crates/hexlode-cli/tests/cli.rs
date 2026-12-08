@@ -44,8 +44,8 @@ fn write_pipeline(folder: &Path, nodes: &Value, connections: &Value) -> PathBuf 
     path
 }
 
-/// The module hash of a custom node the pipelines below require. The binary has no module to
-/// run, so such a pipeline cannot run natively.
+/// The module hash of a custom node the pipelines below require. No module with this hash is
+/// given, so such a pipeline cannot run natively.
 const CUSTOM_HASH: &str = "abababababababababababababababababababababababababababababababab";
 
 /// Files into a custom node, then optionally Output, with the custom node required.
@@ -209,7 +209,7 @@ fn validate_refuses_damaged_and_missing_pipelines() {
 }
 
 #[test]
-fn validate_native_fails_on_browser_only_nodes() {
+fn validate_native_fails_on_custom_nodes_without_their_module() {
     let folder = TempDir::new().unwrap();
     let path = write_custom_pipeline(folder.path(), false);
     hexlode().arg("validate").arg(&path).assert().code(0);
@@ -220,10 +220,8 @@ fn validate_native_fails_on_browser_only_nodes() {
         .unwrap();
     assert_eq!(output.status.code(), Some(3));
     let message = String::from_utf8(output.stderr).unwrap();
-    assert!(
-        message.contains(&format!("Custom node (custom:{CUSTOM_HASH})")),
-        "{message}"
-    );
+    assert!(message.contains(&format!("custom node blur ({CUSTOM_HASH})")), "{message}");
+    assert!(message.contains("--custom-node"), "{message}");
 }
 
 #[test]
@@ -340,7 +338,7 @@ fn run_never_replaces_files_unless_asked() {
 }
 
 #[test]
-fn run_refuses_browser_only_nodes_before_writing() {
+fn run_refuses_custom_nodes_without_their_module_before_writing() {
     let folder = TempDir::new().unwrap();
     let pipeline = write_custom_pipeline(folder.path(), true);
     let out = folder.path().join("out");
@@ -354,10 +352,7 @@ fn run_refuses_browser_only_nodes_before_writing() {
         .unwrap();
     assert_eq!(output.status.code(), Some(3));
     let message = String::from_utf8(output.stderr).unwrap();
-    assert!(
-        message.contains(&format!("Custom node (custom:{CUSTOM_HASH})")),
-        "{message}"
-    );
+    assert!(message.contains(&format!("custom node blur ({CUSTOM_HASH})")), "{message}");
     assert!(!out.exists());
 }
 

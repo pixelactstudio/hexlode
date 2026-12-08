@@ -46,6 +46,21 @@ pub enum Command {
     Mcp(McpArgs),
 }
 
+/// Where the custom nodes a pipeline needs come from.
+#[derive(Debug, Default, Args)]
+pub struct CustomNodeArgs {
+    /// A custom node module (.wasm) the pipeline needs. Repeat to give several. Each is matched
+    /// to the pipeline's `requires.customNodes` by the SHA-256 of its bytes.
+    #[arg(long = "custom-node", value_name = "FILE")]
+    pub custom_nodes: Vec<PathBuf>,
+
+    /// A Hub to download the custom nodes no --custom-node gives, such as
+    /// https://api.hexlode.app: https only, or http on this machine. Each module must hash to the
+    /// SHA-256 the pipeline lists, and is cached by it.
+    #[arg(long, value_name = "URL", env = "HEXLODE_HUB_URL")]
+    pub hub: Option<String>,
+}
+
 /// Arguments of `hexlode run`.
 #[derive(Debug, Args)]
 pub struct RunArgs {
@@ -97,6 +112,10 @@ pub struct RunArgs {
     /// Write nothing on stderr but errors.
     #[arg(short, long)]
     pub quiet: bool,
+
+    // Custom node modules.
+    #[command(flatten)]
+    pub custom: CustomNodeArgs,
 }
 
 /// Arguments of `hexlode validate`.
@@ -105,9 +124,14 @@ pub struct ValidateArgs {
     /// A .hexlode file, or a pipeline link (the full URL, or the part from `#`).
     pub pipeline: String,
 
-    /// Also fail, with exit code 3, when this build cannot run every node of the pipeline.
+    /// Also fail, with exit code 3, when this build cannot run every node of the pipeline, or a
+    /// custom node's module was not given.
     #[arg(long)]
     pub native: bool,
+
+    // Custom node modules, whose manifests check the custom nodes' settings.
+    #[command(flatten)]
+    pub custom: CustomNodeArgs,
 
     /// Print the result as JSON on stdout.
     #[arg(long)]
@@ -206,6 +230,10 @@ pub struct WatchArgs {
     /// Write nothing on stderr but errors.
     #[arg(short, long)]
     pub quiet: bool,
+
+    // Custom node modules.
+    #[command(flatten)]
+    pub custom: CustomNodeArgs,
 }
 
 /// Arguments of `hexlode mcp`.
@@ -220,6 +248,12 @@ pub struct McpArgs {
     /// The longest one tool call may take, in seconds.
     #[arg(long, value_name = "SECONDS", default_value_t = 600, value_parser = clap::value_parser!(u64).range(1..=86_400))]
     pub timeout: u64,
+
+    /// A Hub the tools may download custom nodes from, such as https://api.hexlode.app: https
+    /// only, or http on this machine. Without it the server downloads nothing, and custom nodes
+    /// come only from the `customNodes` files a call names.
+    #[arg(long, value_name = "URL")]
+    pub hub: Option<String>,
 }
 
 #[cfg(test)]
@@ -341,6 +375,30 @@ mod tests {
         ];
         assert!(Cli::try_parse_from(too_quick).is_err());
         assert!(Cli::try_parse_from(["hexlode", "watch", "p.hexlode", "in"]).is_err());
+    }
+
+    #[test]
+    fn custom_node_modules_and_a_hub_can_be_given() {
+        let cli = Cli::try_parse_from([
+            "hexlode", "run", "p.hexlode", "a.jpg", "-o", "out", "--custom-node", "glow.wasm",
+            "--custom-node", "blur.wasm", "--hub", "https://api.hexlode.app",
+        ])
+        .unwrap();
+        let Command::Run(args) = &cli.command else {
+            panic!("expected run");
+        };
+        assert_eq!(args.custom.custom_nodes, [PathBuf::from("glow.wasm"), PathBuf::from("blur.wasm")]);
+        assert_eq!(args.custom.hub.as_deref(), Some("https://api.hexlode.app"));
+        let cli = Cli::try_parse_from(["hexlode", "validate", "p.hexlode", "--custom-node", "a.wasm"]).unwrap();
+        let Command::Validate(args) = &cli.command else {
+            panic!("expected validate");
+        };
+        assert_eq!(args.custom.custom_nodes, [PathBuf::from("a.wasm")]);
+        let cli = Cli::try_parse_from(["hexlode", "mcp", "--hub", "http://localhost:3001"]).unwrap();
+        let Command::Mcp(args) = &cli.command else {
+            panic!("expected mcp");
+        };
+        assert_eq!(args.hub.as_deref(), Some("http://localhost:3001"));
     }
 
     #[test]

@@ -1,28 +1,51 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
 
 import { RUN_FILE_MAX_BYTES, RUN_MAX_FILES } from "@hexlode/api-contract/runs/runs.constants";
 import { RunReportSchema } from "@hexlode/api-contract/runs/runs.responses";
+import { customNodeModule } from "@hexlode/core/testing/wasm-modules";
+import { db } from "@hexlode/database/client";
+import { hubNode } from "@hexlode/database/schema";
 import { expectExactKeys, requireResponseRecord } from "@hexlode/testing/assertions";
 
-import type { TestApp } from "../../../__tests__/harness";
+import type { TestApp, TestPerson } from "../../../__tests__/harness";
 import { apiKeyFor, call, createTestApp, readJson, signedInPerson } from "../../../__tests__/harness";
 import { RUNS_FORM_MAX_PARTS } from "../../../constants";
 import { env } from "../../../env";
 import type { RunsSettings } from "../runs.routes";
-import type { NativeEngine, NativeRunResult } from "../native-engine";
-import { fixture, pipelineText, readStoredZip, unsupportedPipelineText, webpSize } from "./runs-fixtures";
+import type { NativeCustomNode, NativeEngine, NativeRunResult } from "../native-engine";
+import {
+  customPipelineText,
+  decodeQoi,
+  fixture,
+  pipelineText,
+  readStoredZip,
+  unsupportedPipelineText,
+  webpSize,
+} from "./runs-fixtures";
 
-const NATIVE_NODE_TYPES = [
-  "files",
-  "filter",
-  "resize",
-  "crop",
-  "rotate",
-  "strip-metadata",
-  "convert",
-  "rename",
-  "output",
-];
+const NATIVE_NODE_TYPES = ["files", "filter", "resize", "crop", "rotate", "strip-metadata", "convert", "rename", "output", "custom"];
+
+/** A custom node in the Hub, written straight to the table, archived when asked. */
+async function hubModule(owner: TestPerson, module: Uint8Array, options: { archived?: boolean } = {}) {
+  const sha256 = createHash("sha256").update(module).digest("hex");
+  await db.insert(hubNode).values({
+    sha256,
+    ownerId: owner.id,
+    name: `Node ${sha256.slice(0, 8)}`,
+    version: "1.0.0",
+    manifest: { name: "Invert", version: "1.0.0", description: "", settings: { type: "object", properties: {} } },
+    sizeBytes: module.byteLength,
+    module,
+    ...(options.archived ? { archivedAt: new Date() } : {}),
+  });
+  return { sha256, id: `@test/node-${sha256.slice(0, 8)}@1.0.0` };
+}
+
+/** Bytes that stand for a module: the fake engine never reads them. */
+function fakeModuleBytes() {
+  return new TextEncoder().encode(`module ${crypto.randomUUID()}`);
+}
 
 function completeResult(overrides: Partial<NativeRunResult> = {}): NativeRunResult {
   return {
@@ -175,6 +198,77 @@ describe("POST /v1/runs", () => {
       "UNSUPPORTED_NODES",
     );
     expect(error.details).toEqual({ nodeTypes: ["palette"] });
+  });
+
+  it("runs custom nodes from their modules in the Hub, archived ones included", async () => {
+    const owner = await signedInPerson();
+    const live = await hubModule(owner, fakeModuleBytes());
+    const archived = await hubModule(owner, fakeModuleBytes(), { archived: true });
+    const received: NativeCustomNode[][] = [];
+    const app = runsApp({
+      loadEngine: () =>
+        fakeEngine((_pipeline, _files, _options, customNodes) => {
+          received.push(customNodes);
+          return Promise.resolve(completeResult());
+        }),
+    });
+    const body = runForm({ pipeline: customPipelineText([live, archived, live]) });
+    expect((await call(app, "/v1/runs", { method: "POST", cookie: owner.cookie, body })).status).toBe(200);
+    expect(received).toHaveLength(1);
+    const modules = received[0] ?? [];
+    expect(modules.map((module) => module.sha256).toSorted()).toEqual([live.sha256, archived.sha256].toSorted());
+    for (const module of modules) {
+      expect(createHash("sha256").update(module.bytes).digest("hex")).toBe(module.sha256);
+    }
+  });
+
+  it("refuses custom nodes the Hub does not hold with 400 before running anything", async () => {
+    let ran = false;
+    const app = runsApp({
+      loadEngine: () =>
+        fakeEngine(() => {
+          ran = true;
+          return Promise.resolve(completeResult());
+        }),
+    });
+    const person = await signedInPerson();
+    const held = await hubModule(person, fakeModuleBytes());
+    const unknown = { sha256: "9".repeat(64), id: "@test/gone@1.0.0" };
+    const body = runForm({ pipeline: customPipelineText([held, unknown]) });
+    const error = await expectError(await call(app, "/v1/runs", { method: "POST", cookie: person.cookie, body }), 400, "CUSTOM_NODE_NOT_FOUND");
+    expect(error.details).toEqual({ customNodes: [unknown] });
+    expect(ran).toBe(false);
+  });
+
+  it("refuses custom nodes as unsupported when the engine does not run them", async () => {
+    const person = await signedInPerson();
+    const node = await hubModule(person, fakeModuleBytes());
+    const app = runsApp({
+      loadEngine: () => ({ nodeTypes: new Set(["files", "output"]), run: () => Promise.resolve(completeResult()) }),
+    });
+    const body = runForm({ pipeline: customPipelineText([node]) });
+    const error = await expectError(await call(app, "/v1/runs", { method: "POST", cookie: person.cookie, body }), 400, "UNSUPPORTED_NODES");
+    expect(error.details).toEqual({ nodeTypes: ["custom"] });
+  });
+
+  it("turns the binding's custom node refusals into 400s with the host's code", async () => {
+    const person = await signedInPerson();
+    const node = await hubModule(person, fakeModuleBytes());
+    const body = () => runForm({ pipeline: customPipelineText([node]) });
+    const refusing = runsApp({
+      loadEngine: () =>
+        fakeEngine(() =>
+          Promise.reject(new Error(`invalid_custom_node: hash_mismatch: The custom node ${node.id} (${node.sha256}) cannot run.`)),
+        ),
+    });
+    const error = await expectError(await call(refusing, "/v1/runs", { method: "POST", cookie: person.cookie, body: body() }), 400, "INVALID_CUSTOM_NODE");
+    expect(error.details).toEqual({ code: "hash_mismatch" });
+    expect(error.message).toBe(`The custom node ${node.id} (${node.sha256}) cannot run.`);
+
+    const missing = runsApp({
+      loadEngine: () => fakeEngine(() => Promise.reject(new Error("custom_node_missing: This pipeline needs a custom node."))),
+    });
+    await expectError(await call(missing, "/v1/runs", { method: "POST", cookie: person.cookie, body: body() }), 400, "CUSTOM_NODE_NOT_FOUND");
   });
 
   it("refuses a file that is not a pipeline with the format's reason", async () => {
@@ -428,18 +522,37 @@ describe.skipIf(!NAPI_PATH)(
       expect(report.outputs).toEqual([{ path: "photo.webp", format: "webp", bytes: webp.byteLength }]);
     });
 
-    it("refuses a pipeline with nodes the native engine lacks, from the engine's own list", async () => {
+    it("runs a custom node from an archived module in the Hub", async () => {
       const person = await signedInPerson();
+      // The module declares a memory maximum of 512 MB, as hosts require.
+      const node = await hubModule(person, customNodeModule({ memory: { minimum: 1, maximum: 8192 } }), { archived: true });
+      const pipeline = customPipelineText([node], [{ id: "convert", type: "convert", settings: { format: "qoi" } }]);
+      const response = await call(nativeApp(), "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm({ pipeline }) });
+      expect(response.status).toBe(200);
+      const entries = readStoredZip(new Uint8Array(await response.arrayBuffer()));
+      const qoi = entries.get("outputs/photo.qoi");
+      if (!qoi) throw new Error(`the zip has no QOI file: ${[...entries.keys()].join(", ")}`);
+      const image = decodeQoi(qoi);
+      expect({ width: image.width, height: image.height }).toEqual({ width: 48, height: 32 });
+      // `photo.jpg` is red on the left and blue on the right; inverted, cyan and yellow.
+      const [leftRed = 0, leftGreen = 0, leftBlue = 0] = image.pixel(4, 16);
+      const [rightRed = 0, rightGreen = 0, rightBlue = 0] = image.pixel(44, 16);
+      expect(leftRed).toBeLessThan(64);
+      expect(Math.min(leftGreen, leftBlue)).toBeGreaterThan(192);
+      expect(Math.min(rightRed, rightGreen)).toBeGreaterThan(192);
+      expect(rightBlue).toBeLessThan(64);
+    });
+
+    it("refuses a custom node whose module the engine cannot load, with the host's code", async () => {
+      const person = await signedInPerson();
+      const node = await hubModule(person, fakeModuleBytes());
       const error = await expectError(
-        await call(nativeApp(), "/v1/runs", {
-          method: "POST",
-          cookie: person.cookie,
-          body: runForm({ pipeline: unsupportedPipelineText() }),
-        }),
+        await call(nativeApp(), "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm({ pipeline: customPipelineText([node]) }) }),
         400,
-        "UNSUPPORTED_NODES",
+        "INVALID_CUSTOM_NODE",
       );
-      expect(error.details).toEqual({ nodeTypes: ["palette"] });
+      expect(error.details).toEqual({ code: "invalid_module" });
+      expect(error.message).toContain(node.sha256);
     });
 
     it("refuses a file that is not an image, naming its index", async () => {

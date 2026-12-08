@@ -10,7 +10,7 @@ use crate::abi::{
 };
 use crate::digest::sha256_hex;
 use crate::error::HostError;
-use crate::limits::{Limits, MAX_TABLE_ELEMENTS};
+use crate::limits::{Limits, MAX_MEMORY_BYTES, MAX_TABLE_ELEMENTS};
 use crate::manifest::Manifest;
 
 /// The size of a WebAssembly page, the only page size the host accepts.
@@ -209,7 +209,7 @@ fn check_imports(module: &Module) -> Result<(), HostError> {
 
 /// Checks the exports in the browser host's order, so both report the same code for the same
 /// module: every export's presence and kind first, then the function signatures and the memory's
-/// type, then the memory's initial size.
+/// type, then the memory's initial size, then its declared maximum.
 fn check_exports(module: &Module, limits: &Limits) -> Result<(), HostError> {
     let exports: Vec<(&'static str, ExternType, Expected)> = REQUIRED_EXPORTS
         .into_iter()
@@ -249,12 +249,21 @@ fn check_exports(module: &Module, limits: &Limits) -> Result<(), HostError> {
     }
 
     let limit = u64::try_from(limits.max_memory_bytes).unwrap_or(u64::MAX);
+    // The maximum is held to the contract's limit, as the browser host holds it, whatever lower
+    // limit growth is capped at here.
+    let ceiling = u64::try_from(MAX_MEMORY_BYTES).unwrap_or(u64::MAX);
     for (_, ty, _) in &exports {
         if let ExternType::Memory(memory) = ty {
             let initial = memory.minimum().checked_mul(PAGE_BYTES);
             if initial.is_none_or(|initial| initial > limit) {
                 return Err(HostError::OutOfMemory {
                     limit: limits.max_memory_bytes,
+                });
+            }
+            let maximum = memory.maximum().and_then(|pages| pages.checked_mul(PAGE_BYTES));
+            if maximum.is_none_or(|maximum| maximum > ceiling) {
+                return Err(HostError::UnboundedMemory {
+                    limit: MAX_MEMORY_BYTES,
                 });
             }
         }

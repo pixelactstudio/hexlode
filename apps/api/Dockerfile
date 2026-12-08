@@ -21,7 +21,7 @@ COPY --from=pruner /app/out/full/ .
 # architecture, which server runs load (ADR 0024). The codecs assemble AV1 kernels with NASM and
 # compile libwebp and libdeflate with the C compiler (ADR 0021). Without rust-toolchain.toml in the
 # context, the image's pinned toolchain builds it. The lockfile is used when the branch has one.
-FROM rust:1.94.0-slim-bookworm AS native-addon
+FROM rust:1.95.0-slim-bookworm AS native-addon
 # Debian replaces package versions within a release, so the pinned base image pins these instead.
 # hadolint ignore=DL3008
 RUN apt-get update \

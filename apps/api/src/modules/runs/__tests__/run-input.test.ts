@@ -4,8 +4,8 @@ import { PIPELINE_FILE_MAX_BYTES } from "@hexlode/api-contract/constants";
 import { RUN_FILE_MAX_BYTES, RUN_TOTAL_MAX_BYTES } from "@hexlode/api-contract/runs/runs.constants";
 
 import { AppError } from "../../../lib/errors";
-import { checkRunFiles, isSafeFileName, pipelineNodeTypes, readPipelineText } from "../run-input";
-import { pipelineText } from "./runs-fixtures";
+import { checkRunFiles, isSafeFileName, readPipelineText, readRunPipeline } from "../run-input";
+import { customPipelineText, pipelineText } from "./runs-fixtures";
 
 /** Only the name and size are read before the bytes, so tests need not allocate whole images. */
 function sized(name: string, size: number) {
@@ -84,13 +84,33 @@ describe("readPipelineText", () => {
   });
 });
 
-describe("pipelineNodeTypes", () => {
-  it("lists each node type once, in node order", () => {
-    expect(pipelineNodeTypes(pipelineText())).toEqual(["files", "resize", "convert", "output"]);
+describe("readRunPipeline", () => {
+  it("lists each node type once, in node order, and no custom nodes for a built-in pipeline", () => {
+    expect(readRunPipeline(pipelineText())).toEqual({
+      nodeTypes: ["files", "resize", "convert", "output"],
+      customNodes: [],
+    });
+  });
+
+  it("counts custom nodes as `custom` and lists each one's id and hash once", () => {
+    const first = "a".repeat(64);
+    const second = "b".repeat(64);
+    const text = customPipelineText([
+      { sha256: first, id: "@lin/invert@1.0.0" },
+      { sha256: second, id: "@lin/glow@2.0.0" },
+      { sha256: first, id: "@lin/invert@1.0.0" },
+    ]);
+    expect(readRunPipeline(text)).toEqual({
+      nodeTypes: ["files", "custom", "output"],
+      customNodes: [
+        { id: "@lin/invert@1.0.0", sha256: first },
+        { id: "@lin/glow@2.0.0", sha256: second },
+      ],
+    });
   });
 
   it("answers 400 with the format's reason for a file that is not a pipeline", () => {
-    expect(codeOf(() => pipelineNodeTypes("not json"))).toEqual({
+    expect(codeOf(() => readRunPipeline("not json"))).toEqual({
       status: 400,
       code: "INVALID_PIPELINE",
       details: { reason: "not_pipeline_file" },

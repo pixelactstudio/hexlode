@@ -23,6 +23,7 @@ use serde_json::{Map, Value, json};
 use tokio::sync::Semaphore;
 
 use crate::cli::McpArgs;
+use crate::custom_nodes::Hub;
 use crate::exit::{Exit, Failure};
 use roots::AllowedRoots;
 use tools::{ToolContext, ToolSpec, WORK_SLOTS};
@@ -33,7 +34,8 @@ const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 const INSTRUCTIONS: &str = "Hexlode runs image pipelines (.hexlode files or pipeline links) on \
     local files. Call list_nodes to see the node types, validate_pipeline to check a pipeline, \
     run_pipeline to run one over images into a folder, and inspect_image to read an image's \
-    format, size and metadata. Paths must be absolute and inside the folders the server allows.";
+    format, size and metadata. Paths must be absolute and inside the folders the server allows. \
+    A pipeline with custom nodes needs their .wasm modules in customNodes.";
 
 /// Sets a call's cancel flag when the call ends, however it ends. A run still going after its
 /// call timed out, or was cancelled and dropped, then stops at its next node.
@@ -48,6 +50,7 @@ impl Drop for CancelOnDrop {
 /// The server.
 pub struct Server {
     roots: Arc<AllowedRoots>,
+    hub: Option<Arc<Hub>>,
     timeout: Duration,
     slots: Arc<Semaphore>,
     tools: Vec<Tool>,
@@ -91,10 +94,12 @@ fn tool_result(outcome: Result<Value, Failure>) -> CallToolResult {
 }
 
 impl Server {
-    /// A server for these folders, with a time limit per call.
-    pub fn new(roots: AllowedRoots, timeout: Duration) -> Self {
+    /// A server for these folders, with a time limit per call. Custom nodes are downloaded only
+    /// from `hub`, when there is one.
+    pub fn new(roots: AllowedRoots, hub: Option<Hub>, timeout: Duration) -> Self {
         Self {
             roots: Arc::new(roots),
+            hub: hub.map(Arc::new),
             timeout,
             slots: Arc::new(Semaphore::new(WORK_SLOTS as usize)),
             tools: tools::specs().into_iter().map(tool).collect(),
@@ -109,6 +114,7 @@ impl Server {
             roots: Arc::clone(&self.roots),
             cancel,
             timeout: self.timeout,
+            hub: self.hub.clone(),
         };
         let slots = Arc::clone(&self.slots);
         let work = async move {
@@ -196,7 +202,8 @@ impl ServerHandler for Server {
 /// Serves the tools on stdin and stdout until the client closes stdin.
 pub fn command(args: &McpArgs) -> Result<Exit, Failure> {
     let roots = AllowedRoots::new(&args.allow)?;
-    let server = Server::new(roots, Duration::from_secs(args.timeout));
+    let hub = Hub::from_option(args.hub.as_deref())?;
+    let server = Server::new(roots, hub, Duration::from_secs(args.timeout));
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
@@ -239,7 +246,7 @@ mod tests {
 
     #[test]
     fn tools_carry_their_schema_title_and_hints() {
-        let server = Server::new(AllowedRoots::default(), Duration::from_secs(5));
+        let server = Server::new(AllowedRoots::default(), None, Duration::from_secs(5));
         let names: Vec<&str> = server.tools.iter().map(|tool| tool.name.as_ref()).collect();
         assert_eq!(
             names,
@@ -274,11 +281,8 @@ mod tests {
 
     #[test]
     fn calls_run_and_cancel_flags_are_set_when_they_end() {
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .unwrap();
-        let server = Server::new(AllowedRoots::default(), Duration::from_secs(5));
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let server = Server::new(AllowedRoots::default(), None, Duration::from_secs(5));
         let outcome = runtime.block_on(server.run(tools::find("list_nodes").unwrap(), Map::new()));
         assert!(outcome.unwrap()["nodes"].is_array());
         let flag = Arc::new(AtomicBool::new(false));

@@ -41,6 +41,13 @@ the pipeline), so a bug in the API cannot hand the engine an unbounded run.
 - **Pipelines are refused before any image is read.** The API reads the pipeline with
   `@hexlode/format`, the parser the app and the CLI share, and refuses node types the native engine
   does not run with 400 and their list, so nothing runs halfway.
+- **Custom nodes run from the Hub's modules.** The API reads `requires.customNodes` and refuses a
+  pipeline whose modules the Hub does not hold with 400 `CUSTOM_NODE_NOT_FOUND`, listing each id
+  and SHA-256, before it takes a run slot. Archived nodes still run, so a pipeline that worked keeps
+  working. The module bytes go to the binding with the images; it checks their count, size and
+  hashes again, and a module it refuses answers 400 `INVALID_CUSTOM_NODE` with the host's code in
+  `details.code` ([ADR 0023](./0023-custom-nodes-are-sandboxed-webassembly.md)). Modules run in the
+  same sandbox as in the CLI, with no imports, so a module can reach nothing outside its memory.
 
 ## The abuse model
 
@@ -69,3 +76,6 @@ the pipeline), so a bug in the API cannot hand the engine an unbounded run.
   minutes to every API image build. A failed load leaves the API serving everything else and answers
   503 `RUNS_UNAVAILABLE` to runs.
 - The hourly limit counts attempts, so a caller who retries a 503 spends runs from the hour.
+- A run with custom nodes reserves 512 MB of module memory per thread from its 1 GB budget, so it
+  runs on one thread, and it reads up to 4 MB per module from the database while it holds its slot.
+  Modules compile once per process and stay in a cache of 16.

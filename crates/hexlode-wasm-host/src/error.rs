@@ -66,6 +66,13 @@ pub enum HostError {
         /// The memory limit in bytes.
         limit: usize,
     },
+    /// The module's memory declares no maximum, or a maximum above the contract's memory limit.
+    /// A declared maximum lets the engine refuse growth itself, as the browser host requires.
+    #[error("the module's memory must declare a maximum of at most {limit} bytes")]
+    UnboundedMemory {
+        /// The contract's memory limit in bytes.
+        limit: usize,
+    },
     /// The module used up its fuel before it returned.
     #[error("the module ran out of time")]
     Timeout,
@@ -107,7 +114,7 @@ impl HostError {
             Self::BadManifest { .. } => "bad_manifest",
             Self::BadSettings { .. } => "bad_settings",
             Self::BadInput { .. } => "bad_input",
-            Self::OutOfMemory { .. } => "out_of_memory",
+            Self::OutOfMemory { .. } | Self::UnboundedMemory { .. } => "out_of_memory",
             Self::Timeout => "timeout",
             Self::Trap { .. } => "trap",
             Self::BadOutput { .. } => "bad_output",

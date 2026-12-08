@@ -25,3 +25,24 @@ export const RUN_BODY_MAX_BYTES = RUN_TOTAL_MAX_BYTES + PIPELINE_FILE_MAX_BYTES 
 /** Where the zip a run answers with keeps the delivered files, and the name of its report. */
 export const RUN_OUTPUTS_FOLDER = "outputs";
 export const RUN_REPORT_FILE_NAME = "report.json";
+
+/** The error codes server runs add to the shared ones, for clients that react to each. */
+export const RUN_ERROR_CODES = {
+  /** 400: the pipeline uses node types the native engine does not run; `details.nodeTypes` lists them. */
+  unsupportedNodes: "UNSUPPORTED_NODES",
+  /**
+   * 400: the pipeline uses custom nodes the Hub does not hold; `details.customNodes` lists each one's
+   * `id` and `sha256`. Archived nodes still run.
+   */
+  customNodeNotFound: "CUSTOM_NODE_NOT_FOUND",
+  /** 400: a custom node's module was refused when it loaded; `details.code` gives the host's code. */
+  invalidCustomNode: "INVALID_CUSTOM_NODE",
+  /** 429: the caller already has a run in progress. */
+  runInProgress: "RUN_IN_PROGRESS",
+  /** 503: every run slot is taken; `Retry-After` says when to try again. */
+  busy: "RUNS_BUSY",
+  /** 503: the native engine is not available on this server. */
+  unavailable: "RUNS_UNAVAILABLE",
+  /** 503: the run took longer than its time limit. */
+  timedOut: "RUN_TIMED_OUT",
+} as const;

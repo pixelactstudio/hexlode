@@ -159,7 +159,7 @@ export function createApp(options: AppOptions = {}) {
       logger,
     }),
   );
-  app.route(RUNS_BASE_PATH, createRunRoutes({ settings: runs, limiter: runsLimiter, logger }));
+  app.route(RUNS_BASE_PATH, createRunRoutes({ settings: runs, database, limiter: runsLimiter, logger }));
   app.route("/", createHealthRoutes(database, revision, logger, options.now));
   mountOpenApi(app, revision);
 

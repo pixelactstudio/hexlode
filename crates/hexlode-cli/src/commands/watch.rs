@@ -18,7 +18,8 @@ use std::time::{Duration, Instant};
 
 use hexlode_engine::events::ignore_events;
 use hexlode_engine::{
-    Engine, ItemFailure, ItemLimits, ItemWarning, RunLimits, RunOptions, RunStatus, SourceItem,
+    Engine, ItemFailure, ItemLimits, ItemWarning, Registry, RunLimits, RunOptions, RunStatus,
+    SourceItem,
 };
 use hexlode_format::ValidPipeline;
 use notify_debouncer_full::notify::{Config, RecommendedWatcher, RecursiveMode};
@@ -28,6 +29,7 @@ use serde::Serialize;
 use crate::cli::WatchArgs;
 use crate::commands::run::{RunRequest, execute};
 use crate::commands::validate::{missing_nodes, not_native};
+use crate::custom_nodes::{COMMAND_LINE_HINT, Hub, prepare};
 use crate::exit::{Exit, Failure};
 use crate::inputs::{InputRules, MAX_DEPTH};
 use crate::paths::resolve;
@@ -733,11 +735,14 @@ fn node_labels(pipeline: &ValidPipeline) -> HashMap<String, String> {
 /// Watches the folder until Ctrl-C.
 pub fn command(args: &WatchArgs) -> Result<Exit, Failure> {
     let pipeline = read_pipeline(&args.pipeline)?;
-    let engine = Engine::builtin();
-    let missing = missing_nodes(&pipeline, engine.registry());
+    let missing = missing_nodes(&pipeline, &Registry::builtin());
     if !missing.is_empty() {
         return Err(not_native(&missing));
     }
+    // Custom nodes are loaded once, before watching starts, and serve every run of the session.
+    let hub = Hub::from_option(args.custom.hub.as_deref())?;
+    let registry = prepare(&pipeline, &args.custom.custom_nodes, hub.as_ref(), COMMAND_LINE_HINT)?;
+    let engine = Engine::new(registry);
     let (root, output, excluded) = folders(args)?;
     let inputs = InputRules::new(&args.globs, None, usize::MAX)?;
     let rules = FolderRules::new(root.clone(), args.recursive, excluded, inputs);

@@ -4,8 +4,8 @@ description = "The Node-API binding the Hexlode API runs pipelines through."
 version.workspace = true
 # The code napi-derive generates targets the 2021 edition, so this crate stays on it.
 edition = "2021"
-# hexlode-codecs needs Rust 1.94 for its JPEG XL encoder.
-rust-version = "1.94"
+# hexlode-wasm-host, through hexlode-engine, needs Rust 1.95 for wasmtime 48.
+rust-version = "1.95"
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
@@ -33,6 +33,7 @@ napi-build = "2"
 
 [dev-dependencies]
 serde_json.workspace = true
+wat.workspace = true
 
 # The workspace forbids unsafe code. The Node-API glue that napi-derive generates is unsafe, so this
 # crate copies the workspace table with `unsafe_code = "deny"` and allows it only on the module that

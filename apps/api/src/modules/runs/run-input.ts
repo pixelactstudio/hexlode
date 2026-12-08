@@ -4,7 +4,7 @@ import {
   RUN_FILE_NAME_MAX_BYTES,
   RUN_TOTAL_MAX_BYTES,
 } from "@hexlode/api-contract/runs/runs.constants";
-import { importPipelineFile, PipelineFileError } from "@hexlode/format";
+import { CUSTOM_NODE_TYPE_PREFIX, importPipelineFile, PipelineFileError } from "@hexlode/format";
 
 import { AppError, BadRequestError } from "../../lib/errors";
 
@@ -61,14 +61,37 @@ export async function readPipelineText(pipeline: File | string) {
   return typeof pipeline === "string" ? pipeline : await pipeline.text();
 }
 
+/** A custom node a pipeline uses: the id its `requires` gives it and its module's SHA-256. */
+export interface RunCustomNode {
+  id: string;
+  sha256: string;
+}
+
+/** What a run needs to know about its pipeline before it starts. */
+export interface RunPipeline {
+  /** Node types, each once, in node order. Every custom node counts as `custom`. */
+  nodeTypes: string[];
+  /** The custom nodes the pipeline uses, each once, in node order. */
+  customNodes: RunCustomNode[];
+}
+
 /**
  * Reads the pipeline with the format package, the parser the app and the CLI share, and returns its
- * node types, each once, in node order.
+ * node types and the custom nodes whose modules the run needs.
  */
-export function pipelineNodeTypes(text: string) {
+export function readRunPipeline(text: string): RunPipeline {
   try {
     const named = importPipelineFile(text);
-    return [...new Set(named.pipeline.nodes.map((node) => node.type))];
+    const types = named.pipeline.nodes.map((node) => node.type);
+    const hashes = new Set(
+      types.filter((type) => type.startsWith(CUSTOM_NODE_TYPE_PREFIX)).map((type) => type.slice(CUSTOM_NODE_TYPE_PREFIX.length)),
+    );
+    const listed = new Map((named.requires?.customNodes ?? []).map((node) => [node.sha256, node.id]));
+    return {
+      nodeTypes: [...new Set(types.map((type) => (type.startsWith(CUSTOM_NODE_TYPE_PREFIX) ? "custom" : type)))],
+      // The format refuses a pipeline whose custom nodes are not all listed in `requires`.
+      customNodes: [...hashes].map((sha256) => ({ id: listed.get(sha256) ?? sha256, sha256 })),
+    };
   } catch (error) {
     if (error instanceof PipelineFileError) {
       throw new AppError(400, "INVALID_PIPELINE", error.message, { reason: error.code });

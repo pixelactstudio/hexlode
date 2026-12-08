@@ -2,10 +2,13 @@
 
 use hexlode_engine::Registry;
 use hexlode_engine::compat::{ConnectionCheck, analyse};
-use hexlode_format::{ValidPipeline, node_info};
+use hexlode_engine::custom::missing_custom_nodes;
+use hexlode_format::catalogue::custom_sha256;
+use hexlode_format::{CustomNodeRef, ValidPipeline, node_info};
 use serde::Serialize;
 
 use crate::cli::ValidateArgs;
+use crate::custom_nodes::{COMMAND_LINE_HINT, Hub, gather, missing_failure};
 use crate::exit::{Exit, Failure};
 use crate::pipeline_source::read_pipeline;
 use crate::report::{print_json, print_stdout};
@@ -41,13 +44,17 @@ pub struct Validation {
     pub nodes: usize,
     /// The number of connections.
     pub connections: usize,
-    /// Node types this build cannot run. The browser runs them.
+    /// Built-in node types this build cannot run. The browser runs them.
     pub not_native: Vec<MissingNode>,
+    /// Custom nodes the pipeline uses whose modules were not given, so their settings were not
+    /// checked and the pipeline cannot run here yet.
+    pub missing_custom_nodes: Vec<CustomNodeRef>,
     /// Connections whose target accepts only some, or none, of what can arrive.
     pub connection_notes: Vec<ConnectionNote>,
 }
 
-/// Checks a pipeline that was read: which nodes this build runs and which connections narrow.
+/// Checks a pipeline that was read: which nodes this build runs, which custom nodes have no module
+/// in `registry`, and which connections narrow.
 pub fn check(pipeline: &ValidPipeline, registry: &Registry) -> Validation {
     let analysis = analyse(pipeline);
     let connection_notes = pipeline
@@ -68,15 +75,18 @@ pub fn check(pipeline: &ValidPipeline, registry: &Registry) -> Validation {
         nodes: pipeline.file.pipeline.nodes.len(),
         connections: pipeline.file.pipeline.connections.len(),
         not_native: missing_nodes(pipeline, registry),
+        missing_custom_nodes: missing_custom_nodes(pipeline, registry),
         connection_notes,
     }
 }
 
-/// The node types of a pipeline this build cannot run, with their names.
+/// The built-in node types of a pipeline this build cannot run, with their names. Custom nodes
+/// run once their modules are given, so they are left out; see [`missing_custom_nodes`].
 pub fn missing_nodes(pipeline: &ValidPipeline, registry: &Registry) -> Vec<MissingNode> {
     registry
         .missing(pipeline)
         .into_iter()
+        .filter(|node_type| custom_sha256(node_type).is_none())
         .map(|node_type| MissingNode {
             label: node_info(&node_type)
                 .map_or_else(|| node_type.clone(), |info| info.label.to_owned()),
@@ -118,6 +128,17 @@ pub fn lines(validation: &Validation) -> Vec<String> {
             names.join(", ")
         ));
     }
+    if !validation.missing_custom_nodes.is_empty() {
+        let names: Vec<String> = validation
+            .missing_custom_nodes
+            .iter()
+            .map(|node| format!("{} ({})", node.id, node.sha256))
+            .collect();
+        lines.push(format!(
+            "Custom nodes not given, so their settings were not checked: {}.",
+            names.join(", ")
+        ));
+    }
     for note in &validation.connection_notes {
         let text = match &note.check {
             ConnectionCheck::Ok => continue,
@@ -130,12 +151,18 @@ pub fn lines(validation: &Validation) -> Vec<String> {
     lines
 }
 
-/// Checks the pipeline and prints what it found.
+/// Checks the pipeline and prints what it found. Custom node modules that were given, or that
+/// the Hub has, check their nodes' settings.
 pub fn command(args: &ValidateArgs) -> Result<Exit, Failure> {
     let pipeline = read_pipeline(&args.pipeline)?;
-    let validation = check(&pipeline, &Registry::builtin());
+    let hub = Hub::from_option(args.custom.hub.as_deref())?;
+    let gathered = gather(&pipeline, &args.custom.custom_nodes, hub.as_ref())?;
+    let validation = check(&pipeline, &gathered.registry);
     if args.native && !validation.not_native.is_empty() {
         return Err(not_native(&validation.not_native));
+    }
+    if args.native && !validation.missing_custom_nodes.is_empty() {
+        return Err(missing_failure(&validation.missing_custom_nodes, COMMAND_LINE_HINT));
     }
     if args.json {
         print_json(&validation)?;
