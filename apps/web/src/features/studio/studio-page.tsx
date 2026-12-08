@@ -57,6 +57,7 @@ import {
   StudioHelp,
   TemplatePicker,
 } from '#/features/studio/studio-dialogs'
+import { ToolDialog } from '#/features/studio/tool-dialog'
 import { createStudioSession, type StudioSession } from '#/features/studio/studio-session'
 import { ViewerPanel } from '#/features/studio/viewer-panel'
 import { pipelineShape } from '#/features/usage/pipeline-shape'
@@ -172,7 +173,7 @@ function Studio({
   const navigate = useNavigate()
   const importInput = useRef<HTMLInputElement>(null)
   const [dialog, setDialog] = useState<
-    'templates' | 'discard' | 'save' | 'open' | 'settings' | null
+    'templates' | 'discard' | 'save' | 'open' | 'settings' | 'tool' | null
   >(null)
   /** Unsaved changes from another tab, offered when this tab starts without a pipeline. */
   const [recovery, setRecovery] = useState<RecoverableDraft | null>(null)
@@ -348,6 +349,14 @@ function Studio({
 
   const startNew = () => setDialog(studio.dirty ? 'discard' : 'templates')
 
+  /** Copies a pipeline link that opens in tool mode, making the tool first when there is none. */
+  const shareAsTool = () => {
+    store.ensureTool()
+    const named = store.named()
+    track('tool_page', { action: 'share', pinnedCount: named.tool?.pinned.length ?? 0 })
+    void share(named)
+  }
+
   const save = (name: string) => {
     let result: SavedPipeline
     try {
@@ -482,9 +491,11 @@ function Studio({
                 label: 'Copy pipeline link',
                 onClick: () => void share(store.named()),
               },
+              { type: 'divider' },
+              { label: 'Tool page…', onClick: () => setDialog('tool') },
+              { label: 'Share as a tool', onClick: shareAsTool },
               ...(studio.savedId
                 ? [
-                    { type: 'divider' as const },
                     {
                       label: 'Open as pipeline tool',
                       onClick: () =>
@@ -495,6 +506,8 @@ function Studio({
                     },
                   ]
                 : []),
+              { type: 'divider' },
+              { label: 'Autopilot…', onClick: () => void navigate({ to: '/autopilot' }) },
             ]}
           />
         </HStack>
@@ -602,6 +615,7 @@ function Studio({
                   node={selected}
                   run={run}
                   previews={previews}
+                  tool={studio.tool}
                   onClose={() => store.select(null)}
                 />
               </VStack>
@@ -708,6 +722,33 @@ function Studio({
       <SettingsDialog
         isOpen={dialog === 'settings'}
         onOpenChange={(open) => setDialog(open ? 'settings' : null)}
+      />
+      <ToolDialog
+        isOpen={dialog === 'tool'}
+        onOpenChange={(open) => setDialog(open ? 'tool' : null)}
+        name={studio.name}
+        pipeline={studio.pipeline}
+        tool={studio.tool}
+        registry={registry}
+        onSave={(changes) => {
+          store.describeTool(changes)
+          setDialog(null)
+        }}
+        onShare={(changes) => {
+          store.describeTool(changes)
+          setDialog(null)
+          shareAsTool()
+        }}
+        onUnpin={(node, setting) => {
+          store.togglePin(node, setting)
+          const type = studio.pipeline.nodes.find((candidate) => candidate.id === node)?.type
+          if (type) track('tool_pin', { action: 'unpin', nodeType: type })
+        }}
+        onRemove={() => {
+          track('tool_page', { action: 'remove', pinnedCount: studio.tool?.pinned.length ?? 0 })
+          store.removeTool()
+          setDialog(null)
+        }}
       />
     </>
   )
