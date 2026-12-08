@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use hexlode_engine::events::ignore_events;
 use hexlode_engine::{Engine, ItemFailure, ItemLimits, ItemWarning, Registry, RunLimits, RunOptions};
-use hexlode_format::constants::MAX_PIPELINE_FILE_BYTES;
+use hexlode_format::constants::{MAX_CUSTOM_NODES, MAX_PIPELINE_FILE_BYTES};
 use hexlode_format::{NodeSettings, PipelineFile, ValidPipeline, decode_link};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -20,6 +20,7 @@ use crate::commands::inspect::inspect_path;
 use crate::commands::nodes::{NodeRow, rows};
 use crate::commands::run::{RunRequest, check_sources, execute};
 use crate::commands::validate::{check, missing_nodes, not_native};
+use crate::custom_nodes::{Gathered, Hub, gather, prepare};
 use crate::exit::{Exit, Failure};
 use crate::inputs::{InputRules, collect};
 use crate::pipeline_source::refused;
@@ -35,6 +36,9 @@ pub const MAX_GLOBS: usize = 64;
 pub const MAX_GLOB_BYTES: usize = 1024;
 /// The memory one run may plan to hold at once.
 pub const RUN_MEMORY_BUDGET: u64 = 2 * 1024 * 1024 * 1024;
+/// What the tools tell agents that did not give a custom node's module.
+const MISSING_MODULE_HINT: &str =
+    "Pass its .wasm file in customNodes, or start the server with --hub to download it.";
 
 /// What a call runs with.
 #[derive(Debug, Clone)]
@@ -45,6 +49,8 @@ pub struct ToolContext {
     pub cancel: Arc<AtomicBool>,
     /// The longest the call may take.
     pub timeout: Duration,
+    /// The Hub custom nodes may be downloaded from, when the server was started with `--hub`.
+    pub hub: Option<Arc<Hub>>,
 }
 
 /// A tool as the client sees it.
@@ -67,6 +73,20 @@ pub struct ToolSpec {
 const PIPELINE_DESCRIPTION: &str = "The pipeline: the text of a .hexlode file (JSON), or a \
     pipeline link (the full URL, or the part from `#`).";
 
+const CUSTOM_NODES_DESCRIPTION: &str = "Absolute paths of the custom node modules (.wasm) the \
+    pipeline needs, inside the allowed folders. Each is matched to the pipeline's \
+    requires.customNodes by the SHA-256 of its bytes. A server started with --hub downloads the \
+    ones not given.";
+
+fn custom_nodes_schema() -> Value {
+    json!({
+        "type": "array",
+        "description": CUSTOM_NODES_DESCRIPTION,
+        "items": { "type": "string" },
+        "maxItems": MAX_CUSTOM_NODES,
+    })
+}
+
 /// Every tool, in the order the client lists them.
 pub fn specs() -> Vec<ToolSpec> {
     vec![
@@ -85,13 +105,18 @@ pub fn specs() -> Vec<ToolSpec> {
             name: "validate_pipeline",
             title: "Check a Hexlode pipeline",
             description: "Checks a pipeline without running it. Returns its name, node and \
-                connection counts, the node types this build cannot run, and connections that \
-                pass only some items. A refused pipeline returns an error with a stable code.",
+                connection counts, the node types this build cannot run, the custom nodes whose \
+                modules were not given, and connections that pass only some items. Custom node \
+                modules that are given check their nodes' settings. A refused pipeline returns an \
+                error with a stable code.",
             read_only: true,
             slots: 0,
             input_schema: json!({
                 "type": "object",
-                "properties": { "pipeline": { "type": "string", "description": PIPELINE_DESCRIPTION } },
+                "properties": {
+                    "pipeline": { "type": "string", "description": PIPELINE_DESCRIPTION },
+                    "customNodes": custom_nodes_schema(),
+                },
                 "required": ["pipeline"],
                 "additionalProperties": false,
             }),
@@ -125,6 +150,7 @@ pub fn specs() -> Vec<ToolSpec> {
                     },
                     "overwrite": { "type": "boolean", "default": false, "description": "Replace files that already exist in the output folder." },
                     "timeoutSeconds": { "type": "integer", "minimum": 1, "description": "Stop the run after this many seconds. The server's own limit applies too." },
+                    "customNodes": custom_nodes_schema(),
                 },
                 "required": ["pipeline", "inputs", "output"],
                 "additionalProperties": false,
@@ -246,14 +272,26 @@ fn to_value(value: &impl Serialize) -> Result<Value, Failure> {
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct ValidateArguments {
     pipeline: String,
+    #[serde(default)]
+    custom_nodes: Vec<String>,
 }
 
-fn validate_pipeline(arguments: &ValidateArguments) -> Result<Value, Failure> {
+/// The module files a call names: absolute paths inside the allowed folders.
+fn module_paths(paths: &[String], roots: &AllowedRoots) -> Result<Vec<PathBuf>, Failure> {
+    if paths.len() > MAX_CUSTOM_NODES {
+        return Err(invalid(format!("Give at most {MAX_CUSTOM_NODES} custom node modules.")));
+    }
+    paths.iter().map(|path| roots.existing(path)).collect()
+}
+
+fn validate_pipeline(arguments: &ValidateArguments, context: &ToolContext) -> Result<Value, Failure> {
+    let modules = module_paths(&arguments.custom_nodes, &context.roots)?;
     let pipeline = read_pipeline_text(&arguments.pipeline)?;
-    to_value(&check(&pipeline, &Registry::builtin()))
+    let Gathered { registry, .. } = gather(&pipeline, &modules, context.hub.as_deref())?;
+    to_value(&check(&pipeline, &registry))
 }
 
 #[derive(Deserialize)]
@@ -267,6 +305,8 @@ struct RunArguments {
     #[serde(default)]
     overwrite: bool,
     timeout_seconds: Option<u64>,
+    #[serde(default)]
+    custom_nodes: Vec<String>,
 }
 
 /// A delivered file.
@@ -352,12 +392,14 @@ fn run_pipeline(arguments: &RunArguments, context: &ToolContext) -> Result<Value
         .map(|path| roots.existing(path))
         .collect::<Result<Vec<PathBuf>, Failure>>()?;
     let output = roots.folder(&arguments.output)?;
+    let modules = module_paths(&arguments.custom_nodes, roots)?;
     let pipeline = read_pipeline_text(&arguments.pipeline)?;
-    let engine = Engine::builtin();
-    let missing = missing_nodes(&pipeline, engine.registry());
+    let missing = missing_nodes(&pipeline, &Registry::builtin());
     if !missing.is_empty() {
         return Err(not_native(&missing));
     }
+    let registry = prepare(&pipeline, &modules, context.hub.as_deref(), MISSING_MODULE_HINT)?;
+    let engine = Engine::new(registry);
     let rules = InputRules::new(&arguments.globs, Some(output.clone()), MAX_RUN_FILES)?;
     let files = collect(&inputs, &rules)?;
     let limits = ItemLimits::default();
@@ -443,7 +485,7 @@ pub fn call(name: &str, raw: &Map<String, Value>, context: &ToolContext) -> Resu
             }
             list_nodes()
         }
-        "validate_pipeline" => validate_pipeline(&arguments(raw)?),
+        "validate_pipeline" => validate_pipeline(&arguments(raw)?, context),
         "run_pipeline" => run_pipeline(&arguments(raw)?, context),
         "inspect_image" => inspect_image(&arguments(raw)?, context),
         other => Err(invalid(format!("There is no tool named {other}."))),
@@ -495,6 +537,7 @@ mod tests {
             roots: Arc::new(AllowedRoots::default()),
             cancel: Arc::new(AtomicBool::new(false)),
             timeout: Duration::from_secs(5),
+            hub: None,
         };
         let value = call("list_nodes", &Map::new(), &context).unwrap();
         let resize = value["nodes"]

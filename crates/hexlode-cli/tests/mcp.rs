@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use assert_cmd::Command;
 use hexlode_engine::ItemLimits;
+use hexlode_engine::custom::sha256_hex;
 use hexlode_engine::inspect::inspect_file;
 use hexlode_format::ItemFormat;
 use serde_json::{Value, json};
@@ -232,6 +233,90 @@ fn mcp_lists_checks_runs_and_inspects_inside_the_allowed_folder() {
 
     let unknown = client.request("tools/call", json!({ "name": "delete_everything", "arguments": {} }));
     assert!(unknown["error"].is_object());
+
+    assert_eq!(client.close().code(), Some(0));
+}
+
+/// Files, then the custom node with this SHA-256, then Output.
+fn custom_pipeline(sha256: &str) -> String {
+    let node = |id: &str, node_type: &str| {
+        json!({ "id": id, "type": node_type, "settings": {}, "position": { "x": 0, "y": 0 } })
+    };
+    json!({
+        "format": "hexlode-pipeline",
+        "version": 2,
+        "name": "Invert",
+        "pipeline": {
+            "nodes": [node("files", "files"), node("invert", &format!("custom:{sha256}")), node("output", "output")],
+            "connections": [
+                { "id": "a", "source": "files", "sourcePort": "out", "target": "invert" },
+                { "id": "b", "source": "invert", "sourcePort": "out", "target": "output" },
+            ],
+        },
+        "requires": { "customNodes": [{ "id": "@test/invert@1.0.0", "sha256": sha256 }] },
+    })
+    .to_string()
+}
+
+#[test]
+fn mcp_runs_custom_nodes_from_modules_inside_the_allowed_folder() {
+    let allowed = TempDir::new().unwrap();
+    let outside = TempDir::new().unwrap();
+    let module = wat::parse_str(include_str!("../../hexlode-engine/tests/fixtures/invert.wat")).unwrap();
+    let sha256 = sha256_hex(&module);
+    let inside = allowed.path().join("invert.wasm");
+    fs::write(&inside, &module).unwrap();
+    fs::write(outside.path().join("invert.wasm"), &module).unwrap();
+    let photo = allowed.path().join("photo.png");
+    fs::copy(fixture("photo.png"), &photo).unwrap();
+    let pipeline = custom_pipeline(&sha256);
+    let mut client = Client::start(allowed.path());
+    client.request(
+        "initialize",
+        json!({
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "clientInfo": { "name": "hexlode-test", "version": "0.0.0" },
+        }),
+    );
+    client.send(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }));
+
+    let validation = client.call("validate_pipeline", json!({ "pipeline": pipeline }));
+    assert_eq!(validation["structuredContent"]["missingCustomNodes"][0]["sha256"], sha256.as_str());
+    let validation = client.call("validate_pipeline", json!({ "pipeline": pipeline, "customNodes": [text(&inside)] }));
+    assert_eq!(validation["structuredContent"]["missingCustomNodes"], json!([]));
+
+    // The server was started without --hub, so a module not given is missing.
+    let out = allowed.path().join("out");
+    let missing = client.call(
+        "run_pipeline",
+        json!({ "pipeline": pipeline, "inputs": [text(&photo)], "output": text(&out) }),
+    );
+    assert_eq!(missing["isError"], true);
+    assert_eq!(missing["structuredContent"]["error"]["code"], "custom_node_missing");
+    let escape = client.call(
+        "run_pipeline",
+        json!({
+            "pipeline": pipeline,
+            "inputs": [text(&photo)],
+            "output": text(&out),
+            "customNodes": [text(&outside.path().join("invert.wasm"))],
+        }),
+    );
+    assert_eq!(escape["structuredContent"]["error"]["code"], "path_not_allowed");
+    assert!(!out.exists());
+
+    let run = client.call(
+        "run_pipeline",
+        json!({ "pipeline": pipeline, "inputs": [text(&photo)], "output": text(&out), "customNodes": [text(&inside)] }),
+    );
+    assert_eq!(run["isError"], false, "{run}");
+    let delivered = PathBuf::from(run["structuredContent"]["delivered"][0]["path"].as_str().unwrap());
+    let decoded = inspect_file(&fs::read(&delivered).unwrap(), &ItemLimits::default()).unwrap();
+    assert_eq!((decoded.format, decoded.width, decoded.height), (ItemFormat::Png, 48, 32));
+    // Red on the left half becomes cyan.
+    let left = decoded.pixels.pixel(4, 16).unwrap();
+    assert!(left[0] <= 2 && left[1] >= 253 && left[2] >= 253, "{left:?}");
 
     assert_eq!(client.close().code(), Some(0));
 }

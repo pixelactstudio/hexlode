@@ -18,6 +18,12 @@
 //!   [`commands::validate::check`], [`commands::run::execute`] and
 //!   [`commands::inspect::inspect_path`] as tools, inside the folders `--allow` names. Their
 //!   results are `Serialize`, so the tool results are the same JSON that `--json` prints.
+//! - **Custom nodes.** [`custom_nodes::prepare`] loads the modules a pipeline needs from files and
+//!   a Hub into a registry for [`hexlode_engine::Engine::new`], and refuses a pipeline whose
+//!   modules nobody gave with `custom_node_missing`.
+//! - **Custom nodes.** [`custom_nodes::prepare`] loads the modules a pipeline needs from files and
+//!   a Hub into a registry for [`hexlode_engine::Engine::new`], and refuses a pipeline whose
+//!   modules nobody gave with `custom_node_missing`.
 //! - **Progress.** [`progress::Progress`] turns run events into lines on stderr. Any closure
 //!   taking a [`hexlode_engine::RunEvent`] can take its place in [`commands::run::execute`].
 
@@ -25,6 +31,7 @@
 
 pub mod cli;
 pub mod commands;
+pub mod custom_nodes;
 pub mod exit;
 pub mod inputs;
 pub mod paths;

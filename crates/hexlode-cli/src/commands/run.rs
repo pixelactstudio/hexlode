@@ -5,15 +5,17 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use hexlode_engine::custom::missing_custom_nodes;
 use hexlode_engine::limits::MAX_SOURCES;
 use hexlode_engine::{
-    DirectoryOptions, DirectoryOutput, Engine, ItemLimits, RunError, RunEvent, RunLimits,
+    DirectoryOptions, DirectoryOutput, Engine, ItemLimits, Registry, RunError, RunEvent, RunLimits,
     RunOptions, SourceItem,
 };
 use hexlode_format::ValidPipeline;
 
 use crate::cli::RunArgs;
 use crate::commands::validate::{missing_nodes, not_native};
+use crate::custom_nodes::{COMMAND_LINE_HINT, Hub, missing_failure, prepare};
 use crate::exit::{Exit, Failure};
 use crate::inputs::{InputFile, InputRules, collect};
 use crate::pipeline_source::read_pipeline;
@@ -57,7 +59,8 @@ pub fn check_sources(files: &[InputFile], limits: &ItemLimits) -> (Vec<SourceIte
 }
 
 /// Runs a pipeline over checked sources and delivers into a folder, sending every event to
-/// `events`. Node types this build cannot run are refused before anything is written.
+/// `events`. Node types this build cannot run, and custom nodes without their module in the
+/// engine's registry, are refused before anything is written.
 pub fn execute(
     engine: &Engine,
     request: RunRequest<'_>,
@@ -66,6 +69,10 @@ pub fn execute(
     let missing = missing_nodes(request.pipeline, engine.registry());
     if !missing.is_empty() {
         return Err(not_native(&missing));
+    }
+    let missing = missing_custom_nodes(request.pipeline, engine.registry());
+    if !missing.is_empty() {
+        return Err(missing_failure(&missing, ""));
     }
     let RunRequest {
         pipeline,
@@ -108,6 +115,7 @@ pub fn execute(
                 format!("A run takes at most {max} files."),
             ),
             RunError::Threads(message) => Failure::new(Exit::Internal, "threads_failed", message),
+            RunError::MissingCustomNodes(missing) => missing_failure(&missing, ""),
         })?;
     // Dropping the store removes its staging folder.
     drop(store);
@@ -143,11 +151,13 @@ fn canonical(path: &Path) -> Option<PathBuf> {
 /// Runs the command line's pipeline.
 pub fn command(args: &RunArgs) -> Result<Exit, Failure> {
     let pipeline = read_pipeline(&args.pipeline)?;
-    let engine = Engine::builtin();
-    let missing = missing_nodes(&pipeline, engine.registry());
+    let missing = missing_nodes(&pipeline, &Registry::builtin());
     if !missing.is_empty() {
         return Err(not_native(&missing));
     }
+    let hub = Hub::from_option(args.custom.hub.as_deref())?;
+    let registry = prepare(&pipeline, &args.custom.custom_nodes, hub.as_ref(), COMMAND_LINE_HINT)?;
+    let engine = Engine::new(registry);
     let rules = InputRules::new(&args.globs, canonical(&args.output), MAX_SOURCES)?;
     let files = collect(&args.inputs, &rules)?;
     let cancel = Arc::new(AtomicBool::new(false));

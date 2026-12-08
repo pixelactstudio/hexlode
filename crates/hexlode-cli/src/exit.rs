@@ -14,7 +14,8 @@ pub enum Exit {
     ItemsFailed,
     /// The command line is wrong. Code 2, as clap uses for its own errors.
     Usage,
-    /// The pipeline was refused, or uses node types this build cannot run. Code 3.
+    /// The pipeline was refused, uses node types this build cannot run, or needs a custom node
+    /// module that was not given or was refused. Code 3.
     Pipeline,
     /// An input could not be read, or was refused because it is not an image Hexlode takes.
     /// Code 4.
