@@ -90,6 +90,39 @@ describe("POST /v1/keys", () => {
     );
     expect(await db.$count(apikey, eq(apikey.referenceId, person.id))).toBe(API_KEY_MAX_PER_USER);
   });
+
+  it("holds the limit when requests arrive at the same time", async () => {
+    const person = await signedInPerson();
+    const room = 2;
+    for (let index = 0; index < API_KEY_MAX_PER_USER - room; index += 1) await apiKeyFor(app, person, `Key ${index}`);
+
+    const responses = await Promise.all(
+      Array.from({ length: 8 }, (_, index) =>
+        call(app, "/v1/keys", { method: "POST", cookie: person.cookie, json: { name: `Racing ${index}` } }),
+      ),
+    );
+    const statuses = responses.map((response) => response.status);
+    expect(statuses.filter((status) => status === 201)).toHaveLength(room);
+    expect(statuses.filter((status) => status === 409)).toHaveLength(8 - room);
+    for (const response of responses.filter((candidate) => candidate.status === 409)) {
+      await expectError(response, 409, "API_KEY_LIMIT");
+    }
+    expect(await db.$count(apikey, eq(apikey.referenceId, person.id))).toBe(API_KEY_MAX_PER_USER);
+  });
+
+  it("is held by the database too, whoever inserts the key", async () => {
+    const person = await signedInPerson();
+    const row = (index: number) => ({
+      id: `limit-${person.id}-${index}`,
+      referenceId: person.id,
+      key: `hash-${index}`,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    for (let index = 0; index < API_KEY_MAX_PER_USER; index += 1) await db.insert(apikey).values(row(index));
+    await expect(db.insert(apikey).values(row(API_KEY_MAX_PER_USER))).rejects.toThrow();
+    expect(await db.$count(apikey, eq(apikey.referenceId, person.id))).toBe(API_KEY_MAX_PER_USER);
+  });
 });
 
 describe("GET /v1/keys", () => {

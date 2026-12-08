@@ -1,9 +1,9 @@
-import { type PipelineFile, PipelineFileSchema } from '@hexlode/api-contract/client'
+import { type HubPipelineFile, HubPipelineFileSchema } from '@hexlode/api-contract/client'
 
 import type { NodeRegistry } from '@hexlode/core/engine'
 import { importPipelineFile, type NamedPipeline, pipelineFileData } from '@hexlode/format'
 
-/** The pipeline cannot go to the Hub: it is too large, or has more nodes than the Hub keeps. */
+/** The pipeline cannot go to the Hub: it is larger than the Hub accepts. */
 export class HubPipelineFileError extends Error {
   constructor() {
     super(
@@ -14,21 +14,13 @@ export class HubPipelineFileError extends Error {
 }
 
 /*
- * The Hub's API stores a pipeline file with the nodes and connections at the top level, while the
- * `.hexlode` file the app writes keeps them under `pipeline`. These two functions are the only
- * place that knows both shapes.
+ * The Hub stores the `.hexlode` file as the app writes it, tool and custom nodes included. These two
+ * functions are the app's way in and out of it.
  */
 
-/** The pipeline file as the Hub accepts it. Throws HubPipelineFileError when the Hub would refuse it. */
-export function toHubPipelineFile(named: NamedPipeline): PipelineFile {
-  const { format, version, name, pipeline } = pipelineFileData(named)
-  const parsed = PipelineFileSchema.safeParse({
-    format,
-    version,
-    name,
-    nodes: pipeline.nodes,
-    connections: pipeline.connections,
-  })
+/** The pipeline's file, as the Hub takes it. Throws HubPipelineFileError when it is too large. */
+export function toHubPipelineFile(named: NamedPipeline): HubPipelineFile {
+  const parsed = HubPipelineFileSchema.safeParse(pipelineFileData(named))
   if (!parsed.success) throw new HubPipelineFileError()
   return parsed.data
 }
@@ -37,12 +29,6 @@ export function toHubPipelineFile(named: NamedPipeline): PipelineFile {
  * A Hub pipeline as the app's own pipeline, checked against the registry like an imported file.
  * Throws the same PipelineFileError an import would.
  */
-export function fromHubPipelineFile(file: PipelineFile, registry: NodeRegistry): NamedPipeline {
-  const text = JSON.stringify({
-    format: file.format,
-    version: file.version,
-    name: file.name,
-    pipeline: { nodes: file.nodes, connections: file.connections },
-  })
-  return importPipelineFile(text, registry)
+export function fromHubPipelineFile(file: HubPipelineFile, registry: NodeRegistry): NamedPipeline {
+  return importPipelineFile(JSON.stringify(file), registry)
 }

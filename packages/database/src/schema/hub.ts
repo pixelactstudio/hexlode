@@ -18,8 +18,13 @@ import { user } from "./auth";
 import { bytea } from "./bytea";
 
 /**
- * A pipeline published to the Hub. `pipeline` holds the whole `.hexlode` file as published; `tool`
- * repeats its `tool` block so lists can show which pipelines are tools without reading the file.
+ * A pipeline published to the Hub. `pipeline` holds the whole `.hexlode` file, migrated to the
+ * current version and checked by `@hexlode/format` before it is written. It is the one source of
+ * truth for the graph, the tool and the custom nodes the pipeline needs; lists read whether it is a
+ * tool and how many nodes it has from the file.
+ *
+ * `star_count` counts the `hub_star` rows of the pipeline. A trigger on `hub_star` keeps it in step
+ * (migration 0002), so stars removed with a deleted user lower it too.
  */
 export const hubPipeline = pgTable(
   "hub_pipeline",
@@ -32,7 +37,6 @@ export const hubPipeline = pgTable(
     title: text("title").notNull(),
     description: text("description").default("").notNull(),
     pipeline: jsonb("pipeline").$type<Record<string, unknown>>().notNull(),
-    tool: jsonb("tool").$type<Record<string, unknown>>(),
     visibility: text("visibility").$type<HubPipelineVisibility>().default("public").notNull(),
     forkOf: uuid("fork_of").references((): AnyPgColumn => hubPipeline.id, { onDelete: "set null" }),
     starCount: integer("star_count").default(0).notNull(),
@@ -72,7 +76,8 @@ export const hubStar = pgTable(
 
 /**
  * A custom node: a WebAssembly module addressed by the SHA-256 of its bytes. The manifest is what
- * the uploader declared; `manifest_verified` stays false until the module itself is checked.
+ * the uploader declared; `manifest_verified` stays false until the module itself is checked. An
+ * archived node leaves the lists but stays readable by its hash, so pipelines that use it still run.
  */
 export const hubNode = pgTable(
   "hub_node",

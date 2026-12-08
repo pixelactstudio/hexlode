@@ -24,6 +24,7 @@ import {
 } from "./hub-pipelines.commands";
 import { presentPipeline, presentPipelineSummary } from "./hub-pipelines.presenter";
 import { findPipelineDetail, findReadablePipeline, listPipelines } from "./hub-pipelines.queries";
+import { storablePipelineFile } from "./pipeline-file";
 
 const listRoute = implementRoute(hubPipelinesListRoute, [] as const);
 const getRoute = implementRoute(hubPipelinesGetRoute, [] as const);
@@ -72,7 +73,7 @@ export function createHubPipelineRoutes(database: Database) {
         title: body.title,
         description: body.description,
         visibility: body.visibility,
-        pipeline: body.pipeline,
+        pipeline: await storablePipelineFile(database, body.pipeline),
       });
       return c.json(await presentById(id, caller.userId), 201);
     }),

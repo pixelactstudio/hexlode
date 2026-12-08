@@ -16,7 +16,8 @@ export const hubNodesListRoute = defineContractRoute(HUB_NODES_BASE_PATH, {
   path: "/",
   tags,
   summary: "List custom nodes",
-  description: "Lists published custom nodes, newest first. Search names with `q` and page with `cursor`.",
+  description:
+    "Lists published custom nodes, newest first, without archived ones. Search names with `q` and page with `cursor`.",
   operationId: "hubNodesList",
   request: { query: HubNodeListQuerySchema },
   responses: {
@@ -30,7 +31,8 @@ export const hubNodesGetRoute = defineContractRoute(HUB_NODES_BASE_PATH, {
   path: "/{sha256}",
   tags,
   summary: "Get a custom node",
-  description: "Returns a custom node's manifest and metadata, without its module.",
+  description:
+    "Returns a custom node's manifest and metadata, without its module. Archived nodes are returned too, with `archivedAt` set, so pipelines that use them still open.",
   operationId: "hubNodesGet",
   request: { params: HubNodeParamsSchema },
   responses: {
@@ -57,13 +59,29 @@ export const hubNodesUploadRoute = defineContractRoute(HUB_NODES_BASE_PATH, {
   },
 });
 
+export const hubNodesArchiveRoute = defineContractRoute(HUB_NODES_BASE_PATH, {
+  method: "post",
+  path: "/{sha256}/archive",
+  tags,
+  security: SESSION_OR_KEY_SECURITY,
+  summary: "Archive a custom node",
+  description:
+    "Takes a custom node the caller published out of the list. Its metadata and module stay readable by hash, and pipelines may still list it, so pipelines that use it keep working. Archiving twice answers 409.",
+  operationId: "hubNodesArchive",
+  request: { params: HubNodeParamsSchema },
+  responses: {
+    200: jsonContent(HubNodeSchema, "The archived custom node"),
+    ...errorResponses(400, 401, 403, 404, 409),
+  },
+});
+
 export const hubNodesDownloadRoute = defineContractRoute(HUB_NODES_BASE_PATH, {
   method: "get",
   path: "/{sha256}/module",
   tags,
   summary: "Download a custom node's module",
   description:
-    "Returns the WebAssembly module. Its address is its hash, so responses are cacheable forever; check the hash after download.",
+    "Returns the WebAssembly module, archived or not, so pipelines that use it keep working. Its address is its hash, so responses are cacheable forever; check the hash after download.",
   operationId: "hubNodesDownload",
   request: { params: HubNodeParamsSchema },
   responses: {

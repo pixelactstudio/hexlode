@@ -36,6 +36,14 @@ function useDebounced(value: string, delayMs: number) {
   return debounced
 }
 
+function NodeCount({ count }: { count: number }) {
+  return (
+    <Text type="supporting" hasTabularNumbers>
+      {count} {count === 1 ? 'node' : 'nodes'}
+    </Text>
+  )
+}
+
 function StarCount({ count }: { count: number }) {
   return (
     <HStack gap={1} vAlign="center">
@@ -47,7 +55,7 @@ function StarCount({ count }: { count: number }) {
   )
 }
 
-/** One pipeline in the list: title, a line of description, who published it and its stars. */
+/** One pipeline in the list: title, a line of description, who published it, its size and its stars. */
 function HubListItem({ pipeline }: { pipeline: HubPipelineSummary }) {
   return (
     <ListItem
@@ -68,6 +76,7 @@ function HubListItem({ pipeline }: { pipeline: HubPipelineSummary }) {
       endContent={
         <HStack gap={2} vAlign="center">
           {pipeline.isTool ? <Token label="Tool" size="sm" /> : null}
+          <NodeCount count={pipeline.nodeCount} />
           <StarCount count={pipeline.starCount} />
         </HStack>
       }

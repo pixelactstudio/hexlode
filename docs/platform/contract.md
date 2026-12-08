@@ -186,7 +186,7 @@ them locally.
 - Drizzle and PostgreSQL 17 (`@hexlode/database`). Migrations come only from `drizzle-kit generate`
   in CI and run at API container start. ADR 0006 (dormant database) is superseded.
 - Routes (`/v1`): Hub pipelines (list with search and cursor, get, create, update, archive, star,
-  unstar, fork), Hub custom nodes (list, get, upload module, download module by sha256), API keys
+  unstar, fork), Hub custom nodes (list, get, upload module, archive, download module by sha256), API keys
   (list, create, revoke), runs (`POST /v1/runs`, multipart pipeline plus files, returns a zip; off
   unless `HEXLODE_RUNS_ENABLED=true`), compose (`POST /v1/compose`, prompt plus optional current
   pipeline, returns a validated pipeline; off unless `ANTHROPIC_API_KEY` is set). `/health`.

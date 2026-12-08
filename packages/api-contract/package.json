@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^8.5.0",
+    "@hexlode/format": "workspace:*",
     "@hono/zod-openapi": "catalog:",
     "zod": "catalog:"
   },

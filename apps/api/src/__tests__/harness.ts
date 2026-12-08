@@ -69,20 +69,23 @@ export async function readJson(response: Response): Promise<Record<string, unkno
   return (await response.json()) as Record<string, unknown>;
 }
 
+/** A `.hexlode` file as the Studio writes it: Files, Resize and Output in a line. */
 export function pipelineFile(overrides: Record<string, unknown> = {}) {
   return {
     format: "hexlode-pipeline",
     version: 2,
     name: "Shrink for the web",
-    nodes: [
-      { id: "input", type: "input", settings: {}, position: { x: 0, y: 0 } },
-      { id: "resize", type: "resize", settings: { width: 1200 }, position: { x: 240, y: 0 } },
-      { id: "output", type: "output", settings: { format: "webp" }, position: { x: 480, y: 0 } },
-    ],
-    connections: [
-      { id: "c1", source: "input", sourcePort: "image", target: "resize" },
-      { id: "c2", source: "resize", sourcePort: "image", target: "output" },
-    ],
+    pipeline: {
+      nodes: [
+        { id: "files", type: "files", settings: {}, position: { x: 0, y: 0 } },
+        { id: "resize", type: "resize", settings: { mode: "width", width: 1200 }, position: { x: 240, y: 0 } },
+        { id: "output", type: "output", settings: { destination: "zip" }, position: { x: 480, y: 0 } },
+      ],
+      connections: [
+        { id: "c1", source: "files", sourcePort: "out", target: "resize" },
+        { id: "c2", source: "resize", sourcePort: "out", target: "output" },
+      ],
+    },
     ...overrides,
   };
 }
@@ -97,6 +100,7 @@ export const PIPELINE_SUMMARY_KEYS = [
   "description",
   "visibility",
   "isTool",
+  "nodeCount",
   "starCount",
   "owner",
   "forkedFrom",
@@ -114,5 +118,6 @@ export const NODE_KEYS = [
   "sizeBytes",
   "owner",
   "createdAt",
+  "archivedAt",
 ] as const;
 export const API_KEY_KEYS = ["id", "name", "start", "createdAt", "expiresAt", "lastUsedAt"] as const;

@@ -32,7 +32,7 @@ describe("the client entry", () => {
     const graph = importGraph("client.ts");
     expect(graph.size).toBeGreaterThan(5);
     const packages = new Set([...graph.values()].flat());
-    expect([...packages].sort()).toEqual(["@asteasolutions/zod-to-openapi", "zod"]);
+    expect([...packages].sort()).toEqual(["@asteasolutions/zod-to-openapi", "@hexlode/format", "zod"]);
   });
 
   it("exports the schemas the web app parses responses with", () => {

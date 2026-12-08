@@ -54,7 +54,8 @@ export const hubPipelinesCreateRoute = defineContractRoute(HUB_PIPELINES_BASE_PA
   tags,
   security: SESSION_OR_KEY_SECURITY,
   summary: "Publish a pipeline",
-  description: "Publishes a pipeline file to the Hub under the caller's name.",
+  description:
+    "Publishes a `.hexlode` pipeline file to the Hub under the caller's name. The API migrates the file to the current version and checks it with the format's own parser: known node types or listed custom nodes, valid settings, connections between real ports, no loops and tool pins that name real settings. Each custom node in `requires` must be published to the Hub. A file that fails these checks answers 400 with code `INVALID_PIPELINE` and the reason in `details.reason`, or `UNKNOWN_CUSTOM_NODE`. The stored file is returned as the Hub keeps it.",
   operationId: "hubPipelinesCreate",
   request: { body: jsonBody(CreateHubPipelineBodySchema) },
   responses: {
@@ -69,7 +70,8 @@ export const hubPipelinesUpdateRoute = defineContractRoute(HUB_PIPELINES_BASE_PA
   tags,
   security: SESSION_OR_KEY_SECURITY,
   summary: "Update a pipeline",
-  description: "Changes the title, description, visibility or file of a pipeline the caller owns.",
+  description:
+    "Changes the title, description, visibility or file of a pipeline the caller owns. A new file is checked and migrated as on publish.",
   operationId: "hubPipelinesUpdate",
   request: { params: HubPipelineSlugParamsSchema, body: jsonBody(UpdateHubPipelineBodySchema) },
   responses: {

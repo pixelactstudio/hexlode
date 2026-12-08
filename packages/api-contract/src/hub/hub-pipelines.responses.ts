@@ -1,6 +1,6 @@
 import { z } from "../lib/zod";
 
-import { PipelineFileSchema } from "./pipeline-file";
+import { HubPipelineFileSchema } from "./pipeline-file";
 import { HubPipelineSlugSchema, HubPipelineVisibilitySchema } from "./hub-pipelines.validators";
 
 const timestampSchema = z.iso.datetime({ offset: true });
@@ -17,7 +17,8 @@ export const HubPipelineSummarySchema = z
     title: z.string(),
     description: z.string(),
     visibility: HubPipelineVisibilitySchema,
-    isTool: z.boolean().openapi({ description: "Whether the pipeline publishes a Tool with pinned settings." }),
+    isTool: z.boolean().openapi({ description: "Whether the pipeline file has a `tool` block." }),
+    nodeCount: z.number().int().nonnegative().openapi({ description: "How many nodes the pipeline file has." }),
     starCount: z.number().int().nonnegative(),
     owner: HubAuthorSchema,
     forkedFrom: HubPipelineSlugSchema.nullable().openapi({
@@ -30,7 +31,7 @@ export const HubPipelineSummarySchema = z
   .openapi("HubPipelineSummary");
 
 export const HubPipelineSchema = HubPipelineSummarySchema.extend({
-  pipeline: PipelineFileSchema,
+  pipeline: HubPipelineFileSchema,
   starredByMe: z.boolean(),
   archivedAt: timestampSchema.nullable(),
 })

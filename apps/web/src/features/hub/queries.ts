@@ -81,7 +81,7 @@ export function useStarPipeline(pipeline: HubPipeline) {
   const { client, baseUrl } = useApiConnection()
   const queryClient = useQueryClient()
   const key = apiQueryKeys.hubPipeline(baseUrl, pipeline.slug)
-  const nodeCount = pipeline.pipeline.nodes.length
+  const { nodeCount } = pipeline
   return useMutation({
     mutationFn: (starred: boolean) =>
       starred ? client.hub.star(pipeline.slug) : client.hub.unstar(pipeline.slug),
@@ -107,7 +107,7 @@ export function useStarPipeline(pipeline: HubPipeline) {
 export function useForkPipeline(pipeline: HubPipeline) {
   const { client, baseUrl } = useApiConnection()
   const queryClient = useQueryClient()
-  const nodeCount = pipeline.pipeline.nodes.length
+  const { nodeCount } = pipeline
   return useMutation({
     mutationFn: () => client.hub.fork(pipeline.slug),
     onSuccess: (fork) => {
