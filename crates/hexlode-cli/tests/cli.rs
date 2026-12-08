@@ -126,7 +126,7 @@ fn validate_reads_files_and_links() {
 
     let file = PipelineFile::import(&fs::read_to_string(&path).unwrap()).unwrap().file;
     let url = format!("https://hexlode.app/tools/shared#{}", link_payload(&file).unwrap());
-    let output = hexlode().args(["validate", "--json", &url]).output().unwrap();
+    let output = hexlode().args(["validate", "--json", url.as_str()]).output().unwrap();
     assert_eq!(output.status.code(), Some(0));
     let result = stdout_json(&output);
     assert_eq!(result["valid"], true);

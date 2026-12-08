@@ -44,27 +44,35 @@ fn read_text(path: &Path) -> Result<String, Failure> {
             format!("{} could not be read: {error}.", path.display()),
         )
     };
-    let file = File::open(path).map_err(unreadable)?;
-    if !file.metadata().map_err(unreadable)?.is_file() {
-        return Err(Failure::new(
-            Exit::Input,
-            "pipeline_unreadable",
-            format!("{} is not a file.", path.display()),
-        ));
-    }
-    let mut bytes = Vec::new();
-    file.take(MAX_PIPELINE_FILE_BYTES as u64 + 1)
-        .read_to_end(&mut bytes)
-        .map_err(unreadable)?;
-    if bytes.len() > MAX_PIPELINE_FILE_BYTES {
-        return Err(Failure::new(
+    let too_large = || {
+        Failure::new(
             Exit::Pipeline,
             "too_large",
             format!(
                 "This .hexlode file is larger than {} MB.",
                 MAX_PIPELINE_FILE_BYTES / 1024 / 1024
             ),
+        )
+    };
+    let file = File::open(path).map_err(unreadable)?;
+    let metadata = file.metadata().map_err(unreadable)?;
+    if !metadata.is_file() {
+        return Err(Failure::new(
+            Exit::Input,
+            "pipeline_unreadable",
+            format!("{} is not a file.", path.display()),
         ));
+    }
+    if metadata.len() > MAX_PIPELINE_FILE_BYTES as u64 {
+        return Err(too_large());
+    }
+    // The file may grow while it is read, so the read is bounded too.
+    let mut bytes = Vec::new();
+    file.take(MAX_PIPELINE_FILE_BYTES as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(unreadable)?;
+    if bytes.len() > MAX_PIPELINE_FILE_BYTES {
+        return Err(too_large());
     }
     String::from_utf8(bytes).map_err(|_| {
         Failure::new(Exit::Pipeline, "not_pipeline_file", "This is not a .hexlode file.")
