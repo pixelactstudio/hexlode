@@ -276,8 +276,10 @@ details? } }`, and every response body is parsed through a public schema. Limits
 15. `crates/hexlode-wasm-host` runs custom nodes natively with wasmtime, bounded by fuel, a memory
     limiter and the same size limits as the browser, and `crates/hexlode-node-sdk` writes custom
     nodes in Rust for `wasm32-unknown-unknown`. The account page uploads and archives custom nodes.
-    **In progress:** the native engine, the CLI and server runs taking custom nodes through the
-    host.
+    The native engine runs `custom:<sha256>` nodes through the host: the CLI takes modules with
+    `--custom-node` or downloads them from a Hub given with `--hub`, checking each against its
+    SHA-256, and server runs read them from the Hub's database. Every host refuses a module whose
+    memory declares no maximum of at most 512 MB.
 
 ### Say it
 
