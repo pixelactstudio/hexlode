@@ -3,8 +3,9 @@ import { db, pool } from "@hexlode/database/client";
 import { createApp } from "./app";
 import {
   QUOTA_WINDOW_MS,
+  RATE_LIMIT_LONGEST_WINDOW_MS,
   RATE_LIMIT_SWEEP_INTERVAL_MS,
-  RATE_LIMIT_WINDOW_MS,
+  RUNS_BODY_MAX_BYTES,
   SERVER_IDLE_TIMEOUT_SECONDS,
   SERVER_MAX_REQUEST_BODY_BYTES,
   SHUTDOWN_GRACE_MS,
@@ -18,7 +19,9 @@ const app = createApp();
 const server = Bun.serve({
   hostname: env.HOST,
   port: env.PORT,
-  maxRequestBodySize: SERVER_MAX_REQUEST_BODY_BYTES,
+  maxRequestBodySize: env.HEXLODE_RUNS_ENABLED === true
+    ? Math.max(SERVER_MAX_REQUEST_BODY_BYTES, RUNS_BODY_MAX_BYTES)
+    : SERVER_MAX_REQUEST_BODY_BYTES,
   idleTimeout: SERVER_IDLE_TIMEOUT_SECONDS,
   fetch: (request, bunServer) => app.fetch(request, { clientAddress: bunServer.requestIP(request)?.address }),
 });
@@ -28,7 +31,8 @@ logger.info("server_started", { port: server.port ?? env.PORT, revision: env.APP
 const rateLimitStore = createPostgresRateLimitStore(db);
 const sweep = setInterval(() => {
   const now = Date.now();
-  const cutoffs = { requests: new Date(now - RATE_LIMIT_WINDOW_MS), quotas: new Date(now - QUOTA_WINDOW_MS) };
+  // Request windows (per minute, and per hour for runs) and daily quotas each keep their own window.
+  const cutoffs = { requests: new Date(now - RATE_LIMIT_LONGEST_WINDOW_MS), quotas: new Date(now - QUOTA_WINDOW_MS) };
   rateLimitStore.sweep(cutoffs).catch((error: unknown) => {
     logger.warn("rate_limit_sweep_failed", describeError(error));
   });

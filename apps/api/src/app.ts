@@ -2,12 +2,21 @@ import { COMPOSE_BASE_PATH } from "@hexlode/api-contract/compose/compose.contrac
 import { API_KEYS_BASE_PATH } from "@hexlode/api-contract/keys/api-keys.contract";
 import { HUB_NODES_BASE_PATH } from "@hexlode/api-contract/hub/hub-nodes.contract";
 import { HUB_PIPELINES_BASE_PATH } from "@hexlode/api-contract/hub/hub-pipelines.contract";
+import { RUNS_PER_CALLER_PER_HOUR } from "@hexlode/api-contract/runs/runs.constants";
+import { RUNS_BASE_PATH } from "@hexlode/api-contract/runs/runs.contract";
 import type { Auth } from "@hexlode/auth";
 import { AUTH_BASE_PATH } from "@hexlode/auth";
 import type { Database } from "@hexlode/database/client";
 import { db } from "@hexlode/database/client";
 
-import { COMPOSE_PROMPTS_PER_USER_PER_DAY, QUOTA_WINDOW_MS, RATE_LIMIT_WINDOW_MS } from "./constants";
+import {
+  COMPOSE_PROMPTS_PER_USER_PER_DAY,
+  QUOTA_WINDOW_MS,
+  RATE_LIMIT_WINDOW_MS,
+  RUNS_MAX_CONCURRENT,
+  RUNS_MAX_CONCURRENT_PER_CALLER,
+  RUNS_RATE_LIMIT_WINDOW_MS,
+} from "./constants";
 import { env } from "./env";
 import { createAuth } from "./lib/auth";
 import { createRouter } from "./lib/hono";
@@ -31,6 +40,9 @@ import { createComposeRoutes } from "./modules/compose/compose.routes";
 import type { Composer } from "./modules/compose/composer";
 import { createHubNodeRoutes } from "./modules/hub-nodes/hub-nodes.routes";
 import { createHubPipelineRoutes } from "./modules/hub-pipelines/hub-pipelines.routes";
+import { loadNativeEngine } from "./modules/runs/native-engine";
+import type { RunsSettings } from "./modules/runs/runs.routes";
+import { createRunRoutes } from "./modules/runs/runs.routes";
 import { createHealthRoutes } from "./routes/health";
 import { mountOpenApi } from "./routes/openapi";
 
@@ -57,6 +69,8 @@ export interface AppOptions {
   logRequests?: boolean;
   revision?: string;
   compose?: ComposeSettings;
+  /** Server runs; tests enable them and pass their own engine and limits. */
+  runs?: Partial<RunsSettings>;
 }
 
 function defaultComposer(): Composer | null {
@@ -72,8 +86,18 @@ export function createApp(options: AppOptions = {}) {
   const clock = options.now ? { now: options.now } : {};
   const limiter = createRateLimiter({ store: rateLimitStore, windowMs: RATE_LIMIT_WINDOW_MS, ...clock });
   const quotaLimiter = createRateLimiter({ store: rateLimitStore, windowMs: QUOTA_WINDOW_MS, ...clock });
+  const runsLimiter = createRateLimiter({ store: rateLimitStore, windowMs: RUNS_RATE_LIMIT_WINDOW_MS, ...clock });
   const configuredComposer = options.compose?.composer;
   const composer = configuredComposer === undefined ? defaultComposer() : configuredComposer;
+  const runs: RunsSettings = {
+    // Strictly true: without env validation the raw string "false" would read as on.
+    enabled: env.HEXLODE_RUNS_ENABLED === true,
+    maxConcurrent: RUNS_MAX_CONCURRENT,
+    maxConcurrentPerCaller: RUNS_MAX_CONCURRENT_PER_CALLER,
+    perCallerPerHour: RUNS_PER_CALLER_PER_HOUR,
+    loadEngine: () => loadNativeEngine(env.HEXLODE_NAPI_PATH, logger),
+    ...options.runs,
+  };
   const revision = options.revision ?? env.APP_REVISION;
 
   const app = createRouter();
@@ -110,6 +134,7 @@ export function createApp(options: AppOptions = {}) {
       logger,
     }),
   );
+  app.route(RUNS_BASE_PATH, createRunRoutes({ settings: runs, limiter: runsLimiter, logger }));
   app.route("/", createHealthRoutes(database, revision, logger));
   mountOpenApi(app, revision);
 

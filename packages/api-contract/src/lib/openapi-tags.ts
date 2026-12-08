@@ -4,6 +4,7 @@ export const OPENAPI_TAG_NAMES = {
   hubNodes: "Hub custom nodes",
   apiKeys: "API keys",
   compose: "Compose",
+  runs: "Runs",
 } as const;
 
 export type OpenApiTagName = (typeof OPENAPI_TAG_NAMES)[keyof typeof OPENAPI_TAG_NAMES];
@@ -25,6 +26,10 @@ export const OPENAPI_TAGS: readonly { name: OpenApiTagName; description: string 
   {
     name: OPENAPI_TAG_NAMES.compose,
     description: "Say it: describe a job in words and get a validated pipeline back, composed by Claude.",
+  },
+  {
+    name: OPENAPI_TAG_NAMES.runs,
+    description: "Run a pipeline on the server's native engine, when the server enables it.",
   },
 ];
 

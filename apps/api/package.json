@@ -21,6 +21,7 @@
     "@hexlode/format": "workspace:*",
     "@hono/zod-openapi": "catalog:",
     "@t3-oss/env-core": "catalog:",
+    "client-zip": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
     "zod": "catalog:"

@@ -35,6 +35,10 @@ export const env = createEnv({
     /** Turns on `POST /v1/compose`. Without it the route answers 404. */
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
     COMPOSE_MODEL: z.enum(COMPOSE_MODELS).default(DEFAULT_COMPOSE_MODEL),
+    /** Server runs (`POST /v1/runs`) answer 404 unless this is true (ADR 0024). */
+    HEXLODE_RUNS_ENABLED: z.stringbool().default(false),
+    /** The native engine's Node-API library (`.node`). Runs answer 503 while it is missing. */
+    HEXLODE_NAPI_PATH: z.string().min(1).optional(),
   },
   shared: {
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),

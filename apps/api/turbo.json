@@ -1,0 +1,20 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test:integration": {
+      "description": "Run the API's integration tests, which also run pipelines through the native binding when HEXLODE_NAPI_PATH names it, so they rerun when its Rust sources change.",
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/database/drizzle/**",
+        "$TURBO_ROOT$/packages/conformance/fixtures/**",
+        "$TURBO_ROOT$/Cargo.toml",
+        "$TURBO_ROOT$/Cargo.lock",
+        "$TURBO_ROOT$/crates/*/Cargo.toml",
+        "$TURBO_ROOT$/crates/*/build.rs",
+        "$TURBO_ROOT$/crates/*/src/**"
+      ],
+      "env": ["HEXLODE_NAPI_PATH"]
+    }
+  }
+}

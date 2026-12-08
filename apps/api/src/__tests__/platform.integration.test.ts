@@ -86,6 +86,7 @@ describe("GET /openapi.json", () => {
         "hubPipelinesStar",
         "hubPipelinesUnstar",
         "hubPipelinesUpdate",
+        "runsCreate",
       ].toSorted(),
     );
   });

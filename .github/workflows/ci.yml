@@ -249,7 +249,8 @@ jobs:
       ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.gate-passed != 'true' &&
       needs.autofix.result != 'failure' && needs.autofix.outputs.stop != 'true' && needs.plan.outputs.node == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # The integration suite first builds the native binding in release mode.
+    timeout-minutes: ${{ matrix.suite == 'integration' && 50 || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -269,6 +270,20 @@ jobs:
         uses: ./.github/actions/setup-rust
         with:
           cache-key: napi
+
+      # Optimised like the image's build, without its slow whole-program steps. The tests load the
+      # library from HEXLODE_NAPI_PATH and skip the native cases when it is unset.
+      - name: Build the native binding
+        if: matrix.suite == 'integration'
+        env:
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+        run: |
+          cargo build --release --package hexlode-napi --locked
+          addon="$RUNNER_TEMP/hexlode-napi/hexlode.node"
+          mkdir -p "$(dirname "$addon")"
+          cp target/release/libhexlode_napi.so "$addon"
+          echo "HEXLODE_NAPI_PATH=$addon" >> "$GITHUB_ENV"
 
       - name: Run the ${{ matrix.suite }} tests
         env:
@@ -303,10 +318,13 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
-      # The N-API binding links against symbols only Node provides, so its tests run from the API.
+      # The N-API binding links against symbols only Node provides, so its Node glue is tested from
+      # the API; its boundary checks and runner build without that glue and run here.
       - name: Tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: cargo test --workspace --locked --exclude hexlode-napi
+        run: |
+          cargo test --workspace --locked --exclude hexlode-napi
+          cargo test --package hexlode-napi --no-default-features --locked
 
       # Advisories land without a code change, so the nightly checks them instead of every run.
       - name: Licenses, bans and sources (cargo deny)
