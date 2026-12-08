@@ -49,7 +49,8 @@ module's own error code.
 
 `module_too_large`, `invalid_module` (not WebAssembly, or does not compile), `hash_mismatch`,
 `has_imports`, `missing_export`, `bad_signature`, `abi_version`, `bad_manifest`, `out_of_memory`,
-`timeout`, `trap`, `bad_output` and `guest_error` (a negative result from `hexlode_process`).
+`timeout`, `trap`, `bad_output` and `guest_error` (a negative result from `hexlode_process`). The
+native engine adds `custom_node_missing` for a pipeline whose module was not given.
 
 ## The native host and the SDK
 
@@ -84,6 +85,34 @@ in the browser's order, and reports the same codes.
   `invalid_module` rather than `bad_signature`; modules with more than one memory do too. The
   settings object reaches the module with its keys in sorted order rather than the manifest's.
 
+### Custom nodes in the native engine
+
+`hexlode-engine` runs a `custom:<sha256>` node through the host, as the browser engine does: one
+image in, turned upright first, and the module's pixels out.
+
+- **Callers bring the modules.** `CustomNodes` loads the bytes a caller gives under a SHA-256 with
+  `Host::load_expecting` and registers each module under its full node type, so the registry still
+  says exactly which types a pipeline lacks. The engine never fetches a module itself.
+- **A missing module refuses the run before it starts** with `custom_node_missing`, naming each
+  node by the id `requires` gives it and its SHA-256. Settings the module's manifest refuses fail
+  with `bad_settings`; callers check them before the run with `CustomNodes::check`.
+- **Compiled modules are shared, instances never are.** One process-wide host compiles each module
+  once and every worker thread calls it with a store of its own. A run that uses custom nodes
+  reserves 512 MB of module memory per worker in its memory budget. Cancellation is checked before
+  each call; fuel bounds the call itself.
+- **Failures keep the host's code**, such as `trap`, `timeout` or `out_of_memory`, as item failures.
+
+The CLI's `run`, `validate` and `watch` take `--custom-node FILE.wasm`, repeatable, matched to
+`requires.customNodes` by the SHA-256 of the file's bytes, and `--hub URL` (or `HEXLODE_HUB_URL`),
+which downloads the modules not given from `GET {URL}/v1/hub/nodes/{sha256}/module`. A Hub must be
+`https`, or `http` on `localhost`, `127.0.0.1` or `[::1]`; a download is capped at the module size
+limit and a minute, must hash to the expected SHA-256 (`hash_mismatch` otherwise), and is cached in
+the user's cache folder (`HEXLODE_CACHE_DIR` overrides it) by SHA-256, checked again on every read.
+A pipeline whose module was not given exits with code 3 and `custom_node_missing`. The MCP tools
+take the modules as `customNodes` paths inside the allowed folders, and download only when the
+server was started with `--hub` ([ADR 0029](./0029-mcp-lives-in-the-cli.md)). Server runs read the
+modules from the Hub's table ([ADR 0024](./0024-server-runs-are-opt-in.md)).
+
 `crates/hexlode-node-sdk` writes nodes in Rust. `hexlode_node!` writes the ABI's exports around a
 `fn(&[u8], Image) -> Result<Image, i32>`. The crate is `no_std` with `alloc`; its `runtime` feature
 brings `dlmalloc` as the global allocator and a panic handler that executes `unreachable` at once,
@@ -101,3 +130,5 @@ one module, each block with a `// SAFETY:` comment.
   it uses and the machine. Compiling a module is not covered by fuel; the 4 MB module limit bounds
   it.
 - Fuel makes compiled code a little slower, since every block counts what it runs.
+- Reserving 512 MB of module memory per worker means a native run with custom nodes uses fewer
+  threads within the same memory budget, whatever the module really needs.

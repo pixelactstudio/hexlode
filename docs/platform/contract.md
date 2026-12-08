@@ -226,6 +226,11 @@ Hosts reject modules with imports, over 4 MB, or with more than 512 MB of memory
 time (wasmtime fuel or epochs natively, a Worker with a timeout in the browser). Modules are
 content-addressed by SHA-256.
 
+The native engine runs custom nodes from modules its caller gives: the CLI from `--custom-node`
+files or a `--hub`, the MCP tools from `customNodes` paths, and server runs from the Hub's table
+through `runPipeline`'s `customNodes` argument. A pipeline whose module is missing is refused before
+it runs with `custom_node_missing` (`CUSTOM_NODE_NOT_FOUND` in the API).
+
 ## ADR numbers
 
 Each owner writes its ADR in `docs/adr/` in the existing style (short, decision first, then why,

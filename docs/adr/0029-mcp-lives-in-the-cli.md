@@ -9,6 +9,9 @@ server and stdio transport only) and serves four tools:
 - `validate_pipeline`: checks a pipeline given as `.hexlode` text or a pipeline link.
 - `run_pipeline`: runs a pipeline over image files and folders into an output folder, and returns
   the delivered files, warnings, failures and refused inputs and files.
+
+Both pipeline tools take `customNodes`, the paths of the custom node modules a pipeline needs
+([ADR 0023](./0023-custom-nodes-are-sandboxed-webassembly.md)).
 - `inspect_image`: format, stored and displayed size, orientation, transparency and a metadata
   summary of one image.
 
@@ -42,6 +45,10 @@ untrusted.
   link swapped in meanwhile is caught. Delivery then follows the rules of `hexlode run`: files are
   staged inside the folder, links are never followed, and existing files are kept unless the call
   asks to overwrite.
+- **Custom node modules are files the agent names, or nothing.** `customNodes` paths are checked
+  like every other path, and each module must hash to the SHA-256 the pipeline lists. The server
+  downloads nothing unless the person who started it gave `--hub URL`; it does not read
+  `HEXLODE_HUB_URL`, so an agent's environment cannot turn downloads on.
 - **Pipelines are text, never paths.** A pipeline arrives as `.hexlode` text or a link and is
   checked by `hexlode-format` with the browser's limits. Folders inside inputs are walked without
   following links or reading hidden files.
