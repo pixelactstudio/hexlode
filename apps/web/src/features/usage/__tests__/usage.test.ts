@@ -162,6 +162,33 @@ describe("analytics", () => {
     expect(posthog.captured).toEqual([]);
   });
 
+  it("sends custom node uploads and archives with sizes, setting counts and codes, never names or hashes", () => {
+    const posthog = fakePostHog();
+    const analytics = createAnalytics({ key: "k", posthog: posthog.client });
+    analytics.track("custom_node_action", {
+      action: "upload",
+      result: "ok",
+      sizeBytes: 2048,
+      settingCount: 2,
+      durationMs: 340,
+    });
+    analytics.track("custom_node_action", { action: "upload", result: "error", sizeBytes: 10, errorCode: "has_imports" });
+    analytics.track("custom_node_action", { action: "archive", result: "ok" });
+    analytics.track("custom_node_action", { action: "upload", result: "ok", name: "Soft glow" } as never);
+    analytics.track("custom_node_action", { action: "archive", result: "ok", sha256: "a".repeat(64) } as never);
+    expect(posthog.captured).toEqual([
+      {
+        event: "custom_node_action",
+        properties: { action: "upload", result: "ok", sizeBytes: 2048, settingCount: 2, durationMs: 340 },
+      },
+      {
+        event: "custom_node_action",
+        properties: { action: "upload", result: "error", sizeBytes: 10, errorCode: "has_imports" },
+      },
+      { event: "custom_node_action", properties: { action: "archive", result: "ok" } },
+    ]);
+  });
+
   // `page_viewed` names the quick tool, so a second event for the same visit would count it twice.
   it("counts a quick tool being opened once, as a page view", () => {
     expect(Object.keys(EVENTS)).toContain("page_viewed");

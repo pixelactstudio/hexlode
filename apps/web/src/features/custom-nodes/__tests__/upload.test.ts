@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import { MAX_CUSTOM_NODE_MODULE_BYTES } from '@hexlode/core/custom-nodes'
 import { ApiError } from '#/features/api/errors'
-import { moduleFileProblem, uploadErrorMessage } from '#/features/custom-nodes/upload'
+import { moduleFileProblem, uploadErrorCode, uploadErrorMessage } from '#/features/custom-nodes/upload'
 
 describe('moduleFileProblem', () => {
   it('accepts a WebAssembly module within the limit', () => {
@@ -58,5 +58,26 @@ describe('uploadErrorMessage', () => {
       title: 'Not published',
       description: 'Down.',
     })
+  })
+})
+
+describe('uploadErrorCode', () => {
+  it('counts an invalid module by the check it failed', () => {
+    const error = new ApiError({
+      status: 400,
+      code: 'INVALID_MODULE',
+      message: 'The module was refused.',
+      details: { code: 'has_imports' },
+    })
+    expect(uploadErrorCode(error)).toBe('has_imports')
+  })
+
+  it('falls back to the API code for other failures and for checks it does not know', () => {
+    expect(uploadErrorCode(new ApiError({ status: 409, code: 'NODE_EXISTS', message: 'Exists' }))).toBe('node_exists')
+    expect(
+      uploadErrorCode(
+        new ApiError({ status: 400, code: 'INVALID_MODULE', message: 'No', details: { code: 'Soft glow.wasm' } }),
+      ),
+    ).toBe('invalid_module')
   })
 })
