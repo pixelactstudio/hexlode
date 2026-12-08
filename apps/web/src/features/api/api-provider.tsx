@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo } from 'react'
 
-import { createAuthClient } from '@hexlode/auth/client'
+import type { AuthClient } from '@hexlode/auth/client'
 
 import { ApiContext } from '#/features/api/api-context'
 import { createApiClient } from '#/features/api/client'
@@ -24,11 +24,14 @@ export function ApiProvider({
   const baseUrl = parseApiOrigin(apiUrl)
   const connection = useMemo<ApiConnection | null>(() => {
     if (!baseUrl) return null
-    return {
-      baseUrl,
-      client: createApiClient({ baseUrl, fetch }),
-      auth: createAuthClient(baseUrl, { fetch }),
+    let auth: Promise<AuthClient> | null = null
+    const loadAuth = () => {
+      auth ??= import('@hexlode/auth/client').then(({ createAuthClient }) =>
+        createAuthClient(baseUrl, fetch ? { fetch } : {}),
+      )
+      return auth
     }
+    return { baseUrl, client: createApiClient({ baseUrl, fetch }), loadAuth }
   }, [baseUrl, fetch])
   return <ApiContext value={connection}>{children}</ApiContext>
 }

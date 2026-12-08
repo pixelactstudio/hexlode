@@ -1,14 +1,9 @@
 import { passkeyClient } from "@better-auth/passkey/client";
 import { createAuthClient as createBetterAuthClient } from "better-auth/react";
 
-import { AUTH_BASE_PATH } from "./paths";
+import { AUTH_BASE_PATH } from "./constants";
 
-export { AUTH_BASE_PATH } from "./paths";
-
-/** The social sign-in methods the server can offer; each is on only when the API has its keys. */
-export const SOCIAL_PROVIDERS = ["github", "google"] as const;
-
-export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number];
+export { AUTH_BASE_PATH, SOCIAL_PROVIDERS, type SocialProvider } from "./constants";
 
 export interface CreateAuthClientOptions {
   /** Replaces the global `fetch`, for tests. */

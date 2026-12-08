@@ -13,7 +13,7 @@ import {
   type ForkHubPipelineBody,
   type HubPipelineListQuery,
 } from '@hexlode/api-contract/client'
-import { AUTH_BASE_PATH } from '@hexlode/auth/client'
+import { AUTH_BASE_PATH } from '@hexlode/auth/constants'
 
 import {
   API_MAX_RESPONSE_CHARACTERS,

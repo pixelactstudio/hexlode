@@ -1,4 +1,5 @@
-import type { AuthClient, SocialProvider } from '@hexlode/auth/client'
+import type { AuthClient } from '@hexlode/auth/client'
+import type { SocialProvider } from '@hexlode/auth/constants'
 
 import { analyticsErrorCode, ApiError } from '#/features/api/errors'
 import { track } from '#/features/usage/usage'
@@ -32,12 +33,18 @@ export function authError(error: AuthClientError): ApiError | null {
   })
 }
 
-/** Runs a Better Auth call and turns a thrown error, such as no network, into a result. */
+type LoadAuth = () => Promise<AuthClient>
+
+/**
+ * Loads Better Auth's client, runs one call, and turns a thrown error, such as no network or a
+ * client that failed to load, into a result.
+ */
 async function settle(
-  run: () => Promise<{ error: AuthClientError | null }>,
+  loadAuth: LoadAuth,
+  run: (auth: AuthClient) => Promise<{ error: AuthClientError | null }>,
 ): Promise<AuthActionResult> {
   try {
-    const { error } = await run()
+    const { error } = await run(await loadAuth())
     return error ? { ok: false, error: authError(error) } : { ok: true }
   } catch {
     return {
@@ -69,29 +76,29 @@ function report(
  * Starts signing in with GitHub or Google. On success the browser leaves for the provider and
  * comes back to `returnTo`; the result only arrives when that cannot start.
  */
-export async function signInWithProvider(auth: AuthClient, provider: SocialProvider, returnTo: string) {
-  const result = await settle(() =>
+export async function signInWithProvider(loadAuth: LoadAuth, provider: SocialProvider, returnTo: string) {
+  const result = await settle(loadAuth, (auth) =>
     auth.signIn.social({ provider, callbackURL: returnTo, errorCallbackURL: returnTo }),
   )
   report('sign_in', provider, result)
   return result
 }
 
-export async function signInWithPasskey(auth: AuthClient) {
-  const result = await settle(() => auth.signIn.passkey())
+export async function signInWithPasskey(loadAuth: LoadAuth) {
+  const result = await settle(loadAuth, (auth) => auth.signIn.passkey())
   report('sign_in', 'passkey', result)
   return result
 }
 
 /** Registers a passkey on this device for the signed-in person. */
-export async function addPasskey(auth: AuthClient) {
-  const result = await settle(() => auth.passkey.addPasskey())
+export async function addPasskey(loadAuth: LoadAuth) {
+  const result = await settle(loadAuth, (auth) => auth.passkey.addPasskey())
   report('add_passkey', undefined, result)
   return result
 }
 
-export async function signOut(auth: AuthClient) {
-  const result = await settle(() => auth.signOut())
+export async function signOut(loadAuth: LoadAuth) {
+  const result = await settle(loadAuth, (auth) => auth.signOut())
   report('sign_out', undefined, result)
   return result
 }

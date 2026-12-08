@@ -64,8 +64,8 @@ const clientRestrictedImportPaths = [
 const clientRestrictedImportPatterns = [
   { group: ["@hexlode/database/*"], message: CLIENT_BOUNDARY_MESSAGE, allowTypeImports: true },
   {
-    group: ["@hexlode/auth/*", "!@hexlode/auth/client"],
-    message: "Backend-only. Import the client helpers from @hexlode/auth/client.",
+    group: ["@hexlode/auth/*", "!@hexlode/auth/client", "!@hexlode/auth/constants"],
+    message: "Backend-only. Import the client helpers from @hexlode/auth/client or @hexlode/auth/constants.",
     allowTypeImports: true,
   },
   {

@@ -1,4 +1,4 @@
-import type { SocialProvider } from '@hexlode/auth/client'
+import type { SocialProvider } from '@hexlode/auth/constants'
 
 export const SOCIAL_PROVIDER_LABELS: Record<SocialProvider, string> = {
   github: 'GitHub',

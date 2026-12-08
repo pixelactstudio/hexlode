@@ -8,7 +8,7 @@ import { Heading, Text } from '@astryxdesign/core/Text'
 import { FingerprintPattern, LogOut } from 'lucide-react'
 import { useState } from 'react'
 
-import { SOCIAL_PROVIDERS } from '@hexlode/auth/client'
+import { SOCIAL_PROVIDERS } from '@hexlode/auth/constants'
 
 import { ApiKeysCard } from '#/features/account/api-keys-card'
 import {
@@ -43,7 +43,7 @@ function useAuthAction() {
 }
 
 function SignIn({ signInError }: { signInError: string | undefined }) {
-  const { auth } = useApiConnection()
+  const { loadAuth } = useApiConnection()
   const refresh = useRefreshSession()
   const { running, error, run } = useAuthAction()
   const returnTo = `${window.location.origin}/account`
@@ -69,7 +69,7 @@ function SignIn({ signInError }: { signInError: string | undefined }) {
               isLoading={running === provider}
               isDisabled={running !== null && running !== provider}
               clickAction={async () => {
-                await run(provider, () => signInWithProvider(auth, provider, returnTo))
+                await run(provider, () => signInWithProvider(loadAuth, provider, returnTo))
               }}
             />
           ))}
@@ -81,7 +81,7 @@ function SignIn({ signInError }: { signInError: string | undefined }) {
             isLoading={running === 'passkey'}
             isDisabled={running !== null && running !== 'passkey'}
             clickAction={async () => {
-              const result = await run('passkey', () => signInWithPasskey(auth))
+              const result = await run('passkey', () => signInWithPasskey(loadAuth))
               if (result.ok) await refresh()
             }}
           />
@@ -92,7 +92,7 @@ function SignIn({ signInError }: { signInError: string | undefined }) {
 }
 
 function Profile({ user }: { user: SignedInUser }) {
-  const { auth } = useApiConnection()
+  const { loadAuth } = useApiConnection()
   const refresh = useRefreshSession()
   const { running, error, run } = useAuthAction()
   const [passkeyAdded, setPasskeyAdded] = useState(false)
@@ -114,7 +114,7 @@ function Profile({ user }: { user: SignedInUser }) {
             icon={<Icon icon={LogOut} size="sm" />}
             isLoading={running === 'sign-out'}
             clickAction={async () => {
-              const result = await run('sign-out', () => signOut(auth))
+              const result = await run('sign-out', () => signOut(loadAuth))
               if (result.ok) await refresh()
             }}
           />
@@ -126,7 +126,7 @@ function Profile({ user }: { user: SignedInUser }) {
             icon={<Icon icon={FingerprintPattern} size="sm" />}
             isLoading={running === 'passkey'}
             clickAction={async () => {
-              const result = await run('passkey', () => addPasskey(auth))
+              const result = await run('passkey', () => addPasskey(loadAuth))
               setPasskeyAdded(result.ok)
             }}
           />

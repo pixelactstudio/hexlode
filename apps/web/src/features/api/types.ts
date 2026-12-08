@@ -27,7 +27,11 @@ export interface ApiClientOptions {
 export interface ApiConnection {
   baseUrl: string
   client: ApiClient
-  auth: AuthClient
+  /**
+   * Better Auth's client, loaded on first use so pages that never sign in do not download it.
+   * Every call returns the same client.
+   */
+  loadAuth: () => Promise<AuthClient>
 }
 
 /** The person signed in to the API, as the session route reports them. */
