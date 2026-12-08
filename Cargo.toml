@@ -15,6 +15,7 @@ publish = false
 hexlode-codecs = { path = "crates/hexlode-codecs" }
 hexlode-engine = { path = "crates/hexlode-engine" }
 hexlode-format = { path = "crates/hexlode-format" }
+hexlode-wasm-host = { path = "crates/hexlode-wasm-host" }
 
 assert_cmd = "2.0.16"
 base64 = "0.22.1"
@@ -30,9 +31,14 @@ rayon = "1.10.0"
 rmcp = { version = "2.2.0", default-features = false, features = ["server", "transport-io"] }
 serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.140"
+sha2 = "0.11.0"
 tempfile = "3.19.1"
 thiserror = "2.0.12"
 tokio = { version = "1.47.1", features = ["macros", "rt-multi-thread", "sync", "time"] }
+# Runs custom nodes: only the compiler and the runtime, with no WASI, component model, GC, threads
+# or async.
+wasmtime = { version = "48.0.10", default-features = false, features = ["cranelift", "runtime", "std"] }
+wat = "1.254.2"
 
 [workspace.lints.rust]
 # A crate that needs unsafe code (the N-API binding, the WebAssembly host) does not inherit these
