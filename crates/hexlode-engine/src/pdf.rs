@@ -67,7 +67,10 @@ pub(crate) fn number(value: f64) -> String {
 }
 
 fn too_large() -> NodeError {
-    NodeError::new(codes::CODEC_FAILED, "The PDF is larger than Hexlode can write.")
+    NodeError::new(
+        codes::CODEC_FAILED,
+        "The PDF is larger than Hexlode can write.",
+    )
 }
 
 /// Builds a PDF one page at a time (`createPdfWriter`).
@@ -102,10 +105,14 @@ impl PdfWriter {
         if self.offsets.len() < id {
             self.offsets.resize(id, None);
         }
-        if let Some(slot) = id.checked_sub(1).and_then(|index| self.offsets.get_mut(index)) {
+        if let Some(slot) = id
+            .checked_sub(1)
+            .and_then(|index| self.offsets.get_mut(index))
+        {
             *slot = Some(self.bytes.len());
         }
-        self.bytes.extend_from_slice(format!("{id} 0 obj\n{body}\n").as_bytes());
+        self.bytes
+            .extend_from_slice(format!("{id} 0 obj\n{body}\n").as_bytes());
         if let Some(stream) = stream {
             self.bytes.extend_from_slice(b"stream\n");
             self.bytes.extend_from_slice(stream);
@@ -167,7 +174,11 @@ impl PdfWriter {
         let kids: Vec<String> = self.pages.iter().map(|id| format!("{id} 0 R")).collect();
         self.object(
             2,
-            &format!("<< /Type /Pages /Kids [{}] /Count {} >>", kids.join(" "), self.pages.len()),
+            &format!(
+                "<< /Type /Pages /Kids [{}] /Count {} >>",
+                kids.join(" "),
+                self.pages.len()
+            ),
             None,
         );
         self.object(1, "<< /Type /Catalog /Pages 2 0 R >>", None);
@@ -194,8 +205,9 @@ impl PdfWriter {
 
 /// zlib-compressed bytes, the format `FlateDecode` reads.
 pub(crate) fn deflate(bytes: &[u8]) -> Result<Vec<u8>, NodeError> {
-    let failed =
-        |error: std::io::Error| NodeError::new(codes::CODEC_FAILED, format!("Compressing failed: {error}"));
+    let failed = |error: std::io::Error| {
+        NodeError::new(codes::CODEC_FAILED, format!("Compressing failed: {error}"))
+    };
     let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());
     encoder.write_all(bytes).map_err(failed)?;
     encoder.finish().map_err(failed)
@@ -254,7 +266,10 @@ pub(crate) mod tests {
     fn object(bytes: &[u8], offsets: &[usize], id: usize) -> (String, Option<Vec<u8>>) {
         let at = offsets[id - 1];
         let header = format!("{id} 0 obj\n");
-        assert!(bytes[at..].starts_with(header.as_bytes()), "object {id} is not where xref says");
+        assert!(
+            bytes[at..].starts_with(header.as_bytes()),
+            "object {id} is not where xref says"
+        );
         let body_start = at + header.len();
         let body = text_between(bytes, body_start, b"\n");
         let after = body_start + body.len() + 1;
@@ -300,7 +315,11 @@ pub(crate) mod tests {
                 text_between(bytes, at, b" ").parse().unwrap()
             })
             .collect();
-        let trailer = text_between(bytes, find(bytes, b"trailer\n", xref).unwrap(), b"startxref");
+        let trailer = text_between(
+            bytes,
+            find(bytes, b"trailer\n", xref).unwrap(),
+            b"startxref",
+        );
         assert!(trailer.contains(&format!("/Size {size}")));
         let (catalog, _) = object(bytes, &offsets, reference(&trailer, "/Root "));
         assert!(catalog.contains("/Type /Catalog"));
@@ -346,7 +365,9 @@ pub(crate) mod tests {
     /// Inflates zlib data.
     pub(crate) fn inflate(bytes: &[u8]) -> Vec<u8> {
         let mut out = Vec::new();
-        flate2::read::ZlibDecoder::new(bytes).read_to_end(&mut out).unwrap();
+        flate2::read::ZlibDecoder::new(bytes)
+            .read_to_end(&mut out)
+            .unwrap();
         out
     }
 
@@ -376,23 +397,49 @@ pub(crate) mod tests {
             &PdfPageLayout {
                 width: 612.0,
                 height: 792.0,
-                image_box: PdfBox { x: 10.0, y: 20.0, width: 100.0, height: 50.0 },
+                image_box: PdfBox {
+                    x: 10.0,
+                    y: 20.0,
+                    width: 100.0,
+                    height: 50.0,
+                },
             },
-            &PdfImage { width: 2, height: 1, colours: PdfColours::Rgb, filter: PdfFilter::Flate, data: rgb },
+            &PdfImage {
+                width: 2,
+                height: 1,
+                colours: PdfColours::Rgb,
+                filter: PdfFilter::Flate,
+                data: rgb,
+            },
         );
         writer.add_page(
             &PdfPageLayout {
                 width: 1.5,
                 height: 0.75,
-                image_box: PdfBox { x: 0.0, y: 0.0, width: 1.5, height: 0.75 },
+                image_box: PdfBox {
+                    x: 0.0,
+                    y: 0.0,
+                    width: 1.5,
+                    height: 0.75,
+                },
             },
-            &PdfImage { width: 1, height: 1, colours: PdfColours::Gray, filter: PdfFilter::Dct, data: vec![1, 2, 3] },
+            &PdfImage {
+                width: 1,
+                height: 1,
+                colours: PdfColours::Gray,
+                filter: PdfFilter::Dct,
+                data: vec![1, 2, 3],
+            },
         );
         let bytes = writer.finish().unwrap();
         let pages = read_pdf(&bytes);
         assert_eq!(pages.len(), 2);
         assert!(same(pages[0].media_box, [0.0, 0.0, 612.0, 792.0]));
-        assert!(pages[0].image.contains("/Width 2 /Height 1 /ColorSpace /DeviceRGB"));
+        assert!(
+            pages[0]
+                .image
+                .contains("/Width 2 /Height 1 /ColorSpace /DeviceRGB")
+        );
         assert!(pages[0].image.contains("/Filter /FlateDecode"));
         assert_eq!(inflate(&pages[0].data), [255, 0, 0, 0, 0, 255]);
         assert!(same(pages[1].media_box, [0.0, 0.0, 1.5, 0.75]));
@@ -408,7 +455,10 @@ pub(crate) mod tests {
         jpeg.extend_from_slice(&[0; 12]);
         assert_eq!(jpeg_components(&jpeg), Some(3));
         assert_eq!(jpeg_components(&jpeg[..12]), None);
-        assert_eq!(jpeg_components(&[0xff, 0xd8, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0, 0]), None);
+        assert_eq!(
+            jpeg_components(&[0xff, 0xd8, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0, 0]),
+            None
+        );
         let mut endless = vec![0xff, 0xd8];
         endless.extend_from_slice(&[0xff, 0xe0, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0]);
         assert_eq!(jpeg_components(&endless), None);

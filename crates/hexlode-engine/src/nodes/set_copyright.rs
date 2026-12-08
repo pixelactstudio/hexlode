@@ -29,7 +29,11 @@ impl SetCopyright {
 }
 
 impl Node for SetCopyright {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item(LABEL));
         };
@@ -88,7 +92,9 @@ mod tests {
     #[test]
     fn empty_fields_pass_the_item_on() {
         let (_, item) = only_output(
-            Harness::new().run(&node("  ", ""), pixel_item("a.png", 4, 4, 1), None).unwrap(),
+            Harness::new()
+                .run(&node("  ", ""), pixel_item("a.png", 4, 4, 1), None)
+                .unwrap(),
         );
         assert!(item.image().unwrap().metadata.exif.is_none());
     }
@@ -97,7 +103,13 @@ mod tests {
     fn images_without_a_file_carry_the_fields() {
         let harness = Harness::new();
         let (_, item) = only_output(
-            harness.run(&node(" Ada ", "(c) Ada"), pixel_item("a.png", 4, 4, 1), None).unwrap(),
+            harness
+                .run(
+                    &node(" Ada ", "(c) Ada"),
+                    pixel_item("a.png", 4, 4, 1),
+                    None,
+                )
+                .unwrap(),
         );
         assert_eq!(text(&item, exif::ARTIST_TAG).as_deref(), Some("Ada"));
         assert_eq!(text(&item, exif::COPYRIGHT_TAG).as_deref(), Some("(c) Ada"));
@@ -111,7 +123,10 @@ mod tests {
         let pixels = crate::source::tests::halves(8, 4);
         let png = codec::encode(
             &pixels,
-            &hexlode_format::catalogue::output::EncoderSettings::default_for(hexlode_format::ItemFormat::Png).unwrap(),
+            &hexlode_format::catalogue::output::EncoderSettings::default_for(
+                hexlode_format::ItemFormat::Png,
+            )
+            .unwrap(),
             &crate::item::ImageMetadata::default(),
         )
         .unwrap()
@@ -122,8 +137,14 @@ mod tests {
         let bytes = image.encoded.as_ref().unwrap();
         assert_eq!(item.meta.size, Some(bytes.len() as u64));
         let written = codec::read_metadata(bytes);
-        assert_eq!(exif::text_tag(written.exif.as_deref().unwrap(), exif::COPYRIGHT_TAG).as_deref(), Some("(c) Ada"));
-        assert_eq!(codec::decode(bytes, &crate::limits::ItemLimits::default()).unwrap(), pixels);
+        assert_eq!(
+            exif::text_tag(written.exif.as_deref().unwrap(), exif::COPYRIGHT_TAG).as_deref(),
+            Some("(c) Ada")
+        );
+        assert_eq!(
+            codec::decode(bytes, &crate::limits::ItemLimits::default()).unwrap(),
+            pixels
+        );
         assert!(harness.warnings().is_empty());
     }
 }

@@ -77,7 +77,11 @@ impl Host {
         self.load_hashed(bytes, actual)
     }
 
-    fn load_hashed(&self, bytes: &[u8], sha256: String) -> Result<Arc<CustomNodeModule>, HostError> {
+    fn load_hashed(
+        &self,
+        bytes: &[u8],
+        sha256: String,
+    ) -> Result<Arc<CustomNodeModule>, HostError> {
         if let Some(module) = self.cached(&sha256) {
             return Ok(module);
         }

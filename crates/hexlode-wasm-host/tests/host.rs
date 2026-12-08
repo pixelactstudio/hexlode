@@ -208,7 +208,9 @@ fn every_call_starts_from_a_fresh_instance() {
     };
     let module = load(&parts, &Limits::default()).expect("the module loads");
     for _ in 0..3 {
-        let image = module.process(b"{}", 1, 1, &[0, 0, 0, 9]).expect("the node runs");
+        let image = module
+            .process(b"{}", 1, 1, &[0, 0, 0, 9])
+            .expect("the node runs");
         assert_eq!(image.rgba, vec![255, 255, 255, 9]);
     }
 }
@@ -248,7 +250,10 @@ fn the_module_receives_checked_settings_with_defaults_filled_in() {
     assert_eq!(received(b"{}"), br#"{"levels":4}"#.to_vec());
     assert_eq!(received(b"null"), br#"{"levels":4}"#.to_vec());
     // A whole number written with a fraction reaches the module as an integer.
-    assert_eq!(received(br#"{"levels":16.0}"#), br#"{"levels":16}"#.to_vec());
+    assert_eq!(
+        received(br#"{"levels":16.0}"#),
+        br#"{"levels":16}"#.to_vec()
+    );
 }
 
 #[test]
@@ -329,7 +334,12 @@ fn a_module_missing_an_export_is_rejected() {
         ..Parts::default()
     };
     let error = load_error(&parts, &Limits::default());
-    assert_eq!(error, HostError::MissingExport { name: "hexlode_free" });
+    assert_eq!(
+        error,
+        HostError::MissingExport {
+            name: "hexlode_free"
+        }
+    );
     assert_eq!(error.code(), "missing_export");
 
     let parts = Parts {
@@ -347,7 +357,12 @@ fn an_export_with_the_wrong_signature_is_rejected() {
         ..Parts::default()
     };
     let error = load_error(&parts, &Limits::default());
-    assert_eq!(error, HostError::BadSignature { name: "hexlode_free" });
+    assert_eq!(
+        error,
+        HostError::BadSignature {
+            name: "hexlode_free"
+        }
+    );
     assert_eq!(error.code(), "bad_signature");
 
     let parts = Parts {
@@ -357,7 +372,12 @@ fn an_export_with_the_wrong_signature_is_rejected() {
         ..Parts::default()
     };
     let error = load_error(&parts, &Limits::default());
-    assert_eq!(error, HostError::BadSignature { name: "hexlode_process" });
+    assert_eq!(
+        error,
+        HostError::BadSignature {
+            name: "hexlode_process"
+        }
+    );
 
     // A memory export that is not a memory.
     let parts = Parts {
@@ -609,13 +629,21 @@ fn a_negative_result_is_the_module_error_code() {
 
 #[test]
 fn an_output_pointer_outside_memory_is_rejected() {
-    for (ptr, len) in [(0x7000_0000, 12), (HEAP_START, 0x7fff_ffff), (u32::MAX >> 1, 12)] {
+    for (ptr, len) in [
+        (0x7000_0000, 12),
+        (HEAP_START, 0x7fff_ffff),
+        (u32::MAX >> 1, 12),
+    ] {
         let parts = Parts {
             process: process_export(&format!("(i64.const {})", packed(ptr, len))),
             ..Parts::default()
         };
         let error = process_error(&parts, &Limits::default(), 1, 1);
-        assert_eq!(error.code(), "bad_output", "pointer {ptr:#x}, length {len:#x}");
+        assert_eq!(
+            error.code(),
+            "bad_output",
+            "pointer {ptr:#x}, length {len:#x}"
+        );
     }
 }
 
@@ -676,8 +704,14 @@ fn bad_inputs_and_settings_are_rejected_before_the_module_runs() {
         code(module.process(b"{}", 16_384, 1, &[0; 16_384 * 4])),
         Err("bad_input")
     );
-    assert_eq!(code(module.process(b"[]", 1, 1, &[0; 4])), Err("bad_settings"));
-    assert_eq!(code(module.process(b"{", 1, 1, &[0; 4])), Err("bad_settings"));
+    assert_eq!(
+        code(module.process(b"[]", 1, 1, &[0; 4])),
+        Err("bad_settings")
+    );
+    assert_eq!(
+        code(module.process(b"{", 1, 1, &[0; 4])),
+        Err("bad_settings")
+    );
     assert_eq!(
         code(module.process(br#"{"a":1}"#, 1, 1, &[0; 4])),
         Err("bad_settings")
@@ -734,7 +768,10 @@ fn the_manifest_is_bounded_and_checked() {
             .to_owned(),
         ..Parts::default()
     };
-    assert_eq!(code(&outside_the_subset, &Limits::default()), "bad_manifest");
+    assert_eq!(
+        code(&outside_the_subset, &Limits::default()),
+        "bad_manifest"
+    );
 }
 
 #[test]
@@ -745,7 +782,9 @@ fn the_host_caches_modules_by_sha256() {
     let second = host.load(&bytes).expect("the module loads");
     assert!(Arc::ptr_eq(&first, &second));
     assert_eq!(host.cached_count(), 1);
-    let cached = host.cached(&sha256_hex(&bytes)).expect("the module is cached");
+    let cached = host
+        .cached(&sha256_hex(&bytes))
+        .expect("the module is cached");
     assert!(Arc::ptr_eq(&first, &cached));
 }
 
@@ -807,7 +846,9 @@ fn hosts_and_modules_can_be_shared_across_threads() {
     shared::<CustomNodeModule>();
 
     let host = Arc::new(Host::new(Limits::default()).expect("the host starts"));
-    let module = host.load(&Parts::default().bytes()).expect("the module loads");
+    let module = host
+        .load(&Parts::default().bytes())
+        .expect("the module loads");
     let mut handles = Vec::new();
     for value in 0..4_u8 {
         let module = Arc::clone(&module);

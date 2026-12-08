@@ -201,24 +201,24 @@ Version 4 is delivered by area. Items marked **in progress** are decided but not
 1. One pnpm and Turbo monorepo on Vite+ ([ADR 0018](./docs/adr/0018-a-pnpm-and-turbo-monorepo-on-vite-plus.md)).
    The web app moved from the repository root to `apps/web`. Workspaces:
 
-   | Path | Package | What it holds |
-   |---|---|---|
-   | `apps/web` | `@hexlode/web` | The TanStack Start app. |
-   | `apps/api` | `@hexlode/api` | Hono on Bun: accounts, the Hub, API keys, Say it, server runs. |
-   | `apps/action` | | The GitHub Action that runs a pipeline with the `hexlode` command. |
-   | `packages/format` | `@hexlode/format` | The pipeline file, the node catalogue, the link codec and the JSON Schema. Published to npm. |
-   | `packages/core` | `@hexlode/core` | The browser engine, node behaviour, images, codecs and the custom node runner. |
-   | `packages/host-browser` | `@hexlode/host-browser` | The worker pool, the engine worker and the OPFS stores. |
-   | `packages/drop` | `@hexlode/drop` | `<hexlode-drop>`. Published to npm. |
-   | `packages/api-contract` | `@hexlode/api-contract` | The API's routes as zod schemas, shared by the API and the web app. |
-   | `packages/database` | `@hexlode/database` | The Drizzle schema, migrations and client. |
-   | `packages/auth` | `@hexlode/auth` | Better Auth's server configuration and client helpers. |
-   | `packages/testing` | `@hexlode/testing` | Testcontainers Postgres and test helpers. |
-   | `packages/conformance` | `@hexlode/conformance` | The conformance cases and fixtures. |
-   | `tooling/typescript-config`, `tooling/vite-config` | | Shared tsconfig bases and Vitest project helpers. |
-   | `crates/hexlode-format`, `-codecs`, `-engine`, `-cli` | | The native engine and the `hexlode` command. |
-   | `crates/hexlode-wasm-host`, `-node-sdk` | | The native custom node host (wasmtime) and the SDK for writing custom nodes in Rust. |
-   | `crates/hexlode-napi` | | The native engine as a Node-API addon, for server runs. |
+   | Path                                                  | Package                 | What it holds                                                                                |
+   | ----------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
+   | `apps/web`                                            | `@hexlode/web`          | The TanStack Start app.                                                                      |
+   | `apps/api`                                            | `@hexlode/api`          | Hono on Bun: accounts, the Hub, API keys, Say it, server runs.                               |
+   | `apps/action`                                         |                         | The GitHub Action that runs a pipeline with the `hexlode` command.                           |
+   | `packages/format`                                     | `@hexlode/format`       | The pipeline file, the node catalogue, the link codec and the JSON Schema. Published to npm. |
+   | `packages/core`                                       | `@hexlode/core`         | The browser engine, node behaviour, images, codecs and the custom node runner.               |
+   | `packages/host-browser`                               | `@hexlode/host-browser` | The worker pool, the engine worker and the OPFS stores.                                      |
+   | `packages/drop`                                       | `@hexlode/drop`         | `<hexlode-drop>`. Published to npm.                                                          |
+   | `packages/api-contract`                               | `@hexlode/api-contract` | The API's routes as zod schemas, shared by the API and the web app.                          |
+   | `packages/database`                                   | `@hexlode/database`     | The Drizzle schema, migrations and client.                                                   |
+   | `packages/auth`                                       | `@hexlode/auth`         | Better Auth's server configuration and client helpers.                                       |
+   | `packages/testing`                                    | `@hexlode/testing`      | Testcontainers Postgres and test helpers.                                                    |
+   | `packages/conformance`                                | `@hexlode/conformance`  | The conformance cases and fixtures.                                                          |
+   | `tooling/typescript-config`, `tooling/vite-config`    |                         | Shared tsconfig bases and Vitest project helpers.                                            |
+   | `crates/hexlode-format`, `-codecs`, `-engine`, `-cli` |                         | The native engine and the `hexlode` command.                                                 |
+   | `crates/hexlode-wasm-host`, `-node-sdk`               |                         | The native custom node host (wasmtime) and the SDK for writing custom nodes in Rust.         |
+   | `crates/hexlode-napi`                                 |                         | The native engine as a Node-API addon, for server runs.                                      |
 
 2. Every check runs in GitHub Actions; nothing runs on a developer's machine and there are no git
    hooks. CI's autofix job formats, fixes lint, regenerates generated files and refreshes the
@@ -252,7 +252,7 @@ Version 4 is delivered by area. Items marked **in progress** are decided but not
    ([ADR 0022](./docs/adr/0022-the-api-hono-on-bun-better-auth-and-drizzle.md)). It serves `/v1`,
    `/api/auth/*`, `/health` and `/openapi.json`. Bun runs it in production; its tests run in
    Vitest on Node. Every error is `{ error: { code, message,
-   details? } }`, and every response body is parsed through a public schema. Limits live in
+details? } }`, and every response body is parsed through a public schema. Limits live in
    `packages/api-contract/src/constants.ts` and `apps/api/src/constants.ts`.
 10. Accounts: GitHub and Google sign-in and passkeys. No email and password.
 11. API keys (`/v1/keys`): list, create and revoke, at most 20 per user, from the Account page.

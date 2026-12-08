@@ -30,7 +30,12 @@ impl BestFormat {
     /// The candidate formats, each once, in the order listed (`uniqueFormats`).
     fn formats(&self) -> Vec<ItemFormat> {
         let mut formats: Vec<ItemFormat> = Vec::new();
-        for format in self.settings.formats.iter().filter_map(|format| ItemFormat::parse(format.as_str())) {
+        for format in self
+            .settings
+            .formats
+            .iter()
+            .filter_map(|format| ItemFormat::parse(format.as_str()))
+        {
             if !formats.contains(&format) {
                 formats.push(format);
             }
@@ -40,7 +45,11 @@ impl BestFormat {
 }
 
 impl Node for BestFormat {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item(LABEL));
         };
@@ -56,14 +65,17 @@ impl Node for BestFormat {
         }
         let mut best: Option<(Item, Captured)> = None;
         for format in self.formats() {
-            let settings = EncoderSettings::with_quality(format, self.settings.quality).ok_or_else(|| {
-                NodeError::new(
-                    codes::UNSUPPORTED_FORMAT,
-                    format!("Hexlode cannot write {}.", format.label()),
-                )
-            })?;
+            let settings = EncoderSettings::with_quality(format, self.settings.quality)
+                .ok_or_else(|| {
+                    NodeError::new(
+                        codes::UNSUPPORTED_FORMAT,
+                        format!("Hexlode cannot write {}.", format.label()),
+                    )
+                })?;
             let warnings = Captured::default();
-            let encoded = warnings.run(context, |inner| encode_image(&item, image, &settings, inner))?;
+            let encoded = warnings.run(context, |inner| {
+                encode_image(&item, image, &settings, inner)
+            })?;
             let size = encoded.meta.size.unwrap_or(u64::MAX);
             sizes.insert(format.as_str().to_owned(), Value::from(size));
             let smaller = best
@@ -122,12 +134,24 @@ mod tests {
     #[test]
     fn the_smallest_candidate_wins() {
         let harness = Harness::new();
-        let formats = [CandidateFormat::Png, CandidateFormat::Jpeg, CandidateFormat::Png];
-        let (_, item) = only_output(harness.run(&node(&formats, false), pixel_item("a.png", 64, 64, 1), None).unwrap());
+        let formats = [
+            CandidateFormat::Png,
+            CandidateFormat::Jpeg,
+            CandidateFormat::Png,
+        ];
+        let (_, item) = only_output(
+            harness
+                .run(&node(&formats, false), pixel_item("a.png", 64, 64, 1), None)
+                .unwrap(),
+        );
         let fields = record(&harness);
         let png = fields["png"].as_u64().unwrap();
         let jpeg = fields["jpeg"].as_u64().unwrap();
-        let (format, size) = if png <= jpeg { (ItemFormat::Png, png) } else { (ItemFormat::Jpeg, jpeg) };
+        let (format, size) = if png <= jpeg {
+            (ItemFormat::Png, png)
+        } else {
+            (ItemFormat::Jpeg, jpeg)
+        };
         assert_eq!(item.meta.format, format);
         assert_eq!(item.meta.size, Some(size));
         assert_eq!(fields["format"], Value::from(format.label()));
@@ -138,13 +162,26 @@ mod tests {
     fn an_original_no_larger_than_every_candidate_is_kept() {
         // A PNG this node made: encoding its pixels again gives a file of the same size.
         let (_, made) = only_output(
-            Harness::new().run(&node(&[CandidateFormat::Png], false), pixel_item("a.png", 64, 64, 1), None).unwrap(),
+            Harness::new()
+                .run(
+                    &node(&[CandidateFormat::Png], false),
+                    pixel_item("a.png", 64, 64, 1),
+                    None,
+                )
+                .unwrap(),
         );
         let offered = encoded_item("a.png", made.image().unwrap().encoded.as_ref().unwrap());
         let before = offered.image().unwrap().encoded.clone().unwrap();
         let harness = Harness::new();
-        let (_, kept) = only_output(harness.run(&node(&[CandidateFormat::Png], true), offered, None).unwrap());
-        assert!(std::sync::Arc::ptr_eq(kept.image().unwrap().encoded.as_ref().unwrap(), &before));
+        let (_, kept) = only_output(
+            harness
+                .run(&node(&[CandidateFormat::Png], true), offered, None)
+                .unwrap(),
+        );
+        assert!(std::sync::Arc::ptr_eq(
+            kept.image().unwrap().encoded.as_ref().unwrap(),
+            &before
+        ));
         let fields = record(&harness);
         assert_eq!(fields["original"], fields["png"]);
         assert_eq!(fields["format"], Value::from("PNG"));

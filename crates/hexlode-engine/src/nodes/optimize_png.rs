@@ -37,7 +37,11 @@ impl OptimizePng {
 }
 
 impl Node for OptimizePng {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item(LABEL));
         };
@@ -89,7 +93,11 @@ mod tests {
         for byte in bytes {
             crc ^= u32::from(*byte);
             for _ in 0..8 {
-                crc = if crc & 1 == 1 { 0xedb8_8320 ^ (crc >> 1) } else { crc >> 1 };
+                crc = if crc & 1 == 1 {
+                    0xedb8_8320 ^ (crc >> 1)
+                } else {
+                    crc >> 1
+                };
             }
         }
         !crc
@@ -129,32 +137,61 @@ mod tests {
     #[test]
     fn files_get_smaller_with_the_same_pixels() {
         let original = loose_png();
-        assert_eq!(codec::decode(&original, &ItemLimits::default()).unwrap(), halves(64, 64));
+        assert_eq!(
+            codec::decode(&original, &ItemLimits::default()).unwrap(),
+            halves(64, 64)
+        );
         let item = encoded_item("a.png", &original);
         let (_, item) = only_output(Harness::new().run(&node(2), item, None).unwrap());
         let bytes = item.image().unwrap().encoded.clone().unwrap();
-        assert!(bytes.len() < original.len(), "{} >= {}", bytes.len(), original.len());
+        assert!(
+            bytes.len() < original.len(),
+            "{} >= {}",
+            bytes.len(),
+            original.len()
+        );
         assert_eq!(item.meta.size, Some(bytes.len() as u64));
-        assert_eq!(codec::decode(&bytes, &ItemLimits::default()).unwrap(), halves(64, 64));
+        assert_eq!(
+            codec::decode(&bytes, &ItemLimits::default()).unwrap(),
+            halves(64, 64)
+        );
     }
 
     #[test]
     fn files_that_do_not_shrink_pass_on_unchanged() {
-        let first = Harness::new().run(&node(4), encoded_item("a.png", &loose_png()), None).unwrap();
-        let optimal = only_output(first).1.image().unwrap().encoded.clone().unwrap();
+        let first = Harness::new()
+            .run(&node(4), encoded_item("a.png", &loose_png()), None)
+            .unwrap();
+        let optimal = only_output(first)
+            .1
+            .image()
+            .unwrap()
+            .encoded
+            .clone()
+            .unwrap();
         let again = encoded_item("a.png", &optimal);
         let before = again.image().unwrap().encoded.clone().unwrap();
         let (_, same) = only_output(Harness::new().run(&node(4), again, None).unwrap());
-        assert!(Arc::ptr_eq(same.image().unwrap().encoded.as_ref().unwrap(), &before));
+        assert!(Arc::ptr_eq(
+            same.image().unwrap().encoded.as_ref().unwrap(),
+            &before
+        ));
     }
 
     #[test]
     fn changed_pixels_are_encoded_as_png() {
-        let (_, item) = only_output(Harness::new().run(&node(1), pixel_item("a.png", 6, 4, 1), None).unwrap());
+        let (_, item) = only_output(
+            Harness::new()
+                .run(&node(1), pixel_item("a.png", 6, 4, 1), None)
+                .unwrap(),
+        );
         assert_eq!(item.meta.format, ItemFormat::Png);
         let image = item.image().unwrap();
         let bytes = image.encoded.as_ref().unwrap();
-        assert_eq!(codec::decode(bytes, &ItemLimits::default()).unwrap(), halves(6, 4));
+        assert_eq!(
+            codec::decode(bytes, &ItemLimits::default()).unwrap(),
+            halves(6, 4)
+        );
         assert!(image.pixels.get().is_some());
     }
 }

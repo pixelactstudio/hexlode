@@ -86,7 +86,13 @@ fn fit_cell(pixels: &Pixels, cell: u32, fit: SquareFit) -> Result<Pixels, NodeEr
 }
 
 /// The file name, shortened with an ellipsis until it fits the cell (`label`).
-fn label(name: &str, cell: u32, font_size: u32, colour: Rgba, max_pixels: u64) -> Result<Pixels, NodeError> {
+fn label(
+    name: &str,
+    cell: u32,
+    font_size: u32,
+    colour: Rgba,
+    max_pixels: u64,
+) -> Result<Pixels, NodeError> {
     let text = leaf_of(name);
     let characters: Vec<char> = text.chars().collect();
     let mut shown = text.to_owned();
@@ -151,12 +157,18 @@ impl ContactSheet {
         };
         let item = drawn_image(name, format, sheet.pixels, source);
         let image = image_of(&item, LABEL)?;
-        Ok(NodeResult::out(encode_image(&item, image, &encoder, context)?))
+        Ok(NodeResult::out(encode_image(
+            &item, image, &encoder, context,
+        )?))
     }
 }
 
 impl Node for ContactSheet {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::All { items, count } = input else {
             return Err(NodeError::wrong_item(LABEL));
         };
@@ -172,7 +184,12 @@ impl Node for ContactSheet {
         let count = count as u64;
         let sheets = count.div_ceil(plan.per_sheet).max(1);
         let trimmed = settings.name.trim();
-        let base = stem_of(if trimmed.is_empty() { "contact-sheet" } else { trimmed }).to_owned();
+        let base = stem_of(if trimmed.is_empty() {
+            "contact-sheet"
+        } else {
+            trimmed
+        })
+        .to_owned();
         let extension = settings.format.as_str();
         let name_of = |number: usize| {
             if sheets > 1 {
@@ -226,12 +243,19 @@ impl Node for ContactSheet {
                 1.0,
             );
             if settings.labels {
-                let text = label(&item.meta.name, settings.cell, plan.font_size, ink, max_label_pixels)?;
+                let text = label(
+                    &item.meta.name,
+                    settings.cell,
+                    plan.font_size,
+                    ink,
+                    max_label_pixels,
+                )?;
                 draw_over(
                     &mut target.pixels,
                     &text,
                     x + (cell - i64::from(text.width)).div_euclid(2),
-                    y + cell + (i64::from(plan.label_height) - i64::from(text.height)).div_euclid(2),
+                    y + cell
+                        + (i64::from(plan.label_height) - i64::from(text.height)).div_euclid(2),
                     1.0,
                 );
             }
@@ -246,7 +270,10 @@ impl Node for ContactSheet {
 }
 
 fn too_large() -> NodeError {
-    NodeError::new(codes::MEMORY_BUDGET, "The contact sheet does not fit in memory.")
+    NodeError::new(
+        codes::MEMORY_BUDGET,
+        "The contact sheet does not fit in memory.",
+    )
 }
 
 #[cfg(test)]
@@ -287,14 +314,29 @@ mod tests {
     fn layouts_fit_the_size_limits() {
         let plan = layout(&ContactSheetSettings::default());
         // 4 columns of 320 and gaps of 8: 1320 wide, rows of 328.
-        assert_eq!((plan.width, plan.row_height, plan.font_size, plan.label_height), (1320, 328, 26, 0));
+        assert_eq!(
+            (
+                plan.width,
+                plan.row_height,
+                plan.font_size,
+                plan.label_height
+            ),
+            (1320, 328, 26, 0)
+        );
         assert_eq!(plan.per_sheet, 4 * 48);
         let labelled = layout(&ContactSheetSettings {
             labels: true,
             rows: 2,
             ..ContactSheetSettings::default()
         });
-        assert_eq!((labelled.label_height, labelled.row_height, labelled.per_sheet), (39, 367, 8));
+        assert_eq!(
+            (
+                labelled.label_height,
+                labelled.row_height,
+                labelled.per_sheet
+            ),
+            (39, 367, 8)
+        );
     }
 
     #[test]
@@ -334,10 +376,19 @@ mod tests {
             ..settings()
         };
         let results = outputs(run_all(&harness, &ContactSheet::new(settings), three()).unwrap());
-        let names: Vec<&str> = results.iter().map(|(_, item)| item.meta.name.as_str()).collect();
+        let names: Vec<&str> = results
+            .iter()
+            .map(|(_, item)| item.meta.name.as_str())
+            .collect();
         assert_eq!(names, ["proofs-1.jpg", "proofs-2.jpg"]);
-        assert_eq!((decoded(&results[0].1).width, decoded(&results[0].1).height), (152, 80));
-        assert_eq!((decoded(&results[1].1).width, decoded(&results[1].1).height), (152, 80));
+        assert_eq!(
+            (decoded(&results[0].1).width, decoded(&results[0].1).height),
+            (152, 80)
+        );
+        assert_eq!(
+            (decoded(&results[1].1).width, decoded(&results[1].1).height),
+            (152, 80)
+        );
     }
 
     #[test]
@@ -353,13 +404,21 @@ mod tests {
         // Font size 9, labels 14 high: rows of 86.
         assert_eq!((pixels.width, pixels.height), (152, 180));
         // Some light ink under the first cell, on the black sheet.
-        let inked = (8..72).any(|x| (72..86).any(|y| pixels.pixel(x, y).is_some_and(|p| p[0] > 128)));
+        let inked =
+            (8..72).any(|x| (72..86).any(|y| pixels.pixel(x, y).is_some_and(|p| p[0] > 128)));
         assert!(inked);
     }
 
     #[test]
     fn long_names_are_shortened_to_the_cell() {
-        let shortened = label("folder/a-very-long-file-name-indeed.png", 40, 9, [0, 0, 0, 255], 1 << 20).unwrap();
+        let shortened = label(
+            "folder/a-very-long-file-name-indeed.png",
+            40,
+            9,
+            [0, 0, 0, 255],
+            1 << 20,
+        )
+        .unwrap();
         assert!(u64::from(shortened.width) <= 40 + 4);
     }
 }

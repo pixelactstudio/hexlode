@@ -1,27 +1,22 @@
-import { Banner } from '@astryxdesign/core/Banner'
-import { NumberInput } from '@astryxdesign/core/NumberInput'
-import { Selector } from '@astryxdesign/core/Selector'
-import { Skeleton } from '@astryxdesign/core/Skeleton'
-import { Slider } from '@astryxdesign/core/Slider'
-import { VStack } from '@astryxdesign/core/Stack'
-import { Switch } from '@astryxdesign/core/Switch'
-import { Text } from '@astryxdesign/core/Text'
-import { TextInput } from '@astryxdesign/core/TextInput'
+import { Banner } from "@astryxdesign/core/Banner";
+import { NumberInput } from "@astryxdesign/core/NumberInput";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { Slider } from "@astryxdesign/core/Slider";
+import { VStack } from "@astryxdesign/core/Stack";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
 
-import type { CustomNodeManifest } from '@hexlode/format'
+import type { CustomNodeManifest } from "@hexlode/format";
 
-import {
-  choiceValue,
-  type CustomNodeField,
-  customNodeFields,
-  customNodeValues,
-} from '#/features/custom-nodes/fields'
-import { shortHash } from '#/features/custom-nodes/registry'
-import type { Settings } from '#/features/studio/settings-fields'
+import { choiceValue, type CustomNodeField, customNodeFields, customNodeValues } from "#/features/custom-nodes/fields";
+import { shortHash } from "#/features/custom-nodes/registry";
+import type { Settings } from "#/features/studio/settings-fields";
 
 /** Digits after the point a slider shows for its step, such as 2 for 0.01. */
 function decimalsOf(step: number) {
-  return step >= 1 ? 0 : Math.min(6, Math.ceil(-Math.log10(step)))
+  return step >= 1 ? 0 : Math.min(6, Math.ceil(-Math.log10(step)));
 }
 
 function CustomField({
@@ -30,14 +25,14 @@ function CustomField({
   onChange,
   isDisabled,
 }: {
-  field: CustomNodeField
-  value: unknown
-  onChange: (value: unknown) => void
-  isDisabled: boolean
+  field: CustomNodeField;
+  value: unknown;
+  onChange: (value: unknown) => void;
+  isDisabled: boolean;
 }) {
-  const { label, description } = field
+  const { label, description } = field;
   switch (field.kind) {
-    case 'switch':
+    case "switch":
       return (
         <Switch
           label={label}
@@ -46,8 +41,8 @@ function CustomField({
           onChange={(next) => onChange(next)}
           isDisabled={isDisabled}
         />
-      )
-    case 'choice':
+      );
+    case "choice":
       return (
         <Selector
           label={label}
@@ -57,19 +52,19 @@ function CustomField({
           onChange={(next) => onChange(choiceValue(field, next))}
           isDisabled={isDisabled}
         />
-      )
-    case 'text':
+      );
+    case "text":
       return (
         <TextInput
           label={label}
           description={description}
-          value={typeof value === 'string' ? value : ''}
+          value={typeof value === "string" ? value : ""}
           onChange={(next) => onChange(next.slice(0, field.maxLength))}
           isDisabled={isDisabled}
         />
-      )
-    case 'slider': {
-      const decimals = decimalsOf(field.step)
+      );
+    case "slider": {
+      const decimals = decimalsOf(field.step);
       return (
         <Slider
           label={label}
@@ -77,15 +72,15 @@ function CustomField({
           min={field.min}
           max={field.max}
           step={field.step}
-          value={typeof value === 'number' ? value : field.min}
+          value={typeof value === "number" ? value : field.min}
           valueDisplay="text"
           formatValue={(next: number) => next.toFixed(decimals)}
           onChange={(next: number) => onChange(Number(next.toFixed(decimals)))}
           isDisabled={isDisabled}
         />
-      )
+      );
     }
-    case 'number':
+    case "number":
       return (
         <NumberInput
           label={label}
@@ -94,11 +89,11 @@ function CustomField({
           max={field.max}
           isIntegerOnly={field.integer}
           width={160}
-          value={typeof value === 'number' ? value : null}
+          value={typeof value === "number" ? value : null}
           onChange={(next) => onChange(next)}
           isDisabled={isDisabled}
         />
-      )
+      );
   }
 }
 
@@ -114,27 +109,27 @@ export function CustomNodeSettings({
   onChange,
   isDisabled,
 }: {
-  sha256: string
+  sha256: string;
   /** The module's manifest, once it is loaded. */
-  manifest: CustomNodeManifest | undefined
+  manifest: CustomNodeManifest | undefined;
   /** Why the module could not be loaded. */
-  error: string | undefined
-  settings: Settings
-  onChange: (changes: Settings) => void
-  isDisabled: boolean
+  error: string | undefined;
+  settings: Settings;
+  onChange: (changes: Settings) => void;
+  isDisabled: boolean;
 }) {
   if (!manifest) {
-    if (error) return <Banner status="error" title="This custom node could not be loaded" description={error} />
+    if (error) return <Banner status="error" title="This custom node could not be loaded" description={error} />;
     return (
       <VStack gap={2}>
         <Skeleton width="60%" height={14} />
         <Skeleton width="80%" height={32} index={1} />
         <Text type="supporting">{`Loading module ${shortHash(sha256)}…`}</Text>
       </VStack>
-    )
+    );
   }
-  const fields = customNodeFields(manifest.settings)
-  const values = customNodeValues(manifest.settings, settings)
+  const fields = customNodeFields(manifest.settings);
+  const values = customNodeValues(manifest.settings, settings);
   return (
     <VStack gap={4}>
       <Text type="supporting" hasTabularNumbers>
@@ -151,5 +146,5 @@ export function CustomNodeSettings({
         />
       ))}
     </VStack>
-  )
+  );
 }

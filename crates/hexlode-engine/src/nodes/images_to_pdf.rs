@@ -15,7 +15,9 @@ use crate::file_item::{file_item, stem_of};
 use crate::image::{image_of, pixels_of};
 use crate::item::{ImageMetadata, Item, SourceMeta};
 use crate::node::{Node, NodeContext, NodeInput, NodeResult};
-use crate::pdf::{PdfBox, PdfColours, PdfFilter, PdfImage, PdfPageLayout, PdfWriter, deflate, jpeg_components};
+use crate::pdf::{
+    PdfBox, PdfColours, PdfFilter, PdfImage, PdfPageLayout, PdfWriter, deflate, jpeg_components,
+};
 use crate::pixels::Pixels;
 
 const LABEL: &str = "Images to PDF";
@@ -137,7 +139,11 @@ impl ImagesToPdf {
 }
 
 impl Node for ImagesToPdf {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::All { items, .. } = input else {
             return Err(NodeError::wrong_item(LABEL));
         };
@@ -159,14 +165,26 @@ impl Node for ImagesToPdf {
             bytes_in = bytes_in.saturating_add(item.meta.size.unwrap_or(0));
         }
         let trimmed = self.settings.name.trim();
-        let name = format!("{}.pdf", stem_of(if trimmed.is_empty() { "images" } else { trimmed }));
+        let name = format!(
+            "{}.pdf",
+            stem_of(if trimmed.is_empty() {
+                "images"
+            } else {
+                trimmed
+            })
+        );
         let source = SourceMeta {
             size: bytes_in,
             format: ItemFormat::Pdf,
             width: None,
             height: None,
         };
-        Ok(vec![NodeResult::out(file_item(ItemFormat::Pdf, name, writer.finish()?, source))])
+        Ok(vec![NodeResult::out(file_item(
+            ItemFormat::Pdf,
+            name,
+            writer.finish()?,
+            source,
+        ))])
     }
 }
 
@@ -188,7 +206,8 @@ mod tests {
     }
 
     fn pdf(settings: ImagesToPdfSettings, items: Vec<Item>) -> Item {
-        let results = outputs(run_all(&Harness::new(), &ImagesToPdf::new(settings), items).unwrap());
+        let results =
+            outputs(run_all(&Harness::new(), &ImagesToPdf::new(settings), items).unwrap());
         assert_eq!(results.len(), 1);
         results.into_iter().next().unwrap().1
     }
@@ -227,7 +246,10 @@ mod tests {
     fn each_image_is_a_page_in_order() {
         let item = pdf(
             settings(PageSize::A4, PdfCompression::Jpeg),
-            vec![pixel_item("a.png", 48, 32, 1), pixel_item("b.png", 32, 48, 6)],
+            vec![
+                pixel_item("a.png", 48, 32, 1),
+                pixel_item("b.png", 32, 48, 6),
+            ],
         );
         assert_eq!(item.meta.name, "images.pdf");
         assert_eq!(item.meta.format, ItemFormat::Pdf);
@@ -237,7 +259,11 @@ mod tests {
         assert!(same(pages[0].media_box, [0.0, 0.0, 841.89, 595.28]));
         // The second image is stored 32 by 48 and turned: 48 by 32 upright, so its page turns too.
         assert!(same(pages[1].media_box, [0.0, 0.0, 841.89, 595.28]));
-        assert!(pages[0].image.contains("/Filter /DCTDecode"), "{}", pages[0].image);
+        assert!(
+            pages[0].image.contains("/Filter /DCTDecode"),
+            "{}",
+            pages[0].image
+        );
         let decoded = codec::decode(&pages[1].data, &crate::limits::ItemLimits::default()).unwrap();
         assert_eq!((decoded.width, decoded.height), (48, 32));
     }
@@ -254,9 +280,16 @@ mod tests {
         assert_eq!(item.meta.name, "album.pdf");
         let pages = read_pdf(bytes(&item));
         assert_eq!(pages.len(), 1);
-        assert!(pages[0].image.contains("/Filter /FlateDecode"), "{}", pages[0].image);
+        assert!(
+            pages[0].image.contains("/Filter /FlateDecode"),
+            "{}",
+            pages[0].image
+        );
         let margin = 10.0 * POINTS_PER_MILLIMETRE;
-        assert!(same(pages[0].media_box, [0.0, 0.0, 3.0 + margin * 2.0, 3.0 + margin * 2.0]));
+        assert!(same(
+            pages[0].media_box,
+            [0.0, 0.0, 3.0 + margin * 2.0, 3.0 + margin * 2.0]
+        ));
         let samples = inflate(&pages[0].data);
         assert_eq!(samples.len(), 4 * 4 * 3);
         // Transparent top half on white; bottom half red then blue.

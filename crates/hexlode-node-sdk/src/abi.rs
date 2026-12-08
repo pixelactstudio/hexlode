@@ -83,7 +83,10 @@ pub unsafe fn process(
     // SAFETY: the host filled `settings_size` bytes at `settings_address`, a live block from
     // `alloc`, and nothing writes to it while the node runs.
     let settings = unsafe {
-        slice::from_raw_parts(ptr::with_exposed_provenance::<u8>(settings_address), settings_size)
+        slice::from_raw_parts(
+            ptr::with_exposed_provenance::<u8>(settings_address),
+            settings_size,
+        )
     };
     // SAFETY: the block came from `alloc` with `Layout::array::<u8>(rgba_size)`, the layout a
     // `Vec<u8>` with capacity `rgba_size` owns; the host filled all of it and hands it over.

@@ -8,7 +8,9 @@ use hexlode_format::catalogue::size::ResizeMethod;
 use super::resize::scale;
 use crate::error::{NodeError, codes};
 use crate::file_item::{leaf_of, name_with_ending, name_with_suffix, text_item};
-use crate::image::{encode_image, image_of, kept_format, pixels_of, warn_kept_format, with_upright_pixels};
+use crate::image::{
+    encode_image, image_of, kept_format, pixels_of, warn_kept_format, with_upright_pixels,
+};
 use crate::item::Item;
 use crate::node::{Node, NodeContext, NodeInput, NodeResult};
 use crate::pixels::Pixels;
@@ -81,7 +83,11 @@ impl ResponsiveSet {
 }
 
 impl Node for ResponsiveSet {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item(LABEL));
         };
@@ -100,18 +106,22 @@ impl Node for ResponsiveSet {
         } else {
             ItemFormat::parse(self.settings.format.as_str()).unwrap_or(own)
         };
-        let encoder = EncoderSettings::with_quality(format, self.settings.quality).ok_or_else(|| {
-            NodeError::new(
-                codes::UNSUPPORTED_FORMAT,
-                format!("Hexlode cannot write {}.", format.label()),
-            )
-        })?;
+        let encoder =
+            EncoderSettings::with_quality(format, self.settings.quality).ok_or_else(|| {
+                NodeError::new(
+                    codes::UNSUPPORTED_FORMAT,
+                    format!("Hexlode cannot write {}.", format.label()),
+                )
+            })?;
         // Largest first: each width is resized from the smallest one already made that is at
         // least twice as wide, which keeps the detail of resizing from full size at a fraction of
         // the work.
         let mut made: Vec<Pixels> = Vec::new();
         let mut outputs: Vec<Item> = Vec::new();
-        for width in plan_widths(&self.settings.widths, pixels.width).into_iter().rev() {
+        for width in plan_widths(&self.settings.widths, pixels.width)
+            .into_iter()
+            .rev()
+        {
             let height = ((f64::from(pixels.height) * f64::from(width) / f64::from(pixels.width))
                 .round()
                 .max(1.0)) as u32;
@@ -198,7 +208,12 @@ mod tests {
         let names: Vec<&str> = outputs.iter().map(|item| item.meta.name.as_str()).collect();
         assert_eq!(
             names,
-            ["trip/photo-16w.png", "trip/photo-32w.png", "trip/photo-48w.png", "trip/photo.html"]
+            [
+                "trip/photo-16w.png",
+                "trip/photo-32w.png",
+                "trip/photo-48w.png",
+                "trip/photo.html"
+            ]
         );
         let limits = ItemLimits::default();
         let sizes: Vec<(u32, u32)> = outputs[..3]
@@ -224,7 +239,10 @@ mod tests {
             pixel_item("photo.png", 48, 32, 6),
         );
         assert_eq!(outputs[0].meta.name, "photo-16w.webp");
-        assert_eq!((outputs[0].meta.width, outputs[0].meta.height), (Some(16), Some(24)));
+        assert_eq!(
+            (outputs[0].meta.width, outputs[0].meta.height),
+            (Some(16), Some(24))
+        );
         assert_eq!(outputs[0].meta.orientation, Some(1));
         assert_eq!(outputs[1].meta.name, "photo-32w.webp");
         assert_eq!(outputs[1].meta.height, Some(48));

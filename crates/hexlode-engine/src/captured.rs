@@ -40,7 +40,10 @@ impl Captured {
 
     /// Reports the kept events through `context`.
     pub(crate) fn report(self, context: &NodeContext<'_>) {
-        let events = self.events.into_inner().unwrap_or_else(PoisonError::into_inner);
+        let events = self
+            .events
+            .into_inner()
+            .unwrap_or_else(PoisonError::into_inner);
         for event in events {
             (context.emit)(event);
         }
@@ -50,16 +53,20 @@ impl Captured {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::NodeError;
     use crate::node::testing::Harness;
     use crate::node::{Node, NodeInput, NodeResult};
-    use crate::error::NodeError;
     use crate::source::tests::png_item;
 
     /// Warns twice, keeping the first warning back and reporting it after the second.
     struct Reorders;
 
     impl Node for Reorders {
-        fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+        fn run(
+            &self,
+            input: NodeInput<'_>,
+            context: &NodeContext<'_>,
+        ) -> Result<Vec<NodeResult>, NodeError> {
             let NodeInput::Each(item) = input else {
                 return Err(NodeError::wrong_item("Reorders"));
             };
@@ -129,7 +136,9 @@ pub(crate) mod testing {
             .unwrap()
             .iter()
             .filter_map(|event| match event {
-                RunEvent::NodeRecord { record, .. } => Some((record.name.clone(), record.fields.clone())),
+                RunEvent::NodeRecord { record, .. } => {
+                    Some((record.name.clone(), record.fields.clone()))
+                }
                 _ => None,
             })
             .collect()

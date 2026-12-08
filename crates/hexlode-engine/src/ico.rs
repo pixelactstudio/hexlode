@@ -91,14 +91,25 @@ pub(crate) mod tests {
         let small = [1_u8, 2, 3];
         let large = [4_u8; 5];
         let bytes = pack_ico(&[
-            IcoImage { width: 16, height: 16, png: &small },
-            IcoImage { width: 256, height: 300, png: &large },
+            IcoImage {
+                width: 16,
+                height: 16,
+                png: &small,
+            },
+            IcoImage {
+                width: 256,
+                height: 300,
+                png: &large,
+            },
         ])
         .unwrap();
         assert_eq!(bytes.len(), 6 + 32 + 8);
         let icons = read_ico(&bytes);
         assert_eq!(icons.len(), 2);
-        assert_eq!((icons[0].width, icons[0].height, icons[0].bits), (16, 16, 32));
+        assert_eq!(
+            (icons[0].width, icons[0].height, icons[0].bits),
+            (16, 16, 32)
+        );
         assert_eq!(icons[0].png, small);
         assert_eq!((icons[1].width, icons[1].height), (0, 0));
         assert_eq!(icons[1].png, large);

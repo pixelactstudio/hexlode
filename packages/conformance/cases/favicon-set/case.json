@@ -9,7 +9,11 @@
         "node": "output",
         "path": "photo/favicon.ico",
         "format": "ico",
-        "entries": [[16, 16], [32, 32], [48, 48]]
+        "entries": [
+          [16, 16],
+          [32, 32],
+          [48, 48]
+        ]
       },
       {
         "node": "output",

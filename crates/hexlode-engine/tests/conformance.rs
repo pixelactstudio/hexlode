@@ -158,7 +158,10 @@ fn the_support_table_matches_the_engine() {
         );
         if !entry.native {
             assert!(
-                entry.reason.as_deref().is_some_and(|reason| !reason.is_empty()),
+                entry
+                    .reason
+                    .as_deref()
+                    .is_some_and(|reason| !reason.is_empty()),
                 "`{node_type}` needs a reason for not being native"
             );
         }
@@ -175,13 +178,18 @@ fn the_support_table_matches_the_engine() {
 fn check_output(expected: &ExpectedOutput, file: &InspectedFile, problems: &mut Vec<String>) {
     let mut fail = |problem: String| problems.push(format!("{}: {problem}", expected.path));
     if file.format.as_str() != expected.format {
-        fail(format!("format {} instead of {}", file.format, expected.format));
+        fail(format!(
+            "format {} instead of {}",
+            file.format, expected.format
+        ));
     }
     match (expected.width, expected.height) {
-        (Some(width), Some(height)) if (file.width, file.height) != (width, height) => fail(format!(
-            "size {}x{} instead of {width}x{height}",
-            file.width, file.height
-        )),
+        (Some(width), Some(height)) if (file.width, file.height) != (width, height) => {
+            fail(format!(
+                "size {}x{} instead of {width}x{height}",
+                file.width, file.height
+            ))
+        }
         (Some(_), Some(_)) => {}
         _ => fail("an image needs an expected width and height".to_owned()),
     }
@@ -202,7 +210,10 @@ fn check_output(expected: &ExpectedOutput, file: &InspectedFile, problems: &mut 
     }
     if let Some(orientation) = metadata.orientation {
         if file.exif_orientation() != orientation {
-            fail(format!("orientation {} instead of {orientation}", file.exif_orientation()));
+            fail(format!(
+                "orientation {} instead of {orientation}",
+                file.exif_orientation()
+            ));
         }
     }
     if metadata.copyright.is_some() && file.copyright() != metadata.copyright {
@@ -214,7 +225,10 @@ fn check_output(expected: &ExpectedOutput, file: &InspectedFile, problems: &mut 
     let upright = file.upright();
     for pixel in &expected.pixels {
         match upright.pixel(pixel.x, pixel.y) {
-            None => fail(format!("pixel {},{} is outside the image", pixel.x, pixel.y)),
+            None => fail(format!(
+                "pixel {},{} is outside the image",
+                pixel.x, pixel.y
+            )),
             Some(actual) => {
                 let off = actual
                     .iter()
@@ -239,12 +253,17 @@ const DATA_AND_DOCUMENTS: [&str; 4] = ["pdf", "ico", "json", "text"];
 fn json_matches(expected: &serde_json::Value, actual: &serde_json::Value) -> bool {
     use serde_json::Value;
     match (expected, actual) {
-        (Value::Object(wanted), Value::Object(found)) => wanted
-            .iter()
-            .all(|(key, value)| found.get(key).is_some_and(|found| json_matches(value, found))),
+        (Value::Object(wanted), Value::Object(found)) => wanted.iter().all(|(key, value)| {
+            found
+                .get(key)
+                .is_some_and(|found| json_matches(value, found))
+        }),
         (Value::Array(wanted), Value::Array(found)) => {
             wanted.len() == found.len()
-                && wanted.iter().zip(found).all(|(wanted, found)| json_matches(wanted, found))
+                && wanted
+                    .iter()
+                    .zip(found)
+                    .all(|(wanted, found)| json_matches(wanted, found))
         }
         _ => expected == actual,
     }
@@ -253,7 +272,10 @@ fn json_matches(expected: &serde_json::Value, actual: &serde_json::Value) -> boo
 /// The page objects of a PDF: dictionaries of `/Type /Page`, not `/Type /Pages`.
 fn pdf_pages(bytes: &[u8]) -> usize {
     let needle = b"/Type /Page ";
-    bytes.windows(needle.len()).filter(|window| window == needle).count()
+    bytes
+        .windows(needle.len())
+        .filter(|window| window == needle)
+        .count()
 }
 
 /// The width and height of each entry in an ICO directory, or `None` when it is not one.
@@ -294,7 +316,11 @@ fn check_file(expected: &ExpectedOutput, bytes: &[u8], problems: &mut Vec<String
         "ico" => match ico_entries(bytes) {
             None => fail("not an ICO file".to_owned()),
             Some(entries) => {
-                if expected.entries.as_ref().is_some_and(|wanted| *wanted != entries) {
+                if expected
+                    .entries
+                    .as_ref()
+                    .is_some_and(|wanted| *wanted != entries)
+                {
                     fail(format!("entries {entries:?}"));
                 }
             }
@@ -308,7 +334,11 @@ fn check_file(expected: &ExpectedOutput, bytes: &[u8], problems: &mut Vec<String
                 match serde_json::from_str::<serde_json::Value>(text) {
                     Err(error) => fail(format!("not JSON: {error}")),
                     Ok(value) => {
-                        if expected.json.as_ref().is_some_and(|wanted| !json_matches(wanted, &value)) {
+                        if expected
+                            .json
+                            .as_ref()
+                            .is_some_and(|wanted| !json_matches(wanted, &value))
+                        {
                             fail(format!("JSON {value}"));
                         }
                     }
@@ -327,9 +357,8 @@ fn check_file(expected: &ExpectedOutput, bytes: &[u8], problems: &mut Vec<String
 fn run_case(dir: &Path, case: &Case) -> Vec<String> {
     let mut problems = Vec::new();
     let text = fs::read_to_string(dir.join(&case.pipeline)).unwrap();
-    let pipeline = PipelineFile::import(&text).unwrap_or_else(|error| {
-        panic!("{}: the pipeline does not import: {error}", dir.display())
-    });
+    let pipeline = PipelineFile::import(&text)
+        .unwrap_or_else(|error| panic!("{}: the pipeline does not import: {error}", dir.display()));
     let limits = ItemLimits::default();
     let fixtures = conformance_dir().join("fixtures");
     let sources: Vec<SourceItem> = case
@@ -372,7 +401,9 @@ fn run_case(dir: &Path, case: &Case) -> Vec<String> {
     let mut expected_failures = case.expect.failures.clone();
     expected_failures.sort();
     if failures != expected_failures {
-        problems.push(format!("failures {failures:?} instead of {expected_failures:?}"));
+        problems.push(format!(
+            "failures {failures:?} instead of {expected_failures:?}"
+        ));
     }
     for code in &case.expect.warnings {
         if !report.warnings.iter().any(|warning| &warning.code == code) {
@@ -399,7 +430,9 @@ fn run_case(dir: &Path, case: &Case) -> Vec<String> {
         .collect();
     expected_paths.sort();
     if delivered_paths != expected_paths {
-        problems.push(format!("delivered {delivered_paths:?} instead of {expected_paths:?}"));
+        problems.push(format!(
+            "delivered {delivered_paths:?} instead of {expected_paths:?}"
+        ));
     }
     for expected in &case.expect.outputs {
         let found = delivered
@@ -411,7 +444,11 @@ fn run_case(dir: &Path, case: &Case) -> Vec<String> {
         if let Some(max) = expected.max_bytes
             && bytes.len() as u64 > max
         {
-            problems.push(format!("{}: {} bytes, more than {max}", expected.path, bytes.len()));
+            problems.push(format!(
+                "{}: {} bytes, more than {max}",
+                expected.path,
+                bytes.len()
+            ));
         }
         if DATA_AND_DOCUMENTS.contains(&expected.format.as_str()) {
             check_file(expected, bytes, &mut problems);
@@ -436,14 +473,25 @@ fn conformance_cases_pass() {
         let text = fs::read_to_string(dir.join("case.json")).unwrap();
         let case: Case = serde_json::from_str(&text)
             .unwrap_or_else(|error| panic!("{}: case.json is not valid: {error}", dir.display()));
-        assert!(!case.description.is_empty(), "{} needs a description", dir.display());
+        assert!(
+            !case.description.is_empty(),
+            "{} needs a description",
+            dir.display()
+        );
         let pipeline = PipelineFile::import(&fs::read_to_string(dir.join(&case.pipeline)).unwrap())
-            .unwrap_or_else(|error| panic!("{}: the pipeline does not import: {error}", dir.display()));
+            .unwrap_or_else(|error| {
+                panic!("{}: the pipeline does not import: {error}", dir.display())
+            });
         let browser_only: Vec<&str> = pipeline
             .settings
             .iter()
             .map(hexlode_format::NodeSettings::node_type)
-            .filter(|node_type| !support.nodes.get(*node_type).is_some_and(|entry| entry.native))
+            .filter(|node_type| {
+                !support
+                    .nodes
+                    .get(*node_type)
+                    .is_some_and(|entry| entry.native)
+            })
             .collect();
         if !browser_only.is_empty() {
             eprintln!(
@@ -462,5 +510,9 @@ fn conformance_cases_pass() {
         }
     }
     assert!(ran > 0, "no conformance case ran natively");
-    assert!(report.is_empty(), "conformance failures:\n{}", report.join("\n"));
+    assert!(
+        report.is_empty(),
+        "conformance failures:\n{}",
+        report.join("\n")
+    );
 }

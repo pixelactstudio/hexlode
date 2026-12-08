@@ -295,7 +295,10 @@ impl Setting {
                     if values.is_empty() || values.len() > MAX_ENUM_VALUES {
                         return Err("an enum lists 1 to 32 values");
                     }
-                    if values.iter().any(|value| utf16_len(value) > MAX_TEXT_LENGTH) {
+                    if values
+                        .iter()
+                        .any(|value| utf16_len(value) > MAX_TEXT_LENGTH)
+                    {
                         return Err("a setting's text must be at most 1000 characters");
                     }
                 }
@@ -389,7 +392,9 @@ impl Setting {
 /// A setting's value as it goes to the module: numbers with a whole value lose their fraction.
 fn normalise(value: &Value) -> Value {
     match value {
-        Value::Number(number) if number.is_f64() => number.as_f64().map_or(Value::Null, number_value),
+        Value::Number(number) if number.is_f64() => {
+            number.as_f64().map_or(Value::Null, number_value)
+        }
         other => other.clone(),
     }
 }
@@ -417,7 +422,9 @@ fn check_annotations(title: Option<&str>, description: Option<&str>) -> Result<(
 fn key_is_valid(key: &str) -> bool {
     let mut bytes = key.bytes();
     key.len() <= MAX_SETTING_KEY_LENGTH
-        && bytes.next().is_some_and(|first| first.is_ascii_alphabetic())
+        && bytes
+            .next()
+            .is_some_and(|first| first.is_ascii_alphabetic())
         && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
 }
 
@@ -429,7 +436,9 @@ fn version_is_valid(version: &str) -> bool {
     }
     let (core, prerelease) = version
         .split_once('-')
-        .map_or((version, None), |(core, prerelease)| (core, Some(prerelease)));
+        .map_or((version, None), |(core, prerelease)| {
+            (core, Some(prerelease))
+        });
     let numbers_are_valid = core.split('.').count() == 3
         && core
             .split('.')
@@ -510,26 +519,66 @@ mod tests {
     #[test]
     fn refuses_settings_outside_the_subset() {
         let refused = [
-            ("an unknown keyword on a setting", json!({ "levels": { "type": "integer", "pattern": "x" } })),
-            ("a nested object", json!({ "nested": { "type": "object", "properties": {} } })),
+            (
+                "an unknown keyword on a setting",
+                json!({ "levels": { "type": "integer", "pattern": "x" } }),
+            ),
+            (
+                "a nested object",
+                json!({ "nested": { "type": "object", "properties": {} } }),
+            ),
             ("an array setting", json!({ "list": { "type": "array" } })),
             (
                 "a default outside the range",
                 json!({ "levels": { "type": "integer", "minimum": 2, "maximum": 16, "default": 40 } }),
             ),
-            ("a fractional default for an integer", json!({ "levels": { "type": "integer", "default": 1.5 } })),
-            ("a default outside the enum", json!({ "mode": { "type": "string", "enum": ["a"], "default": "b" } })),
-            ("a minimum above the maximum", json!({ "amount": { "type": "number", "minimum": 2, "maximum": 1 } })),
-            ("an enum value outside the range", json!({ "amount": { "type": "number", "maximum": 1, "enum": [0.5, 2] } })),
-            ("a key that is not an identifier", json!({ "two words": { "type": "boolean" } })),
-            ("a key that could reach the prototype", json!({ "__proto__x": { "type": "boolean" } })),
-            ("an empty enum", json!({ "mode": { "type": "string", "enum": [] } })),
-            ("a null title", json!({ "dither": { "type": "boolean", "title": null } })),
-            ("an empty title", json!({ "dither": { "type": "boolean", "title": "" } })),
+            (
+                "a fractional default for an integer",
+                json!({ "levels": { "type": "integer", "default": 1.5 } }),
+            ),
+            (
+                "a default outside the enum",
+                json!({ "mode": { "type": "string", "enum": ["a"], "default": "b" } }),
+            ),
+            (
+                "a minimum above the maximum",
+                json!({ "amount": { "type": "number", "minimum": 2, "maximum": 1 } }),
+            ),
+            (
+                "an enum value outside the range",
+                json!({ "amount": { "type": "number", "maximum": 1, "enum": [0.5, 2] } }),
+            ),
+            (
+                "a key that is not an identifier",
+                json!({ "two words": { "type": "boolean" } }),
+            ),
+            (
+                "a key that could reach the prototype",
+                json!({ "__proto__x": { "type": "boolean" } }),
+            ),
+            (
+                "an empty enum",
+                json!({ "mode": { "type": "string", "enum": [] } }),
+            ),
+            (
+                "a null title",
+                json!({ "dither": { "type": "boolean", "title": null } }),
+            ),
+            (
+                "an empty title",
+                json!({ "dither": { "type": "boolean", "title": "" } }),
+            ),
         ];
         for (label, properties) in refused {
-            let manifest = manifest_with("settings", json!({ "type": "object", "properties": properties }));
-            assert_eq!(parse(&manifest).map_err(|error| error.code()).err(), Some("bad_manifest"), "{label}");
+            let manifest = manifest_with(
+                "settings",
+                json!({ "type": "object", "properties": properties }),
+            );
+            assert_eq!(
+                parse(&manifest).map_err(|error| error.code()).err(),
+                Some("bad_manifest"),
+                "{label}"
+            );
         }
     }
 
@@ -555,7 +604,8 @@ mod tests {
 
         let without_properties = manifest_with("settings", json!({ "type": "object" }));
         assert!(parse(&without_properties).is_err());
-        let not_an_object = manifest_with("settings", json!({ "type": "string", "properties": {} }));
+        let not_an_object =
+            manifest_with("settings", json!({ "type": "string", "properties": {} }));
         assert!(parse(&not_an_object).is_err());
     }
 
@@ -578,18 +628,32 @@ mod tests {
 
     #[test]
     fn refuses_manifests_that_are_empty_too_large_or_not_json() {
-        let code = |bytes: &[u8], max: usize| Manifest::parse(bytes, max).map_err(|error| error.code()).err();
+        let code = |bytes: &[u8], max: usize| {
+            Manifest::parse(bytes, max)
+                .map_err(|error| error.code())
+                .err()
+        };
         assert_eq!(code(b"", 100), Some("bad_manifest"));
         assert_eq!(code(b"not json", 100), Some("bad_manifest"));
         assert_eq!(code(b"\xff", 100), Some("bad_manifest"));
         let manifest = manifest_with("name", json!("Posterize")).to_string();
-        assert_eq!(code(manifest.as_bytes(), manifest.len() - 1), Some("bad_manifest"));
+        assert_eq!(
+            code(manifest.as_bytes(), manifest.len() - 1),
+            Some("bad_manifest")
+        );
         assert_eq!(code(manifest.as_bytes(), manifest.len()), None);
     }
 
     #[test]
     fn versions_are_major_minor_patch_with_an_optional_prerelease() {
-        for valid in ["0.1.0", "1.2.3", "10.20.30", "1.0.0-beta", "1.0.0-rc.1", "2.0.0-a-b"] {
+        for valid in [
+            "0.1.0",
+            "1.2.3",
+            "10.20.30",
+            "1.0.0-beta",
+            "1.0.0-rc.1",
+            "2.0.0-a-b",
+        ] {
             assert!(version_is_valid(valid), "{valid}");
         }
         let too_long = format!("1.0.0-{}", "a".repeat(27));
@@ -636,7 +700,10 @@ mod tests {
         let data = schema()
             .validate(&json!({ "amount": 1.0, "levels": 8.0 }))
             .expect("valid settings");
-        assert_eq!(data.to_string(), r#"{"amount":1,"dither":false,"levels":8,"mode":"rgb"}"#);
+        assert_eq!(
+            data.to_string(),
+            r#"{"amount":1,"dither":false,"levels":8,"mode":"rgb"}"#
+        );
     }
 
     #[test]
@@ -646,11 +713,23 @@ mod tests {
             ("an unknown key", json!({ "amount": 0, "extra": 1 })),
             ("a number below the minimum", json!({ "amount": -0.1 })),
             ("a number above the maximum", json!({ "amount": 1.5 })),
-            ("a fraction for an integer", json!({ "amount": 0, "levels": 2.5 })),
+            (
+                "a fraction for an integer",
+                json!({ "amount": 0, "levels": 2.5 }),
+            ),
             ("text for a number", json!({ "amount": "1" })),
-            ("a value outside the enum", json!({ "amount": 0, "mode": "cmyk" })),
-            ("a number for a boolean", json!({ "amount": 0, "dither": 1 })),
-            ("text that is too long", json!({ "amount": 0, "label": "x".repeat(1001) })),
+            (
+                "a value outside the enum",
+                json!({ "amount": 0, "mode": "cmyk" }),
+            ),
+            (
+                "a number for a boolean",
+                json!({ "amount": 0, "dither": 1 }),
+            ),
+            (
+                "text that is too long",
+                json!({ "amount": 0, "label": "x".repeat(1001) }),
+            ),
             ("null for a number", json!({ "amount": null })),
             ("an array", json!([])),
             ("text", json!("x")),

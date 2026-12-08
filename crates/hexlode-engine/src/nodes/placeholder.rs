@@ -77,7 +77,12 @@ pub(crate) fn scale_down(pixels: &Pixels, edge: u32) -> Result<Pixels, NodeError
     }
     let factor = f64::from(edge) / f64::from(longest);
     let size = |side: u32| (f64::from(side) * factor).round().max(1.0) as u32;
-    scale(pixels, size(pixels.width), size(pixels.height), ResizeMethod::Triangle)
+    scale(
+        pixels,
+        size(pixels.width),
+        size(pixels.height),
+        ResizeMethod::Triangle,
+    )
 }
 
 const DIGITS: &[u8; 83] =
@@ -130,7 +135,8 @@ pub(crate) fn encode_blurhash(pixels: &Pixels, across: u32, down: u32) -> String
             for y in 0..height {
                 let vertical = (PI * f64::from(j) * f64::from(y) / f64::from(height)).cos();
                 for x in 0..width {
-                    let basis = (PI * f64::from(i) * f64::from(x) / f64::from(width)).cos() * vertical;
+                    let basis =
+                        (PI * f64::from(i) * f64::from(x) / f64::from(width)).cos() * vertical;
                     let at = y as usize * width as usize + x as usize;
                     if let Some(value) = linear.get(at) {
                         for (total, channel) in sum.iter_mut().zip(value) {
@@ -145,7 +151,11 @@ pub(crate) fn encode_blurhash(pixels: &Pixels, across: u32, down: u32) -> String
         }
     }
     let mut hash = String::new();
-    base83(u64::from(across.saturating_sub(1) + down.saturating_sub(1) * 9), 1, &mut hash);
+    base83(
+        u64::from(across.saturating_sub(1) + down.saturating_sub(1) * 9),
+        1,
+        &mut hash,
+    );
     let Some((dc, ac)) = factors.split_first() else {
         return hash;
     };
@@ -162,10 +172,16 @@ pub(crate) fn encode_blurhash(pixels: &Pixels, across: u32, down: u32) -> String
         maximum = (quantised + 1.0) / 166.0;
         base83(quantised as u64, 1, &mut hash);
     }
-    base83((to_stored(dc[0]) << 16) + (to_stored(dc[1]) << 8) + to_stored(dc[2]), 4, &mut hash);
+    base83(
+        (to_stored(dc[0]) << 16) + (to_stored(dc[1]) << 8) + to_stored(dc[2]),
+        4,
+        &mut hash,
+    );
     for factor in ac {
         let [red, green, blue] = factor.map(|value| {
-            (signed_power(value / maximum, 0.5) * 9.0 + 9.5).floor().clamp(0.0, 18.0) as u64
+            (signed_power(value / maximum, 0.5) * 9.0 + 9.5)
+                .floor()
+                .clamp(0.0, 18.0) as u64
         });
         base83(red * 19 * 19 + green * 19 + blue, 2, &mut hash);
     }
@@ -185,7 +201,11 @@ impl Placeholder {
 }
 
 impl Node for Placeholder {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item(LABEL));
         };
@@ -207,7 +227,10 @@ impl Node for Placeholder {
             PlaceholderMethod::DataUri => {
                 let tiny = scale_down(&pixels, self.settings.size)?;
                 let encoded = codec::encode(&tiny, &data_uri_encoder(), &ImageMetadata::default())?;
-                value.data_uri = Some(format!("data:image/webp;base64,{}", STANDARD.encode(encoded.bytes)));
+                value.data_uri = Some(format!(
+                    "data:image/webp;base64,{}",
+                    STANDARD.encode(encoded.bytes)
+                ));
             }
             PlaceholderMethod::Blurhash => {
                 let small = flatten(&scale_down(&pixels, BLURHASH_EDGE)?, WHITE);
@@ -263,14 +286,21 @@ mod tests {
     fn blurhash_placeholders_describe_the_displayed_image() {
         let (_, item) = only_output(
             Harness::new()
-                .run(&node(PlaceholderMethod::Blurhash), pixel_item("trip/photo.png", 48, 32, 6), None)
+                .run(
+                    &node(PlaceholderMethod::Blurhash),
+                    pixel_item("trip/photo.png", 48, 32, 6),
+                    None,
+                )
                 .unwrap(),
         );
         assert_eq!(item.meta.name, "trip/photo.placeholder.json");
         assert_eq!(item.meta.format, hexlode_format::ItemFormat::Json);
         let value = json(&item);
         assert_eq!(value["image"], "trip/photo.png");
-        assert_eq!((value["width"].as_u64(), value["height"].as_u64()), (Some(32), Some(48)));
+        assert_eq!(
+            (value["width"].as_u64(), value["height"].as_u64()),
+            (Some(32), Some(48))
+        );
         assert_eq!(value["colour"], "#800080");
         assert_eq!(value["blurhash"].as_str().unwrap().len(), 4 + 2 * 11);
         assert!(value.get("dataUri").is_none());
@@ -279,7 +309,9 @@ mod tests {
     #[test]
     fn data_uri_placeholders_hold_a_small_webp() {
         let (_, item) = only_output(
-            Harness::new().run(&node(PlaceholderMethod::DataUri), alpha_item(), None).unwrap(),
+            Harness::new()
+                .run(&node(PlaceholderMethod::DataUri), alpha_item(), None)
+                .unwrap(),
         );
         let value = json(&item);
         let uri = value["dataUri"].as_str().unwrap();

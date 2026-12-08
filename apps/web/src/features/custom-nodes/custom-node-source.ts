@@ -1,7 +1,7 @@
-import type { CustomNodeSource } from '@hexlode/core/custom-nodes'
+import type { CustomNodeSource } from "@hexlode/core/custom-nodes";
 
-import { createHubCustomNodeSource } from '#/features/custom-nodes/hub-source'
-import { createIndexedDbModuleCache } from '#/features/custom-nodes/module-cache'
+import { createHubCustomNodeSource } from "#/features/custom-nodes/hub-source";
+import { createIndexedDbModuleCache } from "#/features/custom-nodes/module-cache";
 
 /**
  * Where this app gets custom node modules: the Hub behind the API, with a cache in IndexedDB.
@@ -9,5 +9,5 @@ import { createIndexedDbModuleCache } from '#/features/custom-nodes/module-cache
  * API origin the app's runtime public config names, the same one the API client uses.
  */
 export function createCustomNodeSource(apiUrl: string | undefined): CustomNodeSource | null {
-  return apiUrl ? createHubCustomNodeSource({ apiUrl, cache: createIndexedDbModuleCache() }) : null
+  return apiUrl ? createHubCustomNodeSource({ apiUrl, cache: createIndexedDbModuleCache() }) : null;
 }

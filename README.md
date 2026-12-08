@@ -36,14 +36,14 @@ a [Pixelact Studio](https://pixelactstudio.com) product.
 
 ## Layout
 
-| Path | What it holds |
-|---|---|
-| `apps/web` | The web app: quick tools, the Studio, tool pages, Autopilot and the Hub. |
-| `apps/api` | The API: accounts, API keys, the Hub, Say it and server runs. Hono on Bun, PostgreSQL. |
-| `apps/action` | The GitHub Action that runs a pipeline with the `hexlode` command. |
-| `packages/` | Shared TypeScript: the pipeline format, the browser engine, Drop, the API contract, the database, auth, testing helpers and the conformance cases. |
-| `crates/` | The native engine in Rust, its codecs, the custom node host and SDK, the Node-API binding for server runs, and the `hexlode` command (`run`, `validate`, `inspect`, `watch`, `mcp`). |
-| `tooling/` | Shared TypeScript and Vite+ configuration. |
+| Path          | What it holds                                                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/web`    | The web app: quick tools, the Studio, tool pages, Autopilot and the Hub.                                                                                                             |
+| `apps/api`    | The API: accounts, API keys, the Hub, Say it and server runs. Hono on Bun, PostgreSQL.                                                                                               |
+| `apps/action` | The GitHub Action that runs a pipeline with the `hexlode` command.                                                                                                                   |
+| `packages/`   | Shared TypeScript: the pipeline format, the browser engine, Drop, the API contract, the database, auth, testing helpers and the conformance cases.                                   |
+| `crates/`     | The native engine in Rust, its codecs, the custom node host and SDK, the Node-API binding for server runs, and the `hexlode` command (`run`, `validate`, `inspect`, `watch`, `mcp`). |
+| `tooling/`    | Shared TypeScript and Vite+ configuration.                                                                                                                                           |
 
 The product is described in [idea.md](./idea.md), the plan in
 [implementation.md](./implementation.md), the vocabulary in [CONTEXT.md](./CONTEXT.md) and the

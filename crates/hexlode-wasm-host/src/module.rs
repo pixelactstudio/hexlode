@@ -147,7 +147,14 @@ impl CustomNodeModule {
         let result = process
             .call(
                 &mut run.store,
-                (settings.ptr, settings.len, width, height, image.ptr, image.len),
+                (
+                    settings.ptr,
+                    settings.len,
+                    width,
+                    height,
+                    image.ptr,
+                    image.len,
+                ),
             )
             .map_err(|error| run.failure(&error))?;
 
@@ -213,7 +220,8 @@ fn check_exports(module: &Module, limits: &Limits) -> Result<(), HostError> {
                 .ok_or(HostError::MissingExport { name })?;
             let kind_matches = matches!(
                 (export.ty(), &expected),
-                (ExternType::Memory(_), Expected::Memory) | (ExternType::Func(_), Expected::Func(..))
+                (ExternType::Memory(_), Expected::Memory)
+                    | (ExternType::Func(_), Expected::Func(..))
             );
             if !kind_matches {
                 return Err(HostError::BadSignature { name });
@@ -378,11 +386,12 @@ impl Run {
             Ok(instance) => instance,
             Err(error) => return Err(classify(&error, &store, limits.max_memory_bytes)),
         };
-        let memory = instance
-            .get_memory(&mut store, EXPORT_MEMORY)
-            .ok_or(HostError::MissingExport {
-                name: EXPORT_MEMORY,
-            })?;
+        let memory =
+            instance
+                .get_memory(&mut store, EXPORT_MEMORY)
+                .ok_or(HostError::MissingExport {
+                    name: EXPORT_MEMORY,
+                })?;
         Ok(Self {
             store,
             instance,

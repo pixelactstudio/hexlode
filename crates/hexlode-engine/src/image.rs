@@ -150,7 +150,11 @@ fn stripped_parts(image: &ImagePayload, orientation: u16) -> Vec<MetadataPart> {
     parts
 }
 
-pub(crate) fn warn_dropped(context: &NodeContext<'_>, format: ItemFormat, dropped: &[MetadataPart]) {
+pub(crate) fn warn_dropped(
+    context: &NodeContext<'_>,
+    format: ItemFormat,
+    dropped: &[MetadataPart],
+) {
     if dropped.is_empty() {
         return;
     }

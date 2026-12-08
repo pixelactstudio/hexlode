@@ -12,7 +12,12 @@ use crate::item::{ImageMetadata, ImagePayload, Item, ItemMeta, Payload, SourceMe
 use crate::pixels::Pixels;
 
 /// A finished file of a data or document format (`fileItem`).
-pub(crate) fn file_item(format: ItemFormat, name: String, bytes: Vec<u8>, source: SourceMeta) -> Item {
+pub(crate) fn file_item(
+    format: ItemFormat,
+    name: String,
+    bytes: Vec<u8>,
+    source: SourceMeta,
+) -> Item {
     let meta = ItemMeta {
         kind: format.kind(),
         format,
@@ -39,7 +44,10 @@ pub(crate) fn json_item(
     source: SourceMeta,
 ) -> Result<Item, NodeError> {
     let mut text = serde_json::to_string_pretty(value).map_err(|error| {
-        NodeError::new(codes::CODEC_FAILED, format!("The JSON could not be written: {error}"))
+        NodeError::new(
+            codes::CODEC_FAILED,
+            format!("The JSON could not be written: {error}"),
+        )
     })?;
     text.push('\n');
     Ok(file_item(ItemFormat::Json, name, text.into_bytes(), source))
@@ -79,7 +87,12 @@ pub(crate) fn encoded_image(
 }
 
 /// An image a node drew, waiting to be encoded.
-pub(crate) fn drawn_image(name: String, format: ItemFormat, pixels: Pixels, source: SourceMeta) -> Item {
+pub(crate) fn drawn_image(
+    name: String,
+    format: ItemFormat,
+    pixels: Pixels,
+    source: SourceMeta,
+) -> Item {
     let cell = OnceLock::new();
     let (width, height) = (pixels.width, pixels.height);
     let _ = cell.set(Arc::new(pixels));
@@ -164,10 +177,19 @@ mod tests {
         assert_eq!(stem_of("trip.v2/photo"), "photo");
         assert_eq!(folder_of("trip/day/photo.jpg"), "trip/day/");
         assert_eq!(folder_of("photo.jpg"), "");
-        assert_eq!(name_with_ending("trip/photo.jpg", ".html"), "trip/photo.html");
-        assert_eq!(name_with_ending("trip.v2/photo", ".html"), "trip.v2/photo.html");
+        assert_eq!(
+            name_with_ending("trip/photo.jpg", ".html"),
+            "trip/photo.html"
+        );
+        assert_eq!(
+            name_with_ending("trip.v2/photo", ".html"),
+            "trip.v2/photo.html"
+        );
         assert_eq!(name_with_ending(".hidden", ".json"), ".hidden.json");
-        assert_eq!(name_with_suffix("trip/photo.jpg", "-480w"), "trip/photo-480w.jpg");
+        assert_eq!(
+            name_with_suffix("trip/photo.jpg", "-480w"),
+            "trip/photo-480w.jpg"
+        );
         assert_eq!(name_with_suffix("trip.v2/photo", "-2"), "trip.v2/photo-2");
     }
 
@@ -182,7 +204,10 @@ mod tests {
         let Payload::File(file) = &item.payload else {
             panic!("expected a file");
         };
-        assert_eq!(file.bytes.as_slice(), b"{\n  \"b\": 1,\n  \"a\": \"x\"\n}\n");
+        assert_eq!(
+            file.bytes.as_slice(),
+            b"{\n  \"b\": 1,\n  \"a\": \"x\"\n}\n"
+        );
         assert_eq!(item.meta.format, ItemFormat::Json);
         assert_eq!(item.meta.size, Some(file.bytes.len() as u64));
     }

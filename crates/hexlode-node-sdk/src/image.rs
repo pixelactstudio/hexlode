@@ -75,7 +75,10 @@ mod tests {
     fn an_image_holds_four_bytes_per_pixel() {
         let image = Image::new(2, 1, vec![1, 2, 3, 4, 5, 6, 7, 8]).expect("valid image");
         assert_eq!((image.width(), image.height()), (2, 1));
-        assert_eq!(image.pixels().collect::<Vec<_>>(), vec![&[1, 2, 3, 4][..], &[5, 6, 7, 8]]);
+        assert_eq!(
+            image.pixels().collect::<Vec<_>>(),
+            vec![&[1, 2, 3, 4][..], &[5, 6, 7, 8]]
+        );
         assert_eq!(image.into_parts(), (2, 1, vec![1, 2, 3, 4, 5, 6, 7, 8]));
     }
 
@@ -85,7 +88,10 @@ mod tests {
         assert_eq!(Image::new(2, 1, vec![0; 9]), Err(codes::BAD_IMAGE));
         assert_eq!(Image::new(0, 1, Vec::new()), Err(codes::BAD_IMAGE));
         assert_eq!(Image::new(1, 0, Vec::new()), Err(codes::BAD_IMAGE));
-        assert_eq!(Image::new(u32::MAX, u32::MAX, Vec::new()), Err(codes::BAD_IMAGE));
+        assert_eq!(
+            Image::new(u32::MAX, u32::MAX, Vec::new()),
+            Err(codes::BAD_IMAGE)
+        );
     }
 
     #[test]

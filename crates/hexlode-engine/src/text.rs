@@ -50,14 +50,22 @@ fn lay_out(font: &FontRef<'_>, text: &str, size: u32, bold: bool) -> Laid {
     let scale = PxScale::from(size * font.height_unscaled() / units);
     let scaled = font.as_scaled(scale);
     let stroke = if bold { size * BOLD_STROKE } else { 0.0 };
-    let offsets: &[f32] = if stroke >= 0.25 { &[0.0, 0.5, 1.0] } else { &[0.0] };
+    let offsets: &[f32] = if stroke >= 0.25 {
+        &[0.0, 0.5, 1.0]
+    } else {
+        &[0.0]
+    };
     let mut glyphs = Vec::new();
     let mut bounds: Option<[i64; 4]> = None;
     let mut pen = 0.0_f32;
     let mut previous = None;
     for character in text.chars() {
         // A canvas draws every kind of white space, line breaks included, as a space.
-        let character = if character.is_whitespace() { ' ' } else { character };
+        let character = if character.is_whitespace() {
+            ' '
+        } else {
+            character
+        };
         let id = font.glyph_id(character);
         if let Some(previous) = previous {
             pen += scaled.kern(previous, id);
@@ -182,13 +190,21 @@ pub(crate) fn render(text: &str, style: &TextStyle, max_pixels: u64) -> Result<P
     let radians = style.angle.to_radians();
     let (sin, cos) = radians.sin_cos();
     let (box_width, box_height) = (area.width as f64, area.height as f64);
-    let width = (box_width * cos.abs() + box_height * sin.abs()).ceil().max(1.0);
-    let height = (box_width * sin.abs() + box_height * cos.abs()).ceil().max(1.0);
-    if width * height > max_pixels as f64 || width > f64::from(u32::MAX) || height > f64::from(u32::MAX) {
+    let width = (box_width * cos.abs() + box_height * sin.abs())
+        .ceil()
+        .max(1.0);
+    let height = (box_width * sin.abs() + box_height * cos.abs())
+        .ceil()
+        .max(1.0);
+    if width * height > max_pixels as f64
+        || width > f64::from(u32::MAX)
+        || height > f64::from(u32::MAX)
+    {
         return Err(too_large());
     }
     let (out_width, out_height) = (width as u32, height as u32);
-    let count = usize::try_from(u64::from(out_width) * u64::from(out_height)).map_err(|_| too_large())?;
+    let count =
+        usize::try_from(u64::from(out_width) * u64::from(out_height)).map_err(|_| too_large())?;
     let mut data = Vec::with_capacity(count.checked_mul(4).ok_or_else(too_large)?);
     let [red, green, blue, _] = style.colour;
     for row in 0..out_height {
@@ -227,13 +243,22 @@ mod tests {
     }
 
     fn inked(pixels: &Pixels) -> usize {
-        pixels.data.chunks_exact(4).filter(|pixel| pixel[3] > 128).count()
+        pixels
+            .data
+            .chunks_exact(4)
+            .filter(|pixel| pixel[3] > 128)
+            .count()
     }
 
     #[test]
     fn text_is_drawn_in_its_colour_inside_padding() {
         let pixels = render("Hexlode", &style(40, false, 0.0), LIMIT).unwrap();
-        assert!(pixels.width > pixels.height, "{}x{}", pixels.width, pixels.height);
+        assert!(
+            pixels.width > pixels.height,
+            "{}x{}",
+            pixels.width,
+            pixels.height
+        );
         assert!(inked(&pixels) > 100);
         let padding = 40_u32.div_ceil(20) + 1;
         for x in 0..pixels.width {
@@ -242,9 +267,16 @@ mod tests {
         for y in 0..pixels.height {
             assert_eq!(pixels.pixel(padding - 1, y).unwrap()[3], 0);
         }
-        let ink = pixels.data.chunks_exact(4).find(|pixel| pixel[3] == 255).unwrap();
+        let ink = pixels
+            .data
+            .chunks_exact(4)
+            .find(|pixel| pixel[3] == 255)
+            .unwrap();
         assert_eq!(&ink[..3], &[10, 20, 30]);
-        assert_eq!(u64::from(pixels.width), width("Hexlode", 40, false).unwrap());
+        assert_eq!(
+            u64::from(pixels.width),
+            width("Hexlode", 40, false).unwrap()
+        );
     }
 
     #[test]

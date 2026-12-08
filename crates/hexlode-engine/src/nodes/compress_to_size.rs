@@ -75,7 +75,11 @@ fn search(mut fits: impl FnMut(u32) -> Result<bool, NodeError>) -> Result<Option
 }
 
 impl Node for CompressToSize {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item(LABEL));
         };
@@ -106,7 +110,9 @@ impl Node for CompressToSize {
                 )
             })?;
             let warnings = Captured::default();
-            let encoded = warnings.run(context, |inner| encode_image(&item, image, &settings, inner))?;
+            let encoded = warnings.run(context, |inner| {
+                encode_image(&item, image, &settings, inner)
+            })?;
             let size = encoded.meta.size.unwrap_or(u64::MAX);
             attempts.push(Attempt {
                 quality,
@@ -120,22 +126,28 @@ impl Node for CompressToSize {
         let best = if let Some(quality) = found {
             quality
         } else {
-                attempt(MIN_QUALITY)?;
-                let smallest = attempts
-                    .iter()
-                    .reduce(|smallest, next| if next.size < smallest.size { next } else { smallest })
-                    .ok_or_else(|| NodeError::new(codes::CODEC_FAILED, "Nothing was encoded."))?;
-                if (smallest.size as f64) > target {
-                    context.warn(
-                        TARGET_NOT_REACHED,
-                        format!(
-                            "{} could not be made smaller than {} KB.",
-                            item.meta.name,
-                            smallest.size.div_ceil(1024)
-                        ),
-                    );
-                }
-                smallest.quality
+            attempt(MIN_QUALITY)?;
+            let smallest = attempts
+                .iter()
+                .reduce(|smallest, next| {
+                    if next.size < smallest.size {
+                        next
+                    } else {
+                        smallest
+                    }
+                })
+                .ok_or_else(|| NodeError::new(codes::CODEC_FAILED, "Nothing was encoded."))?;
+            if (smallest.size as f64) > target {
+                context.warn(
+                    TARGET_NOT_REACHED,
+                    format!(
+                        "{} could not be made smaller than {} KB.",
+                        item.meta.name,
+                        smallest.size.div_ceil(1024)
+                    ),
+                );
+            }
+            smallest.quality
         };
         let position = attempts
             .iter()
@@ -165,7 +177,11 @@ mod tests {
                 state ^= state << 13;
                 state ^= state >> 17;
                 state ^= state << 5;
-                if index % 4 == 3 { 255 } else { (state >> 24) as u8 }
+                if index % 4 == 3 {
+                    255
+                } else {
+                    (state >> 24) as u8
+                }
             })
             .collect();
         let pixels = Pixels::new(width, height, data).unwrap();
@@ -195,7 +211,14 @@ mod tests {
         assert_eq!(tried, [48, 72, 60, 66, 63, 62, 61]);
         assert_eq!(best, Some(60));
         let mut none = Vec::new();
-        assert_eq!(search(|quality| { none.push(quality); Ok(false) }).unwrap(), None);
+        assert_eq!(
+            search(|quality| {
+                none.push(quality);
+                Ok(false)
+            })
+            .unwrap(),
+            None
+        );
         assert_eq!(none, [48, 24, 12, 6, 3, 2, 1]);
     }
 
@@ -204,12 +227,22 @@ mod tests {
         let harness = Harness::new();
         let target = 6.0;
         let (_, item) = only_output(
-            harness.run(&node(target, CompressFormat::Jpeg), noisy_item(64, 64), None).unwrap(),
+            harness
+                .run(
+                    &node(target, CompressFormat::Jpeg),
+                    noisy_item(64, 64),
+                    None,
+                )
+                .unwrap(),
         );
         assert_eq!(item.meta.format, ItemFormat::Jpeg);
         assert_eq!(item.meta.name, "noise.jpg");
         let bytes = item.image().unwrap().encoded.clone().unwrap();
-        assert!((bytes.len() as f64) <= target * 1024.0, "{} bytes", bytes.len());
+        assert!(
+            (bytes.len() as f64) <= target * 1024.0,
+            "{} bytes",
+            bytes.len()
+        );
         assert_eq!(item.meta.size, Some(bytes.len() as u64));
         let decoded = codec::decode(&bytes, &ItemLimits::default()).unwrap();
         assert_eq!((decoded.width, decoded.height), (64, 64));
@@ -220,7 +253,9 @@ mod tests {
     fn unreachable_targets_keep_the_smallest_and_warn() {
         let harness = Harness::new();
         let (_, item) = only_output(
-            harness.run(&node(0.05, CompressFormat::Jpeg), noisy_item(64, 64), None).unwrap(),
+            harness
+                .run(&node(0.05, CompressFormat::Jpeg), noisy_item(64, 64), None)
+                .unwrap(),
         );
         assert!(item.meta.size.unwrap() > 51);
         assert_eq!(harness.warnings(), [TARGET_NOT_REACHED]);

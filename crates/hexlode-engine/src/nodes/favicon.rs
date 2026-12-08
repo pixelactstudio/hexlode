@@ -63,8 +63,16 @@ fn icon_encoder() -> EncoderSettings {
 }
 
 /// A square icon: the image fitted inside the padding, on transparency or a colour (`drawIcon`).
-fn draw_icon(source: &Pixels, size: u32, padding: f64, fill: Rgba, fit: SquareFit) -> Result<Pixels, NodeError> {
-    let side = (f64::from(size) * (1.0 - 2.0 * padding / 100.0)).round().max(1.0);
+fn draw_icon(
+    source: &Pixels,
+    size: u32,
+    padding: f64,
+    fill: Rgba,
+    fit: SquareFit,
+) -> Result<Pixels, NodeError> {
+    let side = (f64::from(size) * (1.0 - 2.0 * padding / 100.0))
+        .round()
+        .max(1.0);
     let cropped;
     let image = if fit == SquareFit::Cover {
         let square = source.width.min(source.height);
@@ -126,7 +134,11 @@ impl Favicon {
 
     fn manifest<'a>(&'a self, image_name: &'a str) -> Manifest<'a> {
         let trimmed = self.settings.name.trim();
-        let name = if trimmed.is_empty() { stem_of(image_name) } else { trimmed };
+        let name = if trimmed.is_empty() {
+            stem_of(image_name)
+        } else {
+            trimmed
+        };
         let src = |file: &str| format!("{}{file}", self.settings.path);
         let entry = |file: &str, sizes: &'static str, purpose: Option<&'static str>| ManifestIcon {
             src: src(file),
@@ -163,9 +175,18 @@ impl Favicon {
                 "<link rel=\"icon\" type=\"image/png\" sizes=\"16x16\" href=\"{}\">",
                 href("favicon-16x16.png")
             ),
-            format!("<link rel=\"apple-touch-icon\" href=\"{}\">", href("apple-touch-icon.png")),
-            format!("<link rel=\"manifest\" href=\"{}\">", href("site.webmanifest")),
-            format!("<meta name=\"theme-color\" content=\"{}\">", self.settings.theme_colour),
+            format!(
+                "<link rel=\"apple-touch-icon\" href=\"{}\">",
+                href("apple-touch-icon.png")
+            ),
+            format!(
+                "<link rel=\"manifest\" href=\"{}\">",
+                href("site.webmanifest")
+            ),
+            format!(
+                "<meta name=\"theme-color\" content=\"{}\">",
+                self.settings.theme_colour
+            ),
             String::new(),
         ]
         .join("\n")
@@ -173,7 +194,11 @@ impl Favicon {
 }
 
 impl Node for Favicon {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item(LABEL));
         };
@@ -189,20 +214,27 @@ impl Node for Favicon {
         let encoder = icon_encoder();
         // Plain icons of the same size are identical, so the ICO reuses the PNG favicons.
         let mut plain: BTreeMap<u32, (Vec<u8>, Pixels)> = BTreeMap::new();
-        let mut draw = |size: u32, spec: Option<&IconSpec>| -> Result<(Vec<u8>, Pixels), NodeError> {
-            let is_plain = spec.is_none_or(|spec| !spec.opaque && spec.padding.is_none());
-            if is_plain && let Some(cached) = plain.get(&size) {
-                return Ok(cached.clone());
-            }
-            let padding = spec.and_then(|spec| spec.padding).unwrap_or(self.settings.padding);
-            let fill = if spec.is_some_and(|spec| spec.opaque) { background } else { CLEAR };
-            let drawn = draw_icon(&pixels, size, padding, fill, self.settings.fit)?;
-            let bytes = codec::encode(&drawn, &encoder, &ImageMetadata::default())?.bytes;
-            if is_plain {
-                plain.insert(size, (bytes.clone(), drawn.clone()));
-            }
-            Ok((bytes, drawn))
-        };
+        let mut draw =
+            |size: u32, spec: Option<&IconSpec>| -> Result<(Vec<u8>, Pixels), NodeError> {
+                let is_plain = spec.is_none_or(|spec| !spec.opaque && spec.padding.is_none());
+                if is_plain && let Some(cached) = plain.get(&size) {
+                    return Ok(cached.clone());
+                }
+                let padding = spec
+                    .and_then(|spec| spec.padding)
+                    .unwrap_or(self.settings.padding);
+                let fill = if spec.is_some_and(|spec| spec.opaque) {
+                    background
+                } else {
+                    CLEAR
+                };
+                let drawn = draw_icon(&pixels, size, padding, fill, self.settings.fit)?;
+                let bytes = codec::encode(&drawn, &encoder, &ImageMetadata::default())?.bytes;
+                if is_plain {
+                    plain.insert(size, (bytes.clone(), drawn.clone()));
+                }
+                Ok((bytes, drawn))
+            };
         let mut icons = Vec::with_capacity(PNG_ICONS.len());
         for spec in &PNG_ICONS {
             let (bytes, drawn) = draw(spec.size, Some(spec))?;
@@ -228,14 +260,23 @@ impl Node for Favicon {
             .collect();
         let ico = pack_ico(&ico_images)?;
         let mut outputs = Vec::with_capacity(PNG_ICONS.len() + 3);
-        outputs.push(file_item(ItemFormat::Ico, format!("{folder}favicon.ico"), ico, source.clone()));
+        outputs.push(file_item(
+            ItemFormat::Ico,
+            format!("{folder}favicon.ico"),
+            ico,
+            source.clone(),
+        ));
         outputs.extend(icons);
         outputs.push(json_item(
             format!("{folder}site.webmanifest"),
             &self.manifest(name),
             source.clone(),
         )?);
-        outputs.push(text_item(format!("{folder}favicon.html"), &self.html(), source.clone()));
+        outputs.push(text_item(
+            format!("{folder}favicon.html"),
+            &self.html(),
+            source.clone(),
+        ));
         Ok(outputs.into_iter().map(NodeResult::out).collect())
     }
 }
@@ -295,7 +336,11 @@ mod tests {
         );
         let formats: Vec<ItemFormat> = outputs.iter().map(|item| item.meta.format).collect();
         assert_eq!(formats[0], ItemFormat::Ico);
-        assert!(formats[1..7].iter().all(|format| *format == ItemFormat::Png));
+        assert!(
+            formats[1..7]
+                .iter()
+                .all(|format| *format == ItemFormat::Png)
+        );
         assert_eq!(formats[7], ItemFormat::Json);
         assert_eq!(formats[8], ItemFormat::Text);
     }
@@ -352,7 +397,10 @@ mod tests {
         let manifest: serde_json::Value = serde_json::from_slice(&bytes(&outputs[7])).unwrap();
         assert_eq!(manifest["name"], "logo");
         assert_eq!(manifest["short_name"], "logo");
-        assert_eq!(manifest["icons"][2]["src"], "/static/\"x\"/icon-maskable-512.png");
+        assert_eq!(
+            manifest["icons"][2]["src"],
+            "/static/\"x\"/icon-maskable-512.png"
+        );
         assert_eq!(manifest["icons"][2]["purpose"], "maskable");
         assert!(manifest["icons"][0].get("purpose").is_none());
         assert_eq!(manifest["display"], "standalone");

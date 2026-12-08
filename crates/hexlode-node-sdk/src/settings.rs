@@ -33,7 +33,10 @@ mod tests {
 
     #[test]
     fn parses_settings_into_the_node_type() {
-        assert_eq!(parse_settings(br#"{"levels":8}"#), Ok(Settings { levels: 8 }));
+        assert_eq!(
+            parse_settings(br#"{"levels":8}"#),
+            Ok(Settings { levels: 8 })
+        );
         assert_eq!(parse_settings(b"{}"), Ok(Settings { levels: 4 }));
     }
 

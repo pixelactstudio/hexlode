@@ -167,16 +167,16 @@ calls into JavaScript through `wasm-bindgen`, or a WASI target, makes a module e
 
 ## The limits
 
-| Limit | Value | When it fails |
-|---|---|---|
-| Module size | 4 MB | `module_too_large` |
-| Memory, declared or grown | 512 MB | `out_of_memory` |
-| Manifest | 16 KB | `bad_manifest` |
-| Settings | 16 KB | `bad_settings` |
-| Image side | 1 to 16,383 pixels | `bad_output` for an output |
-| Image size | 400 MB of RGBA | `bad_output` for an output |
-| Time per call | 30 seconds in the browser, 30 billion operations natively | `timeout` |
-| Time to read the manifest | 5 seconds in the browser, 5 billion operations natively | `timeout` |
+| Limit                     | Value                                                     | When it fails              |
+| ------------------------- | --------------------------------------------------------- | -------------------------- |
+| Module size               | 4 MB                                                      | `module_too_large`         |
+| Memory, declared or grown | 512 MB                                                    | `out_of_memory`            |
+| Manifest                  | 16 KB                                                     | `bad_manifest`             |
+| Settings                  | 16 KB                                                     | `bad_settings`             |
+| Image side                | 1 to 16,383 pixels                                        | `bad_output` for an output |
+| Image size                | 400 MB of RGBA                                            | `bad_output` for an output |
+| Time per call             | 30 seconds in the browser, 30 billion operations natively | `timeout`                  |
+| Time to read the manifest | 5 seconds in the browser, 5 billion operations natively   | `timeout`                  |
 
 The settings, the input and the output share the module's 512 MB of memory, so a module runs out of
 memory on images well below the 400 MB image limit. A node that changes the input `Image` in place
@@ -197,14 +197,14 @@ Create an API key on the account page, or send a signed-in session cookie instea
 The API checks the module with the same rules as every host, runs its `hexlode_manifest`, and stores
 the manifest the module reports. Do not send a manifest of your own: the upload is then refused.
 
-| Answer | Meaning |
-|---|---|
-| 201 | Stored. The body is the node, with its `sha256` and its manifest. |
-| 400 `INVALID_MODULE` | The module failed a check; `error.details.code` names it, such as `has_imports` or `bad_manifest`. |
-| 400 `VALIDATION_FAILED` | No `module` field, or a `manifest` field. |
-| 401 `UNAUTHORIZED` | No API key or session. |
-| 409 `NODE_EXISTS` | Someone already uploaded these exact bytes. |
-| 413 `PAYLOAD_TOO_LARGE` | The module is over 4 MB. |
+| Answer                  | Meaning                                                                                            |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| 201                     | Stored. The body is the node, with its `sha256` and its manifest.                                  |
+| 400 `INVALID_MODULE`    | The module failed a check; `error.details.code` names it, such as `has_imports` or `bad_manifest`. |
+| 400 `VALIDATION_FAILED` | No `module` field, or a `manifest` field.                                                          |
+| 401 `UNAUTHORIZED`      | No API key or session.                                                                             |
+| 409 `NODE_EXISTS`       | Someone already uploaded these exact bytes.                                                        |
+| 413 `PAYLOAD_TOO_LARGE` | The module is over 4 MB.                                                                           |
 
 A node is addressed by the SHA-256 of its bytes, so a new version is a new upload. Pipelines use it
 as node type `custom:<sha256>` and download it from `GET /v1/hub/nodes/{sha256}/module`. Every host

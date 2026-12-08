@@ -24,7 +24,11 @@ fn place_tiles(base: &mut Pixels, mark: &Pixels, gap: u32, opacity: f64) {
     let mut row = 0_u64;
     let mut y = -f64::from(mark.height) / 2.0;
     while y < height {
-        let shift = if row.is_multiple_of(2) { 0.0 } else { step_x / 2.0 };
+        let shift = if row.is_multiple_of(2) {
+            0.0
+        } else {
+            step_x / 2.0
+        };
         let mut x = -step_x + shift;
         while x < width {
             draw_over(base, mark, js_round(x) as i64, js_round(y) as i64, opacity);
@@ -67,10 +71,14 @@ impl TextWatermark {
             return Ok(base);
         }
         let margin = js_round(settings.margin / 100.0 * shorter) as u32;
-        let spare = |side: u32, size: u32| side.saturating_sub(size).saturating_sub(margin.saturating_mul(2));
-        let (x, y) = settings
-            .position
-            .place(spare(pixels.width, mark.width), spare(pixels.height, mark.height));
+        let spare = |side: u32, size: u32| {
+            side.saturating_sub(size)
+                .saturating_sub(margin.saturating_mul(2))
+        };
+        let (x, y) = settings.position.place(
+            spare(pixels.width, mark.width),
+            spare(pixels.height, mark.height),
+        );
         draw_over(
             &mut base,
             &mark,
@@ -83,7 +91,11 @@ impl TextWatermark {
 }
 
 impl Node for TextWatermark {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item(LABEL));
         };
@@ -97,7 +109,9 @@ impl Node for TextWatermark {
             .clone()
             .apply_orientation(item.meta.orientation());
         let marked = self.watermark(&pixels, context.limits().max_decode_bytes / 4)?;
-        Ok(vec![NodeResult::out(with_upright_pixels(&item, image, marked))])
+        Ok(vec![NodeResult::out(with_upright_pixels(
+            &item, image, marked,
+        ))])
     }
 }
 
@@ -184,7 +198,11 @@ mod tests {
             size: 10.0,
             ..settings()
         });
-        let (_, item) = only_output(Harness::new().run(&node, pixel_item("a.png", 200, 200, 1), None).unwrap());
+        let (_, item) = only_output(
+            Harness::new()
+                .run(&node, pixel_item("a.png", 200, 200, 1), None)
+                .unwrap(),
+        );
         let marked = pixels(&item);
         // A 20 pixel margin on the right and bottom stays clear.
         assert_eq!(green(&marked, 180..200, 0..200), 0);
@@ -201,7 +219,11 @@ mod tests {
             size: 10.0,
             ..settings()
         });
-        let (_, item) = only_output(Harness::new().run(&node, pixel_item("a.png", 200, 200, 1), None).unwrap());
+        let (_, item) = only_output(
+            Harness::new()
+                .run(&node, pixel_item("a.png", 200, 200, 1), None)
+                .unwrap(),
+        );
         let marked = pixels(&item);
         for quarter in [(0, 0), (100, 0), (0, 100), (100, 100)] {
             let touched = (quarter.1..quarter.1 + 100)

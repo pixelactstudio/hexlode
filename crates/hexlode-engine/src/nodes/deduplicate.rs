@@ -46,8 +46,10 @@ fn mix(pixels: &Pixels, seed: u32) -> u64 {
     for word in pixels.data.chunks_exact(4) {
         take(u32::from_le_bytes([word[0], word[1], word[2], word[3]]));
     }
-    h1 = (h1 ^ (h1 >> 16)).wrapping_mul(2_246_822_507) ^ (h2 ^ (h2 >> 13)).wrapping_mul(3_266_489_909);
-    h2 = (h2 ^ (h2 >> 16)).wrapping_mul(2_246_822_507) ^ (h1 ^ (h1 >> 13)).wrapping_mul(3_266_489_909);
+    h1 = (h1 ^ (h1 >> 16)).wrapping_mul(2_246_822_507)
+        ^ (h2 ^ (h2 >> 13)).wrapping_mul(3_266_489_909);
+    h2 = (h2 ^ (h2 >> 16)).wrapping_mul(2_246_822_507)
+        ^ (h1 ^ (h1 >> 13)).wrapping_mul(3_266_489_909);
     (u64::from(h2 & 0x1f_ffff) << 32) | u64::from(h1)
 }
 
@@ -133,7 +135,11 @@ impl Deduplicate {
 }
 
 impl Node for Deduplicate {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let NodeInput::All { items, count } = input else {
             return Err(NodeError::wrong_item(LABEL));
         };
@@ -187,7 +193,12 @@ impl Node for Deduplicate {
                 context.record(name.clone(), fields);
             }
             results.push(NodeResult::Passed {
-                port: if kept { OUTPUT_PORT_ID } else { DUPLICATES_PORT }.to_owned(),
+                port: if kept {
+                    OUTPUT_PORT_ID
+                } else {
+                    DUPLICATES_PORT
+                }
+                .to_owned(),
                 input: position,
             });
         }
@@ -257,12 +268,20 @@ mod tests {
         let results = run_all(
             &harness,
             &node(DeduplicateMode::Exact, DeduplicateKeep::First),
-            vec![pixel_item("a.png", 8, 4, 1), pixel_item("b.png", 8, 4, 1), alpha_item()],
+            vec![
+                pixel_item("a.png", 8, 4, 1),
+                pixel_item("b.png", 8, 4, 1),
+                alpha_item(),
+            ],
         )
         .unwrap();
         assert_eq!(
             ports(&results),
-            [("out".to_owned(), 0), ("duplicates".to_owned(), 1), ("out".to_owned(), 2)]
+            [
+                ("out".to_owned(), 0),
+                ("duplicates".to_owned(), 1),
+                ("out".to_owned(), 2)
+            ]
         );
         let records = records(&harness);
         assert_eq!(records.len(), 1);
@@ -276,7 +295,10 @@ mod tests {
         let results = run_all(
             &harness,
             &node(DeduplicateMode::Near, DeduplicateKeep::Largest),
-            vec![pixel_item("small.png", 48, 32, 1), pixel_item("large.png", 96, 64, 1)],
+            vec![
+                pixel_item("small.png", 48, 32, 1),
+                pixel_item("large.png", 96, 64, 1),
+            ],
         )
         .unwrap();
         assert_eq!(
