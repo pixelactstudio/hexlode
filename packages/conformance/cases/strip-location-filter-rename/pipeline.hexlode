@@ -1,0 +1,20 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Strip location from PNGs",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "filter", "type": "filter", "settings": { "rules": [{ "id": "rule-1", "field": "format", "operator": "is", "formats": ["png"] }] }, "position": { "x": 240, "y": 0 } },
+      { "id": "strip", "type": "strip-metadata", "settings": { "mode": "location", "keepColourProfile": true }, "position": { "x": 480, "y": 0 } },
+      { "id": "rename", "type": "rename", "settings": { "template": "{name}-{width}w", "lowercase": false, "replaceSpaces": false }, "position": { "x": 720, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 960, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "files-filter", "source": "files", "sourcePort": "out", "target": "filter" },
+      { "id": "filter-strip", "source": "filter", "sourcePort": "rule-1", "target": "strip" },
+      { "id": "strip-rename", "source": "strip", "sourcePort": "out", "target": "rename" },
+      { "id": "rename-output", "source": "rename", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}

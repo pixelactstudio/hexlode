@@ -1,0 +1,109 @@
+# Conformance cases
+
+Hexlode has two engines: the browser engine in TypeScript and the native engine in Rust. A
+conformance case is a pipeline, its input files and the outputs it must deliver. Every case is
+meant for both engines, so a Pipeline file gives the same results wherever it runs (ADR 0020).
+
+The native runner is `crates/hexlode-engine/tests/conformance.rs`. It runs with `cargo test`. The
+browser engine has no runner for these files yet, so expected outputs are taken from running the
+pipeline in the Studio.
+
+## Layout
+
+```
+packages/conformance/
+  support.json          which engines run each node type
+  fixtures/             input files shared by every case
+  cases/<case name>/
+    case.json           the inputs and the expected outputs
+    pipeline.hexlode    the Pipeline file
+```
+
+The fixtures are 48 by 32 pixels, red on the left half and blue on the right half, made by
+`scripts/generate-fixtures.mjs`:
+
+| Fixture        | Contents                                                                          |
+| -------------- | --------------------------------------------------------------------------------- |
+| `photo.jpg`    | EXIF with orientation 1, make, artist `Ada Example`, copyright `(c) 2026 Ada Example`, date and GPS |
+| `oriented.jpg` | The same EXIF with orientation 6 and no GPS                                       |
+| `location.png` | A PNG with the `photo.jpg` EXIF, GPS included                                     |
+| `alpha.png`    | A PNG whose top half is transparent                                               |
+| `photo.png`    | A PNG without metadata                                                            |
+
+## `support.json`
+
+```json
+{
+  "version": 1,
+  "nodes": {
+    "resize": { "browser": true, "native": true },
+    "palette": { "browser": true, "native": false, "reason": "Not ported yet." }
+  }
+}
+```
+
+- `version`: the format of this file, 1.
+- `nodes`: one entry per node type in the catalogue, keyed by type.
+  - `browser`: whether the browser engine runs the node. Always `true` today.
+  - `native`: whether the native engine runs it.
+  - `reason`: why an engine does not run it. Required when `native` is `false`.
+
+The native runner checks that the table lists every node type in the catalogue and that `native`
+matches the engine's registry. A case runs in an engine only when that engine runs every node the
+case uses; the runner lists the cases it skips.
+
+## `case.json`
+
+```json
+{
+  "description": "What the case shows, in one or two sentences.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.jpg", "name": "trip/photo.jpg" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "trip/photo.webp",
+        "format": "webp",
+        "width": 48,
+        "height": 32,
+        "metadata": { "exif": true, "gps": false, "orientation": 1, "copyright": "(c) 2026 Ada Example" },
+        "pixels": [{ "x": 8, "y": 16, "rgba": [255, 0, 0, 255], "tolerance": 40 }]
+      }
+    ],
+    "failures": [{ "node": "convert", "code": "unsupported_format" }],
+    "warnings": ["metadata_dropped"]
+  }
+}
+```
+
+- `description`: what the case shows.
+- `pipeline`: the Pipeline file, relative to the case folder.
+- `inputs`: the source items, in order. `fixture` names a file in `fixtures/`; `name` is the
+  item's relative path, which delivered names start from.
+- `expect.status`: how the run ends: `complete`, `cancelled`, `timed-out` or `failed`.
+- `expect.outputs`: every delivered file, and nothing else.
+  - `node`: the Output node that delivered it.
+  - `path`: its delivered path, after duplicate names are numbered.
+  - `format`, `width`, `height`: the decoded file's format and stored size.
+  - `metadata`: facts about the file's metadata. Each key is optional; a missing key is not
+    checked.
+    - `exif`, `xmp`, `icc`: whether the block is present.
+    - `orientation`: the EXIF orientation tag, 1 when the file has none.
+    - `gps`: whether the EXIF block holds GPS data.
+    - `copyright`, `artist`: the EXIF text.
+  - `pixels`: pixels to check, in upright coordinates (after the file's orientation tag). Each
+    channel may differ from `rgba` by at most `tolerance`, which defaults to 0. Lossy formats
+    need a tolerance.
+- `expect.failures`: every item failure, as the node and the error code. Defaults to none.
+- `expect.warnings`: warning codes that must appear. Other warnings are allowed.
+
+## Adding a case
+
+1. Make a folder under `cases/` named after what the case shows.
+2. Build the pipeline in the Studio and export it as `pipeline.hexlode`, or write it by hand.
+3. Write `case.json`. Use the fixtures, or add a new fixture to `scripts/generate-fixtures.mjs`
+   and copy it here.
+4. Run the case in both engines. A node the native engine does not run yet keeps the case
+   browser-only until it does.

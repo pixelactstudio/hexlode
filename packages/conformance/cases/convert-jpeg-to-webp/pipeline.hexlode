@@ -1,0 +1,16 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Convert JPEG to WebP",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "convert", "type": "convert", "settings": { "format": "webp" }, "position": { "x": 240, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 480, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "files-convert", "source": "files", "sourcePort": "out", "target": "convert" },
+      { "id": "convert-output", "source": "convert", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}

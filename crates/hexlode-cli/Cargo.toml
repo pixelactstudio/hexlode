@@ -1,0 +1,36 @@
+[package]
+name = "hexlode-cli"
+description = "The hexlode command: runs, checks and lists Hexlode pipelines on local files."
+# Release Please bumps this version for each CLI release.
+version = "0.1.0"
+edition.workspace = true
+# hexlode-codecs needs Rust 1.94 for its JPEG XL encoder.
+rust-version = "1.94"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hexlode_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hexlode"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+ctrlc.workspace = true
+globset.workspace = true
+hexlode-engine.workspace = true
+hexlode-format.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+assert_cmd.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

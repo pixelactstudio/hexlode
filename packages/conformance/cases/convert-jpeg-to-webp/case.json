@@ -1,0 +1,24 @@
+{
+  "description": "Convert re-encodes a JPEG as WebP at the default quality, keeps its size and EXIF, and names the file after the new format.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.jpg", "name": "photo.jpg" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo.webp",
+        "format": "webp",
+        "width": 48,
+        "height": 32,
+        "metadata": { "exif": true, "orientation": 1 },
+        "pixels": [
+          { "x": 8, "y": 16, "rgba": [255, 0, 0, 255], "tolerance": 40 },
+          { "x": 40, "y": 16, "rgba": [0, 0, 255, 255], "tolerance": 40 }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}
