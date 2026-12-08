@@ -1,0 +1,228 @@
+import { describe, expect, it, vi } from 'vite-plus/test'
+
+import { createApiClient } from '#/features/api/client'
+import { ApiError, analyticsErrorCode, toApiError } from '#/features/api/errors'
+import { parseApiOrigin } from '#/features/api/validators'
+
+const BASE_URL = 'https://api.example.test'
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  })
+}
+
+function summary(slug: string) {
+  return {
+    id: '7d2f4c1a-6a4b-4c43-9f0e-3b1e2f9a8c11',
+    slug,
+    title: 'Shrink for the web',
+    description: 'Resize and convert to WebP.',
+    visibility: 'public',
+    isTool: false,
+    starCount: 3,
+    owner: { id: 'user-1', name: 'Ada' },
+    forkedFrom: null,
+    createdAt: '2026-12-01T10:00:00.000Z',
+    updatedAt: '2026-12-02T10:00:00.000Z',
+  }
+}
+
+/** A fetch that records each request and answers with `answer`. */
+function recordingFetch(answer: (request: Request) => Response | Promise<Response>) {
+  const requests: Request[] = []
+  const fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init)
+    requests.push(request)
+    return Promise.resolve().then(() => answer(request))
+  })
+  return { fetch: fetch as unknown as typeof globalThis.fetch, requests }
+}
+
+async function failure(promise: Promise<unknown>): Promise<ApiError> {
+  try {
+    await promise
+  } catch (reason) {
+    if (reason instanceof ApiError) return reason
+    throw reason
+  }
+  throw new Error('Expected the call to fail')
+}
+
+describe('the API client', () => {
+  it('lists Hub pipelines with credentials and the query, and parses the page', async () => {
+    const { fetch, requests } = recordingFetch(() =>
+      json({ items: [summary('shrink-x7k2p9')], nextCursor: 'next-page' }),
+    )
+    const client = createApiClient({ baseUrl: BASE_URL, fetch })
+
+    const page = await client.hub.list({ q: 'shrink', sort: 'stars', limit: 20 })
+
+    expect(page.items.map((item) => item.slug)).toEqual(['shrink-x7k2p9'])
+    expect(page.nextCursor).toBe('next-page')
+    const [request] = requests
+    expect(request?.method).toBe('GET')
+    expect(request?.credentials).toBe('include')
+    const url = new URL(request?.url ?? '')
+    expect(url.origin + url.pathname).toBe(`${BASE_URL}/v1/hub/pipelines`)
+    expect(Object.fromEntries(url.searchParams)).toEqual({ q: 'shrink', sort: 'stars', limit: '20' })
+  })
+
+  it('sends a JSON body on writes', async () => {
+    const { fetch, requests } = recordingFetch(() =>
+      json({ id: 'key-1', revoked: true }),
+    )
+    const client = createApiClient({ baseUrl: BASE_URL, fetch })
+    await client.keys.revoke('key-1')
+    expect(requests[0]?.method).toBe('DELETE')
+    expect(new URL(requests[0]?.url ?? '').pathname).toBe('/v1/keys/key-1')
+
+    const created = recordingFetch(() =>
+      json(
+        {
+          key: {
+            id: 'key-2',
+            name: 'CI',
+            start: 'hxl_a1B2c3',
+            createdAt: '2026-12-01T10:00:00.000Z',
+            expiresAt: null,
+            lastUsedAt: null,
+          },
+          plaintext: 'hxl_secret',
+        },
+        201,
+      ),
+    )
+    const result = await createApiClient({ baseUrl: BASE_URL, fetch: created.fetch }).keys.create({
+      name: 'CI',
+      expiresInDays: 30,
+    })
+    expect(result.plaintext).toBe('hxl_secret')
+    const request = created.requests[0]
+    expect(request?.method).toBe('POST')
+    expect(request?.headers.get('content-type')).toBe('application/json')
+    expect(await request?.json()).toEqual({ name: 'CI', expiresInDays: 30 })
+  })
+
+  it('maps the error envelope to an ApiError with its status, code, message and details', async () => {
+    const { fetch } = recordingFetch(() =>
+      json(
+        {
+          error: {
+            code: 'VALIDATION_FAILED',
+            message: 'Validation failed',
+            details: { issues: [{ path: 'title', code: 'too_small', message: 'Too short' }] },
+          },
+        },
+        400,
+      ),
+    )
+    const error = await failure(
+      createApiClient({ baseUrl: BASE_URL, fetch }).hub.list({}),
+    )
+    expect(error.status).toBe(400)
+    expect(error.code).toBe('VALIDATION_FAILED')
+    expect(error.message).toBe('Validation failed')
+    expect(error.details).toEqual({
+      issues: [{ path: 'title', code: 'too_small', message: 'Too short' }],
+    })
+    expect(analyticsErrorCode(error)).toBe('validation_failed')
+  })
+
+  it('names an error answer without the envelope by its status', async () => {
+    const { fetch } = recordingFetch(() => new Response('<html>Bad gateway</html>', { status: 502 }))
+    const error = await failure(createApiClient({ baseUrl: BASE_URL, fetch }).hub.get('shrink-x7k2p9'))
+    expect(error.status).toBe(502)
+    expect(error.code).toBe('HTTP_502')
+    expect(error.message).not.toContain('html')
+
+    const unauthorized = recordingFetch(() => new Response('', { status: 401 }))
+    const signedOut = await failure(
+      createApiClient({ baseUrl: BASE_URL, fetch: unauthorized.fetch }).keys.list(),
+    )
+    expect(signedOut.isUnauthorized).toBe(true)
+    expect(signedOut.message).toBe('Sign in to continue.')
+  })
+
+  it('refuses an answer that does not match the response schema', async () => {
+    const { fetch } = recordingFetch(() =>
+      json({ items: [{ ...summary('shrink-x7k2p9'), secret: 'leak' }], nextCursor: null }),
+    )
+    const error = await failure(createApiClient({ baseUrl: BASE_URL, fetch }).hub.list({}))
+    expect(error.code).toBe('INVALID_RESPONSE')
+    expect(error.status).toBe(0)
+
+    const broken = recordingFetch(() => new Response('{not json', { status: 200 }))
+    expect(
+      (await failure(createApiClient({ baseUrl: BASE_URL, fetch: broken.fetch }).hub.list({}))).code,
+    ).toBe('INVALID_RESPONSE')
+  })
+
+  it('reports a network failure, a timeout and an abort with their own codes', async () => {
+    const offline = recordingFetch(() => {
+      throw new TypeError('Failed to fetch')
+    })
+    expect(
+      (await failure(createApiClient({ baseUrl: BASE_URL, fetch: offline.fetch }).hub.list({}))).code,
+    ).toBe('NETWORK_ERROR')
+
+    const hanging = recordingFetch(
+      (request) =>
+        new Promise<Response>((_resolve, reject) => {
+          request.signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+        }),
+    )
+    const slow = createApiClient({ baseUrl: BASE_URL, fetch: hanging.fetch, timeoutMs: 20 })
+    expect((await failure(slow.hub.list({}))).code).toBe('TIMEOUT')
+
+    const controller = new AbortController()
+    const pending = failure(
+      createApiClient({ baseUrl: BASE_URL, fetch: hanging.fetch }).hub.list({}, controller.signal),
+    )
+    controller.abort()
+    expect((await pending).code).toBe('ABORTED')
+  })
+
+  it('reads the session as the signed-in person, or null', async () => {
+    const signedIn = recordingFetch(() =>
+      json({
+        session: { id: 's1', token: 'never-shown' },
+        user: { id: 'user-1', name: 'Ada', email: 'ada@example.test', image: null, emailVerified: true },
+      }),
+    )
+    const client = createApiClient({ baseUrl: BASE_URL, fetch: signedIn.fetch })
+    expect(await client.session()).toEqual({
+      id: 'user-1',
+      name: 'Ada',
+      email: 'ada@example.test',
+      image: null,
+    })
+    expect(new URL(signedIn.requests[0]?.url ?? '').pathname).toBe('/api/auth/get-session')
+    expect(signedIn.requests[0]?.credentials).toBe('include')
+
+    const signedOut = recordingFetch(() => json(null))
+    expect(await createApiClient({ baseUrl: BASE_URL, fetch: signedOut.fetch }).session()).toBeNull()
+  })
+})
+
+describe('errors', () => {
+  it('turns anything thrown into an ApiError', () => {
+    expect(toApiError(new Error('Boom')).message).toBe('Boom')
+    expect(toApiError('nope').code).toBe('UNKNOWN')
+    expect(analyticsErrorCode(new ApiError({ status: 0, code: 'Weird-Code!', message: 'x' }))).toBe(
+      'weird_code_',
+    )
+  })
+})
+
+describe('parseApiOrigin', () => {
+  it('accepts an http or https origin only', () => {
+    expect(parseApiOrigin('https://api.hexlode.app')).toBe('https://api.hexlode.app')
+    expect(parseApiOrigin(' http://localhost:8787 ')).toBe('http://localhost:8787')
+    expect(parseApiOrigin('https://api.hexlode.app/')).toBeUndefined()
+    expect(parseApiOrigin('https://api.hexlode.app/v1')).toBeUndefined()
+    expect(parseApiOrigin('javascript:alert(1)')).toBeUndefined()
+    expect(parseApiOrigin(undefined)).toBeUndefined()
+  })
+})

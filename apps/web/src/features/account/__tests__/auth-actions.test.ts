@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vite-plus/test'
+
+import { authError } from '#/features/account/auth-actions'
+
+describe('Better Auth errors', () => {
+  it('treats a closed passkey prompt as no error', () => {
+    expect(authError({ code: 'AUTH_CANCELLED', status: 400, statusText: 'Bad Request' })).toBeNull()
+    expect(authError({ code: 'ERROR_CEREMONY_ABORTED', status: 400, statusText: 'Bad Request' })).toBeNull()
+  })
+
+  it('explains a sign-in method this server does not offer', () => {
+    const error = authError({ status: 404, statusText: 'Not Found' })
+    expect(error?.code).toBe('HTTP_404')
+    expect(error?.message).toBe('This sign-in method is not available on this server.')
+  })
+
+  it('keeps the message and code the server sent', () => {
+    const error = authError({ code: 'INVALID_ORIGIN', message: 'Invalid origin', status: 403, statusText: 'Forbidden' })
+    expect(error).toMatchObject({ status: 403, code: 'INVALID_ORIGIN', message: 'Invalid origin' })
+  })
+})
