@@ -53,7 +53,13 @@ allowBuilds:
   "@astryxdesign/core": true
   "@sentry/cli": true
   core-js: true
+  # An optional native speed-up for ssh2; ssh2 works without it.
+  cpu-features: false
   esbuild: true
+  # Its install script only checks the Node version.
+  protobufjs: false
+  # Through testcontainers' Docker client; the tests reach Docker over its socket, not SSH.
+  ssh2: false
 
 overrides:
   # GHSA-qhr7-859c-m2p7 and GHSA-6j4f-fj2g-mc7p, through @sentry/vite-plugin > glob > minimatch.
