@@ -36,6 +36,7 @@ export * from "#/catalogue/split";
 export * from "#/catalogue/strip-metadata";
 export * from "#/catalogue/text-watermark";
 export * from "#/constants";
+export * from "#/custom-node-manifest";
 export * from "#/graph";
 export * from "#/item-types";
 export * from "#/json-schema";
