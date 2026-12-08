@@ -58,7 +58,7 @@ tested_tree_artifact() {
 }
 
 passed_pull_request_run() {
-  "$script_directory/ci-find-passed-run.sh" "$(tested_tree_artifact "$1" "$2")" CI pull_request workflow_dispatch
+  TREE="$2" "$script_directory/ci-find-passed-run.sh" "$(tested_tree_artifact "$1" "$2")" ci.yml pull_request workflow_dispatch
 }
 
 reason_to_run_everything() {
