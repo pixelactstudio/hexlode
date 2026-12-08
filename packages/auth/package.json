@@ -1,0 +1,35 @@
+{
+  "name": "@hexlode/auth",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./auth-policy": "./src/auth-policy.ts",
+    "./client-ip": "./src/client-ip.ts",
+    "./env": "./env.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit --checkers 1",
+    "clean": "git clean -xdf .cache .turbo node_modules",
+    "test:unit": "vp test --project unit"
+  },
+  "dependencies": {
+    "@better-auth/api-key": "1.7.25",
+    "@better-auth/passkey": "1.7.25",
+    "@hexlode/database": "workspace:*",
+    "@t3-oss/env-core": "^0.13.11",
+    "better-auth": "1.7.25",
+    "drizzle-orm": "^0.45.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@hexlode/typescript-config": "workspace:*",
+    "@hexlode/vite-config": "workspace:*",
+    "@types/node": "^24.13.3",
+    "typescript": "7.0.2",
+    "vite-plus": "0.2.9"
+  }
+}
