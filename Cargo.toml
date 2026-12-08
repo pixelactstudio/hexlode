@@ -1,0 +1,61 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# Clippy reads this as the minimum supported Rust version, so it never suggests newer syntax.
+rust-version = "1.85"
+license = "Apache-2.0"
+repository = "https://github.com/pixelactstudio/hexlode"
+publish = false
+
+[workspace.dependencies]
+hexlode-codecs = { path = "crates/hexlode-codecs" }
+hexlode-engine = { path = "crates/hexlode-engine" }
+hexlode-format = { path = "crates/hexlode-format" }
+
+assert_cmd = "2.0.16"
+base64 = "0.22.1"
+clap = { version = "4.5.37", features = ["derive"] }
+fast_image_resize = "5.1.3"
+flate2 = "1.1.1"
+globset = "0.4.16"
+rayon = "1.10.0"
+serde = { version = "1.0.219", features = ["derive"] }
+serde_json = "1.0.140"
+tempfile = "3.19.1"
+thiserror = "2.0.12"
+
+[workspace.lints.rust]
+# A crate that needs unsafe code (the N-API binding, the WebAssembly host) does not inherit these
+# lints: it copies this table into its own `[lints]`, sets `unsafe_code = "deny"`, and allows it
+# only on the items that need it, each with a `// SAFETY:` comment.
+unsafe_code = "forbid"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Every public function returning a value would need `#[must_use]`; the noise hides real findings.
+must_use_candidate = "allow"
+# Errors are typed enums whose variants are documented where they are defined.
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+# Pixel and layout maths converts between integer and float sizes after explicit clamping.
+cast_possible_truncation = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+# Node settings mirror the TypeScript catalogue, which has several switches per node.
+struct_excessive_bools = "allow"
+fn_params_excessive_bools = "allow"
+# Image code names coordinates `x`, `y`, `width` and `height` side by side.
+similar_names = "allow"
+many_single_char_names = "allow"
+too_many_lines = "allow"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
