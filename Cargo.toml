@@ -19,6 +19,7 @@ hexlode-format = { path = "crates/hexlode-format" }
 assert_cmd = "2.0.16"
 base64 = "0.22.1"
 clap = { version = "4.5.37", features = ["derive"] }
+ctrlc = { version = "3.4.5", features = ["termination"] }
 fast_image_resize = "5.1.3"
 flate2 = "1.1.1"
 globset = "0.4.16"
@@ -59,3 +60,6 @@ too_many_lines = "allow"
 lto = "thin"
 codegen-units = 1
 strip = "symbols"
+# The codecs catch panics inside third-party decoders and return them as errors, which needs
+# unwinding.
+panic = "unwind"
