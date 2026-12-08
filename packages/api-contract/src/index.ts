@@ -1,3 +1,7 @@
+export * from "./compose/compose.constants";
+export * from "./compose/compose.contract";
+export * from "./compose/compose.responses";
+export * from "./compose/compose.validators";
 export * from "./constants";
 export * from "./health/health.contract";
 export * from "./hub/hub-nodes.contract";
