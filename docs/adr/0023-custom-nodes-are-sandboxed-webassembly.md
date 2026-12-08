@@ -23,6 +23,12 @@ module's own error code.
   limits on input and output, 16 KB of manifest and 16 KB of settings JSON, and a time limit per call.
   Memory a module declares is checked from its binary before it runs; growth past the limit fails
   the call.
+- **A module must declare a memory maximum of at most 512 MB.** Without one, the guest code that
+  reads the manifest could grow memory to 4 GB before any check after the call sees it, and a
+  host must reserve or commit that memory first. With a maximum, the engine refuses growth itself.
+  The browser and the API refuse a module without one, or with a larger one, as `out_of_memory`
+  before running any of its code. Rust's wasm32 target declares no maximum, so the SDK's build
+  passes `-C link-arg=--max-memory=536870912`.
 - **Settings are a small subset of JSON Schema**: one flat object of `number`, `integer`, `string`
   and `boolean` settings with `properties`, `required`, `enum`, `minimum`, `maximum` and `default`,
   plus `title` and `description`. Anything else is refused, so no engine meets a keyword it would
@@ -38,7 +44,9 @@ module's own error code.
   run and pass the compiled module to the call's worker.
 - **The API verifies uploads** with the same `inspectModule`, on a worker thread it terminates at
   the time limit, and stores the manifest the module reports rather than one the uploader sends. A
-  refused module answers 400 `INVALID_MODULE` with the failed check in `details.code`.
+  refused module answers 400 `INVALID_MODULE` with the failed check in `details.code`. A process
+  checks at most two modules at once and answers 503 with `Retry-After` beyond that; each user
+  uploads at most 20 modules a day and keeps at most 64 MB of modules.
 - **Modules are content-addressed.** Whatever serves the bytes, a host hashes them and refuses a
   module whose SHA-256 differs from the one the pipeline lists. The web app caches modules in
   IndexedDB by hash and checks the hash on every read.
@@ -78,6 +86,9 @@ in the browser's order, and reports the same codes.
 - **Where native and browser differ:** shared memories fail to compile natively, so they report
   `invalid_module` rather than `bad_signature`; modules with more than one memory do too. The
   settings object reaches the module with its keys in sorted order rather than the manifest's.
+  The native host does not yet refuse a memory without a maximum, or with one above 512 MB: its
+  `ResourceLimiter` already stops growth at the limit, so such a module runs natively but is
+  refused by the browser and the API, which every module passes through to reach the Hub.
 
 `crates/hexlode-node-sdk` writes nodes in Rust. `hexlode_node!` writes the ABI's exports around a
 `fn(&[u8], Image) -> Result<Image, i32>`. The crate is `no_std` with `alloc`; its `runtime` feature

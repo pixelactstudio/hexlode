@@ -67,7 +67,10 @@ function hasWasmMagic(bytes: Uint8Array) {
   return bytes.byteLength >= WASM_MAGIC.length && WASM_MAGIC.every((byte, index) => bytes[index] === byte);
 }
 
-/** Size, format, imports, exports, signatures and memory limits, without running the module. */
+/**
+ * Size, format, imports, exports, signatures and memory limits, without running the module. Every
+ * memory must declare a maximum of at most `MAX_CUSTOM_NODE_MEMORY_PAGES`.
+ */
 export async function checkModule(bytes: Uint8Array): Promise<CheckedModule> {
   if (bytes.byteLength > MAX_CUSTOM_NODE_MODULE_BYTES) {
     throw new CustomNodeError("module_too_large", "A custom node's module must be at most 4 MB.");
@@ -111,9 +114,17 @@ export async function checkModule(bytes: Uint8Array): Promise<CheckedModule> {
   );
   const memory = memoryExport && layout.memories[memoryExport.index];
   if (!memory) throw new CustomNodeError("missing_export", "The module does not export its memory.");
+  // A declared maximum lets the engine refuse growth itself, so a module cannot make the host
+  // reserve or commit more than the limit while it runs, before any check after a call could stop it.
   for (const limits of layout.memories) {
     if (limits.minimumPages > MAX_CUSTOM_NODE_MEMORY_PAGES) {
       throw new CustomNodeError("out_of_memory", "The module asks for more than 512 MB of memory.");
+    }
+    if (limits.maximumPages === null) {
+      throw new CustomNodeError("out_of_memory", "The module's memory must declare a maximum of at most 512 MB.");
+    }
+    if (limits.maximumPages > MAX_CUSTOM_NODE_MEMORY_PAGES) {
+      throw new CustomNodeError("out_of_memory", "The module's memory maximum is more than 512 MB.");
     }
   }
   return { sha256: await sha256Hex(copy), module };

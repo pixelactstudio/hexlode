@@ -29,8 +29,9 @@
 //! ```
 //!
 //! Build it with `cargo build --target wasm32-unknown-unknown --release` as a `cdylib`, with
-//! `panic = "abort"` in the release profile. `crates/hexlode-node-sdk/README.md` covers building
-//! and publishing a node.
+//! `panic = "abort"` in the release profile and the linker argument `--max-memory=536870912`, so
+//! the module declares the memory maximum every host requires. `crates/hexlode-node-sdk/README.md`
+//! covers building and publishing a node.
 //!
 //! # Settings
 //!
