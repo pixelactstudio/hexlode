@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import type { Pipeline } from '#/features/engine/types'
 import { createRunStats } from '#/features/runs/run-stats'

@@ -1,5 +1,5 @@
 /** Settings rules every product node follows, so saved pipelines and analytics stay stable. */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { PRODUCT_NODES } from '#/features/nodes/registry'
 

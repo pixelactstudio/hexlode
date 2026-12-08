@@ -6,8 +6,8 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
-import { build, type Rolldown } from 'vite'
-import { afterAll, describe, expect, it } from 'vitest'
+import { build, type Rolldown } from 'vite-plus'
+import { afterAll, describe, expect, it } from 'vite-plus/test'
 
 import { serviceWorker } from '#/features/offline/build-plugin'
 

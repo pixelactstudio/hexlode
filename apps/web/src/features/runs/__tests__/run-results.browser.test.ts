@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { chain, decodeFile, fixtureBytes } from '#/features/nodes/__tests__/harness'
 import { productRegistry } from '#/features/nodes/registry'

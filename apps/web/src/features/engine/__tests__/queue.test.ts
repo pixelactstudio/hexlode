@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { createNameResolver } from '#/features/engine/delivery-names'
 import { runQueue } from '#/features/engine/queue'

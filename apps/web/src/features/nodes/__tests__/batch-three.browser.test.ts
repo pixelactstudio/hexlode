@@ -2,7 +2,7 @@
  * Node batch 3. Each test runs the node in a real pipeline and reads what Output delivered:
  * decoded images, parsed JSON and text, and the structure of ICO and PDF files.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { jsquashCodecs } from '#/features/images/codecs'
 import type { Codecs } from '#/features/images/types'

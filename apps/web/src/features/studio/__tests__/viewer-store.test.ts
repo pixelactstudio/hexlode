@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { VIEWER_MAX_HEIGHT, VIEWER_MIN_HEIGHT } from '#/features/studio/constants'
 import { createViewerStore } from '#/features/studio/viewer-store'

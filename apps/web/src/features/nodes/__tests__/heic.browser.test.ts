@@ -3,7 +3,7 @@
  * or removed like any other format's, and saved as JPEG (or PNG, to keep transparency) when their
  * pixels changed, because Hexlode does not write HEIC.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import {
   BLUE,

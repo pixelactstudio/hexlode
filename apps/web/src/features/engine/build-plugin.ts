@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Plugin } from 'vite'
+import type { Plugin } from 'vite-plus'
 
 /** Packages whose code decides what the engine writes, besides Hexlode itself. */
 const CODEC_PACKAGE = /^(@jsquash\/|libheif-js$)/

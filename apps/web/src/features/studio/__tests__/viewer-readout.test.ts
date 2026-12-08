@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { chain } from '#/features/nodes/__tests__/harness'
 import { inputPreview, readout, viewKind } from '#/features/studio/viewer-readout'

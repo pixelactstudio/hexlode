@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import type { SourceItem } from '#/features/engine/runner'
 import { resultRows } from '#/features/runs/results-table'

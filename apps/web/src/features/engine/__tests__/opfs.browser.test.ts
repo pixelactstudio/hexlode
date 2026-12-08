@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import { appDirectory, directoryAt, listNames, writeFile } from '#/features/engine/opfs/files'
 import { encodeRecord } from '#/features/engine/opfs/record-file'

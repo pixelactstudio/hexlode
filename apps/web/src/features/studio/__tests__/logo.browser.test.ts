@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { decodeFile, fixtureBytes, near, pixelAt } from '#/features/nodes/__tests__/harness'
 import { readLogo } from '#/features/studio/logo'

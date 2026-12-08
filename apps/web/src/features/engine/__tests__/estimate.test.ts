@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { describeEstimate, estimateRun } from '#/features/engine/estimate'
 import { choosePoolSize } from '#/features/engine/pool-size'

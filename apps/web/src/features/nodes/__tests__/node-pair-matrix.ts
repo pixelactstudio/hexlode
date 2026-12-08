@@ -3,7 +3,7 @@
  * what the engine does when it runs that pair. Every node added to the registry joins the matrix.
  * The pairs run as interleaved shards, one test file each, so browsers run them in parallel.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { type ConnectionCheck, checkConnection } from '#/features/engine/compatibility'
 import { createInlineHost } from '#/features/engine/inline-host'

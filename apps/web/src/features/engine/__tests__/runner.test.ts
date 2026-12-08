@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { createInlineHost } from '#/features/engine/inline-host'
 import { createMemoryStepCache } from '#/features/engine/memory-step-cache'

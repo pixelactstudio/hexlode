@@ -2,7 +2,7 @@
  * The service worker's decisions, run against the browser's real Cache Storage with a fake
  * network, so each test can take the network away.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { createOfflineWorker, type PrecacheManifest } from '#/features/offline/worker'
 

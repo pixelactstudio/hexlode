@@ -3,7 +3,7 @@
  * `pnpm build` first, then `pnpm test:e2e`.
  */
 import { join } from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 
 import { inspectImageHeader } from '#/features/image-input/validators'
 import {

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { ICON_SIZES, SEO_PAGES, SHARE_CARD, SHARE_CARD_DIRECTORY } from '#/features/seo/constants'
 import { webManifest } from '#/features/seo/files'

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { ALL_IMAGE_TYPES, typesOf } from '#/features/engine/item-types'
 import { HEADER_READ_BYTES } from '#/features/image-input/constants'

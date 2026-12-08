@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { build, type Plugin, type Rolldown } from 'vite'
+import { build, type Plugin, type Rolldown } from 'vite-plus'
 
 import { SERVICE_WORKER_PATH } from '#/features/offline/constants'
 import { precacheUrls } from '#/features/offline/precache'

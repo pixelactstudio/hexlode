@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { SEO_PAGES, SITE_URL } from '#/features/seo/constants'
 import { robotsTxt, sitemapXml, webManifest } from '#/features/seo/files'

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { COLOUR_MODE_SCRIPT, createColourModeStore } from '#/features/theme/colour-mode'
 import { COLOUR_MODE_ATTRIBUTE, COLOUR_MODE_KEY } from '#/features/theme/constants'

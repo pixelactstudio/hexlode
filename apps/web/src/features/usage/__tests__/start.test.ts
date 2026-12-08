@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 // The server hands the browser its settings at runtime, so one image works with any keys.
 describe('starting analytics and error reports', () => {

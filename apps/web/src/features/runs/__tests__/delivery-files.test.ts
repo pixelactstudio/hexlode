@@ -1,5 +1,5 @@
 import { downloadZip } from 'client-zip'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { deliveryFile } from '#/features/runs/delivery-files'
 

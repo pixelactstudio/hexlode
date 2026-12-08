@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { BUILT_IN_TOOLS } from '#/features/built-in-tools/tools'
 import { QUICK_TOOL_DEFINITIONS } from '#/features/quick-tools/tools'

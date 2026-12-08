@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 type BeforeSend = (event: object, hint: { originalException?: unknown }) => object | null
 

@@ -2,7 +2,7 @@
  * Exit gate: every built-in tool runs end to end on real files, and what it delivers decodes to the
  * job its page promises.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import {
   availableBuiltInTools,
   BUILT_IN_TOOLS,

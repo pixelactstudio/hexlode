@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import type { RunEvent } from '#/features/engine/types'
 import { createRunStats } from '#/features/runs/run-stats'

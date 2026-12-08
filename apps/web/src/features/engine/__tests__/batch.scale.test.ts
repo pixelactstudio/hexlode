@@ -3,8 +3,8 @@
  * does not grow with batch size. Runs the Web-ready photos template on the real worker pool with
  * the OPFS step cache. Run with `pnpm test:scale`.
  */
-import { expect, it } from 'vitest'
-import { commands } from 'vitest/browser'
+import { expect, it } from 'vite-plus/test'
+import { commands as browserCommands } from 'vite-plus/test/browser'
 
 import { GIGABYTE } from '#/features/engine/constants'
 import { appDirectory, listNames } from '#/features/engine/opfs/files'
@@ -18,12 +18,13 @@ import { productRegistry } from '#/features/nodes/registry'
 import { TEMPLATES } from '#/features/pipelines/templates'
 import { prepareSources } from '#/features/runs/sources'
 
-declare module 'vitest/internal/browser' {
-  interface BrowserCommands {
-    browserMemory: () => Promise<{ rssBytes: number; processes: number } | null>
-    writeReport: (name: string, report: unknown) => Promise<string>
-  }
+/** The commands vite.config.ts adds to the scale project. They run in Node, next to the browser. */
+interface ScaleCommands {
+  browserMemory: () => Promise<{ rssBytes: number; processes: number } | null>
+  writeReport: (name: string, report: unknown) => Promise<string>
 }
+
+const commands = browserCommands as typeof browserCommands & ScaleCommands
 
 const COUNT = 500
 const WIDTH = 4000

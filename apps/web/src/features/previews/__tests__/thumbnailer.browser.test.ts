@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { jsquashCodecs } from '#/features/images/codecs'
 import { BLUE, fixtureBytes, near, RED } from '#/features/nodes/__tests__/harness'

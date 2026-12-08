@@ -2,7 +2,7 @@
  * Node batch 2. Each test runs the node in a real pipeline, decodes what Output delivered and
  * checks format, dimensions and pixels.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { createMemoryStepCache } from '#/features/engine/memory-step-cache'
 import { jsquashCodecs } from '#/features/images/codecs'

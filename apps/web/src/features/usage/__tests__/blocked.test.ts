@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 // Content blockers stop the PostHog and Sentry libraries from loading. The app must carry on.
 describe('when a content blocker stops the analytics libraries', () => {

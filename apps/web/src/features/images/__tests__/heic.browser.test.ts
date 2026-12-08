@@ -2,7 +2,7 @@
  * HEIC decoding in a real browser. The fixtures are laid out as phones write photos: see
  * scripts/generate-fixtures.mjs.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import { inspectImageHeader } from '#/features/image-input/validators'
 import { DecodeError, jsquashCodecs } from '#/features/images/codecs'

@@ -2,7 +2,7 @@
  * Exit gate: every quick tool and every available template runs on real JPEG, PNG, WebP, AVIF,
  * JPEG XL, QOI and HEIC files, and every file it produces decodes.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 
 import {
   ALL_FORMAT_FIXTURES,
