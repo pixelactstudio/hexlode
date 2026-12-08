@@ -29,6 +29,7 @@ import {
 import {
   abortedError,
   errorFromResponse,
+  invalidRequestError,
   invalidResponseError,
   networkError,
   timeoutError,
@@ -52,7 +53,7 @@ interface ComposeInput {
 export type HubListQuery = Partial<Pick<HubPipelineListQuery, 'q' | 'sort' | 'cursor' | 'limit'>>
 
 /** The custom node list query the client sends; the API fills in the defaults. */
-export type HubNodeQuery = Partial<Pick<HubNodeListQuery, 'q' | 'cursor' | 'limit'>>
+export type HubNodeQuery = Partial<Pick<HubNodeListQuery, 'q' | 'scope' | 'cursor' | 'limit'>>
 
 function urlOf(baseUrl: string, path: string, query: ApiRequestOptions['query'] = {}) {
   const url = new URL(path, baseUrl)
@@ -63,7 +64,7 @@ function urlOf(baseUrl: string, path: string, query: ApiRequestOptions['query'] 
 }
 
 /**
- * The API client: every call carries the session cookie, gives up after a timeout or when its
+ * The API client: every call carries the session cookie, only ever to the API's origin, gives up after a timeout or when its
  * signal aborts, and parses the answer with the contract's response schema. Failures throw an
  * ApiError: the API's own error envelope when it answered, or a client code when it did not.
  */
@@ -72,12 +73,17 @@ export function createApiClient({
   fetch: fetchImpl = globalThis.fetch.bind(globalThis),
   timeoutMs = API_TIMEOUT_MS,
 }: ApiClientOptions) {
+  const apiOrigin = new URL(baseUrl).origin
+
   async function request<Schema extends z.ZodType>(
     path: string,
     schema: Schema,
     options: ApiRequestOptions = {},
   ): Promise<z.output<Schema>> {
     const { method = 'GET', query, body, form, signal } = options
+    const url = urlOf(baseUrl, path, query)
+    // The session cookie goes to the API and nowhere else, whatever path a caller passes.
+    if (url.origin !== apiOrigin) throw invalidRequestError()
     const controller = new AbortController()
     let timedOut = false
     const timer = setTimeout(() => {
@@ -93,7 +99,7 @@ export function createApiClient({
     let text: string
     let retryAfter: string | null
     try {
-      const response = await fetchImpl(urlOf(baseUrl, path, query), {
+      const response = await fetchImpl(url, {
         method,
         credentials: 'include',
         // A form sets its own content type, with the boundary between its parts.
@@ -170,6 +176,11 @@ export function createApiClient({
           form.append('module', module, module instanceof File ? module.name : 'node.wasm')
           return request(HUB_NODES_PATH, HubNodeSchema, { method: 'POST', form, ...options })
         },
+        /**
+         * Takes one of the caller's nodes out of the list. Pipelines that use it keep working: its
+         * module stays readable by its hash.
+         */
+        archive: (sha256: string) => request(`${nodePath(sha256)}/archive`, HubNodeSchema, { method: 'POST' }),
       },
     },
     /**

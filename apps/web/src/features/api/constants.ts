@@ -22,7 +22,14 @@ export const CLIENT_ERROR_CODES = {
   timeout: "TIMEOUT",
   aborted: "ABORTED",
   invalidResponse: "INVALID_RESPONSE",
+  invalidRequest: "INVALID_REQUEST",
 } as const;
+
+/**
+ * An error message from the API is shown to people only when it is a plain sentence of at most
+ * this many characters; anything longer, or with markup in it, is replaced by one of the app's own.
+ */
+export const API_ERROR_MESSAGE_MAX_LENGTH = 300;
 
 /** Better Auth's session route, under the auth base path. */
 export const SESSION_PATH = "/get-session";
