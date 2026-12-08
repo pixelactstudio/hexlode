@@ -5,8 +5,8 @@ pipeline in the Studio, save it as a `.hexlode` file or copy its link, and the a
 pipeline on every push.
 
 The action downloads the `hexlode` release archive for the runner's system from this repository's
-releases, checks it against the SHA-256 published next to it, caches it, and runs
-`hexlode run --json`. It runs on Linux (x64 and arm64), macOS (Intel and Apple silicon) and Windows
+releases, checks it against the SHA-256 published next to it and its build provenance attestation,
+caches it, and runs `hexlode run --json`. It runs on Linux (x64 and arm64), macOS (Intel and Apple silicon) and Windows
 (x64) runners, and needs `curl`, `jq` and `bash`, which GitHub-hosted runners have.
 
 ## Example
@@ -29,7 +29,8 @@ jobs:
 
       - name: Make the web images
         id: hexlode
-        uses: pixelactstudio/hexlode/apps/action@action-v1
+        # Pin the full commit SHA of an action-v1 release; the comment names the version.
+        uses: pixelactstudio/hexlode/apps/action@<commit-sha> # action-v1.x.y
         with:
           pipeline: web.hexlode
           inputs: |
@@ -46,8 +47,9 @@ jobs:
           echo "$FAILED failed or refused"
 ```
 
-`action-v1` follows the latest 1.x release of the action. Pin a full commit SHA for a fixed
-version.
+Pin the action by the full commit SHA of a release, as above. A tag such as `action-v1` follows the
+latest 1.x release and can be moved, so whoever can move it decides what runs in your workflow with
+its token. Tools such as Dependabot and Renovate keep SHA pins up to date.
 
 ## Inputs
 
@@ -59,7 +61,8 @@ version.
 | `version`    | no       | the CLI release this action was made with | A CLI version such as `0.2.0`, or `latest`.                                                                                       |
 | `args`       | no       |                                           | More arguments for `hexlode run`, separated by spaces, such as `--overwrite --jobs 4`. Quoting is not supported.                  |
 | `repository` | no       | `pixelactstudio/hexlode`                  | The repository whose releases hold the CLI.                                                                                       |
-| `token`      | no       | `github.token`                            | Used only to find the `latest` release through the GitHub API.                                                                    |
+| `token`      | no       | `github.token`                            | Used to find the `latest` release and to verify the archive's build provenance through the GitHub API.                            |
+| `verify-attestation` | no | `true`                                   | Verify the archive's build provenance attestation with `gh attestation verify`. Runners without `gh` check the SHA-256 only.      |
 
 ## Outputs
 
@@ -76,6 +79,9 @@ decide for yourself.
 ## Safety
 
 Every input reaches the scripts through the environment, never through the workflow text, so
-nothing in a pipeline name or path runs as code. The archive is refused when its SHA-256 differs
-from the published checksum. `hexlode run` never writes outside the output folder and keeps
+nothing in a pipeline name or path runs as code. The pipeline and inputs follow `--` on the
+command line, so a file named like a flag stays a path. The archive is refused when its SHA-256
+differs from the checksum published on the release, which is fetched on every run, so a cached
+archive is checked again each time. A downloaded archive is also refused when its build
+provenance attestation does not verify. `hexlode run` never writes outside the output folder and keeps
 existing files unless `--overwrite` is passed in `args`.
