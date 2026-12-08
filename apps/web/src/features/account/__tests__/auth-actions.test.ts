@@ -23,4 +23,15 @@ describe("Better Auth errors", () => {
     });
     expect(error).toMatchObject({ status: 403, code: "INVALID_ORIGIN", message: "Invalid origin" });
   });
+
+  it("replaces a message that carries markup with a sentence of the app's own", () => {
+    const error = authError({
+      code: "INVALID_ORIGIN",
+      message: '<a href="javascript:alert(1)">Sign in here</a>',
+      status: 403,
+      statusText: "Forbidden",
+    });
+    expect(error?.code).toBe("INVALID_ORIGIN");
+    expect(error?.message).toBe("Sign-in did not work. Try again.");
+  });
 });

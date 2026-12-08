@@ -1,62 +1,83 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from 'vite-plus/test'
 
-import { MAX_CUSTOM_NODE_MODULE_BYTES } from "@hexlode/core/custom-nodes";
-import { ApiError } from "#/features/api/errors";
-import { moduleFileProblem, uploadErrorMessage } from "#/features/custom-nodes/upload";
+import { MAX_CUSTOM_NODE_MODULE_BYTES } from '@hexlode/core/custom-nodes'
+import { ApiError } from '#/features/api/errors'
+import { moduleFileProblem, uploadErrorCode, uploadErrorMessage } from '#/features/custom-nodes/upload'
 
-describe("moduleFileProblem", () => {
-  it("accepts a WebAssembly module within the limit", () => {
-    expect(moduleFileProblem({ name: "Invert.WASM", size: 1024 })).toBeNull();
-    expect(moduleFileProblem({ name: "invert.wasm", size: MAX_CUSTOM_NODE_MODULE_BYTES })).toBeNull();
-  });
+describe('moduleFileProblem', () => {
+  it('accepts a WebAssembly module within the limit', () => {
+    expect(moduleFileProblem({ name: 'Invert.WASM', size: 1024 })).toBeNull()
+    expect(moduleFileProblem({ name: 'invert.wasm', size: MAX_CUSTOM_NODE_MODULE_BYTES })).toBeNull()
+  })
 
-  it("refuses other files, empty files and files over the limit before sending them", () => {
-    expect(moduleFileProblem({ name: "invert.js", size: 10 })).toMatch(/\.wasm/);
-    expect(moduleFileProblem({ name: "invert.wasm", size: 0 })).toMatch(/empty/);
-    expect(moduleFileProblem({ name: "invert.wasm", size: MAX_CUSTOM_NODE_MODULE_BYTES + 1 })).toMatch(/4 MB/);
-  });
-});
+  it('refuses other files, empty files and files over the limit before sending them', () => {
+    expect(moduleFileProblem({ name: 'invert.js', size: 10 })).toMatch(/\.wasm/)
+    expect(moduleFileProblem({ name: 'invert.wasm', size: 0 })).toMatch(/empty/)
+    expect(moduleFileProblem({ name: 'invert.wasm', size: MAX_CUSTOM_NODE_MODULE_BYTES + 1 })).toMatch(/4 MB/)
+  })
+})
 
-describe("uploadErrorMessage", () => {
-  it("says which check an invalid module failed", () => {
+describe('uploadErrorMessage', () => {
+  it('says which check an invalid module failed', () => {
     const error = new ApiError({
       status: 400,
-      code: "INVALID_MODULE",
-      message: "The module was refused.",
-      details: { code: "has_imports" },
-    });
+      code: 'INVALID_MODULE',
+      message: 'The module was refused.',
+      details: { code: 'has_imports' },
+    })
     expect(uploadErrorMessage(error)).toEqual({
-      title: "Invalid module",
-      description: "The module imports something from its host. Custom nodes may not import anything.",
-    });
-  });
+      title: 'Invalid module',
+      description: 'The module imports something from its host. Custom nodes may not import anything.',
+    })
+  })
 
-  it("falls back to the API’s message for a check it does not know", () => {
+  it('falls back to the API’s message for a check it does not know', () => {
     const error = new ApiError({
       status: 400,
-      code: "INVALID_MODULE",
-      message: "The module was refused.",
-      details: { code: "something_new" },
-    });
-    expect(uploadErrorMessage(error)).toEqual({ title: "Invalid module", description: "The module was refused." });
-  });
+      code: 'INVALID_MODULE',
+      message: 'The module was refused.',
+      details: { code: 'something_new' },
+    })
+    expect(uploadErrorMessage(error)).toEqual({ title: 'Invalid module', description: 'The module was refused.' })
+  })
 
-  it("names a module that is too large or published already", () => {
+  it('names a module that is too large or published already', () => {
     expect(
-      uploadErrorMessage(new ApiError({ status: 413, code: "PAYLOAD_TOO_LARGE", message: "Too large." })).title,
-    ).toBe("Too large");
-    expect(uploadErrorMessage(new ApiError({ status: 409, code: "NODE_EXISTS", message: "Exists." })).title).toBe(
-      "Already on the Hub",
-    );
-  });
+      uploadErrorMessage(new ApiError({ status: 413, code: 'PAYLOAD_TOO_LARGE', message: 'Too large.' })).title,
+    ).toBe('Too large')
+    expect(uploadErrorMessage(new ApiError({ status: 409, code: 'NODE_EXISTS', message: 'Exists.' })).title).toBe(
+      'Already on the Hub',
+    )
+  })
 
-  it("asks to sign in again, and passes other failures on as they are", () => {
-    expect(uploadErrorMessage(new ApiError({ status: 401, code: "UNAUTHORIZED", message: "No." })).title).toBe(
-      "Not signed in",
-    );
-    expect(uploadErrorMessage(new ApiError({ status: 503, code: "UNAVAILABLE", message: "Down." }))).toEqual({
-      title: "Not published",
-      description: "Down.",
-    });
-  });
-});
+  it('asks to sign in again, and passes other failures on as they are', () => {
+    expect(uploadErrorMessage(new ApiError({ status: 401, code: 'UNAUTHORIZED', message: 'No.' })).title).toBe(
+      'Not signed in',
+    )
+    expect(uploadErrorMessage(new ApiError({ status: 503, code: 'UNAVAILABLE', message: 'Down.' }))).toEqual({
+      title: 'Not published',
+      description: 'Down.',
+    })
+  })
+})
+
+describe('uploadErrorCode', () => {
+  it('counts an invalid module by the check it failed', () => {
+    const error = new ApiError({
+      status: 400,
+      code: 'INVALID_MODULE',
+      message: 'The module was refused.',
+      details: { code: 'has_imports' },
+    })
+    expect(uploadErrorCode(error)).toBe('has_imports')
+  })
+
+  it('falls back to the API code for other failures and for checks it does not know', () => {
+    expect(uploadErrorCode(new ApiError({ status: 409, code: 'NODE_EXISTS', message: 'Exists' }))).toBe('node_exists')
+    expect(
+      uploadErrorCode(
+        new ApiError({ status: 400, code: 'INVALID_MODULE', message: 'No', details: { code: 'Soft glow.wasm' } }),
+      ),
+    ).toBe('invalid_module')
+  })
+})

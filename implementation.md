@@ -257,10 +257,13 @@ details? } }`, and every response body is parsed through a public schema. Limits
 10. Accounts: GitHub and Google sign-in and passkeys. No email and password.
 11. API keys (`/v1/keys`): list, create and revoke, at most 20 per user, from the Account page.
 12. The Hub: pipelines (list with search and a cursor, get, publish, update, archive, star, unstar,
-    fork) and custom nodes (list, get, upload, archive, download the module by its SHA-256). A Hub
-    pipeline is public or unlisted.
-13. Web: `/hub`, `/hub/$slug` with Star and Fork, `/account` with sign-in and API keys, and
-    Publish to the Hub in the Studio. Without `VITE_API_URL` the web app hides the Hub, sign-in
+    fork) and custom nodes (list, get, upload, archive, download the module by its SHA-256). Both
+    lists take `scope=mine` for the caller's own, archived ones included. A Hub pipeline is public
+    or unlisted.
+13. Web: `/hub`, `/hub/$slug` with Star and Fork, `/account` with sign-in, API keys and the
+    person's custom nodes (upload and archive), and Publish to the Hub in the Studio. A Hub
+    pipeline that uses custom nodes shows each by its manifest's name and opens in the Studio or
+    as a tool with its `requires`. Without `VITE_API_URL` the web app hides the Hub, sign-in
     and Describe, and everything else works on the device as before.
 
 ### Custom nodes
@@ -272,7 +275,7 @@ details? } }`, and every response body is parsed through a public schema. Limits
     Hub custom nodes to the node library and caches their modules in IndexedDB.
 15. `crates/hexlode-wasm-host` runs custom nodes natively with wasmtime, bounded by fuel, a memory
     limiter and the same size limits as the browser, and `crates/hexlode-node-sdk` writes custom
-    nodes in Rust for `wasm32-unknown-unknown`. The account page uploads custom nodes to the Hub.
+    nodes in Rust for `wasm32-unknown-unknown`. The account page uploads and archives custom nodes.
     **In progress:** the native engine, the CLI and server runs taking custom nodes through the
     host.
 
@@ -295,7 +298,9 @@ details? } }`, and every response body is parsed through a public schema. Limits
 
 19. `@hexlode/drop` publishes `<hexlode-drop>`, a form field that runs a pipeline on the visitor's
     device before upload ([ADR 0027](./docs/adr/0027-drop-processes-images-before-upload.md)). The
-    Studio copies the HTML that embeds the open pipeline with Drop.
+    Studio copies the HTML that embeds the open pipeline with Drop. Drop runs built-in nodes only
+    and needs an Output node, so the Studio's menu item is disabled, with the reason, for any
+    other pipeline.
 
 ### Autopilot
 
@@ -322,8 +327,10 @@ details? } }`, and every response body is parsed through a public schema. Limits
     and runs a pipeline on files in the repository. **In progress:** a CI test, which needs the
     first CLI release.
 
-25. **In progress:** end-to-end tests for the home page at 1440 × 900 and for a tool link opening
-    in tool mode. The suite has only the offline tests so far.
+25. End-to-end tests against the production build: the home page fits 1440 × 900 without
+    scrolling, a quick tool and the Studio run on a fixture and offer the result for download, a
+    tool link opens in tool mode with its pinned settings, and the app works offline after one
+    visit. They run without `VITE_API_URL`.
 
 Exit gate: CI passes on `main` with every job, including the Rust job, both conformance runners and
 both Docker images; the API image starts against an empty Postgres and answers `/health`; the end

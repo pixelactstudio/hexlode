@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { ApiKeyListSchema } from "@hexlode/api-contract/client";
 import { PIPELINE_FILE_FORMAT, PIPELINE_FILE_VERSION } from "@hexlode/format";
 
 import { createApiClient } from "#/features/api/client";
@@ -219,6 +220,93 @@ const COMPOSED_FILE = {
     ],
   },
 };
+
+const SHA = "a".repeat(64);
+
+function hubNode(archivedAt: string | null = null) {
+  return {
+    sha256: SHA,
+    name: "Soft glow",
+    version: "1.0.0",
+    description: "Blurs the highlights.",
+    manifest: {
+      name: "Soft glow",
+      version: "1.0.0",
+      description: "Blurs the highlights.",
+      settings: { type: "object", properties: {} },
+    },
+    manifestVerified: true,
+    sizeBytes: 1024,
+    owner: { id: "user-1", name: "Ada" },
+    createdAt: "2026-12-01T10:00:00.000Z",
+    archivedAt,
+  };
+}
+
+describe("the API client: custom nodes", () => {
+  it("lists the caller's own custom nodes with scope=mine and credentials", async () => {
+    const { fetch, requests } = recordingFetch(() => json({ items: [hubNode()], nextCursor: null }));
+    const page = await createApiClient({ baseUrl: BASE_URL, fetch }).hub.nodes.list({ scope: "mine", limit: 50 });
+    expect(page.items.map((node) => node.sha256)).toEqual([SHA]);
+    const url = new URL(requests[0]?.url ?? "");
+    expect(url.pathname).toBe("/v1/hub/nodes");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ scope: "mine", limit: "50" });
+    expect(requests[0]?.credentials).toBe("include");
+  });
+
+  it("archives a custom node by its SHA-256 and returns it archived", async () => {
+    const { fetch, requests } = recordingFetch(() => json(hubNode("2026-12-09T10:00:00.000Z")));
+    const archived = await createApiClient({ baseUrl: BASE_URL, fetch }).hub.nodes.archive(SHA);
+    expect(archived.archivedAt).toBe("2026-12-09T10:00:00.000Z");
+    expect(requests[0]?.method).toBe("POST");
+    expect(new URL(requests[0]?.url ?? "").pathname).toBe(`/v1/hub/nodes/${SHA}/archive`);
+  });
+});
+
+describe("the API client: where credentials go", () => {
+  it("refuses a path that leads away from the API's origin, before sending anything", async () => {
+    const { fetch, requests } = recordingFetch(() => json({ items: [], nextCursor: null }));
+    const client = createApiClient({ baseUrl: BASE_URL, fetch });
+    for (const path of ["//evil.example/v1/keys", "https://evil.example/v1/keys", "http://api.example.test/v1/keys"]) {
+      const error = await failure(client.request(path, ApiKeyListSchema));
+      expect(error.code).toBe("INVALID_REQUEST");
+    }
+    expect(requests).toEqual([]);
+  });
+
+  it("keeps a slug that looks like a path under the API's own route", async () => {
+    const { fetch, requests } = recordingFetch(() => new Response("", { status: 404 }));
+    await failure(createApiClient({ baseUrl: BASE_URL, fetch }).hub.get("../../keys"));
+    const url = new URL(requests[0]?.url ?? "");
+    expect(url.origin).toBe(BASE_URL);
+    expect(url.pathname.startsWith("/v1/hub/pipelines/")).toBe(true);
+  });
+});
+
+describe("the API client: error messages", () => {
+  it("replaces an error message that carries markup with a sentence of its own", async () => {
+    const { fetch } = recordingFetch(() =>
+      json({ error: { code: "BAD_GATEWAY", message: '<img src=x onerror="alert(1)">Failed' } }, 502),
+    );
+    const error = await failure(createApiClient({ baseUrl: BASE_URL, fetch }).hub.list({}));
+    expect(error.code).toBe("BAD_GATEWAY");
+    expect(error.message).toBe("Something went wrong. Try again later.");
+  });
+
+  it("replaces an overlong error message", async () => {
+    const { fetch } = recordingFetch(() => json({ error: { code: "CONFLICT", message: "x".repeat(2_000) } }, 409));
+    const error = await failure(createApiClient({ baseUrl: BASE_URL, fetch }).hub.list({}));
+    expect(error.message).toBe("That conflicts with something that already exists.");
+  });
+
+  it("keeps a plain message that compares numbers", async () => {
+    const { fetch } = recordingFetch(() =>
+      json({ error: { code: "VALIDATION_FAILED", message: "limit must be <= 50" } }, 400),
+    );
+    const error = await failure(createApiClient({ baseUrl: BASE_URL, fetch }).hub.list({}));
+    expect(error.message).toBe("limit must be <= 50");
+  });
+});
 
 describe("the API client: compose", () => {
   it("posts the trimmed prompt and the current pipeline file, and parses the answer", async () => {

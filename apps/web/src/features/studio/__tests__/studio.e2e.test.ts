@@ -1,0 +1,58 @@
+/**
+ * Exit gate for version 4: the Studio runs a small pipeline on a fixture image in the production
+ * build. The pipeline arrives the way people share one: a link, opened in the Studio. Run
+ * `pnpm build` first.
+ */
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+
+import { inspectImageHeader } from "@hexlode/core/image-input";
+import { type NamedPipeline, pipelineLinkUrl } from "@hexlode/format";
+
+import {
+  download,
+  FIXTURES,
+  type ProductionApp,
+  startProductionApp,
+} from "#/lib/__tests__/production-app";
+import { quickToolPipeline } from "#/features/quick-tools/tools";
+
+/** Files, a quarter turn and Output. */
+const QUARTER_TURN: NamedPipeline = {
+  name: "Quarter turn",
+  pipeline: quickToolPipeline("rotate", { auto: false, rotate: 90, flipHorizontal: false, flipVertical: false }),
+};
+
+let app: ProductionApp;
+
+beforeAll(async () => {
+  app = await startProductionApp(async () => {}, { installServiceWorker: false });
+});
+
+afterAll(() => app?.close());
+
+describe("the Studio", () => {
+  it("runs a pipeline on a photo and offers the result for download", async () => {
+    const link = new URL(await pipelineLinkUrl(app.base, QUARTER_TURN));
+    const page = await app.open(`${link.pathname}${link.hash}`);
+    await page.getByRole("button", { name: "Open in the Studio" }).click();
+    await page.waitForURL(/\/studio/);
+    // The linked pipeline is on the canvas: Files, the Rotate step and Output.
+    const files = page.locator('.react-flow__node[data-id="files"]');
+    await files.waitFor();
+    await page.locator('.react-flow__node[data-id="step"]').waitFor();
+    await page.locator('.react-flow__node[data-id="output"]').waitFor();
+
+    // Selecting the Files node shows where to add images.
+    await files.click();
+    await page.locator('input[type=file][accept^="image/"]').first().setInputFiles(join(FIXTURES, "photo.jpg"));
+
+    const run = page.getByRole("button", { name: "Run", exact: true });
+    await expect.poll(() => run.isEnabled(), { timeout: 60_000 }).toBe(true);
+    await run.click();
+    // photo.jpg is 48 × 32; a quarter turn makes it 32 × 48.
+    const bytes = await download(page);
+    expect(inspectImageHeader(bytes.slice().buffer)).toMatchObject({ format: "jpeg", width: 32, height: 48 });
+    await page.close();
+  });
+});

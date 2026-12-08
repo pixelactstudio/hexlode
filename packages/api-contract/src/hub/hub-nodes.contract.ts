@@ -17,12 +17,12 @@ export const hubNodesListRoute = defineContractRoute(HUB_NODES_BASE_PATH, {
   tags,
   summary: "List custom nodes",
   description:
-    "Lists published custom nodes, newest first, without archived ones. Search names with `q` and page with `cursor`.",
+    "Lists published custom nodes, newest first, without archived ones. Search names with `q` and page with `cursor`. With `scope=mine` it lists the caller's own nodes, archived ones included, and needs a session or an API key.",
   operationId: "hubNodesList",
   request: { query: HubNodeListQuerySchema },
   responses: {
     200: jsonContent(HubNodePageSchema, "A page of custom nodes"),
-    ...errorResponses(400),
+    ...errorResponses(400, 401),
   },
 });
 

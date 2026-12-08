@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { PIPELINE_FILE_MAX_BYTES } from "@hexlode/api-contract/client";
+import { type HubPipelineFile, PIPELINE_FILE_MAX_BYTES } from "@hexlode/api-contract/client";
 
 import { fromHubPipelineFile, HubPipelineFileError, toHubPipelineFile } from "#/features/hub/hub-pipeline-file";
+import { openHubPipeline } from "#/features/hub/open-hub-pipeline";
 import { productRegistry } from "@hexlode/core/nodes";
-import { exportPipelineFile, type NamedPipeline } from "@hexlode/format";
+import { exportPipelineFile, type NamedPipeline, PipelineFileError, pipelineFileData } from "@hexlode/format";
 
 import { webReadyPhotos } from "./fixtures";
+import { GLOW_SHA, withCustomNode } from "./hub-custom-nodes";
 
 const named = webReadyPhotos();
 
@@ -65,5 +67,23 @@ describe("the Hub pipeline file", () => {
       },
     };
     expect(() => toHubPipelineFile(heavy)).toThrow(HubPipelineFileError);
+  });
+
+  it("opens a pipeline that uses a custom node from the Hub, with the modules it requires", () => {
+    const opened = openHubPipeline(toHubPipelineFile(withCustomNode()));
+    expect(opened.requires).toEqual({ customNodes: [{ id: "soft-glow@1.0.0", sha256: GLOW_SHA }] });
+    expect(opened.pipeline.nodes.find((node) => node.type === `custom:${GLOW_SHA}`)?.settings).toEqual({ amount: 0.5 });
+    expect(opened.pipeline.connections).toEqual(named.pipeline.connections);
+  });
+
+  it("opens a pipeline of built-in nodes as before", () => {
+    const opened = openHubPipeline(toHubPipelineFile(named));
+    expect(opened.pipeline.nodes.map((node) => node.type)).toEqual(named.pipeline.nodes.map((node) => node.type));
+    expect(opened.requires).toBeUndefined();
+  });
+
+  it("refuses a pipeline that uses a custom node it does not list", () => {
+    const file = pipelineFileData(withCustomNode(GLOW_SHA, false)) as HubPipelineFile;
+    expect(() => openHubPipeline(file)).toThrow(PipelineFileError);
   });
 });

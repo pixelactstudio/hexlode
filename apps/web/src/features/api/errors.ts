@@ -1,6 +1,6 @@
 import { ErrorResponseSchema } from "@hexlode/api-contract/client";
 
-import { CLIENT_ERROR_CODES } from "#/features/api/constants";
+import { API_ERROR_MESSAGE_MAX_LENGTH, CLIENT_ERROR_CODES } from "#/features/api/constants";
 import { authErrorSchema } from "#/features/api/validators";
 
 /** Sentences for answers that carry no message of their own. */
@@ -77,6 +77,24 @@ export function parseRetryAfter(value: string | null, now: number = Date.now()):
   return Math.max(0, Math.ceil((at - now) / 1000));
 }
 
+/** Something that reads as an HTML tag, comment or doctype. */
+const MARKUP = /<\s*[a-z!/?]/i;
+
+/**
+ * A server's message when it is a plain sentence people can read, or null. A proxy or a fault
+ * can put markup or a page of text in an error, and neither is shown.
+ */
+export function readableServerMessage(message: string | undefined): string | null {
+  const trimmed = message?.trim() ?? "";
+  if (trimmed === "" || trimmed.length > API_ERROR_MESSAGE_MAX_LENGTH || MARKUP.test(trimmed)) return null;
+  return trimmed;
+}
+
+/** The API's message when it is readable, otherwise the app's own for the status. */
+function readableMessage(message: string, status: number): string {
+  return readableServerMessage(message) ?? STATUS_MESSAGES[status] ?? FALLBACK_MESSAGE;
+}
+
 /** Turns an error answer into an ApiError, from the API's envelope when the body is one. */
 export function errorFromResponse(status: number, text: string, retryAfter: string | null = null): ApiError {
   const retryAfterSeconds = parseRetryAfter(retryAfter);
@@ -84,14 +102,14 @@ export function errorFromResponse(status: number, text: string, retryAfter: stri
   const envelope = ErrorResponseSchema.safeParse(body);
   if (envelope.success) {
     const { code, message, details } = envelope.data.error;
-    return new ApiError({ status, code, message, details, retryAfterSeconds });
+    return new ApiError({ status, code, message: readableMessage(message, status), details, retryAfterSeconds });
   }
   const auth = authErrorSchema.safeParse(body);
   if (auth.success) {
     return new ApiError({
       status,
       code: auth.data.code ?? `HTTP_${status}`,
-      message: auth.data.message,
+      message: readableMessage(auth.data.message, status),
       retryAfterSeconds,
     });
   }
@@ -121,6 +139,15 @@ export function timeoutError() {
 
 export function abortedError() {
   return new ApiError({ status: 0, code: CLIENT_ERROR_CODES.aborted, message: "The request was cancelled." });
+}
+
+/** A call the client refuses to send, such as one to a path outside the API's origin. */
+export function invalidRequestError() {
+  return new ApiError({
+    status: 0,
+    code: CLIENT_ERROR_CODES.invalidRequest,
+    message: "This request cannot be sent to the server.",
+  });
 }
 
 export function invalidResponseError() {
