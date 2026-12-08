@@ -43,8 +43,9 @@ database and accounts code is no longer dormant, and it moved out of the web app
 - **Visibility is text with a check constraint**, not a Postgres enum, so adding a value is a
   one-line migration that does not rewrite the type.
 - **Custom nodes are content-addressed.** A module is stored once under the SHA-256 of its bytes,
-  so downloads are cacheable forever and served to any origin without credentials. The manifest is
-  stored as the uploader sent it, marked unverified, until the API can load modules and check them.
+  so downloads are cacheable forever and served to any origin without credentials. The upload is
+  checked against the custom node ABI and the manifest stored is the one the module reports
+  (ADR 0023).
 - **Pipeline files are checked for structure only** at the API, by a boundary schema in the contract
   package. The format package will replace it, so the API, the app and the CLI share one parser.
 - **Logs are JSON lines** with route patterns, statuses, timings and error names and codes. They
