@@ -10,7 +10,10 @@ What a hook used to do now happens in CI:
 
 - **Autofix.** On a branch of this repository (never `main`, never a fork), the first job refreshes
   `pnpm-lock.yaml`, creates or refreshes `Cargo.lock`, regenerates the generated files, applies the
-  formatters and lint fixes and runs `cargo fmt`. If the tree changed, it commits
+  formatters and lint fixes and runs `cargo fmt`. Those tools and the packages they load are the
+  branch's code, so this job holds a read-only token, keeps no credentials in its checkout, and
+  uploads any change as a binary patch. A second job, `autofix-push`, runs nothing from the branch:
+  it checks out the same commit, applies the patch with `git apply`, commits
   `chore: apply formatters and refresh lockfiles` as `github-actions[bot]`, pushes, starts `ci.yml`
   on the branch with `workflow_dispatch` (a push with the workflow token starts no workflow), and
   every later job of the stale run skips. The run on the new commit changes nothing and proceeds.

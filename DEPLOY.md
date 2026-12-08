@@ -138,7 +138,9 @@ up the staging application like production (steps 1 to 5 above) with the `main` 
 domain with HTTPS, and `HEXLODE_ENVIRONMENT=staging`.
 
 Copy each application's webhook from its **Deployments** tab in Dokploy and save it in GitHub
-(**Settings → Secrets and variables → Actions**) as the repository secret in the table. Until a
+(**Settings → Environments**) as a secret of the `staging` or `production` environment, under the
+name in the table. Both environments allow only `main` (see
+[Environments](#environments)). Until a
 secret is set, the workflow publishes the image and skips that deploy.
 
 ### Keeping staging out of the numbers
@@ -268,14 +270,23 @@ Under **Settings → Secrets and variables → Actions**:
 
 | Name                           | Kind                                           | Used for                                                                                                   |
 | ------------------------------ | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `DOKPLOY_STAGING_WEBHOOK_URL`  | Secret, `staging` environment or repository    | Deploying staging after every merge.                                                                       |
-| `DOKPLOY_WEBHOOK_URL`          | Secret, `production` environment or repository | Deploying production after a web release.                                                                  |
+| `DOKPLOY_STAGING_WEBHOOK_URL`  | Secret, `staging` environment                  | Deploying staging after every merge.                                                                       |
+| `DOKPLOY_WEBHOOK_URL`          | Secret, `production` environment               | Deploying production after a web release.                                                                  |
 | `SENTRY_AUTH_TOKEN`            | Secret                                         | Uploading source maps and recording deploys.                                                               |
 | `SENTRY_ORG`, `SENTRY_PROJECT` | Variables                                      | The same.                                                                                                  |
 | `RELEASE_PLEASE_TOKEN`         | Secret                                         | A fine-grained token with contents and pull requests write access, so CI runs on the release pull request. |
 | `NPM_TOKEN`                    | Secret                                         | Publishing `@hexlode/format` and `@hexlode/drop`. An npm automation token.                                 |
-| `TURBO_TOKEN`                  | Secret, optional                               | Turbo's remote cache.                                                                                      |
+| `TURBO_TOKEN`                  | Secret, optional                               | Turbo's remote cache. Runs on `main` write it; every other run only reads it.                              |
+| `TURBO_REMOTE_CACHE_SIGNATURE_KEY` | Secret, optional                           | Signing the remote cache. Runs on `main` sign what they upload and refuse unsigned artifacts. A long random string, such as `openssl rand -hex 32`. |
 | `TURBO_TEAM`                   | Variable, optional                             | The Turbo team the token belongs to.                                                                       |
+
+### Environments
+
+The `staging` and `production` environments (**Settings → Environments**) must allow only `main`:
+under **Deployment branches and tags**, choose **Selected branches and tags** and add `main`. Keep
+the Dokploy webhooks in those environments rather than in the repository's secrets. `release.yml`
+runs its jobs on `main` only, and the environment rule keeps the webhooks from any workflow run on
+another branch as well.
 
 Every check runs in GitHub Actions ([ADR 0019](./docs/adr/0019-checks-run-only-in-github-actions.md)).
 Branch protection on `main` should require the `CI OK` check and the `Conventional title` check,

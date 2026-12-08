@@ -20,7 +20,7 @@ use serde_json::{Map, Value, json};
 use super::roots::AllowedRoots;
 use crate::commands::inspect::inspect_path;
 use crate::commands::nodes::{NodeRow, rows};
-use crate::commands::run::{RunRequest, check_sources, execute};
+use crate::commands::run::{RunRequest, check_sources, execute_checked};
 use crate::commands::validate::{check, missing_nodes, not_native};
 use crate::exit::{Exit, Failure};
 use crate::inputs::{InputRules, collect};
@@ -411,7 +411,19 @@ fn run_pipeline(arguments: &RunArguments, context: &ToolContext) -> Result<Value
             cancel: Arc::clone(&context.cancel),
         },
     };
-    let summary = execute(&engine, request, &ignore_events)?;
+    // The output store resolves the folder once more; it must still be inside the allowed ones.
+    let still_inside = |root: &Path| {
+        if roots.contains(root) {
+            Ok(())
+        } else {
+            Err(Failure::new(
+                Exit::Usage,
+                "path_not_allowed",
+                format!("{} is outside the folders this server may use.", arguments.output),
+            ))
+        }
+    };
+    let summary = execute_checked(&engine, request, &ignore_events, &still_inside)?;
     let report = summary.report;
     let mut delivered = Vec::new();
     let mut refused_files = Vec::new();

@@ -22,7 +22,10 @@ it in one pull request.
   `test:integration`, `test:e2e`, `db:generate`, `dev`, `clean`, and the root `//#lint` and
   `//#knip`. The `transit` task carries a dependency's source changes into the hashes of
   `check-types` and the tests, so a workspace reruns only when something it imports changed. The
-  remote cache is used only when CI provides `TURBO_TOKEN` and `TURBO_TEAM`.
+  remote cache is used only when CI provides `TURBO_TOKEN` and `TURBO_TEAM`. Only runs on `main`
+  write it; every other run, which may run a branch's code, reads it only. With the
+  `TURBO_REMOTE_CACHE_SIGNATURE_KEY` secret, runs on `main` sign what they upload and refuse
+  artifacts that are not signed with it, and no other run is given the key.
 - **Vite+** resolves `vite` to `@voidzero-dev/vite-plus-core` through a pnpm override. Tests import
   `vite-plus/test` and `vite-plus/test/browser`, configs import `vite-plus`, and lint rejects direct
   `vite` and `vitest` imports. Each workspace's `vite.config.ts` holds its build and its Vitest

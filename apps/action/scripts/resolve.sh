@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Chooses the hexlode CLI release for this runner and writes it to the step outputs: version,
-# target, archive name, install directory and cache key. Archive names follow
+# target, archive name, the folder the archive is cached in and its cache key. Archive names follow
 # .github/scripts/package-cli.sh.
 #
 # Environment: HEXLODE_VERSION (a version or `latest`), HEXLODE_REPOSITORY, HEXLODE_TOKEN,
@@ -34,7 +34,7 @@ target_for_runner() {
 }
 
 main() {
-  local version target archive directory
+  local version target archive cache_directory
   if ! [[ "$HEXLODE_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
     fail "The repository input must look like owner/name."
   fi
@@ -54,14 +54,15 @@ main() {
     *-windows-*) archive="hexlode-$version-$target.zip" ;;
     *) archive="hexlode-$version-$target.tar.gz" ;;
   esac
-  directory="${RUNNER_TOOL_CACHE:-${RUNNER_TEMP:?}}/hexlode/$version/$target"
+  cache_directory="${RUNNER_TOOL_CACHE:-${RUNNER_TEMP:?}}/hexlode/$version/$target"
 
   {
     echo "version=$version"
     echo "target=$target"
     echo "archive=$archive"
-    echo "directory=$directory"
-    echo "cache-key=hexlode-cli-$version-$target"
+    echo "cache-directory=$cache_directory"
+    # Only the archive is cached, and install.sh checks it against the release on every run.
+    echo "cache-key=hexlode-cli-archive-$version-$target"
   } >>"$GITHUB_OUTPUT"
   echo "hexlode $version for $target"
 }

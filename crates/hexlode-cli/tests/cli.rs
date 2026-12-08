@@ -249,6 +249,27 @@ fn run_converts_and_delivers_into_the_folder() {
 }
 
 #[test]
+fn run_takes_names_like_flags_as_paths_after_a_double_dash() {
+    let folder = TempDir::new().unwrap();
+    let pipeline = convert_pipeline(folder.path());
+    fs::copy(fixture("photo.jpg"), folder.path().join("--overwrite.jpg")).unwrap();
+    let out = folder.path().join("out");
+    hexlode()
+        .current_dir(folder.path())
+        .arg("run")
+        .arg("-o")
+        .arg(&out)
+        .arg("--")
+        .arg(&pipeline)
+        .arg("--overwrite.jpg")
+        .assert()
+        .code(0);
+    let delivered = tree(&out);
+    assert_eq!(delivered.len(), 1);
+    assert!(delivered[0].ends_with("overwrite.webp"), "{delivered:?}");
+}
+
+#[test]
 fn run_reads_folders_by_pattern_and_keeps_their_paths() {
     let folder = TempDir::new().unwrap();
     let photos = folder.path().join("in/photos");

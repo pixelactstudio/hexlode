@@ -36,9 +36,18 @@ inputs:
     required: false
     default: pixelactstudio/hexlode
   token:
-    description: A token for the GitHub API, used only to find the `latest` release.
+    description: >-
+      A token for the GitHub API, used to find the `latest` release and to verify the build
+      provenance attestation of the archive.
     required: false
     default: ${{ github.token }}
+  verify-attestation:
+    description: >-
+      Verify the build provenance attestation of a downloaded archive with `gh attestation
+      verify`, on top of its SHA-256. `true` or `false`. Runners without `gh` check the SHA-256
+      only.
+    required: false
+    default: "true"
 
 outputs:
   files:
@@ -66,29 +75,32 @@ runs:
         HEXLODE_TOKEN: ${{ inputs.token }}
       run: bash "$GITHUB_ACTION_PATH/scripts/resolve.sh"
 
-    - name: Restore hexlode with actions/cache v6.1.0
-      id: cache
+    # The cache holds only the archive. The next step checks it against the release's SHA-256
+    # on every run, so a tampered cache entry is never run.
+    - name: Restore the hexlode archive with actions/cache v6.1.0
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: ${{ steps.release.outputs.directory }}
+        path: ${{ steps.release.outputs.cache-directory }}
         key: ${{ steps.release.outputs.cache-key }}
 
-    - name: Download hexlode and check its SHA-256
-      if: steps.cache.outputs.cache-hit != 'true'
+    - name: Check the hexlode archive's SHA-256, downloading it when needed, and unpack it
+      id: install
       shell: bash
       env:
         HEXLODE_VERSION: ${{ steps.release.outputs.version }}
         HEXLODE_TARGET: ${{ steps.release.outputs.target }}
         HEXLODE_ARCHIVE: ${{ steps.release.outputs.archive }}
-        HEXLODE_DIRECTORY: ${{ steps.release.outputs.directory }}
+        HEXLODE_CACHE_DIRECTORY: ${{ steps.release.outputs.cache-directory }}
         HEXLODE_REPOSITORY: ${{ inputs.repository }}
+        HEXLODE_TOKEN: ${{ inputs.token }}
+        HEXLODE_VERIFY_ATTESTATION: ${{ inputs.verify-attestation }}
       run: bash "$GITHUB_ACTION_PATH/scripts/install.sh"
 
     - name: Run the pipeline
       id: run
       shell: bash
       env:
-        HEXLODE_DIRECTORY: ${{ steps.release.outputs.directory }}
+        HEXLODE_DIRECTORY: ${{ steps.install.outputs.directory }}
         HEXLODE_PIPELINE: ${{ inputs.pipeline }}
         HEXLODE_INPUTS: ${{ inputs.inputs }}
         HEXLODE_OUTPUT: ${{ inputs.output }}

@@ -28,6 +28,13 @@ env:
   TURBO_TELEMETRY_DISABLED: "1"
   TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
   TURBO_TEAM: ${{ secrets.TURBO_TOKEN != '' && vars.TURBO_TEAM || '' }}
+  # Only runs on main write the shared remote cache; every other run, which may run a branch's
+  # code, only reads it.
+  TURBO_CACHE: ${{ github.ref == 'refs/heads/main' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+  # Runs on main sign what they upload and refuse what is not signed with the key, which no other
+  # run is given. Without the secret, nothing is signed.
+  TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
+  TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
 
 jobs:
   plan:
@@ -42,6 +49,7 @@ jobs:
       run: ${{ steps.target.outputs.run }}
       scale: ${{ steps.target.outputs.scale }}
     steps:
+      # Keeps the token in the checkout for `git ls-remote origin`; this job runs only main's code.
       - name: Check out repository with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -56,7 +64,7 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "scale=$SCALE" >> "$GITHUB_OUTPUT"
           if [ "$FORCE_RUN" != "true" ] &&
-            passed_run="$(scripts/ci-find-passed-run.sh "nightly-tested-$sha" Nightly schedule workflow_dispatch)"; then
+            passed_run="$(scripts/ci-find-passed-run.sh "nightly-tested-$sha" nightly.yml schedule workflow_dispatch)"; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "Nightly run [$passed_run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$passed_run) already passed on main at ${sha:0:8}, so this run tests nothing." >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -97,6 +105,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
 
       - name: Set up the workspace
         id: setup
@@ -157,6 +166,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
 
       - name: Set up Rust
         id: setup
@@ -197,6 +207,7 @@ jobs:
         with:
           ref: ${{ needs.plan.outputs.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up the workspace
         id: setup
@@ -212,7 +223,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: >-
           docker run --rm -v "$GITHUB_WORKSPACE:/repo"
-          ghcr.io/gitleaks/gitleaks:v8.21.2
+          ghcr.io/gitleaks/gitleaks:v8.21.2@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46
           detect --source=/repo
           --gitleaks-ignore-path=/repo/.gitleaksignore --redact --verbose --no-banner
 
@@ -221,7 +232,7 @@ jobs:
         run: >-
           docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src
           -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src
-          semgrep/semgrep:1.171.0
+          semgrep/semgrep:1.171.0@sha256:bdf7013b2c3634a487671158da77c554f531742326b543a9464d2adf6c433ac8
           semgrep scan --config p/typescript --config p/owasp-top-ten --error --metrics off
 
   e2e:
@@ -235,6 +246,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
 
       - name: Set up the workspace
         uses: ./.github/actions/setup
@@ -270,6 +282,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
 
       - name: Set up the workspace
         uses: ./.github/actions/setup

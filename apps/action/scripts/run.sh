@@ -79,7 +79,8 @@ main() {
 
   summary="${RUNNER_TEMP:?}/hexlode-run-$$.json"
   set +e
-  "$binary" run --json "$HEXLODE_PIPELINE" "${inputs[@]}" -o "$HEXLODE_OUTPUT" ${extra[@]+"${extra[@]}"} >"$summary"
+  # Options come first and `--` ends them, so a pipeline or input named like a flag stays a path.
+  "$binary" run --json "--output=$HEXLODE_OUTPUT" ${extra[@]+"${extra[@]}"} -- "$HEXLODE_PIPELINE" "${inputs[@]}" >"$summary"
   code=$?
   set -e
 
