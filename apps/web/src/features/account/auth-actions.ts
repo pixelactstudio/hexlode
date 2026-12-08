@@ -1,7 +1,7 @@
 import type { AuthClient } from "@hexlode/auth/client";
 import type { SocialProvider } from "@hexlode/auth/constants";
 
-import { analyticsErrorCode, ApiError } from "#/features/api/errors";
+import { analyticsErrorCode, ApiError, readableServerMessage } from "#/features/api/errors";
 import { track } from "#/features/usage/usage";
 
 /** What Better Auth's client returns when a call fails. */
@@ -29,7 +29,8 @@ export function authError(error: AuthClientError): ApiError | null {
   return new ApiError({
     status: error.status,
     code,
-    message: FALLBACK_MESSAGES[error.status] ?? error.message ?? "Sign-in did not work. Try again.",
+    message:
+      FALLBACK_MESSAGES[error.status] ?? readableServerMessage(error.message) ?? "Sign-in did not work. Try again.",
   });
 }
 

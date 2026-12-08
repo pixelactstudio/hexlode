@@ -81,15 +81,18 @@ export function parseRetryAfter(value: string | null, now: number = Date.now()):
 const MARKUP = /<\s*[a-z!/?]/i;
 
 /**
- * The API's message when it is a plain sentence people can read; otherwise the app's own for the
- * status. A proxy or a fault can put markup or a page of text in an error, and neither is shown.
+ * A server's message when it is a plain sentence people can read, or null. A proxy or a fault
+ * can put markup or a page of text in an error, and neither is shown.
  */
-function readableMessage(message: string, status: number): string {
-  const trimmed = message.trim();
-  if (trimmed === "" || trimmed.length > API_ERROR_MESSAGE_MAX_LENGTH || MARKUP.test(trimmed)) {
-    return STATUS_MESSAGES[status] ?? FALLBACK_MESSAGE;
-  }
+export function readableServerMessage(message: string | undefined): string | null {
+  const trimmed = message?.trim() ?? "";
+  if (trimmed === "" || trimmed.length > API_ERROR_MESSAGE_MAX_LENGTH || MARKUP.test(trimmed)) return null;
   return trimmed;
+}
+
+/** The API's message when it is readable, otherwise the app's own for the status. */
+function readableMessage(message: string, status: number): string {
+  return readableServerMessage(message) ?? STATUS_MESSAGES[status] ?? FALLBACK_MESSAGE;
 }
 
 /** Turns an error answer into an ApiError, from the API's envelope when the body is one. */
