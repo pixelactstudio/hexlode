@@ -34,6 +34,20 @@ describe('the Hub pipeline file', () => {
     )
   })
 
+  it('keeps the tool and the custom nodes the pipeline needs', () => {
+    const resize = named.pipeline.nodes.find((node) => node.type === 'resize')
+    if (!resize) throw new Error('The fixture has no Resize node')
+    const tool = { title: 'Web-ready photos', pinned: [{ node: resize.id, setting: 'width', label: 'Width' }] }
+    const requires = { customNodes: [{ id: 'ada/halftone', sha256: 'a'.repeat(64) }] }
+
+    const file = toHubPipelineFile({ ...named, tool, requires })
+
+    expect(file.tool).toEqual(tool)
+    expect(file.requires).toEqual(requires)
+    const back = fromHubPipelineFile(toHubPipelineFile({ ...named, tool }), productRegistry)
+    expect(back.tool).toEqual(tool)
+  })
+
   it('refuses a pipeline larger than the Hub accepts', () => {
     const heavy = {
       name: 'Heavy',

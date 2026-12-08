@@ -19,15 +19,17 @@ export class HubPipelineFileError extends Error {
  * place that knows both shapes.
  */
 
-/** The pipeline file as the Hub accepts it. Throws HubPipelineFileError when the Hub would refuse it. */
+/** The pipeline file as the Hub accepts it, with its tool and custom nodes. Throws HubPipelineFileError when the Hub would refuse it. */
 export function toHubPipelineFile(named: NamedPipeline): PipelineFile {
-  const { format, version, name, pipeline } = pipelineFileData(named)
+  const { format, version, name, pipeline, tool, requires } = pipelineFileData(named)
   const parsed = PipelineFileSchema.safeParse({
     format,
     version,
     name,
     nodes: pipeline.nodes,
     connections: pipeline.connections,
+    ...(tool === undefined ? {} : { tool }),
+    ...(requires === undefined ? {} : { requires }),
   })
   if (!parsed.success) throw new HubPipelineFileError()
   return parsed.data
@@ -43,6 +45,8 @@ export function fromHubPipelineFile(file: PipelineFile, registry: NodeRegistry):
     version: file.version,
     name: file.name,
     pipeline: { nodes: file.nodes, connections: file.connections },
+    ...(file.tool === undefined ? {} : { tool: file.tool }),
+    ...(file.requires === undefined ? {} : { requires: file.requires }),
   })
   return importPipelineFile(text, registry)
 }
