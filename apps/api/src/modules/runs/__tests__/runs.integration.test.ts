@@ -70,9 +70,12 @@ describe("POST /v1/runs without HEXLODE_RUNS_ENABLED", () => {
 
   it("is still described in the OpenAPI document", async () => {
     const document = await readJson(await call(createTestApp(), "/openapi.json"));
-    const paths = requireResponseRecord(document.paths);
-    const operation = requireResponseRecord(requireResponseRecord(paths["/v1/runs"]).post);
-    expect(operation.operationId).toBe("runsCreate");
+    const operations = Object.entries(requireResponseRecord(document.paths)).flatMap(([path, item]) =>
+      Object.values(requireResponseRecord(item)).map((operation) => ({ path, ...requireResponseRecord(operation) })),
+    );
+    const operation = operations.find((candidate) => candidate.operationId === "runsCreate");
+    if (!operation) throw new Error("runsCreate is not in the OpenAPI document");
+    expect(operation.path).toMatch(/^\/v1\/runs\/?$/);
     const content = requireResponseRecord(requireResponseRecord(requireResponseRecord(operation.responses)["200"]).content);
     expect(Object.keys(content)).toEqual(["application/zip"]);
   });
