@@ -1,6 +1,6 @@
 [package]
 name = "hexlode-cli"
-description = "The hexlode command: runs, checks and lists Hexlode pipelines on local files."
+description = "The hexlode command: runs, checks and lists Hexlode pipelines on local files, watches folders, and serves pipelines to agents over MCP."
 # Release Please bumps this version for each CLI release.
 version = "0.1.0"
 edition.workspace = true
@@ -24,9 +24,12 @@ ctrlc.workspace = true
 globset.workspace = true
 hexlode-engine.workspace = true
 hexlode-format.workspace = true
+notify-debouncer-full.workspace = true
+rmcp.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+tokio.workspace = true
 
 [dev-dependencies]
 assert_cmd.workspace = true
