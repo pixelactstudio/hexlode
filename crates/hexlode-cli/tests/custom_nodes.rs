@@ -36,7 +36,9 @@ fn trapping() -> Vec<u8> {
 /// A `hexlode` command with no Hub from the environment and its own cache folder.
 fn hexlode(cache: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_hexlode"));
-    command.env_remove("HEXLODE_HUB_URL").env("HEXLODE_CACHE_DIR", cache);
+    command
+        .env_remove("HEXLODE_HUB_URL")
+        .env("HEXLODE_CACHE_DIR", cache);
     command
 }
 
@@ -87,13 +89,19 @@ fn stdout_json(output: &std::process::Output) -> Value {
 }
 
 fn close(actual: [u8; 4], expected: [u8; 4], tolerance: u8) -> bool {
-    actual.iter().zip(expected).all(|(a, e)| a.abs_diff(e) <= tolerance)
+    actual
+        .iter()
+        .zip(expected)
+        .all(|(a, e)| a.abs_diff(e) <= tolerance)
 }
 
 /// Checks that `photo.png`, red on the left and blue on the right, came out inverted.
 fn assert_inverted(path: &Path) {
     let file = inspect_file(&fs::read(path).unwrap(), &ItemLimits::default()).unwrap();
-    assert_eq!((file.format, file.width, file.height), (ItemFormat::Png, 48, 32));
+    assert_eq!(
+        (file.format, file.width, file.height),
+        (ItemFormat::Png, 48, 32)
+    );
     let left = file.pixels.pixel(4, 16).unwrap();
     let right = file.pixels.pixel(44, 16).unwrap();
     assert!(close(left, [0, 255, 255, 255], 2), "{left:?}");
@@ -130,7 +138,11 @@ impl TestHub {
                         Ok(_) => {}
                     }
                 }
-                let path = request_line.split_whitespace().nth(1).unwrap_or_default().to_owned();
+                let path = request_line
+                    .split_whitespace()
+                    .nth(1)
+                    .unwrap_or_default()
+                    .to_owned();
                 seen.lock().unwrap().push(path.clone());
                 let found = path
                     .strip_prefix("/v1/hub/nodes/")
@@ -206,7 +218,10 @@ fn run_names_the_custom_node_whose_module_was_not_given() {
     let result = stdout_json(&output);
     assert_eq!(result["error"]["code"], "custom_node_missing");
     let message = result["error"]["message"].as_str().unwrap();
-    assert!(message.contains(&format!("{HUB_ID} ({sha256})")), "{message}");
+    assert!(
+        message.contains(&format!("{HUB_ID} ({sha256})")),
+        "{message}"
+    );
     assert!(!out.exists());
 }
 
@@ -277,11 +292,22 @@ fn validate_checks_custom_node_settings_against_the_module() {
 
     // Without the module the settings cannot be checked; --native needs it.
     let pipeline = write_pipeline(folder.path(), &sha256, json!({ "mix": 101 }));
-    let output = hexlode(&cache).args(["validate", "--json"]).arg(&pipeline).output().unwrap();
+    let output = hexlode(&cache)
+        .args(["validate", "--json"])
+        .arg(&pipeline)
+        .output()
+        .unwrap();
     assert_eq!(output.status.code(), Some(0));
     let result = stdout_json(&output);
-    assert_eq!(result["missingCustomNodes"], json!([{ "id": HUB_ID, "sha256": sha256 }]));
-    let output = hexlode(&cache).args(["validate", "--native"]).arg(&pipeline).output().unwrap();
+    assert_eq!(
+        result["missingCustomNodes"],
+        json!([{ "id": HUB_ID, "sha256": sha256 }])
+    );
+    let output = hexlode(&cache)
+        .args(["validate", "--native"])
+        .arg(&pipeline)
+        .output()
+        .unwrap();
     assert_eq!(output.status.code(), Some(3));
 
     // With it, settings the manifest refuses fail with bad_settings.
@@ -365,7 +391,12 @@ fn hub_downloads_must_match_the_sha256_the_pipeline_requires() {
         .unwrap();
     assert_eq!(output.status.code(), Some(3));
     assert_eq!(stdout_json(&output)["error"]["code"], "hash_mismatch");
-    assert!(!cache.join("custom-nodes").join(format!("{sha256}.wasm")).exists());
+    assert!(
+        !cache
+            .join("custom-nodes")
+            .join(format!("{sha256}.wasm"))
+            .exists()
+    );
     assert!(!out.exists());
 }
 

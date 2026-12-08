@@ -84,7 +84,9 @@ export function readRunPipeline(text: string): RunPipeline {
     const named = importPipelineFile(text);
     const types = named.pipeline.nodes.map((node) => node.type);
     const hashes = new Set(
-      types.filter((type) => type.startsWith(CUSTOM_NODE_TYPE_PREFIX)).map((type) => type.slice(CUSTOM_NODE_TYPE_PREFIX.length)),
+      types
+        .filter((type) => type.startsWith(CUSTOM_NODE_TYPE_PREFIX))
+        .map((type) => type.slice(CUSTOM_NODE_TYPE_PREFIX.length)),
     );
     const listed = new Map((named.requires?.customNodes ?? []).map((node) => [node.sha256, node.id]));
     return {

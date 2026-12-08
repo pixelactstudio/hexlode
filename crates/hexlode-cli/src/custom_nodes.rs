@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use hexlode_engine::Registry;
 use hexlode_engine::custom::{
-    CustomNodeRefusal, CustomNodes, HostError, MAX_MODULE_BYTES, shared_host, sha256_hex,
+    CustomNodeRefusal, CustomNodes, HostError, MAX_MODULE_BYTES, sha256_hex, shared_host,
     used_custom_nodes,
 };
 use hexlode_engine::error::codes;
@@ -48,7 +48,10 @@ pub struct Hub {
 
 impl fmt::Debug for Hub {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.debug_struct("Hub").field("base", &self.base).finish_non_exhaustive()
+        formatter
+            .debug_struct("Hub")
+            .field("base", &self.base)
+            .finish_non_exhaustive()
     }
 }
 
@@ -110,7 +113,10 @@ impl Hub {
     /// have it.
     fn fetch(&self, node: &CustomNodeRef) -> Result<Option<Vec<u8>>, Failure> {
         let cache = cache_folder();
-        if let Some(bytes) = cache.as_deref().and_then(|folder| read_cached(folder, &node.sha256)) {
+        if let Some(bytes) = cache
+            .as_deref()
+            .and_then(|folder| read_cached(folder, &node.sha256))
+        {
             return Ok(Some(bytes));
         }
         let Some(bytes) = self.download(node)? else {
@@ -130,7 +136,10 @@ impl Hub {
             Failure::new(
                 Exit::Input,
                 "hub_unreachable",
-                format!("The custom node {} could not be downloaded from {}: {reason}.", node.id, self.base),
+                format!(
+                    "The custom node {} could not be downloaded from {}: {reason}.",
+                    node.id, self.base
+                ),
             )
         };
         let mut response = self
@@ -173,20 +182,30 @@ fn too_large(name: &str) -> Failure {
     Failure::new(
         Exit::Pipeline,
         "module_too_large",
-        format!("The custom node {name} is larger than {} MB.", MAX_MODULE_BYTES / 1024 / 1024),
+        format!(
+            "The custom node {name} is larger than {} MB.",
+            MAX_MODULE_BYTES / 1024 / 1024
+        ),
     )
 }
 
 /// The folder modules are cached in: `custom-nodes` inside `HEXLODE_CACHE_DIR`, or inside a
 /// `hexlode` folder in the user's cache folder.
 pub fn cache_folder() -> Option<PathBuf> {
-    let variable = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from);
+    let variable = |name: &str| {
+        std::env::var_os(name)
+            .filter(|value| !value.is_empty())
+            .map(PathBuf::from)
+    };
     let root = if let Some(folder) = variable(CACHE_DIR_VARIABLE) {
         folder
     } else if cfg!(windows) {
         variable("LOCALAPPDATA")?.join("hexlode").join("cache")
     } else if cfg!(target_os = "macos") {
-        variable("HOME")?.join("Library").join("Caches").join("hexlode")
+        variable("HOME")?
+            .join("Library")
+            .join("Caches")
+            .join("hexlode")
     } else {
         variable("XDG_CACHE_HOME")
             .filter(|folder| folder.is_absolute())
@@ -260,7 +279,10 @@ fn refused_module(node: &CustomNodeRef, error: &HostError) -> Failure {
     Failure::new(
         Exit::Pipeline,
         error.code(),
-        format!("The custom node {} ({}) cannot run: {error}.", node.id, node.sha256),
+        format!(
+            "The custom node {} ({}) cannot run: {error}.",
+            node.id, node.sha256
+        ),
     )
 }
 
@@ -271,7 +293,11 @@ fn refused_module(node: &CustomNodeRef, error: &HostError) -> Failure {
 /// Fails when a file cannot be read, when a module is refused (its code is the host's, such as
 /// `invalid_module` or `hash_mismatch`), or when a node's settings do not fit (`bad_settings`).
 /// Modules nobody gave are listed in [`Gathered::missing`].
-pub fn gather(pipeline: &ValidPipeline, files: &[PathBuf], hub: Option<&Hub>) -> Result<Gathered, Failure> {
+pub fn gather(
+    pipeline: &ValidPipeline,
+    files: &[PathBuf],
+    hub: Option<&Hub>,
+) -> Result<Gathered, Failure> {
     let mut registry = Registry::builtin();
     let mut given: HashMap<String, Vec<u8>> = HashMap::new();
     for path in files {
@@ -285,7 +311,8 @@ pub fn gather(pipeline: &ValidPipeline, files: &[PathBuf], hub: Option<&Hub>) ->
             missing: Vec::new(),
         });
     }
-    let host = shared_host().map_err(|error| Failure::new(Exit::Internal, error.code(), format!("{error}.")))?;
+    let host = shared_host()
+        .map_err(|error| Failure::new(Exit::Internal, error.code(), format!("{error}.")))?;
     let mut custom = CustomNodes::new(host);
     let mut missing = Vec::new();
     for node in used {
@@ -305,7 +332,9 @@ pub fn gather(pipeline: &ValidPipeline, files: &[PathBuf], hub: Option<&Hub>) ->
                 }
             },
         };
-        custom.load(&node.sha256, &bytes).map_err(|error| refused_module(&node, &error))?;
+        custom
+            .load(&node.sha256, &bytes)
+            .map_err(|error| refused_module(&node, &error))?;
     }
     custom
         .check_settings(pipeline)
@@ -350,10 +379,17 @@ mod tests {
         assert_eq!(hub.base(), "https://api.hexlode.app");
         assert_eq!(
             hub.module_url(&"ab".repeat(32)),
-            format!("https://api.hexlode.app/v1/hub/nodes/{}/module", "ab".repeat(32))
+            format!(
+                "https://api.hexlode.app/v1/hub/nodes/{}/module",
+                "ab".repeat(32)
+            )
         );
         assert!(Hub::parse("https://example.com/hexlode/api").is_ok());
-        for local in ["http://localhost:3001", "http://127.0.0.1:8787/", "http://[::1]:3001"] {
+        for local in [
+            "http://localhost:3001",
+            "http://127.0.0.1:8787/",
+            "http://[::1]:3001",
+        ] {
             assert!(Hub::parse(local).is_ok(), "{local}");
         }
         for refused in [
@@ -366,7 +402,11 @@ mod tests {
             "",
         ] {
             let failure = Hub::parse(refused).unwrap_err();
-            assert_eq!((failure.exit, failure.code.as_str()), (Exit::Usage, "invalid_hub_url"), "{refused}");
+            assert_eq!(
+                (failure.exit, failure.code.as_str()),
+                (Exit::Usage, "invalid_hub_url"),
+                "{refused}"
+            );
         }
     }
 
@@ -393,6 +433,9 @@ mod tests {
         fs::write(&path, vec![0_u8; 8]).unwrap();
         assert_eq!(read_module(&path).unwrap().len(), 8);
         let missing = read_module(&folder.path().join("missing.wasm")).unwrap_err();
-        assert_eq!((missing.exit, missing.code.as_str()), (Exit::Input, "input_missing"));
+        assert_eq!(
+            (missing.exit, missing.code.as_str()),
+            (Exit::Input, "input_missing")
+        );
     }
 }

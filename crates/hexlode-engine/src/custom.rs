@@ -118,7 +118,8 @@ impl CustomNodes {
     /// ABI or has an invalid manifest.
     pub fn load(&mut self, sha256: &str, bytes: &[u8]) -> Result<Arc<CustomNodeModule>, HostError> {
         let module = self.host.load_expecting(bytes, sha256)?;
-        self.modules.insert(module.sha256().to_owned(), Arc::clone(&module));
+        self.modules
+            .insert(module.sha256().to_owned(), Arc::clone(&module));
         Ok(module)
     }
 
@@ -260,7 +261,11 @@ fn sentence(error: &HostError) -> String {
     let text = error.to_string();
     let mut characters = text.chars();
     match characters.next() {
-        Some(first) => format!("The custom node failed: {}{}.", first.to_lowercase(), characters.as_str()),
+        Some(first) => format!(
+            "The custom node failed: {}{}.",
+            first.to_lowercase(),
+            characters.as_str()
+        ),
         None => "The custom node failed.".to_owned(),
     }
 }
@@ -284,7 +289,11 @@ impl CustomNode {
 }
 
 impl Node for CustomNode {
-    fn run(&self, input: NodeInput<'_>, context: &NodeContext<'_>) -> Result<Vec<NodeResult>, NodeError> {
+    fn run(
+        &self,
+        input: NodeInput<'_>,
+        context: &NodeContext<'_>,
+    ) -> Result<Vec<NodeResult>, NodeError> {
         let label = CUSTOM_NODE.label;
         let NodeInput::Each(item) = input else {
             return Err(NodeError::wrong_item(label));
@@ -311,14 +320,20 @@ impl Node for CustomNode {
             .process(settings, upright.width, upright.height, &upright.data)
             .map_err(|error| NodeError::new(error.code(), sentence(&error)))?;
         drop(upright);
-        checked_size(context.limits(), u64::from(result.width), u64::from(result.height))?;
+        checked_size(
+            context.limits(),
+            u64::from(result.width),
+            u64::from(result.height),
+        )?;
         let pixels = Pixels::new(result.width, result.height, result.rgba).ok_or_else(|| {
             NodeError::new(
                 codes::BAD_OUTPUT,
                 "The custom node returned pixels that do not match their size.",
             )
         })?;
-        Ok(vec![NodeResult::out(with_upright_pixels(&item, image, pixels))])
+        Ok(vec![NodeResult::out(with_upright_pixels(
+            &item, image, pixels,
+        ))])
     }
 }
 
@@ -334,14 +349,20 @@ mod tests {
         }]);
         assert_eq!(
             one.to_string(),
-            format!("This pipeline needs the custom node @someone/glow@1.0.0 ({}), which was not given.", "ab".repeat(32))
+            format!(
+                "This pipeline needs the custom node @someone/glow@1.0.0 ({}), which was not given.",
+                "ab".repeat(32)
+            )
         );
         assert_eq!(one.code(), "custom_node_missing");
     }
 
     #[test]
     fn host_errors_read_as_sentences() {
-        assert_eq!(sentence(&HostError::Timeout), "The custom node failed: the module ran out of time.");
+        assert_eq!(
+            sentence(&HostError::Timeout),
+            "The custom node failed: the module ran out of time."
+        );
         assert_eq!(
             sentence(&HostError::GuestError { code: 3 }),
             "The custom node failed: the module failed with error code 3."

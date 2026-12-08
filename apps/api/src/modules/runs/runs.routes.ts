@@ -68,9 +68,14 @@ const REFUSALS: Record<NativeErrorCode, { status: ContentfulStatusCode; code: st
 
 /** The custom nodes the Hub does not hold, refused before a run slot is taken. */
 function customNodesNotFound(missing: RunCustomNode[]) {
-  return new AppError(400, RUN_ERROR_CODES.customNodeNotFound, "The Hub does not have some custom nodes of this pipeline", {
-    customNodes: missing,
-  });
+  return new AppError(
+    400,
+    RUN_ERROR_CODES.customNodeNotFound,
+    "The Hub does not have some custom nodes of this pipeline",
+    {
+      customNodes: missing,
+    },
+  );
 }
 
 /** Details for a binding refusal: the node types it lists, or the host's code it starts with. */

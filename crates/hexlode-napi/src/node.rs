@@ -178,8 +178,16 @@ fn prepare(
         max_pixels: options.max_pixels,
     })?;
     check_pipeline_size(pipeline_json.len())?;
-    check_files(files.iter().map(|file| (file.name.as_str(), file.bytes.len())))?;
-    check_modules(custom_nodes.iter().map(|module| (module.sha256.as_str(), module.bytes.len())))?;
+    check_files(
+        files
+            .iter()
+            .map(|file| (file.name.as_str(), file.bytes.len())),
+    )?;
+    check_modules(
+        custom_nodes
+            .iter()
+            .map(|module| (module.sha256.as_str(), module.bytes.len())),
+    )?;
     // The bytes are copied, so the run never reads memory JavaScript owns.
     let files = files
         .into_iter()

@@ -8,7 +8,9 @@ use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use hexlode_engine::events::ignore_events;
-use hexlode_engine::{Engine, ItemFailure, ItemLimits, ItemWarning, Registry, RunLimits, RunOptions};
+use hexlode_engine::{
+    Engine, ItemFailure, ItemLimits, ItemWarning, Registry, RunLimits, RunOptions,
+};
 use hexlode_format::constants::{MAX_CUSTOM_NODES, MAX_PIPELINE_FILE_BYTES};
 use hexlode_format::{NodeSettings, PipelineFile, ValidPipeline, decode_link};
 use serde::de::DeserializeOwned;
@@ -286,12 +288,17 @@ struct ValidateArguments {
 /// The module files a call names: absolute paths inside the allowed folders.
 fn module_paths(paths: &[String], roots: &AllowedRoots) -> Result<Vec<PathBuf>, Failure> {
     if paths.len() > MAX_CUSTOM_NODES {
-        return Err(invalid(format!("Give at most {MAX_CUSTOM_NODES} custom node modules.")));
+        return Err(invalid(format!(
+            "Give at most {MAX_CUSTOM_NODES} custom node modules."
+        )));
     }
     paths.iter().map(|path| roots.existing(path)).collect()
 }
 
-fn validate_pipeline(arguments: &ValidateArguments, context: &ToolContext) -> Result<Value, Failure> {
+fn validate_pipeline(
+    arguments: &ValidateArguments,
+    context: &ToolContext,
+) -> Result<Value, Failure> {
     let modules = module_paths(&arguments.custom_nodes, &context.roots)?;
     let pipeline = read_pipeline_text(&arguments.pipeline)?;
     let Gathered { registry, .. } = gather(&pipeline, &modules, context.hub.as_deref())?;
@@ -415,7 +422,12 @@ fn run_pipeline(arguments: &RunArguments, context: &ToolContext) -> Result<Value
     if !missing.is_empty() {
         return Err(not_native(&missing));
     }
-    let registry = prepare(&pipeline, &modules, context.hub.as_deref(), MISSING_MODULE_HINT)?;
+    let registry = prepare(
+        &pipeline,
+        &modules,
+        context.hub.as_deref(),
+        MISSING_MODULE_HINT,
+    )?;
     let engine = Engine::new(registry);
     let rules = InputRules::new(&arguments.globs, Some(output.clone()), MAX_RUN_FILES)?;
     let files = collect(&inputs, &rules)?;

@@ -162,7 +162,10 @@ pub fn command(args: &ValidateArgs) -> Result<Exit, Failure> {
         return Err(not_native(&validation.not_native));
     }
     if args.native && !validation.missing_custom_nodes.is_empty() {
-        return Err(missing_failure(&validation.missing_custom_nodes, COMMAND_LINE_HINT));
+        return Err(missing_failure(
+            &validation.missing_custom_nodes,
+            COMMAND_LINE_HINT,
+        ));
     }
     if args.json {
         print_json(&validation)?;

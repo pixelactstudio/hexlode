@@ -66,12 +66,12 @@ its token. Tools such as Dependabot and Renovate keep SHA pins up to date.
 
 ## Outputs
 
-| Output | What it is |
-|---|---|
-| `files` | The delivered files as a JSON array of paths, each starting with `output`. A pipeline with several Output nodes delivers into a folder per node. |
-| `failed` | Items that failed at a node, plus inputs and files that were refused. |
+| Output      | What it is                                                                                                                                                                                                                                                                                          |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `files`     | The delivered files as a JSON array of paths, each starting with `output`. A pipeline with several Output nodes delivers into a folder per node.                                                                                                                                                    |
+| `failed`    | Items that failed at a node, plus inputs and files that were refused.                                                                                                                                                                                                                               |
 | `exit-code` | The exit code of `hexlode run`: 0 when everything was delivered, 1 when some items failed, 3 for a pipeline this build cannot run or whose custom node modules were not given or were refused, 4 for input problems or a Hub that cannot be reached, 5 for output problems, 6 when the run stopped. |
-| `version` | The CLI version that ran. |
+| `version`   | The CLI version that ran.                                                                                                                                                                                                                                                                           |
 
 A pipeline with custom nodes needs their modules: pass `--custom-node path/to/node.wasm` for each
 in `args`, or `--hub https://api.hexlode.app` to download them, checked against the SHA-256 the

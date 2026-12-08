@@ -12,6 +12,7 @@ server and stdio transport only) and serves four tools:
 
 Both pipeline tools take `customNodes`, the paths of the custom node modules a pipeline needs
 ([ADR 0023](./0023-custom-nodes-are-sandboxed-webassembly.md)).
+
 - `inspect_image`: format, stored and displayed size, orientation, transparency and a metadata
   summary of one image.
 

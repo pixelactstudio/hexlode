@@ -189,7 +189,12 @@ pub fn command(args: &RunArgs) -> Result<Exit, Failure> {
         return Err(not_native(&missing));
     }
     let hub = Hub::from_option(args.custom.hub.as_deref())?;
-    let registry = prepare(&pipeline, &args.custom.custom_nodes, hub.as_ref(), COMMAND_LINE_HINT)?;
+    let registry = prepare(
+        &pipeline,
+        &args.custom.custom_nodes,
+        hub.as_ref(),
+        COMMAND_LINE_HINT,
+    )?;
     let engine = Engine::new(registry);
     let rules = InputRules::new(&args.globs, canonical(&args.output), MAX_SOURCES)?;
     let files = collect(&args.inputs, &rules)?;

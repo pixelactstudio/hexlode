@@ -281,7 +281,10 @@ mod tests {
 
     #[test]
     fn calls_run_and_cancel_flags_are_set_when_they_end() {
-        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
         let server = Server::new(AllowedRoots::default(), None, Duration::from_secs(5));
         let outcome = runtime.block_on(server.run(tools::find("list_nodes").unwrap(), Map::new()));
         assert!(outcome.unwrap()["nodes"].is_array());
