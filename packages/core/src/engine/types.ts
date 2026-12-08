@@ -2,21 +2,24 @@
  * Engine contracts. The engine is plain TypeScript: no React, no DOM rendering.
  */
 
-export type ItemKind = 'image' | 'data' | 'document'
+import type { ItemFormat, ItemKind, NodeCatalogueEntry } from '@hexlode/format'
 
-export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'avif' | 'jxl' | 'qoi' | 'heic'
-/** Image formats Hexlode can write. HEIC (HEIF with HEVC) is decoded but never encoded. */
-export type EncodableFormat = Exclude<ImageFormat, 'heic'>
-export type DataFormat = 'json' | 'text'
-/** Finished files Hexlode makes but does not edit further. */
-export type DocumentFormat = 'pdf' | 'ico'
-export type ItemFormat = ImageFormat | DataFormat | DocumentFormat
-
-/** `kind:format`, for example `image:png`. The unit of accepts and produces. */
-export type ItemType = `${ItemKind}:${string}`
-
-/** The set of item types that can travel along a connection or that a node accepts. */
-export type ItemTypeSet = ReadonlySet<ItemType>
+export type {
+  Connection,
+  DataFormat,
+  DocumentFormat,
+  EncodableFormat,
+  ImageFormat,
+  ItemFormat,
+  ItemKind,
+  ItemType,
+  ItemTypeSet,
+  NodeCategory,
+  NodeMode,
+  Pipeline,
+  PipelineNode,
+  Port,
+} from '@hexlode/format'
 
 /** Small, serialisable facts about an item. Used for skips, routing, stats and estimates. */
 export interface ItemMeta {
@@ -38,32 +41,6 @@ export interface ItemMeta {
 export interface Item<P = unknown> {
   meta: ItemMeta
   payload: P
-}
-
-export interface PipelineNode {
-  id: string
-  type: string
-  settings: Record<string, unknown>
-  position: { x: number; y: number }
-}
-
-export interface Connection {
-  id: string
-  source: string
-  sourcePort: string
-  target: string
-}
-
-export interface Pipeline {
-  nodes: PipelineNode[]
-  connections: Connection[]
-}
-
-export type NodeCategory = 'input' | 'size' | 'colour' | 'overlay' | 'metadata' | 'output'
-
-export interface Port {
-  id: string
-  label: string
 }
 
 export interface NodeOutput<P = unknown> {
@@ -113,47 +90,32 @@ export interface NodeContext {
 /** Heavy dependencies a node may use. Injected so tests and workers choose adapters. */
 export interface EngineServices {
   codecs?: unknown
+  /** Draws text for Text Watermark and Contact Sheet. A TextRenderer, set by the host. */
+  text?: unknown
   output?: OutputSink
 }
 
-export type NodeMode = 'each' | 'all'
-
-export interface NodeDefinition<S extends Record<string, unknown> = Record<string, unknown>> {
-  type: string
+/** How a node runs, which only an engine needs. Its catalogue entry says what it is. */
+export interface NodeBehaviour<S extends Record<string, unknown> = Record<string, unknown>> {
   /** Bump when output for the same settings changes, so step caches are invalidated. */
   version: number
-  label: string
-  category: NodeCategory
-  description: string
-  /** Nodes without an input start a pipeline (Files). */
-  hasInput: boolean
-  /** `each` runs once per item. `all` waits for every upstream item and runs once. */
-  mode: NodeMode
-  /** Output nodes and other nodes with side effects are never served from the step cache. */
-  cacheable: boolean
-  defaults: S
-  parseSettings(value: unknown): S
-  ports(settings: S): Port[]
-  accepts(settings: S): ItemTypeSet
-  /** What leaves each port, given what enters the node (already narrowed to accepts). */
-  produces(settings: S, input: ItemTypeSet, port: string): ItemTypeSet
   /**
    * Predicts outputs from meta alone, for estimates. Returns null when the route needs pixels.
    * A combining node that passes items on by reference predicts where one item leaves.
    */
-  simulate?(settings: S, meta: ItemMeta): { port: string; meta: ItemMeta }[] | null
+  simulate?: (settings: S, meta: ItemMeta) => { port: string; meta: ItemMeta }[] | null
   /**
    * Rough cost of processing one item, in milliseconds on one core, excluding decoding. The
    * estimate adds a decode when `needsPixels` is true and the item is not decoded yet.
    */
-  cost?(settings: S, meta: ItemMeta, state: { encoded: boolean }): NodeCost
-  /** Settings that hold text the user typed. Never sent to analytics. */
-  privateSettings?: string[]
-  /** Output nodes deliver the items they saved once no more items can arrive. */
-  delivers?: boolean
+  cost?: (settings: S, meta: ItemMeta, state: { encoded: boolean }) => NodeCost
   /** Per-item nodes return NodeOutput items; combining nodes may also pass inputs on. */
-  run(input: NodeInput, settings: S, context: NodeContext): Promise<NodeResult[]>
+  run: (input: NodeInput, settings: S, context: NodeContext) => Promise<NodeResult[]>
 }
+
+/** A node type the engine can run: its catalogue entry from the format and its behaviour. */
+export type NodeDefinition<S extends Record<string, unknown> = Record<string, unknown>> =
+  NodeCatalogueEntry<S> & NodeBehaviour<S>
 
 export interface NodeCost {
   ms: number
@@ -167,9 +129,10 @@ export type NodeInput =
 
 export type AnyNodeDefinition = NodeDefinition<Record<string, unknown>>
 
+/** The node types an engine can run. A node catalogue too, so files are checked against it. */
 export interface NodeRegistry {
-  get(type: string): AnyNodeDefinition | undefined
-  list(): AnyNodeDefinition[]
+  get: (type: string) => AnyNodeDefinition | undefined
+  list: () => AnyNodeDefinition[]
 }
 
 /** Per-kind rules the engine needs to store and measure items without knowing their payloads. */

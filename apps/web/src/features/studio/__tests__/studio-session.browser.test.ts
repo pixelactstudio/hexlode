@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
-import { chain, decodeFile, fixtureBytes, unzip } from '#/features/nodes/__tests__/harness'
-import { productRegistry } from '#/features/nodes/registry'
+import { chain, decodeFile, fixtureBytes, unzip } from '@hexlode/core/testing'
+import { productRegistry } from '@hexlode/core/nodes'
 import { PREVIEW_DEBOUNCE_MS } from '#/features/studio/constants'
 import { createStudioSession, type StudioSession } from '#/features/studio/studio-session'
 

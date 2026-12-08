@@ -1,4 +1,4 @@
-import type { ItemMeta } from '#/features/engine/types'
+import type { ItemMeta } from '#/engine/types'
 
 export interface StepCacheOutput {
   port: string

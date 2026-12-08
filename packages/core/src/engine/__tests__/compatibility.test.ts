@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { checkConnection, filesAccepts } from '#/engine/compatibility'
+import { createTestRegistry, dataOnlyNode, pipelineOf, pngOnlyNode, sourceNode, toWebpNode } from './test-nodes'
 
-import { checkConnection, filesAccepts } from '#/features/engine/compatibility'
-import {
-  createTestRegistry,
-  dataOnlyNode,
-  pipelineOf,
-  pngOnlyNode,
-  sourceNode,
-  toWebpNode,
-} from './test-nodes'
 
 const registry = createTestRegistry([sourceNode, pngOnlyNode, toWebpNode, dataOnlyNode])
 

@@ -1,4 +1,4 @@
-import { DEFAULT_STEP_CACHE_BUDGET_BYTES, GIGABYTE } from '#/features/engine/constants'
+import { DEFAULT_STEP_CACHE_BUDGET_BYTES, GIGABYTE } from '@hexlode/core/engine'
 
 export const SETTINGS_KEY = 'hexlode:settings'
 export const DEFAULT_STEP_CACHE_GIGABYTES = DEFAULT_STEP_CACHE_BUDGET_BYTES / GIGABYTE

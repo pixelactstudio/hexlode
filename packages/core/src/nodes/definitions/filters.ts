@@ -1,29 +1,11 @@
-import { z } from 'zod'
+import { rgbaOf } from '#/images/colour'
+import { asImage, codecsOf, pixelsOf, withPixels } from '#/images/image-item'
+import { applyFilter } from '#/images/tone'
+import { filtersEntry } from '@hexlode/format'
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
-import { rgbaOf } from '#/features/images/colour'
-import { asImage, codecsOf, pixelsOf, withPixels } from '#/features/images/image-item'
-import { applyFilter } from '#/features/images/tone'
-import { ALL_IMAGE_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-import { colour } from '#/features/nodes/validators'
-
-const FILTERS = ['grayscale', 'sepia', 'duotone', 'invert'] as const
-
-export const filtersNode = defineNode({
-  type: 'filters',
-  label: 'Filters',
-  category: 'colour',
-  description: 'Applies grayscale, sepia, duotone or invert.',
-  schema: z.object({
-    filter: z.enum(FILTERS).default('grayscale'),
-    strength: z.number().min(0).max(100).default(100),
-    shadows: colour('#1e1b4b'),
-    highlights: colour('#fbbf24'),
-  }),
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (_settings, input) => input,
+export const filtersNode = defineNode(filtersEntry, {
   simulate: (settings, meta) => [
     { port: 'out', meta: settings.strength === 0 ? meta : { ...meta, size: undefined } },
   ],

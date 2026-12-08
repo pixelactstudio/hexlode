@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-import type { RunEvent } from '#/features/engine/types'
+import type { RunEvent } from '@hexlode/core/engine'
 import { createRunStats } from '#/features/runs/run-stats'
 import { createRunWatch, flowDots } from '#/features/studio/run-watch'
 

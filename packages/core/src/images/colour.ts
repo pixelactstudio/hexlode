@@ -1,8 +1,8 @@
 /** Colours in node settings: `#rrggbb`, or `#rrggbbaa` with an alpha byte. */
 
-export type Rgba = [red: number, green: number, blue: number, alpha: number]
+import { HEX_COLOUR } from '@hexlode/format'
 
-export const HEX_COLOUR = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i
+export type Rgba = [red: number, green: number, blue: number, alpha: number]
 
 export function rgbaOf(hex: string): Rgba {
   if (!HEX_COLOUR.test(hex)) throw new Error(`${hex} is not a colour.`)

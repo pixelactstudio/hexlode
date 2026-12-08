@@ -2,20 +2,7 @@
  * Renders text to pixels with an OffscreenCanvas, which workers have. Only the glyph shapes come
  * from the canvas; placing and blending them uses our own compositing, like every other node.
  */
-import type { Rgba } from '#/features/images/colour'
-import type { Pixels } from '#/features/images/types'
-
-export type FontFamily = 'sans-serif' | 'serif' | 'monospace'
-
-export interface TextOptions {
-  /** Font size in pixels. */
-  size: number
-  colour: Rgba
-  family: FontFamily
-  bold: boolean
-  /** Clockwise rotation in degrees. */
-  angle?: number
-}
+import type { Pixels, TextOptions, TextRenderer } from '@hexlode/core/images'
 
 function context2d(width: number, height: number) {
   if (typeof OffscreenCanvas === 'undefined') throw new Error('Text needs canvas support.')
@@ -25,7 +12,7 @@ function context2d(width: number, height: number) {
 }
 
 /** The text in its colour on a transparent background, cropped close to the glyphs. */
-export function renderText(text: string, options: TextOptions): Pixels {
+function renderText(text: string, options: TextOptions): Pixels {
   const font = `${options.bold ? 'bold' : 'normal'} ${Math.max(1, options.size)}px ${options.family}`
   const measure = context2d(1, 1)
   measure.font = font
@@ -52,3 +39,6 @@ export function renderText(text: string, options: TextOptions): Pixels {
   const image = context.getImageData(0, 0, width, height)
   return { data: image.data, width, height }
 }
+
+/** Draws text with an OffscreenCanvas, for the engine's `services.text`. */
+export const offscreenTextRenderer: TextRenderer = { render: renderText }

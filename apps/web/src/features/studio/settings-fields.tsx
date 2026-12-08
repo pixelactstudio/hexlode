@@ -5,7 +5,7 @@ import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { type ReactNode, useEffect, useState } from 'react'
 
-import { HEX_COLOUR } from '#/features/images/colour'
+import { HEX_COLOUR } from '@hexlode/format'
 import { Field, POSITIONS, PositionGrid } from '#/features/quick-tools/settings-panels'
 import type { CropToolSettings } from '#/features/quick-tools/tools'
 

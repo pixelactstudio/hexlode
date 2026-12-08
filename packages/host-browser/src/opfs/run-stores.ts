@@ -1,24 +1,9 @@
 import { downloadZip } from 'client-zip'
+import { RUN_LOCK_PREFIX } from '#/constants'
+import { compareOrder, createNameResolver, type Delivery, type Item, type ItemMeta, type OutputSink, type OutputStore, type SpilledEntry, type SpillStore } from '@hexlode/core/engine'
+import { directoryAt, fileOf, listNames, readFile, removeEntry, writeFile } from '#/opfs/files'
+import { decodeBlob, decodeHeader, encodeRecord, isComplete } from '#/opfs/record-file'
 
-import { RUN_LOCK_PREFIX } from '#/features/engine/constants'
-import { createNameResolver } from '#/features/engine/delivery-names'
-import {
-  directoryAt,
-  fileOf,
-  listNames,
-  readFile,
-  removeEntry,
-  writeFile,
-} from '#/features/engine/opfs/files'
-import {
-  decodeBlob,
-  decodeHeader,
-  encodeRecord,
-  isComplete,
-} from '#/features/engine/opfs/record-file'
-import type { OutputStore, SpilledEntry, SpillStore } from '#/features/engine/stores'
-import { compareOrder } from '#/features/engine/stores'
-import type { Delivery, Item, ItemMeta, OutputSink } from '#/features/engine/types'
 
 export const RUNS_PATH = ['runs']
 

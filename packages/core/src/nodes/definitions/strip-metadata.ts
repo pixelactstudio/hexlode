@@ -1,25 +1,12 @@
-import { z } from 'zod'
+import type { ImageFormat } from '#/engine/types'
+import { asImage, dropWarning, withMetadata } from '#/images/image-item'
+import { writeMetadata } from '#/images/metadata/containers'
+import { parseExif } from '#/images/metadata/exif'
+import { stripMetadata } from '#/images/metadata/strip'
+import { stripMetadataEntry } from '@hexlode/format'
+import { defineNode } from '#/nodes/define-node'
 
-import type { ImageFormat } from '#/features/engine/types'
-import { asImage, dropWarning, withMetadata } from '#/features/images/image-item'
-import { writeMetadata } from '#/features/images/metadata/containers'
-import { parseExif } from '#/features/images/metadata/exif'
-import { stripMetadata } from '#/features/images/metadata/strip'
-import { ALL_IMAGE_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { defineNode } from '#/features/nodes/define-node'
-
-export const stripMetadataNode = defineNode({
-  type: 'strip-metadata',
-  label: 'Strip metadata',
-  category: 'metadata',
-  description: 'Removes all metadata, only location data, or everything except copyright.',
-  schema: z.object({
-    mode: z.enum(['all', 'location', 'copyright']).default('all'),
-    keepColourProfile: z.boolean().default(true),
-  }),
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (_settings, input) => input,
+export const stripMetadataNode = defineNode(stripMetadataEntry, {
   simulate: (_settings, meta) => [{ port: 'out', meta }],
   cost: () => ({ ms: 2, encodes: 0, needsPixels: false }),
   async run(input, settings, context) {

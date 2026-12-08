@@ -2,7 +2,7 @@ import { Button } from '@astryxdesign/core/Button'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { useState } from 'react'
 
-import { MAX_PIPELINE_NAME_LENGTH } from '#/features/pipelines/constants'
+import { MAX_PIPELINE_NAME_LENGTH } from '@hexlode/format'
 
 /**
  * The pipeline's name as plain text, with no icon. Clicking it turns it into a field: Enter or leaving the field

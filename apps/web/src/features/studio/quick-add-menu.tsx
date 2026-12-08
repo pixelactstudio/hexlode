@@ -11,8 +11,7 @@ import { motion } from 'motion/react'
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 
 import { IconTile } from '#/features/app-shell/icon-tile'
-import type { ConnectionCheck } from '#/features/engine/compatibility'
-import type { NodeRegistry } from '#/features/engine/types'
+import type { ConnectionCheck, NodeRegistry } from '@hexlode/core/engine'
 import {
   QUICK_ADD_MARGIN,
   QUICK_ADD_MAX_HEIGHT,

@@ -1,8 +1,8 @@
 /**
  * Colour and tone changes that map each pixel on its own: Adjust and Filters. Alpha is kept.
  */
-import { lumaOf, type Rgba } from '#/features/images/colour'
-import type { Pixels } from '#/features/images/types'
+import { lumaOf, type Rgba } from '#/images/colour'
+import type { Pixels } from '#/images/types'
 
 export interface ToneAdjustments {
   /** −100 to 100: shifts every level by up to 128. */

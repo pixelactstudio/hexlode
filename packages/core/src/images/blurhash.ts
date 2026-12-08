@@ -2,7 +2,7 @@
  * BlurHash encoding, following the specification at https://blurha.sh: the image as a few
  * cosine components, quantised and written in base 83.
  */
-import type { Pixels } from '#/features/images/types'
+import type { Pixels } from '#/images/types'
 
 const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz#$%*+,-.:;=?@[]^_{|}~'
 

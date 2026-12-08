@@ -3,7 +3,8 @@
  * settings object, and the same object for every node or connection that did not change, so
  * React Flow re-renders only the ones that did. Plain TypeScript.
  */
-import type { NodeRegistry, PipelineNode, Port } from '#/features/engine/types'
+import type { NodeRegistry } from '@hexlode/core/engine'
+import type { PipelineNode, Port } from '@hexlode/format'
 import { summariseNode } from '#/features/studio/node-summary'
 
 export interface NodeFacts {

@@ -1,5 +1,5 @@
-import type { ImageFormat, Item } from '#/features/engine/types'
-import type { ImageMetadata } from '#/features/images/metadata/types'
+import type { ImageFormat, Item } from '#/engine/types'
+import type { ImageMetadata } from '#/images/metadata/types'
 
 /** RGBA pixels, 8 bits per channel. Shaped like ImageData so codecs accept it directly. */
 export interface Pixels {

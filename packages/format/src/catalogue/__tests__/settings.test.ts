@@ -1,9 +1,9 @@
-/** Settings rules every product node follows, so saved pipelines and analytics stay stable. */
+/** Settings rules every built-in node follows, so saved pipelines and analytics stay stable. */
 import { describe, expect, it } from 'vite-plus/test'
 
-import { PRODUCT_NODES } from '#/features/nodes/registry'
+import { BUILT_IN_NODES } from '#/catalogue/index'
 
-const byType = new Map(PRODUCT_NODES.map((node) => [node.type, node]))
+const byType = new Map(BUILT_IN_NODES.map((node) => [node.type, node]))
 const COLOUR_SETTINGS = [
   ['background', 'colour'],
   ['pad', 'colour'],
@@ -16,12 +16,12 @@ const COLOUR_SETTINGS = [
 
 describe('node settings', () => {
   it('has all 33 nodes of the catalogue, once each', () => {
-    expect(PRODUCT_NODES).toHaveLength(33)
+    expect(BUILT_IN_NODES).toHaveLength(33)
     expect(byType.size).toBe(33)
   })
 
   it.each(
-    PRODUCT_NODES.map((node) => [node.type, node] as const),
+    BUILT_IN_NODES.map((node) => [node.type, node] as const),
   )('%s fills every setting from defaults and reads its own output back unchanged', (_type, node) => {
     expect(node.parseSettings({})).toEqual(node.defaults)
     expect(node.parseSettings(node.defaults)).toEqual(node.defaults)

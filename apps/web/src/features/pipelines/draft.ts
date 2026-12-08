@@ -12,7 +12,7 @@ import {
   STUDIO_TAB_KEY,
 } from '#/features/pipelines/constants'
 import type { KeyValueStorage } from '#/features/pipelines/storage'
-import type { NamedPipeline } from '#/features/pipelines/types'
+import type { NamedPipeline } from '@hexlode/format'
 import { recoverableDraftSchema, studioDraftSchema } from '#/features/pipelines/validators'
 
 export interface StudioDraft extends NamedPipeline {

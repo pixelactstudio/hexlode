@@ -1,25 +1,11 @@
-import type { z } from 'zod'
+import type { NodeCatalogueEntry } from '@hexlode/format'
+import type { NodeBehaviour, NodeDefinition } from '#/engine/types'
 
-import type { NodeDefinition } from '#/features/engine/types'
 
-type Spec<S extends Record<string, unknown>> = Omit<
-  NodeDefinition<S>,
-  'defaults' | 'parseSettings' | 'version' | 'hasInput' | 'mode' | 'cacheable'
-> &
-  Partial<Pick<NodeDefinition<S>, 'version' | 'hasInput' | 'mode' | 'cacheable'>> & {
-    schema: z.ZodType<S>
-  }
-
-/** Builds a node definition whose settings are parsed, and defaulted, by a zod schema. */
-export function defineNode<S extends Record<string, unknown>>(spec: Spec<S>): NodeDefinition<S> {
-  const { schema, ...rest } = spec
-  return {
-    version: 1,
-    hasInput: true,
-    mode: 'each',
-    cacheable: true,
-    ...rest,
-    defaults: schema.parse({}),
-    parseSettings: (value) => schema.parse(value ?? {}),
-  }
+/** A node the engine can run: its catalogue entry from the format, with the engine's behaviour. */
+export function defineNode<S extends Record<string, unknown>>(
+  entry: NodeCatalogueEntry<S>,
+  behaviour: Omit<NodeBehaviour<S>, 'version'> & Partial<Pick<NodeBehaviour<S>, 'version'>>,
+): NodeDefinition<S> {
+  return { ...entry, version: 1, ...behaviour }
 }

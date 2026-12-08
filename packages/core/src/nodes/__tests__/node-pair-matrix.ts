@@ -4,24 +4,19 @@
  * The pairs run as interleaved shards, one test file each, so browsers run them in parallel.
  */
 import { describe, expect, it } from 'vite-plus/test'
-
-import { type ConnectionCheck, checkConnection } from '#/features/engine/compatibility'
-import { createInlineHost } from '#/features/engine/inline-host'
-import { createMemoryStepCache } from '#/features/engine/memory-step-cache'
-import { runPipeline } from '#/features/engine/runner'
-import type { NodeRegistry, Pipeline, RunEvent } from '#/features/engine/types'
-import { fileKind } from '#/features/file-items/file-item'
-import { jsquashCodecs } from '#/features/images/codecs'
-import { imageKind } from '#/features/images/image-item'
-import { createRegistry, PRODUCT_NODES } from '#/features/nodes/registry'
-import {
-  ALL_FORMAT_FIXTURES,
-  fixtureBytes,
-  noisyPixels,
-  pngInput,
-  sourceFromBytes,
-} from './harness'
+import { checkConnection, type ConnectionCheck } from '#/engine/compatibility'
+import { createInlineHost } from '#/engine/inline-host'
+import { createMemoryStepCache } from '#/engine/memory-step-cache'
+import { runPipeline } from '#/engine/runner'
+import type { NodeRegistry, Pipeline, RunEvent } from '#/engine/types'
+import { fileKind } from '#/file-items/file-item'
+import { jsquashCodecs } from '#/images/codecs'
+import { imageKind } from '#/images/image-item'
+import { createRegistry, PRODUCT_NODES } from '#/nodes/registry'
+import { ALL_FORMAT_FIXTURES, fixtureBytes, noisyPixels, pngInput, sourceFromBytes } from '#/testing/harness'
+import { blockTextRenderer } from '#/testing/text'
 import { TEST_ONLY_NODES } from './test-only-nodes'
+
 
 const registry: NodeRegistry = createRegistry([...PRODUCT_NODES, ...TEST_ONLY_NODES])
 const types = registry.list().map((node) => node.type)
@@ -109,7 +104,7 @@ async function runCounts(pipeline: Pipeline) {
     host: createInlineHost({
       registry,
       cache,
-      services: { codecs: jsquashCodecs },
+      services: { codecs: jsquashCodecs, text: blockTextRenderer },
       kinds: { image: imageKind, data: fileKind, document: fileKind },
     }),
     onEvent: (event) => events.push(event),

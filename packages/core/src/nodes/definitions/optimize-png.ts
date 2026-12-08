@@ -1,24 +1,11 @@
-import { z } from 'zod'
+import { asImage, codecsOf, dropWarning, pixelsOf } from '#/images/image-item'
+import { writeMetadata } from '#/images/metadata/containers'
+import { isEmptyMetadata } from '#/images/metadata/strip'
+import { optimizePngEntry } from '@hexlode/format'
+import { encodeCost } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
-import { asImage, codecsOf, dropWarning, pixelsOf } from '#/features/images/image-item'
-import { writeMetadata } from '#/features/images/metadata/containers'
-import { isEmptyMetadata } from '#/features/images/metadata/strip'
-import { OUTPUT_PORT, PNG_TYPES } from '#/features/nodes/constants'
-import { encodeCost } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-
-export const optimizePngNode = defineNode({
-  type: 'optimize-png',
-  label: 'Optimize PNG',
-  category: 'output',
-  description: 'Makes PNG files smaller without changing pixels.',
-  schema: z.object({
-    level: z.number().int().min(0).max(6).default(2),
-    interlace: z.boolean().default(false),
-  }),
-  ports: () => OUTPUT_PORT,
-  accepts: () => PNG_TYPES,
-  produces: () => PNG_TYPES,
+export const optimizePngNode = defineNode(optimizePngEntry, {
   simulate: (_settings, meta) => [{ port: 'out', meta }],
   cost: (_settings, meta) => encodeCost(meta, 'png'),
   async run(input, settings, context) {

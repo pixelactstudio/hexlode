@@ -3,7 +3,7 @@ import { Text } from '@astryxdesign/core/Text'
 import { Thumbnail } from '@astryxdesign/core/Thumbnail'
 import { useEffect, useRef, useState } from 'react'
 
-import type { SourceItem } from '#/features/engine/runner'
+import type { SourceItem } from '@hexlode/core/engine'
 import { createThumbnailer } from '#/features/previews/thumbnailer'
 import { createThumbnailWorker } from '#/features/runs/engine-runtime'
 import type { RunControllerState } from '#/features/runs/run-controller'

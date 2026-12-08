@@ -11,7 +11,7 @@
  * Nodes without connections go in a row below. The result is snapped to the canvas grid and
  * starts at the top left corner of the pipeline as it was.
  */
-import type { Connection, Pipeline } from '#/features/engine/types'
+import type { Connection, Pipeline } from '@hexlode/format'
 
 export interface LayoutSize {
   width: number

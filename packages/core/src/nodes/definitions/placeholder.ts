@@ -1,28 +1,14 @@
-import { z } from 'zod'
-
-import { jsonItem, nameWithEnding } from '#/features/file-items/file-item'
-import { encodeBlurhash } from '#/features/images/blurhash'
-import { hexOf } from '#/features/images/colour'
-import { flatten } from '#/features/images/compose'
-import { asImage, codecsOf, uprightPixelsOf } from '#/features/images/image-item'
-import { displaySize } from '#/features/images/pixel-ops'
-import { scaleDown } from '#/features/images/thumbnail'
-import type { EncodeOptions, Pixels } from '#/features/images/types'
-import { ALL_IMAGE_TYPES, JSON_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-import { bytesToBase64 } from '#/lib/base64'
-
-const component = z.number().int().min(1).max(9)
-
-const schema = z.object({
-  /** A tiny WebP as a data URI works in plain HTML; a BlurHash needs a small decoder. */
-  method: z.enum(['data-uri', 'blurhash']).default('data-uri'),
-  /** Longest edge of the data URI image, in pixels. */
-  size: z.number().int().min(4).max(64).default(16),
-  componentsX: component.default(4),
-  componentsY: component.default(3),
-})
+import { jsonItem, nameWithEnding } from '#/file-items/file-item'
+import { encodeBlurhash } from '#/images/blurhash'
+import { hexOf } from '#/images/colour'
+import { flatten } from '#/images/compose'
+import { asImage, codecsOf, uprightPixelsOf } from '#/images/image-item'
+import { displaySize } from '#/images/pixel-ops'
+import { scaleDown } from '#/images/thumbnail'
+import type { EncodeOptions, Pixels } from '#/images/types'
+import { bytesToBase64, placeholderEntry } from '@hexlode/format'
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
 /** BlurHash keeps only coarse shapes, so it is computed from a copy this small. */
 const BLURHASH_EDGE = 64
@@ -47,15 +33,7 @@ function averageColour(pixels: Pixels) {
   return weight === 0 ? '#000000' : hexOf(sum[0] / weight, sum[1] / weight, sum[2] / weight)
 }
 
-export const placeholderNode = defineNode({
-  type: 'placeholder',
-  label: 'Placeholder',
-  category: 'output',
-  description: 'Generates a tiny blurred preview code for websites.',
-  schema,
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: () => JSON_TYPES,
+export const placeholderNode = defineNode(placeholderEntry, {
   cost: (_settings, meta) => pixelCost(meta, PIXEL_OP_MS_PER_MEGAPIXEL),
   async run(input, settings, context) {
     if (input.mode !== 'each') throw new Error('Placeholder runs per item.')

@@ -1,6 +1,6 @@
 /** One line that tells what a node's settings do, shown on its card in the canvas. */
-import type { Pipeline } from '#/features/engine/types'
-import { FORMAT_NAMES } from '#/features/images/image-item'
+import type { Pipeline } from '@hexlode/format'
+import { FORMAT_NAMES } from '@hexlode/core/images'
 
 type Settings = Record<string, unknown>
 

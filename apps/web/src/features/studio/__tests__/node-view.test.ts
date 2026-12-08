@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { productRegistry } from '#/features/nodes/registry'
+import { productRegistry } from '@hexlode/core/nodes'
 import { createStableList, nodeFacts } from '#/features/studio/node-view'
 
 describe('node facts', () => {

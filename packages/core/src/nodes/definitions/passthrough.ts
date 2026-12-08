@@ -1,10 +1,9 @@
-import { z } from 'zod'
-import type { ImageFormat, ItemMeta } from '#/features/engine/types'
-import { asImage, FORMAT_NAMES } from '#/features/images/image-item'
-import { parseExif } from '#/features/images/metadata/exif'
-import { displaySize } from '#/features/images/pixel-ops'
-import { ALL_IMAGE_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { defineNode } from '#/features/nodes/define-node'
+import type { ImageFormat, ItemMeta } from '#/engine/types'
+import { asImage, FORMAT_NAMES } from '#/images/image-item'
+import { parseExif } from '#/images/metadata/exif'
+import { displaySize } from '#/images/pixel-ops'
+import { compareEntry, inspectEntry } from '@hexlode/format'
+import { defineNode } from '#/nodes/define-node'
 
 function formatName(meta: { format: string }) {
   return FORMAT_NAMES[meta.format as ImageFormat] ?? meta.format
@@ -12,16 +11,7 @@ function formatName(meta: { format: string }) {
 
 const keepMeta = (_settings: Record<string, unknown>, meta: ItemMeta) => [{ port: 'out', meta }]
 
-export const inspectNode = defineNode({
-  type: 'inspect',
-  label: 'Inspect',
-  category: 'input',
-  description:
-    'Shows format, dimensions, size and metadata per item. Passes items through unchanged.',
-  schema: z.object({}),
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (_settings, input) => input,
+export const inspectNode = defineNode(inspectEntry, {
   simulate: keepMeta,
   async run(input, _settings, context) {
     if (input.mode !== 'each') throw new Error('Inspect runs per item.')
@@ -50,15 +40,7 @@ export const inspectNode = defineNode({
   },
 })
 
-export const compareNode = defineNode({
-  type: 'compare',
-  label: 'Compare',
-  category: 'output',
-  description: 'Shows a before and after slider and the size difference. Passes items through.',
-  schema: z.object({}),
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (_settings, input) => input,
+export const compareNode = defineNode(compareEntry, {
   simulate: keepMeta,
   async run(input, _settings, context) {
     if (input.mode !== 'each') throw new Error('Compare runs per item.')

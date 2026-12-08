@@ -1,25 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import { estimateRun, fileKey, type RunEvent, runPipeline, type SourceItem } from '@hexlode/core/engine'
+import { appDirectory, directoryAt, listNames } from '#/opfs/files'
+import { clearRuns } from '#/opfs/run-stores'
+import { createStepCacheIndex } from '#/opfs/step-cache'
+import { createEngineWorker } from '#/engine-worker'
+import { createWorkerPoolHost } from '#/pool-host'
+import type { Pipeline } from '@hexlode/format'
+import { loadImageItem } from '@hexlode/core/images'
+import { ALL_FORMAT_FIXTURES, chain, decodeFile, fixtureBytes, unzip } from '@hexlode/core/testing'
+import { productRegistry } from '@hexlode/core/nodes'
 
-import { estimateRun } from '#/features/engine/estimate'
-import { fileKey } from '#/features/engine/keys'
-import { appDirectory, directoryAt, listNames } from '#/features/engine/opfs/files'
-import { clearRuns } from '#/features/engine/opfs/run-stores'
-import { createStepCacheIndex } from '#/features/engine/opfs/step-cache'
-import { createWorkerPoolHost } from '#/features/engine/pool-host'
-import { runPipeline, type SourceItem } from '#/features/engine/runner'
-import type { Pipeline, RunEvent } from '#/features/engine/types'
-import { loadImageItem } from '#/features/images/image-item'
-import {
-  ALL_FORMAT_FIXTURES,
-  chain,
-  decodeFile,
-  fixtureBytes,
-  unzip,
-} from '#/features/nodes/__tests__/harness'
-import { productRegistry } from '#/features/nodes/registry'
 
-const createWorker = () =>
-  new Worker(new URL('../engine.worker.ts', import.meta.url), { type: 'module' })
+const createWorker = createEngineWorker
 
 /** Counts the workers it starts. Each crashes on items named `crash.*`. */
 function crashingWorkers() {

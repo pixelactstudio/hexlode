@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import type { SourceItem } from '#/features/engine/runner'
+import type { SourceItem } from '@hexlode/core/engine'
 import type { RunControllerState } from '#/features/runs/run-controller'
 import { chooseResults, outputResults, resultCounts } from '#/features/runs/run-results'
 import { createRunStats } from '#/features/runs/run-stats'

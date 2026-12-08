@@ -2,7 +2,8 @@
  * Aggregates engine events into the numbers the interface shows: per node, per connection and per
  * source file. Plain TypeScript; components subscribe and read snapshots.
  */
-import type { Delivery, ItemFormat, NodeRecord, RunEvent, RunStatus } from '#/features/engine/types'
+import type { Delivery, NodeRecord, RunEvent, RunStatus } from '@hexlode/core/engine'
+import type { ItemFormat } from '@hexlode/format'
 import {
   MAX_MESSAGES_PER_SOURCE,
   MAX_RECORDS_PER_NODE,

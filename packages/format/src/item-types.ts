@@ -1,4 +1,4 @@
-import type { ItemFormat, ItemKind, ItemType, ItemTypeSet } from '#/features/engine/types'
+import type { ItemFormat, ItemKind, ItemType, ItemTypeSet } from '#/types'
 
 export const IMAGE_FORMATS = ['jpeg', 'png', 'webp', 'avif', 'jxl', 'qoi', 'heic'] as const
 /** The image formats Hexlode writes. HEIC is decoded but never encoded. */
@@ -113,4 +113,14 @@ export function narrowingLabel(types: ItemTypeSet) {
 export function firstFormat(types: ItemTypeSet, kind: ItemKind) {
   const formats = groupByKind(types).get(kind)
   return formats ? orderedFormats(kind, formats)[0] : undefined
+}
+
+/** What keeping each format produces: Hexlode does not write HEIC, so HEIC becomes JPEG or PNG. */
+export function keptTypes(types: ItemTypeSet): ItemTypeSet {
+  const heic = itemType('image', 'heic')
+  if (!types.has(heic)) return types
+  const kept = new Set<ItemType>([...types].filter((type) => type !== heic))
+  kept.add(itemType('image', 'jpeg'))
+  kept.add(itemType('image', 'png'))
+  return kept
 }

@@ -1,0 +1,10 @@
+{
+  "extends": "@hexlode/typescript-config/library.json",
+  "compilerOptions": {
+    // Workers, OPFS and OffscreenCanvas. The worker entries add the webworker library themselves.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    // Tests and stores read run results by position after checking how many there are.
+    "noUncheckedIndexedAccess": false
+  }
+}

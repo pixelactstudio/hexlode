@@ -6,23 +6,13 @@
  * it or diff it without running the pipeline again.
  */
 
-import {
-  PREVIEW_CACHE_BUDGET_BYTES,
-  PREVIEW_SAMPLE_EDGE,
-  PREVIEW_TEXT_CHARACTERS,
-  PREVIEW_THUMBNAIL_EDGE,
-  PREVIEW_VIEW_EDGE,
-} from '#/features/engine/constants'
-import { createFlowPlan, flowCombining, flowSource } from '#/features/engine/flow'
-import { createMemoryStepCache } from '#/features/engine/memory-step-cache'
-import { createMemorySpillStore } from '#/features/engine/stores'
-import type { Item, Pipeline } from '#/features/engine/types'
-import { fileBytes, fileKind } from '#/features/file-items/file-item'
-import { jsquashCodecs } from '#/features/images/codecs'
-import { asImage, imageKind, loadImageItem, pixelsOf } from '#/features/images/image-item'
-import { displayBlob, scaleDown } from '#/features/images/thumbnail'
-import type { ImageItem, Pixels } from '#/features/images/types'
-import { productRegistry } from '#/features/nodes/registry'
+import { PREVIEW_CACHE_BUDGET_BYTES, PREVIEW_SAMPLE_EDGE, PREVIEW_TEXT_CHARACTERS, PREVIEW_THUMBNAIL_EDGE, PREVIEW_VIEW_EDGE } from '#/features/previews/constants'
+import { createFlowPlan, createMemorySpillStore, createMemoryStepCache, flowCombining, flowSource, type Item } from '@hexlode/core/engine'
+import type { Pipeline } from '@hexlode/format'
+import { fileBytes, fileKind } from '@hexlode/core/file-items'
+import { jsquashCodecs } from '@hexlode/core/codecs'
+import { asImage, type ImageItem, imageKind, loadImageItem, type Pixels, pixelsOf, scaleDown } from '@hexlode/core/images'
+import { productRegistry } from '@hexlode/core/nodes'
 import { diffPixels } from '#/features/previews/diff'
 import {
   type NodePreview,
@@ -30,7 +20,7 @@ import {
   type PreviewResponse,
   previewRequestSchema,
 } from '#/features/previews/protocol'
-import { fromOwnerPage } from '#/lib/worker-message'
+import { displayBlob, fromOwnerPage, offscreenTextRenderer } from '@hexlode/host-browser'
 
 const scope = self as unknown as DedicatedWorkerGlobalScope
 const post = (message: PreviewResponse) => scope.postMessage(message)
@@ -129,7 +119,7 @@ async function render(pipeline: Pipeline): Promise<NodePreview[]> {
   }
   const deps = {
     plan,
-    services: { codecs: jsquashCodecs, output: { write: async () => undefined } },
+    services: { codecs: jsquashCodecs, text: offscreenTextRenderer, output: { write: async () => undefined } },
     spill: createMemorySpillStore(),
     cache,
     kinds: { image: imageKind, data: fileKind, document: fileKind },

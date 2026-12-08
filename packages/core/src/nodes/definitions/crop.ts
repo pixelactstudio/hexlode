@@ -1,46 +1,9 @@
-import { z } from 'zod'
-
-import { asImage, codecsOf, pixelsOf, withPixels } from '#/features/images/image-item'
-import { setExifOrientation } from '#/features/images/metadata/exif'
-import { applyOrientation, crop, displaySize } from '#/features/images/pixel-ops'
-import { ALL_IMAGE_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-
-export const ASPECT_PRESETS = [
-  '1:1',
-  '4:5',
-  '5:4',
-  '3:4',
-  '4:3',
-  '2:3',
-  '3:2',
-  '9:16',
-  '16:9',
-] as const
-export const CROP_POSITIONS = [
-  'center',
-  'top',
-  'bottom',
-  'left',
-  'right',
-  'top-left',
-  'top-right',
-  'bottom-left',
-  'bottom-right',
-] as const
-
-/** The aspect and position settings Crop shares with Pad / Extend. */
-export const aspectFields = {
-  aspect: z.enum([...ASPECT_PRESETS, 'custom']).default('1:1'),
-  customWidth: z.number().positive().max(1000).default(1),
-  customHeight: z.number().positive().max(1000).default(1),
-  position: z.enum(CROP_POSITIONS).default('center'),
-}
-
-const schema = z.object(aspectFields)
-
-type CropSettings = z.infer<typeof schema>
+import { asImage, codecsOf, pixelsOf, withPixels } from '#/images/image-item'
+import { setExifOrientation } from '#/images/metadata/exif'
+import { applyOrientation, crop, displaySize } from '#/images/pixel-ops'
+import { cropEntry, type CropPosition, type CropSettings } from '@hexlode/format'
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
 /** The width to height ratio of an aspect setting, preset or custom. */
 export function ratioOf(settings: Pick<CropSettings, 'aspect' | 'customWidth' | 'customHeight'>) {
@@ -59,7 +22,7 @@ export function planCrop(settings: CropSettings, width: number, height: number) 
 }
 
 /** Where something sits when `spareX` by `spareY` pixels are left over around it. */
-export function placeAt(position: (typeof CROP_POSITIONS)[number], spareX: number, spareY: number) {
+export function placeAt(position: CropPosition, spareX: number, spareY: number) {
   const x = position.includes('left')
     ? 0
     : position.includes('right')
@@ -73,16 +36,7 @@ export function placeAt(position: (typeof CROP_POSITIONS)[number], spareX: numbe
   return { x, y }
 }
 
-export const cropNode = defineNode({
-  type: 'crop',
-  label: 'Crop',
-  category: 'size',
-  description:
-    'Crops to an aspect preset (1:1, 4:5, 16:9 and others), from the centre or a chosen position. Turns images upright first.',
-  schema,
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (_settings, input) => input,
+export const cropNode = defineNode(cropEntry, {
   simulate: (settings, meta) => {
     const upright = displaySize(meta)
     const area = planCrop(settings, upright.width, upright.height)

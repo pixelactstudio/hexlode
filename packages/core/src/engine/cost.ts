@@ -1,4 +1,4 @@
-import type { EncodableFormat, ImageFormat, ItemMeta, NodeCost } from '#/features/engine/types'
+import type { EncodableFormat, ImageFormat, ItemMeta, NodeCost } from '#/engine/types'
 
 /**
  * Milliseconds per megapixel on one core of a typical laptop. Rough numbers for estimates; the

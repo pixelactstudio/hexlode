@@ -36,7 +36,7 @@ import {
 import type { ComponentType, SVGProps } from 'react'
 
 import type { Tone } from '#/features/app-shell/icon-tile'
-import type { NodeCategory } from '#/features/engine/types'
+import type { NodeCategory } from '@hexlode/format'
 
 export const NODE_ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   files: Images,

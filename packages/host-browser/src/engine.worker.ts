@@ -4,21 +4,18 @@
  * the step cache, output files and waiting items in OPFS.
  */
 
-import { createFlowPlan, type FlowDeps, flowCombining, flowSource } from '#/features/engine/flow'
-import { appDirectory } from '#/features/engine/opfs/files'
-import { createOpfsOutputSink, createOpfsSpillStore } from '#/features/engine/opfs/run-stores'
-import { createOpfsStepCache } from '#/features/engine/opfs/step-cache'
-import type { Pipeline, RunEvent } from '#/features/engine/types'
-import {
-  type WorkerRequest,
-  type WorkerResponse,
-  workerRequestSchema,
-} from '#/features/engine/worker-protocol'
-import { fileKind } from '#/features/file-items/file-item'
-import { jsquashCodecs } from '#/features/images/codecs'
-import { imageKind, loadImageItem } from '#/features/images/image-item'
-import { productRegistry } from '#/features/nodes/registry'
-import { fromOwnerPage } from '#/lib/worker-message'
+import { createFlowPlan, flowCombining, type FlowDeps, flowSource, type RunEvent } from '@hexlode/core/engine'
+import { appDirectory } from '#/opfs/files'
+import { createOpfsOutputSink, createOpfsSpillStore } from '#/opfs/run-stores'
+import { createOpfsStepCache } from '#/opfs/step-cache'
+import type { Pipeline } from '@hexlode/format'
+import { type WorkerRequest, workerRequestSchema, type WorkerResponse } from '#/worker-protocol'
+import { fileKind } from '@hexlode/core/file-items'
+import { jsquashCodecs } from '@hexlode/core/codecs'
+import { imageKind, loadImageItem } from '@hexlode/core/images'
+import { productRegistry } from '@hexlode/core/nodes'
+import { offscreenTextRenderer } from '#/offscreen-text'
+import { fromOwnerPage } from '#/worker-message'
 
 const scope = self as unknown as DedicatedWorkerGlobalScope
 const post = (message: WorkerResponse) => scope.postMessage(message)
@@ -49,6 +46,7 @@ async function setUp(
     plan: createFlowPlan(pipeline, productRegistry),
     services: {
       codecs: jsquashCodecs,
+      text: offscreenTextRenderer,
       output: createOpfsOutputSink(root, runId, (written) => post({ type: 'output', written })),
     },
     spill: createOpfsSpillStore(root, runId, (item) =>

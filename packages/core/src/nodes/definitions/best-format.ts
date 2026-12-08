@@ -1,48 +1,11 @@
-import { z } from 'zod'
+import { bestFormatEntry, uniqueFormats } from '@hexlode/format'
+import type { ImageFormat, NodeWarning } from '#/engine/types'
+import { asImage, codecsOf, encodeImage, encodeWithQuality, FORMAT_NAMES, replaceExtension } from '#/images/image-item'
+import type { ImageItem } from '#/images/types'
+import { encodeCost, predictedSize } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
-import { typesOf, union } from '#/features/engine/item-types'
-import type { ImageFormat, NodeWarning } from '#/features/engine/types'
-import {
-  asImage,
-  codecsOf,
-  encodeImage,
-  encodeWithQuality,
-  FORMAT_NAMES,
-  replaceExtension,
-} from '#/features/images/image-item'
-import type { ImageItem } from '#/features/images/types'
-import { ALL_IMAGE_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { encodeCost, predictedSize } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-
-export const CANDIDATE_FORMATS = ['webp', 'avif', 'jpeg', 'jxl', 'png'] as const
-
-const schema = z.object({
-  formats: z.array(z.enum(CANDIDATE_FORMATS)).min(1).max(5).default(['webp', 'avif']),
-  /** Quality for the lossy formats. PNG is always lossless. */
-  quality: z.number().int().min(1).max(100).default(75),
-  /** Also consider the file as it arrived, and keep it when nothing beats it. */
-  keepOriginal: z.boolean().default(false),
-})
-
-type BestFormatSettings = z.infer<typeof schema>
-
-function uniqueFormats(settings: BestFormatSettings) {
-  return [...new Set(settings.formats)]
-}
-
-export const bestFormatNode = defineNode({
-  type: 'best-format',
-  label: 'Best format',
-  category: 'output',
-  description: 'Encodes several formats and keeps the smallest.',
-  schema,
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (settings, input) => {
-    const encoded = typesOf('image', uniqueFormats(settings))
-    return settings.keepOriginal ? union([encoded, input]) : encoded
-  },
+export const bestFormatNode = defineNode(bestFormatEntry, {
   simulate: (settings, meta) => {
     const sizes = uniqueFormats(settings).map((format) => ({
       format,

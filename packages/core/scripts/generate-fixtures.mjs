@@ -1,5 +1,5 @@
 /**
- * Generates the image fixtures in src/features/images/__tests__/fixtures.
+ * Generates the image fixtures in src/images/__tests__/fixtures.
  * Run with `node scripts/generate-fixtures.mjs`. The EXIF blocks are assembled byte by byte here,
  * independently of the app's metadata code, so tests can check that code against them. The HEIC
  * fixtures also need libheif's `heif-enc` on PATH, as described at the end.
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const out = join(root, 'src/features/images/__tests__/fixtures')
+const out = join(root, 'src/images/__tests__/fixtures')
 const wasm = async (path) => WebAssembly.compile(await readFile(join(root, 'node_modules', path)))
 
 globalThis.ImageData ??= class ImageData {

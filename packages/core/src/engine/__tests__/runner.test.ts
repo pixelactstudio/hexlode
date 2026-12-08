@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { createInlineHost } from '#/engine/inline-host'
+import { createMemoryStepCache } from '#/engine/memory-step-cache'
+import type { SourceItem } from '#/engine/flow'
+import { runPipeline } from '#/engine/runner'
+import type { AnyNodeDefinition, ItemType, RunEvent } from '#/engine/types'
+import { createTestRegistry, defineTestNode, pipelineOf, sourceNode, testItem, type TestPayload } from './test-nodes'
 
-import { createInlineHost } from '#/features/engine/inline-host'
-import { createMemoryStepCache } from '#/features/engine/memory-step-cache'
-import { runPipeline, type SourceItem } from '#/features/engine/runner'
-import type { AnyNodeDefinition, ItemType, RunEvent } from '#/features/engine/types'
-import {
-  createTestRegistry,
-  defineTestNode,
-  pipelineOf,
-  sourceNode,
-  type TestPayload,
-  testItem,
-} from './test-nodes'
 
 function sources(...items: [name: string, format?: string][]): SourceItem[] {
   return items.map(([name, format], index) => {

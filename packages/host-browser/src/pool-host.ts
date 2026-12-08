@@ -3,24 +3,12 @@
  * the whole pipeline, so the number of items held in memory is bounded by the pool size, not by
  * the batch size.
  */
-import { ENGINE_CRASHED_MESSAGE, ENGINE_LOAD_FAILED_MESSAGE } from '#/features/engine/constants'
-import { appDirectory } from '#/features/engine/opfs/files'
-import {
-  clearRuns,
-  createOpfsOutputStore,
-  type FolderTarget,
-  holdRun,
-} from '#/features/engine/opfs/run-stores'
-import type { StepCacheIndex } from '#/features/engine/opfs/step-cache'
-import type { RunHost } from '#/features/engine/runner'
-import type { OutputStore } from '#/features/engine/stores'
-import type { RunEvent } from '#/features/engine/types'
-import {
-  type WorkerRequest,
-  type WorkerResponse,
-  workerResponseSchema,
-} from '#/features/engine/worker-protocol'
-import { createId } from '#/lib/create-id'
+import { ENGINE_CRASHED_MESSAGE, ENGINE_LOAD_FAILED_MESSAGE } from '#/constants'
+import { appDirectory } from '#/opfs/files'
+import { clearRuns, createOpfsOutputStore, type FolderTarget, holdRun } from '#/opfs/run-stores'
+import type { StepCacheIndex } from '#/opfs/step-cache'
+import { createId, type OutputStore, type RunEvent, type RunHost } from '@hexlode/core/engine'
+import { type WorkerRequest, type WorkerResponse, workerResponseSchema } from '#/worker-protocol'
 
 export interface PoolHostOptions {
   size: number

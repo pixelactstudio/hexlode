@@ -2,7 +2,7 @@
  * The file format for stored results: a magic number, a JSON header and the payload buffers.
  * Readers can load the header alone.
  */
-import { deserialisePayload, serialisePayload } from '#/features/engine/payload'
+import { deserialisePayload, serialisePayload } from '@hexlode/core/engine'
 
 const MAGIC = 0x48584331 // HXC1
 
@@ -82,9 +82,10 @@ export async function decodeBlob(
 ) {
   const blob = record.blobs[index]
   if (!blob) return undefined
-  if (blob.buffers.length === 0) return deserialisePayload(blob.json, [])
-  const first = blob.buffers[0][0]
-  const last = blob.buffers.at(-1) as [number, number]
+  const head = blob.buffers[0]
+  const last = blob.buffers.at(-1)
+  if (!head || !last) return deserialisePayload(blob.json, [])
+  const first = head[0]
   const needed = last[0] + last[1] - first
   const data = await read(record.dataStart + first, needed)
   if (!data || data.byteLength !== needed) return undefined

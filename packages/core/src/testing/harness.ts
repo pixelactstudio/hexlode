@@ -1,18 +1,20 @@
-import { createInlineHost } from '#/features/engine/inline-host'
-import { fileKey } from '#/features/engine/keys'
-import { runPipeline, type SourceItem } from '#/features/engine/runner'
-import type { StepCache } from '#/features/engine/step-cache'
-import type { EngineServices, Pipeline, RunEvent } from '#/features/engine/types'
-import { fileKind } from '#/features/file-items/file-item'
-import { inspectImageHeader } from '#/features/image-input/validators'
-import { jsquashCodecs } from '#/features/images/codecs'
-import { imageKind, loadImageItem } from '#/features/images/image-item'
-import { readMetadata } from '#/features/images/metadata/containers'
-import { parseExif } from '#/features/images/metadata/exif'
-import { productRegistry } from '#/features/nodes/registry'
+import { createInlineHost } from '#/engine/inline-host'
+import { fileKey } from '#/engine/keys'
+import type { SourceItem } from '#/engine/flow'
+import { runPipeline } from '#/engine/runner'
+import type { StepCache } from '#/engine/step-cache'
+import type { EngineServices, Pipeline, RunEvent } from '#/engine/types'
+import { fileKind } from '#/file-items/file-item'
+import { inspectImageHeader } from '#/image-input/validators'
+import { jsquashCodecs } from '#/images/codecs'
+import { imageKind, loadImageItem } from '#/images/image-item'
+import { readMetadata } from '#/images/metadata/containers'
+import { parseExif } from '#/images/metadata/exif'
+import { productRegistry } from '#/nodes/registry'
+import { blockTextRenderer } from '#/testing/text'
 
 export async function fixtureBytes(name: string) {
-  const response = await fetch(new URL(`../../images/__tests__/fixtures/${name}`, import.meta.url))
+  const response = await fetch(new URL(`../images/__tests__/fixtures/${name}`, import.meta.url))
   if (!response.ok) throw new Error(`Missing fixture ${name}`)
   return new Uint8Array(await response.arrayBuffer())
 }
@@ -77,7 +79,7 @@ export async function run(
   )
   const host = createInlineHost({
     registry: productRegistry,
-    services: { codecs: jsquashCodecs, ...options.services },
+    services: { codecs: jsquashCodecs, text: blockTextRenderer, ...options.services },
     kinds: { image: imageKind, data: fileKind, document: fileKind },
     cache: options.cache,
   })
@@ -90,7 +92,7 @@ export async function run(
     onEvent: (event) => events.push(event),
   })
   const output = host.output as ReturnType<
-    typeof import('#/features/engine/memory-output-store').createMemoryOutputStore
+    typeof import('#/engine/memory-output-store').createMemoryOutputStore
   >
   return {
     result,

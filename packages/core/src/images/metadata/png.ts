@@ -1,14 +1,5 @@
-import {
-  ascii,
-  asciiBytes,
-  concatBytes,
-  crc32,
-  deflate,
-  inflate,
-  u32be,
-  viewOf,
-} from '#/features/images/metadata/bytes'
-import type { ImageMetadata } from '#/features/images/metadata/types'
+import { ascii, asciiBytes, concatBytes, crc32, deflate, inflate, u32be, viewOf } from '#/images/metadata/bytes'
+import type { ImageMetadata } from '#/images/metadata/types'
 
 const XMP_KEYWORD = 'XML:com.adobe.xmp'
 const METADATA_CHUNKS = new Set(['eXIf', 'iCCP', 'iTXt', 'tEXt', 'zTXt', 'tIME', 'sRGB'])

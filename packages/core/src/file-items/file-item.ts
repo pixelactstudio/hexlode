@@ -2,8 +2,8 @@
  * Data items (JSON and text) and document items (PDF and ICO): files a node makes from images,
  * such as a palette or a PDF. Output saves their bytes as they are.
  */
-import type { Item, ItemKindHandler, ItemMeta } from '#/features/engine/types'
-import type { FileItem, FileKind, FilePayload } from '#/features/file-items/types'
+import type { Item, ItemKindHandler, ItemMeta } from '#/engine/types'
+import type { FileItem, FileKind, FilePayload } from '#/file-items/types'
 
 export function fileItem(
   type: FileKind,

@@ -1,8 +1,4 @@
-import {
-  DEFAULT_DEVICE_MEMORY_GB,
-  MEMORY_SHARE_FOR_WORKERS,
-  WORKER_MEMORY_PER_DECODED_BYTE,
-} from '#/features/engine/constants'
+import { DEFAULT_DEVICE_MEMORY_GB, MEMORY_SHARE_FOR_WORKERS, WORKER_MEMORY_PER_DECODED_BYTE } from '#/constants'
 
 export interface DeviceProfile {
   cores: number

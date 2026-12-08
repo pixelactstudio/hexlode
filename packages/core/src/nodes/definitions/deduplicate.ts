@@ -1,29 +1,8 @@
-import { z } from 'zod'
-import type { Port } from '#/features/engine/types'
-import { differenceHash, exactHash, hashDistance } from '#/features/images/fingerprint'
-import { asImage, codecsOf, pixelsOf } from '#/features/images/image-item'
-import { ALL_IMAGE_TYPES } from '#/features/nodes/constants'
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-
-const DUPLICATES_PORT = 'duplicates'
-
-const PORTS: Port[] = [
-  { id: 'out', label: 'Unique' },
-  { id: DUPLICATES_PORT, label: 'Duplicates' },
-]
-
-const schema = z.object({
-  /** Exact compares every pixel; near compares fingerprints that survive re-encoding. */
-  mode: z.enum(['exact', 'near']).default('near'),
-  /**
-   * Near duplicates: the share of fingerprint bits that may differ, in percent. Resaved and
-   * resized copies differ by under 5%, different photos of similar scenes by over 12%.
-   */
-  difference: z.number().min(0).max(30).default(8),
-  /** Which image of a group stays: the first to arrive or the one with the most pixels. */
-  keep: z.enum(['first', 'largest']).default('first'),
-})
+import { differenceHash, exactHash, hashDistance } from '#/images/fingerprint'
+import { asImage, codecsOf, pixelsOf } from '#/images/image-item'
+import { deduplicateEntry, DUPLICATES_PORT } from '@hexlode/format'
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
 interface Group {
   fingerprint: string | Uint32Array
@@ -32,16 +11,7 @@ interface Group {
   name: string
 }
 
-export const deduplicateNode = defineNode({
-  type: 'deduplicate',
-  label: 'Deduplicate',
-  category: 'input',
-  description: 'Drops exact duplicates, or near duplicates by image fingerprint.',
-  mode: 'all',
-  schema,
-  ports: () => PORTS,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (_settings, input) => input,
+export const deduplicateNode = defineNode(deduplicateEntry, {
   // For estimates: every item counts as unique and leaves by Unique, unchanged.
   simulate: (_settings, meta) => [{ port: 'out', meta }],
   cost: (_settings, meta) => pixelCost(meta, PIXEL_OP_MS_PER_MEGAPIXEL),

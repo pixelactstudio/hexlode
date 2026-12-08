@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { jsquashCodecs } from '#/features/images/codecs'
-import { chain, fixtureBytes, pngInput, solidPixels } from '#/features/nodes/__tests__/harness'
+import { jsquashCodecs } from '@hexlode/core/codecs'
+import { chain, fixtureBytes, pngInput, solidPixels } from '@hexlode/core/testing'
 import { createPreviewer } from '#/features/previews/previewer'
 
 const createWorker = () =>

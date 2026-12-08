@@ -1,45 +1,13 @@
-import { z } from 'zod'
-
-import { itemType } from '#/features/engine/item-types'
-import { stemOf } from '#/features/file-items/file-item'
-import { lumaOf, type Rgba, rgbaOf } from '#/features/images/colour'
-import { canvas, drawOver } from '#/features/images/compose'
-import {
-  asImage,
-  codecsOf,
-  DEFAULT_ENCODE,
-  encodeImage,
-  uprightPixelsOf,
-} from '#/features/images/image-item'
-import { crop } from '#/features/images/pixel-ops'
-import { renderText } from '#/features/images/text'
-import type { Codecs, ImageItem, Pixels } from '#/features/images/types'
-import {
-  ALL_IMAGE_TYPES,
-  MAX_SHEET_EDGE,
-  MAX_SHEET_PIXELS,
-  OUTPUT_PORT,
-} from '#/features/nodes/constants'
-import { defineNode } from '#/features/nodes/define-node'
-import { colour } from '#/features/nodes/validators'
-
-const schema = z.object({
-  columns: z.number().int().min(1).max(20).default(4),
-  /** The side of each square cell, in pixels. */
-  cell: z.number().int().min(16).max(1024).default(320),
-  gap: z.number().int().min(0).max(200).default(8),
-  /** Images fit inside their cell, or fill it and lose their edges. */
-  fit: z.enum(['contain', 'cover']).default('contain'),
-  background: colour('#ffffff'),
-  /** Writes each file name under its image. */
-  labels: z.boolean().default(false),
-  /** Rows per sheet before a new sheet starts. 0 fits as many as the size limits allow. */
-  rows: z.number().int().min(0).max(1000).default(0),
-  format: z.enum(['jpeg', 'png', 'webp']).default('jpeg'),
-  name: z.string().max(120).default('contact-sheet'),
-})
-
-type ContactSheetSettings = z.infer<typeof schema>
+import { contactSheetEntry, type ContactSheetSettings } from '@hexlode/format'
+import { stemOf } from '#/file-items/file-item'
+import { lumaOf, type Rgba, rgbaOf } from '#/images/colour'
+import { canvas, drawOver } from '#/images/compose'
+import { asImage, codecsOf, DEFAULT_ENCODE, encodeImage, uprightPixelsOf } from '#/images/image-item'
+import { crop } from '#/images/pixel-ops'
+import { textOf, type TextRenderer } from '#/images/text'
+import type { Codecs, ImageItem, Pixels } from '#/images/types'
+import { MAX_SHEET_EDGE, MAX_SHEET_PIXELS } from '#/nodes/constants'
+import { defineNode } from '#/nodes/define-node'
 
 function layout(settings: ContactSheetSettings) {
   const fontSize = Math.max(9, Math.round(settings.cell * 0.08))
@@ -75,27 +43,23 @@ async function fitCell(pixels: Pixels, cell: number, fit: 'contain' | 'cover', c
 }
 
 /** The file name, shortened with an ellipsis until it fits the cell. */
-function label(name: string, cell: number, fontSize: number, colour: Rgba) {
+function label(
+  name: string,
+  cell: number,
+  fontSize: number,
+  colour: Rgba,
+  renderer: TextRenderer,
+) {
   const text = name.slice(name.lastIndexOf('/') + 1)
   const options = { size: fontSize, colour, family: 'sans-serif' as const, bold: false }
-  let rendered = renderText(text, options)
+  let rendered = renderer.render(text, options)
   for (let keep = text.length - 1; rendered.width > cell && keep > 0; keep -= 1) {
-    rendered = renderText(`${text.slice(0, keep)}…`, options)
+    rendered = renderer.render(`${text.slice(0, keep)}…`, options)
   }
   return rendered
 }
 
-export const contactSheetNode = defineNode({
-  type: 'contact-sheet',
-  label: 'Contact sheet',
-  category: 'output',
-  description: 'Combines many images into one grid image.',
-  mode: 'all',
-  privateSettings: ['name'],
-  schema,
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (settings) => new Set([itemType('image', settings.format)]),
+export const contactSheetNode = defineNode(contactSheetEntry, {
   async run(input, settings, context) {
     if (input.mode !== 'all') throw new Error('Contact sheet waits for every item.')
     const codecs = codecsOf(context)
@@ -159,7 +123,7 @@ export const contactSheetNode = defineNode({
         y + Math.floor((settings.cell - pixels.height) / 2),
       )
       if (settings.labels) {
-        const text = label(item.meta.name, settings.cell, plan.fontSize, ink)
+        const text = label(item.meta.name, settings.cell, plan.fontSize, ink, textOf(context))
         drawOver(
           target,
           text,

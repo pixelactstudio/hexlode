@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
+import { readMetadata, writeMetadata } from '#/images/metadata/containers'
+import { parseExif } from '#/images/metadata/exif'
+import { stripMetadata } from '#/images/metadata/strip'
 
-import { readMetadata, writeMetadata } from '#/features/images/metadata/containers'
-import { parseExif } from '#/features/images/metadata/exif'
-import { stripMetadata } from '#/features/images/metadata/strip'
 
 const tiff = exifFromJpegFixture('photo.jpg')
 

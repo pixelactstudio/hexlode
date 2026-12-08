@@ -1,32 +1,10 @@
-import { z } from 'zod'
-import { intersect, itemType, union } from '#/features/engine/item-types'
-import type { EncodableFormat, ImageFormat, ItemType, NodeWarning } from '#/features/engine/types'
-import {
-  asImage,
-  codecsOf,
-  DEFAULT_ENCODE,
-  encodeImage,
-  keptFormatWarning,
-  pixelsOf,
-  replaceExtension,
-} from '#/features/images/image-item'
-import type { EncodeOptions, ImageItem } from '#/features/images/types'
-import {
-  ALL_IMAGE_TYPES,
-  COMPRESS_MAX_QUALITY,
-  COMPRESS_MIN_QUALITY,
-  COMPRESS_SEARCH_STEPS,
-  DEFAULT_TARGET_KILOBYTES,
-  LOSSY_IMAGE_TYPES,
-  OUTPUT_PORT,
-} from '#/features/nodes/constants'
-import { encodeCost, predictedSize } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-
-const schema = z.object({
-  targetKilobytes: z.number().min(1).max(1_000_000).default(DEFAULT_TARGET_KILOBYTES),
-  format: z.enum(['original', 'jpeg', 'webp', 'avif', 'jxl']).default('original'),
-})
+import { compressToSizeEntry, LOSSY_IMAGE_TYPES, union } from '@hexlode/format'
+import type { EncodableFormat, ImageFormat, ItemType, NodeWarning } from '#/engine/types'
+import { asImage, codecsOf, DEFAULT_ENCODE, encodeImage, keptFormatWarning, pixelsOf, replaceExtension } from '#/images/image-item'
+import type { EncodeOptions, ImageItem } from '#/images/types'
+import { COMPRESS_MAX_QUALITY, COMPRESS_MIN_QUALITY, COMPRESS_SEARCH_STEPS } from '#/nodes/constants'
+import { encodeCost, predictedSize } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
 interface Attempt {
   item: ImageItem
@@ -48,19 +26,7 @@ function sizedFormat(format: ImageFormat) {
   return format === 'heic' ? 'jpeg' : (format as EncodableFormat)
 }
 
-export const compressToSizeNode = defineNode({
-  type: 'compress-to-size',
-  label: 'Compress to size',
-  category: 'output',
-  description: 'Finds the highest quality that fits a target size such as 200 KB.',
-  schema,
-  ports: () => OUTPUT_PORT,
-  accepts: (settings) => (settings.format === 'original' ? ORIGINAL_ACCEPTS : ALL_IMAGE_TYPES),
-  produces: (settings, input) => {
-    if (settings.format !== 'original') return new Set([itemType('image', settings.format)])
-    const lossy = intersect(input, LOSSY_IMAGE_TYPES)
-    return input.has('image:heic') ? union([lossy, new Set(['image:jpeg' as const])]) : lossy
-  },
+export const compressToSizeNode = defineNode(compressToSizeEntry, {
   simulate: (settings, meta) => {
     const format =
       settings.format === 'original' ? sizedFormat(meta.format as ImageFormat) : settings.format

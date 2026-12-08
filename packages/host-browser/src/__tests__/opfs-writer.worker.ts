@@ -4,8 +4,8 @@
  * synchronous access handles. The part at `failAt` is replaced with a value the handle cannot
  * write, so the write stops partway, as when storage fills up.
  */
-import { appDirectory, directoryAt, writeFile } from '#/features/engine/opfs/files'
-import { STEP_CACHE_PATH } from '#/features/engine/opfs/step-cache'
+import { appDirectory, directoryAt, writeFile } from '#/opfs/files'
+import { STEP_CACHE_PATH } from '#/opfs/step-cache'
 
 const scope = self as unknown as DedicatedWorkerGlobalScope
 

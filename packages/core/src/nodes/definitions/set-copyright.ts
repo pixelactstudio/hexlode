@@ -1,24 +1,11 @@
-import { z } from 'zod'
+import type { ImageFormat } from '#/engine/types'
+import { asImage, dropWarning, withMetadata } from '#/images/image-item'
+import { writeMetadata } from '#/images/metadata/containers'
+import { setExifText } from '#/images/metadata/exif'
+import { setCopyrightEntry } from '@hexlode/format'
+import { defineNode } from '#/nodes/define-node'
 
-import type { ImageFormat } from '#/features/engine/types'
-import { asImage, dropWarning, withMetadata } from '#/features/images/image-item'
-import { writeMetadata } from '#/features/images/metadata/containers'
-import { setExifText } from '#/features/images/metadata/exif'
-import { ALL_IMAGE_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { defineNode } from '#/features/nodes/define-node'
-
-const text = z.string().max(200).default('')
-
-export const setCopyrightNode = defineNode({
-  type: 'set-copyright',
-  label: 'Set copyright / author',
-  category: 'metadata',
-  description: 'Writes author and copyright fields. Empty fields stay as they are.',
-  privateSettings: ['artist', 'copyright'],
-  schema: z.object({ artist: text, copyright: text }),
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (_settings, input) => input,
+export const setCopyrightNode = defineNode(setCopyrightEntry, {
   simulate: (_settings, meta) => [{ port: 'out', meta }],
   cost: () => ({ ms: 2, encodes: 0, needsPixels: false }),
   async run(input, settings, context) {

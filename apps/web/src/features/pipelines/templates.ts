@@ -1,4 +1,5 @@
-import type { NodeRegistry, Pipeline, PipelineNode } from '#/features/engine/types'
+import type { NodeRegistry } from '@hexlode/core/engine'
+import type { Pipeline, PipelineNode } from '@hexlode/format'
 import type { Template } from '#/features/pipelines/types'
 
 /** Template nodes wrap after this many per row, so a template fits the canvas at full size. */

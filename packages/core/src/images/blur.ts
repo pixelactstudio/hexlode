@@ -3,7 +3,7 @@
  * Colours are premultiplied by alpha while blurring, so edges next to transparent pixels keep
  * their colour instead of darkening.
  */
-import type { Pixels } from '#/features/images/types'
+import type { Pixels } from '#/images/types'
 
 const PASSES = 3
 

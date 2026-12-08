@@ -3,24 +3,12 @@
  * checks format, dimensions and pixels.
  */
 import { describe, expect, it } from 'vite-plus/test'
+import { createMemoryStepCache } from '#/engine/memory-step-cache'
+import { jsquashCodecs } from '#/images/codecs'
+import { bytesToBase64 } from '@hexlode/format'
+import { BLUE, chain, decodeFile, fixtureBytes, near, noisyPixels, pixelAt, pngInput, RED, run, solidPixels } from '#/testing/harness'
 
-import { createMemoryStepCache } from '#/features/engine/memory-step-cache'
-import { jsquashCodecs } from '#/features/images/codecs'
-import { bytesToBase64 } from '#/lib/base64'
 
-import {
-  BLUE,
-  chain,
-  decodeFile,
-  fixtureBytes,
-  near,
-  noisyPixels,
-  pixelAt,
-  pngInput,
-  RED,
-  run,
-  solidPixels,
-} from './harness'
 
 describe('Background', () => {
   it('replaces transparency with a colour and keeps opaque pixels', async () => {

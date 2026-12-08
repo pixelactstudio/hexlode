@@ -1,5 +1,5 @@
-import { asciiBytes, concatBytes, startsWithAscii } from '#/features/images/metadata/bytes'
-import type { ImageMetadata, MetadataPart } from '#/features/images/metadata/types'
+import { asciiBytes, concatBytes, startsWithAscii } from '#/images/metadata/bytes'
+import type { ImageMetadata, MetadataPart } from '#/images/metadata/types'
 
 const EXIF_ID = 'Exif\0\0'
 const XMP_ID = 'http://ns.adobe.com/xap/1.0/\0'

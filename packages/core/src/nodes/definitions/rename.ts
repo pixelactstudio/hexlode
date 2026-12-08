@@ -1,20 +1,11 @@
-import { z } from 'zod'
-import type { ImageFormat, ItemMeta } from '#/features/engine/types'
-import { IMAGE_EXTENSIONS } from '#/features/image-input/validators'
-import { displaySize } from '#/features/images/pixel-ops'
-import { ALL_ITEM_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { defineNode } from '#/features/nodes/define-node'
-
-export const RENAME_TOKENS = ['{name}', '{width}', '{height}', '{format}'] as const
-
-const schema = z.object({
-  template: z.string().max(200).default('{name}'),
-  lowercase: z.boolean().default(false),
-  replaceSpaces: z.boolean().default(false),
-})
+import type { ImageFormat, ItemMeta } from '#/engine/types'
+import { IMAGE_EXTENSIONS } from '#/image-input/validators'
+import { displaySize } from '#/images/pixel-ops'
+import { renameEntry, type RenameSettings } from '@hexlode/format'
+import { defineNode } from '#/nodes/define-node'
 
 /** Renders the new name. An image's extension follows its format; other items keep theirs. */
-export function renderName(meta: ItemMeta, settings: z.infer<typeof schema>) {
+export function renderName(meta: ItemMeta, settings: RenameSettings) {
   const slash = meta.name.lastIndexOf('/')
   const folder = slash >= 0 ? meta.name.slice(0, slash + 1) : ''
   const leaf = meta.name.slice(slash + 1)
@@ -36,17 +27,7 @@ export function renderName(meta: ItemMeta, settings: z.infer<typeof schema>) {
   return `${folder}${rendered || stem}.${extension}`
 }
 
-export const renameNode = defineNode({
-  type: 'rename',
-  label: 'Rename',
-  category: 'output',
-  description:
-    'Names files from a template such as {name}-{width}w. Output numbers duplicate names.',
-  privateSettings: ['template'],
-  schema,
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_ITEM_TYPES,
-  produces: (_settings, input) => input,
+export const renameNode = defineNode(renameEntry, {
   simulate: (settings, meta) => [
     { port: 'out', meta: { ...meta, name: renderName(meta, settings) } },
   ],

@@ -1,32 +1,13 @@
-import { z } from 'zod'
-
-import { gaussianBlur } from '#/features/images/blur'
-import { rgbaOf } from '#/features/images/colour'
-import { canvas, drawOver } from '#/features/images/compose'
-import {
-  asImage,
-  codecsOf,
-  uprightMeta,
-  uprightPixelsOf,
-  withUprightPixels,
-} from '#/features/images/image-item'
-import { crop, displaySize } from '#/features/images/pixel-ops'
-import type { Codecs, Pixels } from '#/features/images/types'
-import { ALL_IMAGE_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-import { aspectFields, placeAt, ratioOf } from '#/features/nodes/definitions/crop'
-import { colour } from '#/features/nodes/validators'
-
-const schema = z.object({
-  ...aspectFields,
-  fill: z.enum(['colour', 'blur']).default('colour'),
-  colour: colour('#ffffff'),
-  /** Space kept around the image on every side, in percent of its longer edge. */
-  margin: z.number().min(0).max(50).default(0),
-})
-
-type PadSettings = z.infer<typeof schema>
+import { gaussianBlur } from '#/images/blur'
+import { rgbaOf } from '#/images/colour'
+import { canvas, drawOver } from '#/images/compose'
+import { asImage, codecsOf, uprightPixelsOf, withUprightPixels } from '#/images/image-item'
+import { crop, displaySize } from '#/images/pixel-ops'
+import type { Codecs, Pixels } from '#/images/types'
+import { padEntry, type PadSettings } from '@hexlode/format'
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
+import { placeAt, ratioOf } from '#/nodes/definitions/crop'
 
 /** The blurred fill is built this small, then scaled up, which also softens it. */
 const BLUR_FILL_EDGE = 96
@@ -72,16 +53,7 @@ async function blurredFill(pixels: Pixels, width: number, height: number, codecs
   return codecs.resize(blurred, width, height, 'triangle')
 }
 
-export const padNode = defineNode({
-  type: 'pad',
-  label: 'Pad / Extend',
-  category: 'size',
-  description:
-    'Adds space to reach an aspect ratio, and an optional margin, filled with a colour or a blurred copy of the image.',
-  schema,
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (_settings, input) => input,
+export const padNode = defineNode(padEntry, {
   simulate: (settings, meta) => {
     const upright = displaySize(meta)
     const plan = planPad(settings, upright.width, upright.height)

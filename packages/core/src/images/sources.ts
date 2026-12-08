@@ -2,15 +2,15 @@
  * Turns dropped files into source items: reads each header, refuses files that are not usable
  * images or that no branch accepts, and keys each file by its identity for the step cache.
  */
-import { describeTypes, itemType } from '#/features/engine/item-types'
-import { fileKey } from '#/features/engine/keys'
-import type { SourceItem } from '#/features/engine/runner'
-import type { ItemTypeSet } from '#/features/engine/types'
-import { HEADER_READ_BYTES } from '#/features/image-input/constants'
-import { ImageValidationError, inspectImageHeader } from '#/features/image-input/validators'
-import { FORMAT_NAMES } from '#/features/images/image-item'
-import { readMetadata } from '#/features/images/metadata/containers'
-import { parseExif } from '#/features/images/metadata/exif'
+import { describeTypes, itemType } from '@hexlode/format'
+import { fileKey } from '#/engine/keys'
+import type { SourceItem } from '#/engine/flow'
+import type { ItemTypeSet } from '#/engine/types'
+import { HEADER_READ_BYTES } from '#/image-input/constants'
+import { ImageValidationError, inspectImageHeader } from '#/image-input/validators'
+import { FORMAT_NAMES } from '#/images/image-item'
+import { readMetadata } from '#/images/metadata/containers'
+import { parseExif } from '#/images/metadata/exif'
 
 export interface InputFile {
   file: File

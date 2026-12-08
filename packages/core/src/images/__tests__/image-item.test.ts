@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
-import { ALL_IMAGE_TYPES } from '#/features/engine/item-types'
-import { loadImageItem } from '#/features/images/image-item'
-import { prepareSources } from '#/features/runs/sources'
+import { ALL_IMAGE_TYPES } from '@hexlode/format'
+import { loadImageItem } from '#/images/image-item'
+import { prepareSources } from '#/images/sources'
 
 function fixture(name: string) {
   return new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)))

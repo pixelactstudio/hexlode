@@ -1,14 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import { appDirectory, directoryAt, listNames, writeFile } from '#/opfs/files'
+import { encodeRecord } from '#/opfs/record-file'
+import { createOpfsSpillStore } from '#/opfs/run-stores'
+import { createOpfsStepCache, createStepCacheIndex, STEP_CACHE_PATH } from '#/opfs/step-cache'
+import type { StepCacheEntry } from '@hexlode/core/engine'
 
-import { appDirectory, directoryAt, listNames, writeFile } from '#/features/engine/opfs/files'
-import { encodeRecord } from '#/features/engine/opfs/record-file'
-import { createOpfsSpillStore } from '#/features/engine/opfs/run-stores'
-import {
-  createOpfsStepCache,
-  createStepCacheIndex,
-  STEP_CACHE_PATH,
-} from '#/features/engine/opfs/step-cache'
-import type { StepCacheEntry } from '#/features/engine/step-cache'
 
 const entry = (nodeType: string): StepCacheEntry => ({
   nodeType,

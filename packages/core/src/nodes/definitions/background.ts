@@ -1,22 +1,12 @@
-import { z } from 'zod'
-import { rgbaOf } from '#/features/images/colour'
-import { flatten } from '#/features/images/compose'
-import { asImage, codecsOf, pixelsOf, withPixels } from '#/features/images/image-item'
-import { hasTransparency } from '#/features/images/pixel-ops'
-import { ALL_IMAGE_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-import { colour } from '#/features/nodes/validators'
+import { rgbaOf } from '#/images/colour'
+import { flatten } from '#/images/compose'
+import { asImage, codecsOf, pixelsOf, withPixels } from '#/images/image-item'
+import { hasTransparency } from '#/images/pixel-ops'
+import { backgroundEntry } from '@hexlode/format'
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
-export const backgroundNode = defineNode({
-  type: 'background',
-  label: 'Background',
-  category: 'colour',
-  description: 'Replaces transparency with a colour.',
-  schema: z.object({ colour: colour('#ffffff') }),
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (_settings, input) => input,
+export const backgroundNode = defineNode(backgroundEntry, {
   simulate: (_settings, meta) => [{ port: 'out', meta }],
   cost: (_settings, meta) =>
     meta.format === 'jpeg'

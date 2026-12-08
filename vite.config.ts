@@ -88,6 +88,25 @@ const coreImportPatterns = [
   { regex: "(^|/)apps/", message: CORE_BOUNDARY_MESSAGE },
 ];
 
+const HOST_BROWSER_BOUNDARY_MESSAGE =
+  "@hexlode/host-browser runs the engine in browsers. It imports only @hexlode/core and @hexlode/format from the workspace, and no React.";
+
+const hostBrowserImportPatterns = [
+  {
+    group: [
+      "@hexlode/*",
+      "@hexlode/*/**",
+      "!@hexlode/core",
+      "!@hexlode/core/**",
+      "!@hexlode/format",
+      "!@hexlode/format/**",
+    ],
+    message: HOST_BROWSER_BOUNDARY_MESSAGE,
+  },
+  { group: ["react", "react/*", "react-dom", "react-dom/*"], message: HOST_BROWSER_BOUNDARY_MESSAGE },
+  { regex: "(^|/)apps/", message: HOST_BROWSER_BOUNDARY_MESSAGE },
+];
+
 const CONTRACT_BOUNDARY_MESSAGE =
   "The API contract is shared with browsers. Import only zod, @hono/zod-openapi and @hexlode/format.";
 
@@ -356,6 +375,15 @@ export default defineConfig({
           "no-restricted-imports": [
             "error",
             { paths: appImportPaths, patterns: [...coreImportPatterns, ...vitestImportPatterns] },
+          ],
+        },
+      },
+      {
+        files: ["packages/host-browser/src/**/*"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            { paths: appImportPaths, patterns: [...hostBrowserImportPatterns, ...vitestImportPatterns] },
           ],
         },
       },

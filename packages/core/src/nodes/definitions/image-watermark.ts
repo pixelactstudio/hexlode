@@ -1,40 +1,11 @@
-import { z } from 'zod'
-
-import { inspectImageHeader } from '#/features/image-input/validators'
-import { drawOver } from '#/features/images/compose'
-import {
-  asImage,
-  codecsOf,
-  uprightMeta,
-  uprightPixelsOf,
-  withUprightPixels,
-} from '#/features/images/image-item'
-import type { Codecs, Pixels } from '#/features/images/types'
-import { ALL_IMAGE_TYPES, MAX_LOGO_BYTES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-import { CROP_POSITIONS, placeAt } from '#/features/nodes/definitions/crop'
-import { base64ToBytes } from '#/lib/base64'
-
-/** A logo chosen in the Studio: PNG or WebP bytes in base64. SVG logos are drawn to PNG. */
-const logoSchema = z.object({
-  name: z.string().max(200),
-  data: z.string().max(Math.ceil(MAX_LOGO_BYTES / 3) * 4),
-  width: z.number().int().positive(),
-  height: z.number().int().positive(),
-})
-
-export type Logo = z.infer<typeof logoSchema>
-
-const schema = z.object({
-  logo: logoSchema.nullable().default(null),
-  position: z.enum(CROP_POSITIONS).default('bottom-right'),
-  /** Logo width in percent of the image width. */
-  scale: z.number().min(1).max(100).default(20),
-  opacity: z.number().min(0).max(100).default(80),
-  /** Space between the logo and the edge, in percent of the shorter edge. */
-  margin: z.number().min(0).max(50).default(3),
-})
+import { inspectImageHeader } from '#/image-input/validators'
+import { drawOver } from '#/images/compose'
+import { asImage, codecsOf, uprightMeta, uprightPixelsOf, withUprightPixels } from '#/images/image-item'
+import type { Codecs, Pixels } from '#/images/types'
+import { base64ToBytes, imageWatermarkEntry, type Logo } from '@hexlode/format'
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
+import { placeAt } from '#/nodes/definitions/crop'
 
 /** The last logo this worker decoded, so a batch decodes it once. */
 let decoded: { data: string; pixels: Promise<Pixels> } | undefined
@@ -48,16 +19,7 @@ function logoPixels(logo: Logo, codecs: Codecs) {
   return decoded.pixels
 }
 
-export const imageWatermarkNode = defineNode({
-  type: 'image-watermark',
-  label: 'Image watermark',
-  category: 'overlay',
-  description: 'Places a logo (PNG, WebP or SVG) with position, scale and opacity.',
-  privateSettings: ['logo'],
-  schema,
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (_settings, input) => input,
+export const imageWatermarkNode = defineNode(imageWatermarkEntry, {
   simulate: (settings, meta) => [{ port: 'out', meta: settings.logo ? uprightMeta(meta) : meta }],
   cost: (_settings, meta) => pixelCost(meta, PIXEL_OP_MS_PER_MEGAPIXEL),
   async run(input, settings, context) {

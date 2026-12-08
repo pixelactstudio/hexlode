@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { createNameResolver } from '#/engine/delivery-names'
+import { runQueue } from '#/engine/queue'
 
-import { createNameResolver } from '#/features/engine/delivery-names'
-import { runQueue } from '#/features/engine/queue'
 
 describe('runQueue', () => {
   it('keeps processing when one task fails', async () => {

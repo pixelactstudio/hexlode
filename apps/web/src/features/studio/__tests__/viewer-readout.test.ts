@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { chain } from '#/features/nodes/__tests__/harness'
+import { chain } from '@hexlode/core/testing'
 import { inputPreview, readout, viewKind } from '#/features/studio/viewer-readout'
 
 const image = (size?: number) => ({

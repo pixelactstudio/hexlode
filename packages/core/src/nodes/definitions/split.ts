@@ -1,21 +1,9 @@
-import { z } from 'zod'
-
-import type { ItemMeta } from '#/features/engine/types'
-import {
-  asImage,
-  codecsOf,
-  nameWithSuffix,
-  uprightPixelsOf,
-  withUprightPixels,
-} from '#/features/images/image-item'
-import { crop, displaySize } from '#/features/images/pixel-ops'
-import { ALL_IMAGE_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-
-const count = z.number().int().min(1).max(20)
-
-const schema = z.object({ columns: count.default(3), rows: count.default(1) })
+import type { ItemMeta } from '#/engine/types'
+import { asImage, codecsOf, nameWithSuffix, uprightPixelsOf, withUprightPixels } from '#/images/image-item'
+import { crop, displaySize } from '#/images/pixel-ops'
+import { splitEntry, type SplitSettings } from '@hexlode/format'
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
 /** Tile edges along one side, spreading leftover pixels evenly. */
 function edges(length: number, parts: number) {
@@ -23,7 +11,7 @@ function edges(length: number, parts: number) {
 }
 
 /** Tiles of an upright image, left to right and top to bottom, with their numbered names. */
-function planTiles(settings: z.infer<typeof schema>, meta: ItemMeta) {
+function planTiles(settings: SplitSettings, meta: ItemMeta) {
   const { width, height } = displaySize(meta)
   const columns = Math.min(settings.columns, width)
   const rows = Math.min(settings.rows, height)
@@ -44,15 +32,7 @@ function planTiles(settings: z.infer<typeof schema>, meta: ItemMeta) {
   })
 }
 
-export const splitNode = defineNode({
-  type: 'split',
-  label: 'Split / Tile',
-  category: 'size',
-  description: 'Cuts one image into a grid of images.',
-  schema,
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (_settings, input) => input,
+export const splitNode = defineNode(splitEntry, {
   simulate: (settings, meta) =>
     planTiles(settings, meta).map((tile) => ({
       port: 'out',

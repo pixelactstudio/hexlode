@@ -1,35 +1,16 @@
-import { z } from 'zod'
-
-import { asImage, codecsOf, pixelsOf, withPixels } from '#/features/images/image-item'
-import { setExifOrientation } from '#/features/images/metadata/exif'
-import { applyOrientation, flip, rotate } from '#/features/images/pixel-ops'
-import { ALL_IMAGE_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-
-const schema = z.object({
-  auto: z.boolean().default(true),
-  rotate: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).default(0),
-  flipHorizontal: z.boolean().default(false),
-  flipVertical: z.boolean().default(false),
-})
-
-type RotateSettings = z.infer<typeof schema>
+import { asImage, codecsOf, pixelsOf, withPixels } from '#/images/image-item'
+import { setExifOrientation } from '#/images/metadata/exif'
+import { applyOrientation, flip, rotate } from '#/images/pixel-ops'
+import { rotateEntry, type RotateSettings } from '@hexlode/format'
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
 function isQuarterTurn(settings: RotateSettings, orientation: number) {
   const turnedByTag = settings.auto && orientation >= 5
   return turnedByTag !== (settings.rotate === 90 || settings.rotate === 270)
 }
 
-export const rotateNode = defineNode({
-  type: 'rotate',
-  label: 'Rotate / Flip',
-  category: 'size',
-  description: 'Rotates and flips, including automatic rotation from the camera orientation tag.',
-  schema,
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (_settings, input) => input,
+export const rotateNode = defineNode(rotateEntry, {
   simulate: (settings, meta) => {
     const swap = isQuarterTurn(settings, meta.orientation ?? 1)
     return [

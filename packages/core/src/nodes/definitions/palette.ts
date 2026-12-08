@@ -1,17 +1,9 @@
-import { z } from 'zod'
-
-import { typesOf } from '#/features/engine/item-types'
-import { jsonItem, nameWithEnding, stemOf, textItem } from '#/features/file-items/file-item'
-import { asImage, codecsOf, pixelsOf } from '#/features/images/image-item'
-import { extractPalette, type PaletteColour } from '#/features/images/palette'
-import { ALL_IMAGE_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-
-const schema = z.object({
-  count: z.number().int().min(1).max(16).default(6),
-  format: z.enum(['json', 'css']).default('json'),
-})
+import { paletteEntry } from '@hexlode/format'
+import { jsonItem, nameWithEnding, stemOf, textItem } from '#/file-items/file-item'
+import { asImage, codecsOf, pixelsOf } from '#/images/image-item'
+import { extractPalette, type PaletteColour } from '#/images/palette'
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
 /** A CSS name from a file name: lowercase letters, digits and dashes. */
 function cssName(name: string) {
@@ -29,15 +21,7 @@ function css(name: string, colours: PaletteColour[]) {
   return `:root {\n${lines.join('\n')}\n}\n`
 }
 
-export const paletteNode = defineNode({
-  type: 'palette',
-  label: 'Palette',
-  category: 'output',
-  description: 'Extracts the main colours as JSON or CSS variables.',
-  schema,
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (settings) => typesOf('data', [settings.format === 'css' ? 'text' : 'json']),
+export const paletteNode = defineNode(paletteEntry, {
   cost: (_settings, meta) => pixelCost(meta, PIXEL_OP_MS_PER_MEGAPIXEL / 4),
   async run(input, settings, context) {
     if (input.mode !== 'each') throw new Error('Palette runs per item.')

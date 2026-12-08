@@ -1,19 +1,6 @@
-import {
-  directoryAt,
-  listNames,
-  readFile,
-  removeEntry,
-  UNFINISHED_SUFFIX,
-  writeFile,
-} from '#/features/engine/opfs/files'
-import {
-  decodeBlob,
-  decodeHeader,
-  encodeRecord,
-  isComplete,
-  recordBytes,
-} from '#/features/engine/opfs/record-file'
-import type { StepCache, StepCacheEntry } from '#/features/engine/step-cache'
+import { directoryAt, listNames, readFile, removeEntry, UNFINISHED_SUFFIX, writeFile } from '#/opfs/files'
+import { decodeBlob, decodeHeader, encodeRecord, isComplete, recordBytes } from '#/opfs/record-file'
+import type { StepCache, StepCacheEntry } from '@hexlode/core/engine'
 
 export const STEP_CACHE_PATH = ['step-cache']
 const INDEX_FILE = 'index.json'

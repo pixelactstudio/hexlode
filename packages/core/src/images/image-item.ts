@@ -1,32 +1,12 @@
-import { itemType } from '#/features/engine/item-types'
-import type {
-  EncodableFormat,
-  ImageFormat,
-  ItemKindHandler,
-  ItemMeta,
-  ItemType,
-  ItemTypeSet,
-  NodeContext,
-  NodeWarning,
-} from '#/features/engine/types'
-import { HEADER_READ_BYTES } from '#/features/image-input/constants'
-import {
-  IMAGE_EXTENSIONS,
-  ImageValidationError,
-  inspectImageHeader,
-} from '#/features/image-input/validators'
-import { readMetadata, writeMetadata } from '#/features/images/metadata/containers'
-import { parseExif, setExifOrientation } from '#/features/images/metadata/exif'
-import { isEmptyMetadata } from '#/features/images/metadata/strip'
-import type { ImageMetadata, MetadataPart } from '#/features/images/metadata/types'
-import { applyOrientation, hasTransparency } from '#/features/images/pixel-ops'
-import type {
-  Codecs,
-  EncodeOptions,
-  ImageItem,
-  ImagePayload,
-  Pixels,
-} from '#/features/images/types'
+import type { EncodableFormat, ImageFormat, ItemKindHandler, ItemMeta, NodeContext, NodeWarning } from '#/engine/types'
+import { HEADER_READ_BYTES } from '#/image-input/constants'
+import { IMAGE_EXTENSIONS, ImageValidationError, inspectImageHeader } from '#/image-input/validators'
+import { readMetadata, writeMetadata } from '#/images/metadata/containers'
+import { parseExif, setExifOrientation } from '#/images/metadata/exif'
+import { isEmptyMetadata } from '#/images/metadata/strip'
+import type { ImageMetadata, MetadataPart } from '#/images/metadata/types'
+import { applyOrientation, hasTransparency } from '#/images/pixel-ops'
+import type { Codecs, EncodeOptions, ImageItem, ImagePayload, Pixels } from '#/images/types'
 
 export const FORMAT_NAMES: Record<ImageFormat, string> = {
   jpeg: 'JPEG',
@@ -61,16 +41,6 @@ export const DEFAULT_ENCODE: Record<EncodableFormat, EncodeOptions> = {
 export function keptFormat(format: ImageFormat, pixels?: Pixels): EncodableFormat {
   if (format !== 'heic') return format
   return pixels && hasTransparency(pixels) ? 'png' : 'jpeg'
-}
-
-/** What keeping each format produces: HEIC images may come out as JPEG or PNG. */
-export function keptTypes(types: ItemTypeSet): ItemTypeSet {
-  const heic = itemType('image', 'heic')
-  if (!types.has(heic)) return types
-  const kept = new Set<ItemType>([...types].filter((type) => type !== heic))
-  kept.add(itemType('image', 'jpeg'))
-  kept.add(itemType('image', 'png'))
-  return kept
 }
 
 /** The warning for a HEIC image written in another format. */

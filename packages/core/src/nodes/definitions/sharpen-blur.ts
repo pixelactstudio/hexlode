@@ -1,37 +1,10 @@
-import { z } from 'zod'
-
-import { gaussianBlur, sharpen } from '#/features/images/blur'
-import {
-  asImage,
-  codecsOf,
-  pixelsOf,
-  uprightMeta,
-  uprightPixelsOf,
-  withPixels,
-  withUprightPixels,
-} from '#/features/images/image-item'
-import { crop } from '#/features/images/pixel-ops'
-import type { Pixels } from '#/features/images/types'
-import { ALL_IMAGE_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { pixelCost } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-
-const percent = (value: number) => z.number().min(0).max(100).default(value)
-
-const schema = z.object({
-  effect: z.enum(['sharpen', 'blur']).default('sharpen'),
-  /** The blur's standard deviation in pixels. Sharpening works at the scale of this blur. */
-  radius: z.number().min(0.5).max(100).default(1),
-  /** Sharpening strength in percent of the detail added back. */
-  amount: z.number().min(0).max(500).default(100),
-  region: z.enum(['whole', 'area']).default('whole'),
-  /** The area as percentages of the upright image. */
-  area: z
-    .object({ x: percent(25), y: percent(25), width: percent(50), height: percent(50) })
-    .prefault({}),
-})
-
-type SharpenBlurSettings = z.infer<typeof schema>
+import { gaussianBlur, sharpen } from '#/images/blur'
+import { asImage, codecsOf, pixelsOf, uprightMeta, uprightPixelsOf, withPixels, withUprightPixels } from '#/images/image-item'
+import { crop } from '#/images/pixel-ops'
+import type { Pixels } from '#/images/types'
+import { sharpenBlurEntry, type SharpenBlurSettings } from '@hexlode/format'
+import { pixelCost } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
 /** Box blurs cost the same at any radius: six passes over every pixel. */
 const BLUR_MS_PER_MEGAPIXEL = 40
@@ -73,15 +46,7 @@ function effectInArea(pixels: Pixels, settings: SharpenBlurSettings) {
   return result
 }
 
-export const sharpenBlurNode = defineNode({
-  type: 'sharpen-blur',
-  label: 'Sharpen / Blur',
-  category: 'colour',
-  description: 'Sharpens, or blurs the whole image or a region.',
-  schema,
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (_settings, input) => input,
+export const sharpenBlurNode = defineNode(sharpenBlurEntry, {
   simulate: (settings, meta) => [
     {
       port: 'out',

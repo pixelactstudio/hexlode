@@ -1,7 +1,6 @@
 import { useToast } from '@astryxdesign/core/Toast'
 
-import { PipelineLinkTooLong, pipelineLinkUrl } from '#/features/pipelines/pipeline-link'
-import type { NamedPipeline } from '#/features/pipelines/types'
+import { type NamedPipeline, PipelineLinkTooLong, pipelineLinkUrl } from '@hexlode/format'
 import { track } from '#/features/usage/usage'
 
 /** Copies a pipeline link for a pipeline and says how it went. */

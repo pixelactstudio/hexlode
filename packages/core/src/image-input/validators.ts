@@ -1,15 +1,6 @@
-import {
-  MAX_DECODE_BYTES,
-  MAX_IMAGE_DIMENSION,
-  MAX_INPUT_BYTES,
-  MAX_INPUT_MEGABYTES,
-} from '#/features/image-input/constants'
-import type {
-  ImageInfo,
-  ImageValidationErrorCode,
-  SupportedImageFormat,
-} from '#/features/image-input/types'
-import { brandsOf, itemProperties, metaChildren, primaryItemId } from '#/lib/isobmff'
+import { MAX_DECODE_BYTES, MAX_IMAGE_DIMENSION, MAX_INPUT_BYTES, MAX_INPUT_MEGABYTES } from '#/image-input/constants'
+import type { ImageInfo, ImageValidationErrorCode, SupportedImageFormat } from '#/image-input/types'
+import { brandsOf, itemProperties, metaChildren, primaryItemId } from '#/images/isobmff'
 
 type Dimensions = Pick<ImageInfo, 'width' | 'height'>
 
@@ -50,14 +41,16 @@ export class ImageValidationError extends Error {
    * other refusal is final, so a caller never reads a whole file that is no image.
    */
   readonly truncated: boolean
+  readonly code: ImageValidationErrorCode
 
   constructor(
-    readonly code: ImageValidationErrorCode,
+    code: ImageValidationErrorCode,
     message: string,
     { truncated = false }: { truncated?: boolean } = {},
   ) {
     super(message)
     this.name = 'ImageValidationError'
+    this.code = code
     this.truncated = truncated
   }
 }
@@ -197,7 +190,11 @@ function readHeic(bytes: Uint8Array): Dimensions | null {
 
 class BitReader {
   private position = 0
-  constructor(private readonly bytes: Uint8Array) {}
+  private readonly bytes: Uint8Array
+
+  constructor(bytes: Uint8Array) {
+    this.bytes = bytes
+  }
   read(count: number) {
     let value = 0
     for (let index = 0; index < count; index += 1) {

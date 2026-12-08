@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { fromOwnerPage } from '#/worker-message'
 
-import { fromOwnerPage } from '#/lib/worker-message'
 
 const scope = { location: { origin: 'https://hexlode.damnlabs.com' } }
 const message = (origin: string) => new MessageEvent('message', { data: {}, origin })

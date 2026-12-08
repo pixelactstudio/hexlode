@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { workerRequestSchema, workerResponseSchema } from '#/worker-protocol'
 
-import { workerRequestSchema, workerResponseSchema } from '#/features/engine/worker-protocol'
 
 describe('worker protocol', () => {
   it('accepts a source request carrying a file and rejects one without', () => {

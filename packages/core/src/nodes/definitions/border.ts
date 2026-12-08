@@ -1,26 +1,10 @@
-import { z } from 'zod'
-
-import type { ItemMeta } from '#/features/engine/types'
-import { rgbaOf } from '#/features/images/colour'
-import { canvas, drawOver, roundCorners } from '#/features/images/compose'
-import { asImage, codecsOf, pixelsOf, withPixels } from '#/features/images/image-item'
-import { ALL_IMAGE_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-import { colour } from '#/features/nodes/validators'
-
-const schema = z.object({
-  /** Border and radius in percent of the shorter edge, or in pixels. */
-  unit: z.enum(['percent', 'pixels']).default('percent'),
-  border: z.number().min(0).max(1000).default(3),
-  borderColour: colour('#ffffff'),
-  radius: z.number().min(0).max(1000).default(0),
-  /** What shows outside rounded corners. Transparency needs a format that keeps it. */
-  corners: z.enum(['transparent', 'colour']).default('transparent'),
-  cornerColour: colour('#ffffff'),
-})
-
-type BorderSettings = z.infer<typeof schema>
+import type { ItemMeta } from '#/engine/types'
+import { rgbaOf } from '#/images/colour'
+import { canvas, drawOver, roundCorners } from '#/images/compose'
+import { asImage, codecsOf, pixelsOf, withPixels } from '#/images/image-item'
+import { borderEntry, type BorderSettings } from '@hexlode/format'
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
 /** Border width and corner radius in pixels for an image of this size. */
 function borderPixels(settings: BorderSettings, meta: Pick<ItemMeta, 'width' | 'height'>) {
@@ -29,15 +13,7 @@ function borderPixels(settings: BorderSettings, meta: Pick<ItemMeta, 'width' | '
   return { border: Math.round(toPixels(settings.border)), radius: toPixels(settings.radius) }
 }
 
-export const borderNode = defineNode({
-  type: 'border',
-  label: 'Border / Rounded corners',
-  category: 'overlay',
-  description: 'Adds a frame or rounds the corners.',
-  schema,
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (_settings, input) => input,
+export const borderNode = defineNode(borderEntry, {
   simulate: (settings, meta) => {
     const { border } = borderPixels(settings, meta)
     return [

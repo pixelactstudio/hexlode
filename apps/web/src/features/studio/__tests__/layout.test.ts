@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import type { Connection, Pipeline, PipelineNode } from '#/features/engine/types'
+import type { Connection, Pipeline, PipelineNode } from '@hexlode/format'
 import { TEMPLATES } from '#/features/pipelines/templates'
 import { type LayoutSize, layoutPipeline, makeRoom } from '#/features/studio/layout'
 

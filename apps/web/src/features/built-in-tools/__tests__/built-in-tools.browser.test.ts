@@ -9,18 +9,9 @@ import {
   builtInToolProblem,
 } from '#/features/built-in-tools/tools'
 import type { BuiltInTool } from '#/features/built-in-tools/types'
-import type { Pipeline } from '#/features/engine/types'
-import {
-  decodeFile,
-  fixtureBytes,
-  near,
-  pixelAt,
-  pngInput,
-  run,
-  solidPixels,
-} from '#/features/nodes/__tests__/harness'
-import { productRegistry } from '#/features/nodes/registry'
-import { validatePipeline } from '#/features/pipelines/pipeline-file'
+import { type Pipeline, validatePipeline } from '@hexlode/format'
+import { decodeFile, fixtureBytes, near, pixelAt, pngInput, run, solidPixels } from '@hexlode/core/testing'
+import { productRegistry } from '@hexlode/core/nodes'
 
 const WHITE = [255, 255, 255, 255]
 

@@ -1,12 +1,5 @@
-import {
-  ascii,
-  asciiBytes,
-  concatBytes,
-  startsWithAscii,
-  u32le,
-  viewOf,
-} from '#/features/images/metadata/bytes'
-import type { ImageMetadata } from '#/features/images/metadata/types'
+import { ascii, asciiBytes, concatBytes, startsWithAscii, u32le, viewOf } from '#/images/metadata/bytes'
+import type { ImageMetadata } from '#/images/metadata/types'
 
 interface Chunk {
   type: string

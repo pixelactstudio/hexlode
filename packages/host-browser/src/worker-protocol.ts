@@ -1,6 +1,7 @@
 /**
  * Messages between the main thread and engine workers. Both sides validate what they receive.
  */
+import { pipelineSchema } from '@hexlode/format'
 import { z } from 'zod'
 
 const meta = z.object({
@@ -19,25 +20,11 @@ const meta = z.object({
   }),
 })
 
-const pipeline = z.object({
-  nodes: z.array(
-    z.object({
-      id: z.string(),
-      type: z.string(),
-      settings: z.record(z.string(), z.unknown()),
-      position: z.object({ x: z.number(), y: z.number() }),
-    }),
-  ),
-  connections: z.array(
-    z.object({ id: z.string(), source: z.string(), sourcePort: z.string(), target: z.string() }),
-  ),
-})
-
 export const workerRequestSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('begin'),
     runId: z.string().min(1),
-    pipeline,
+    pipeline: pipelineSchema,
     stepCache: z.boolean(),
   }),
   z.object({

@@ -3,20 +3,17 @@
  * does not grow with batch size. Runs the Web-ready photos template on the real worker pool with
  * the OPFS step cache. Run with `pnpm test:scale`.
  */
+import { createEngineWorker } from '@hexlode/host-browser/engine-worker'
 import { expect, it } from 'vite-plus/test'
 import { commands as browserCommands } from 'vite-plus/test/browser'
 
-import { GIGABYTE } from '#/features/engine/constants'
-import { appDirectory, listNames } from '#/features/engine/opfs/files'
-import { createStepCacheIndex } from '#/features/engine/opfs/step-cache'
-import { createWorkerPoolHost } from '#/features/engine/pool-host'
-import { choosePoolSize, deviceProfile } from '#/features/engine/pool-size'
-import { runPipeline } from '#/features/engine/runner'
-import { jsquashCodecs } from '#/features/images/codecs'
-import { decodeFile, unzip } from '#/features/nodes/__tests__/harness'
-import { productRegistry } from '#/features/nodes/registry'
+import { GIGABYTE, runPipeline } from '@hexlode/core/engine'
+import { appDirectory, choosePoolSize, createStepCacheIndex, createWorkerPoolHost, deviceProfile, listNames } from '@hexlode/host-browser'
+import { jsquashCodecs } from '@hexlode/core/codecs'
+import { decodeFile, unzip } from '@hexlode/core/testing'
+import { productRegistry } from '@hexlode/core/nodes'
 import { TEMPLATES } from '#/features/pipelines/templates'
-import { prepareSources } from '#/features/runs/sources'
+import { prepareSources } from '@hexlode/core/images'
 
 /** The commands vite.config.ts adds to the scale project. They run in Node, next to the browser. */
 interface ScaleCommands {
@@ -82,8 +79,7 @@ it(`runs ${COUNT} images of 12 megapixels without memory growing with the batch`
   const host = createWorkerPoolHost({
     size: workers,
     index,
-    createWorker: () =>
-      new Worker(new URL('../engine.worker.ts', import.meta.url), { type: 'module' }),
+    createWorker: createEngineWorker,
   })
 
   const samples: Record<number, Promise<{ rssBytes: number } | null>> = {}

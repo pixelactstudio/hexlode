@@ -1,16 +1,9 @@
-import {
-  createFlowPlan,
-  type FlowDeps,
-  type FlowPlan,
-  flowCombining,
-  flowSource,
-  type KindHandlers,
-} from '#/features/engine/flow'
-import { createMemoryOutputStore } from '#/features/engine/memory-output-store'
-import type { RunHost } from '#/features/engine/runner'
-import type { StepCache } from '#/features/engine/step-cache'
-import { createMemorySpillStore, type OutputStore } from '#/features/engine/stores'
-import type { EngineServices, NodeRegistry } from '#/features/engine/types'
+import { createFlowPlan, flowCombining, type FlowDeps, type FlowPlan, flowSource, type KindHandlers } from '#/engine/flow'
+import { createMemoryOutputStore } from '#/engine/memory-output-store'
+import type { RunHost } from '#/engine/runner'
+import type { StepCache } from '#/engine/step-cache'
+import { createMemorySpillStore, type OutputStore } from '#/engine/stores'
+import type { EngineServices, NodeRegistry } from '#/engine/types'
 
 export interface InlineHostOptions {
   registry: NodeRegistry

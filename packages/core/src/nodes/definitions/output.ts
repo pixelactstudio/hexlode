@@ -1,29 +1,11 @@
-import { z } from 'zod'
-import { union } from '#/features/engine/item-types'
-import type { ImageFormat } from '#/features/engine/types'
-import { fileBytes, isFileItem } from '#/features/file-items/file-item'
-import { asImage, codecsOf, fileOf, keptFormat, keptTypes } from '#/features/images/image-item'
-import { ALL_ITEM_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { encodeCost } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
+import { outputEntry } from '@hexlode/format'
+import type { ImageFormat } from '#/engine/types'
+import { fileBytes, isFileItem } from '#/file-items/file-item'
+import { asImage, codecsOf, fileOf, keptFormat } from '#/images/image-item'
+import { encodeCost } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
-export const outputNode = defineNode({
-  type: 'output',
-  label: 'Output',
-  category: 'output',
-  description: 'Saves items, passes them on, and delivers a ZIP or folder.',
-  cacheable: false,
-  delivers: true,
-  privateSettings: ['archiveName'],
-  schema: z.object({
-    destination: z.enum(['zip', 'folder']).default('zip'),
-    autoDownload: z.boolean().default(false),
-    archiveName: z.string().max(120).default('hexlode'),
-  }),
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_ITEM_TYPES,
-  // A HEIC image whose pixels changed is saved, and passed on, as JPEG or PNG.
-  produces: (_settings, input) => union([input, keptTypes(input)]),
+export const outputNode = defineNode(outputEntry, {
   simulate: (_settings, meta) => [{ port: 'out', meta }],
   cost: (_settings, meta, state) =>
     state.encoded || meta.kind !== 'image'

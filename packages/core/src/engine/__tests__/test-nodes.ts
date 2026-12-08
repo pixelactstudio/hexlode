@@ -2,14 +2,9 @@
  * Test-only node types. They prove engine behaviour that later node batches need (data and
  * document items, one item to many, many items to one) without adding those nodes to the product.
  */
-import type {
-  AnyNodeDefinition,
-  Item,
-  ItemMeta,
-  ItemType,
-  ItemTypeSet,
-  NodeRegistry,
-} from '#/features/engine/types'
+import { z } from 'zod'
+
+import type { AnyNodeDefinition, Item, ItemMeta, ItemType, ItemTypeSet, NodeRegistry } from '#/engine/types'
 
 export const IMAGE_TYPES: ItemTypeSet = new Set<ItemType>([
   'image:jpeg',
@@ -61,6 +56,7 @@ export function defineTestNode(options: TestNodeOptions): AnyNodeDefinition {
     hasInput: options.hasInput ?? true,
     mode: options.mode ?? 'each',
     cacheable: options.cacheable ?? true,
+    schema: z.record(z.string(), z.unknown()),
     defaults: {},
     parseSettings: (value) => ({ ...(value as Record<string, unknown>) }),
     ports: () => ports.map((id) => ({ id, label: id })),

@@ -1,34 +1,14 @@
-import { z } from 'zod'
-
-import { union } from '#/features/engine/item-types'
-import type { Item, ItemMeta, ItemType } from '#/features/engine/types'
-import { fileItem, jsonItem, stemOf, textItem } from '#/features/file-items/file-item'
-import { packIco } from '#/features/file-items/ico'
-import { type Rgba, rgbaOf } from '#/features/images/colour'
-import { canvas, drawOver } from '#/features/images/compose'
-import { asImage, codecsOf, uprightPixelsOf } from '#/features/images/image-item'
-import { crop } from '#/features/images/pixel-ops'
-import type { Codecs, EncodeOptions, ImageItem, Pixels } from '#/features/images/types'
-import { ALL_IMAGE_TYPES, JSON_TYPES, PNG_TYPES, TEXT_TYPES } from '#/features/nodes/constants'
-import { ENCODE_MS_PER_MEGAPIXEL } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-import { colour } from '#/features/nodes/validators'
-
-const schema = z.object({
-  /** Non-square images fit inside the square, or fill it and lose their sides. */
-  fit: z.enum(['contain', 'cover']).default('contain'),
-  /** Space around the image in each icon, in percent of the icon size. */
-  padding: z.number().min(0).max(30).default(0),
-  /** Fills the Apple and maskable icons, which must be opaque. */
-  background: colour('#ffffff'),
-  themeColour: colour('#ffffff'),
-  /** The app name in the web app manifest. The image's name when empty. */
-  name: z.string().max(80).default(''),
-  /** Put before each file name in the manifest and HTML, such as `/icons/`. */
-  path: z.string().max(300).default('/'),
-})
-
-type FaviconSettings = z.infer<typeof schema>
+import { faviconEntry, type FaviconSettings } from '@hexlode/format'
+import type { Item, ItemMeta } from '#/engine/types'
+import { fileItem, jsonItem, stemOf, textItem } from '#/file-items/file-item'
+import { packIco } from '#/file-items/ico'
+import { type Rgba, rgbaOf } from '#/images/colour'
+import { canvas, drawOver } from '#/images/compose'
+import { asImage, codecsOf, uprightPixelsOf } from '#/images/image-item'
+import { crop } from '#/images/pixel-ops'
+import type { Codecs, EncodeOptions, ImageItem, Pixels } from '#/images/types'
+import { ENCODE_MS_PER_MEGAPIXEL } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
 const ICO_SIZES = [16, 32, 48]
 /** Maskable icons keep their content inside the middle 80% circle, so pad by over a fifth. */
@@ -51,8 +31,6 @@ const PNG_ICONS: IconSpec[] = [
   { file: 'favicon-32x32.png', size: 32 },
   { file: 'favicon-16x16.png', size: 16 },
 ]
-
-const ICO_TYPES = new Set<ItemType>(['document:ico'])
 
 /** Oxipng's fast level: on icons it is well over twice as quick for files under 1% larger. */
 const ICON_ENCODE: EncodeOptions = {
@@ -142,16 +120,7 @@ function pngItem(
   }
 }
 
-export const faviconNode = defineNode({
-  type: 'favicon',
-  label: 'Favicon / App icons',
-  category: 'output',
-  description: 'Makes every favicon and app icon size from one image.',
-  privateSettings: ['name', 'path'],
-  schema,
-  ports: () => [{ id: 'out', label: 'Icons and files' }],
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: () => union([ICO_TYPES, PNG_TYPES, JSON_TYPES, TEXT_TYPES]),
+export const faviconNode = defineNode(faviconEntry, {
   cost: () => {
     const pngSides = PNG_ICONS.map((spec) => spec.size)
     const sides = [...pngSides, ...ICO_SIZES.filter((size) => !pngSides.includes(size))]

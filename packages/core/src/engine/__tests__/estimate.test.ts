@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { describeEstimate, estimateRun } from '#/engine/estimate'
+import type { ItemMeta } from '#/engine/types'
+import { chain } from '#/testing/harness'
+import { productRegistry } from '#/nodes/registry'
 
-import { describeEstimate, estimateRun } from '#/features/engine/estimate'
-import { choosePoolSize } from '#/features/engine/pool-size'
-import type { ItemMeta } from '#/features/engine/types'
-import { chain } from '#/features/nodes/__tests__/harness'
-import { productRegistry } from '#/features/nodes/registry'
 
 const TWELVE_MP: ItemMeta = {
   kind: 'image',
@@ -120,23 +119,6 @@ describe('describeEstimate', () => {
     )
     expect(describeEstimate({ encodes: 0, seconds: 0.2 })).toBe(
       'no encodes, a few seconds on this device',
-    )
-  })
-})
-
-describe('choosePoolSize', () => {
-  it('uses the cores but leaves one for the page', () => {
-    expect(choosePoolSize({ cores: 8, deviceMemoryGb: 8, largestDecodeBytes: 1_000_000 })).toBe(7)
-  })
-
-  it('uses fewer workers when large items would not fit in memory', () => {
-    // 12 MP decodes to 48 MB; a worker may need five times that.
-    expect(choosePoolSize({ cores: 16, deviceMemoryGb: 2, largestDecodeBytes: 48_000_000 })).toBe(4)
-  })
-
-  it('always keeps at least one worker', () => {
-    expect(choosePoolSize({ cores: 1, deviceMemoryGb: 0.5, largestDecodeBytes: 400_000_000 })).toBe(
-      1,
     )
   })
 })

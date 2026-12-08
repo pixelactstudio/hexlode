@@ -11,8 +11,8 @@ import {
 } from '@xyflow/react'
 import { X } from 'lucide-react'
 
-import type { ConnectionCheck } from '#/features/engine/compatibility'
-import { FORMAT_LABELS } from '#/features/engine/item-types'
+import type { ConnectionCheck } from '@hexlode/core/engine'
+import { FORMAT_LABELS } from '@hexlode/format'
 import type { ConnectionStats } from '#/features/runs/run-stats'
 import { FlowDots, formatRate, useConnectionFlow } from '#/features/studio/run-visuals'
 import { formatBytes, formatCount } from '#/lib/format'

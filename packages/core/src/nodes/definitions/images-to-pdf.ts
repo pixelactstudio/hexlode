@@ -1,12 +1,10 @@
-import { z } from 'zod'
-import type { ItemType } from '#/features/engine/types'
-import { fileItem, stemOf } from '#/features/file-items/file-item'
-import { createPdfWriter, deflate, jpegComponents, type PdfImage } from '#/features/file-items/pdf'
-import { flatten } from '#/features/images/compose'
-import { asImage, codecsOf, uprightPixelsOf } from '#/features/images/image-item'
-import type { Codecs, ImageItem, Pixels } from '#/features/images/types'
-import { ALL_IMAGE_TYPES, OUTPUT_PORT } from '#/features/nodes/constants'
-import { defineNode } from '#/features/nodes/define-node'
+import { fileItem, stemOf } from '#/file-items/file-item'
+import { createPdfWriter, deflate, jpegComponents, type PdfImage } from '#/file-items/pdf'
+import { flatten } from '#/images/compose'
+import { asImage, codecsOf, uprightPixelsOf } from '#/images/image-item'
+import type { Codecs, ImageItem, Pixels } from '#/images/types'
+import { imagesToPdfEntry, type ImagesToPdfSettings } from '@hexlode/format'
+import { defineNode } from '#/nodes/define-node'
 
 const PAPER = {
   a4: { width: 595.28, height: 841.89 },
@@ -15,21 +13,6 @@ const PAPER = {
 /** Points per pixel when a page takes the image's size: 72 points per inch at 96 pixels. */
 const POINTS_PER_PIXEL = 0.75
 const POINTS_PER_MILLIMETRE = 72 / 25.4
-const PDF_TYPES = new Set<ItemType>(['document:pdf'])
-
-const schema = z.object({
-  /** Paper sizes, or each page the size of its image. */
-  pageSize: z.enum(['a4', 'letter', 'image']).default('a4'),
-  /** Auto turns paper sideways for images wider than tall. */
-  orientation: z.enum(['auto', 'portrait', 'landscape']).default('auto'),
-  margin: z.number().min(0).max(50).default(10),
-  /** JPEG files go in as they are. Others are encoded as JPEG, or kept exact as lossless. */
-  compression: z.enum(['jpeg', 'lossless']).default('jpeg'),
-  quality: z.number().int().min(1).max(100).default(85),
-  name: z.string().max(120).default('images'),
-})
-
-type PdfSettings = z.infer<typeof schema>
 
 /** The JPEG file itself, when a PDF can show it as it is: upright, grey or RGB. */
 function embeddableJpeg(item: ImageItem): PdfImage | undefined {
@@ -49,7 +32,7 @@ function embeddableJpeg(item: ImageItem): PdfImage | undefined {
 
 async function encodePixels(
   pixels: Pixels,
-  settings: PdfSettings,
+  settings: ImagesToPdfSettings,
   codecs: Codecs,
 ): Promise<PdfImage> {
   // Pages are white, so transparency becomes white.
@@ -75,7 +58,7 @@ async function encodePixels(
 }
 
 /** The page for an image and the box the image fills, centred inside the margins. */
-function layout(image: PdfImage, settings: PdfSettings) {
+function layout(image: PdfImage, settings: ImagesToPdfSettings) {
   const margin = settings.margin * POINTS_PER_MILLIMETRE
   if (settings.pageSize === 'image') {
     const width = image.width * POINTS_PER_PIXEL
@@ -101,17 +84,7 @@ function layout(image: PdfImage, settings: PdfSettings) {
   }
 }
 
-export const imagesToPdfNode = defineNode({
-  type: 'images-to-pdf',
-  label: 'Images to PDF',
-  category: 'output',
-  description: 'Combines images into one PDF.',
-  mode: 'all',
-  privateSettings: ['name'],
-  schema,
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: () => PDF_TYPES,
+export const imagesToPdfNode = defineNode(imagesToPdfEntry, {
   async run(input, settings, context) {
     if (input.mode !== 'all') throw new Error('Images to PDF waits for every item.')
     const codecs = codecsOf(context)

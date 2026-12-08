@@ -1,5 +1,5 @@
-import { ascii, asciiBytes, concatBytes, u32be, viewOf } from '#/features/images/metadata/bytes'
-import type { ImageMetadata, MetadataPart } from '#/features/images/metadata/types'
+import { ascii, asciiBytes, concatBytes, u32be, viewOf } from '#/images/metadata/bytes'
+import type { ImageMetadata, MetadataPart } from '#/images/metadata/types'
 
 const SIGNATURE_BOX = Uint8Array.from([
   0, 0, 0, 0x0c, 0x4a, 0x58, 0x4c, 0x20, 0x0d, 0x0a, 0x87, 0x0a,

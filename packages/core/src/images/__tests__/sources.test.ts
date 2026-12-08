@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vite-plus/test'
+import { ALL_IMAGE_TYPES, typesOf } from '@hexlode/format'
+import { HEADER_READ_BYTES } from '#/image-input/constants'
+import { prepareSources } from '#/images/sources'
 
-import { ALL_IMAGE_TYPES, typesOf } from '#/features/engine/item-types'
-import { HEADER_READ_BYTES } from '#/features/image-input/constants'
-import { prepareSources } from '#/features/runs/sources'
 
 function file(name: string, as = name) {
   const bytes = readFileSync(new URL(`../../images/__tests__/fixtures/${name}`, import.meta.url))

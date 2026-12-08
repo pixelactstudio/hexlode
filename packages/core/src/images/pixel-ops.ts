@@ -1,4 +1,4 @@
-import type { Pixels } from '#/features/images/types'
+import type { Pixels } from '#/images/types'
 
 function blank(width: number, height: number): Pixels {
   return { data: new Uint8ClampedArray(width * height * 4), width, height }

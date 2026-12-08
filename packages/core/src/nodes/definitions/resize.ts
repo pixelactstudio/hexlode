@@ -1,32 +1,9 @@
-import { z } from 'zod'
-
-import type { ItemMeta } from '#/features/engine/types'
-import { asImage, codecsOf, pixelsOf, withPixels } from '#/features/images/image-item'
-import { crop } from '#/features/images/pixel-ops'
-import {
-  ALL_IMAGE_TYPES,
-  DEFAULT_LONGEST_EDGE,
-  MAX_RESIZE_DIMENSION,
-  OUTPUT_PORT,
-} from '#/features/nodes/constants'
-import { pixelCost, RESIZE_MS_PER_MEGAPIXEL } from '#/features/nodes/cost'
-import { defineNode } from '#/features/nodes/define-node'
-
-const dimension = (value: number) =>
-  z.number().int().min(1).max(MAX_RESIZE_DIMENSION).default(value)
-
-const schema = z.object({
-  mode: z.enum(['longestEdge', 'width', 'height', 'percent', 'box']).default('longestEdge'),
-  longestEdge: dimension(DEFAULT_LONGEST_EDGE),
-  width: dimension(1920),
-  height: dimension(1080),
-  percent: z.number().min(1).max(1000).default(50),
-  fit: z.enum(['fit', 'fill', 'exact']).default('fit'),
-  method: z.enum(['lanczos3', 'mitchell', 'catrom', 'triangle']).default('lanczos3'),
-  allowUpscale: z.boolean().default(false),
-})
-
-export type ResizeSettings = z.infer<typeof schema>
+import type { ItemMeta } from '#/engine/types'
+import { asImage, codecsOf, pixelsOf, withPixels } from '#/images/image-item'
+import { crop } from '#/images/pixel-ops'
+import { resizeEntry, type ResizeSettings } from '@hexlode/format'
+import { pixelCost, RESIZE_MS_PER_MEGAPIXEL } from '#/engine/cost'
+import { defineNode } from '#/nodes/define-node'
 
 export interface ResizePlan {
   /** Size to scale to. */
@@ -101,16 +78,7 @@ function finalSize(plan: ResizePlan) {
   return plan.crop ? { width: plan.crop.width, height: plan.crop.height } : plan
 }
 
-export const resizeNode = defineNode({
-  type: 'resize',
-  label: 'Resize',
-  category: 'size',
-  description:
-    'Resizes by width, height, percent or longest edge, with fit, fill or exact modes and a choice of resampling method.',
-  schema,
-  ports: () => OUTPUT_PORT,
-  accepts: () => ALL_IMAGE_TYPES,
-  produces: (_settings, input) => input,
+export const resizeNode = defineNode(resizeEntry, {
   simulate: (settings, meta) => {
     const size = finalSize(planStoredResize(settings, meta))
     return [{ port: 'out', meta: { ...meta, ...size, size: undefined } }]

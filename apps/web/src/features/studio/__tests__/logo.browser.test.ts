@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { decodeFile, fixtureBytes, near, pixelAt } from '#/features/nodes/__tests__/harness'
+import { decodeFile, fixtureBytes, near, pixelAt } from '@hexlode/core/testing'
 import { readLogo } from '#/features/studio/logo'
-import { base64ToBytes } from '#/lib/base64'
+import { base64ToBytes } from '@hexlode/format'
 
 describe('choosing a logo', () => {
   it('draws an SVG logo to a PNG at 1024 pixels on its longest edge', async () => {
