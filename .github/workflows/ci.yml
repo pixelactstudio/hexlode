@@ -28,6 +28,13 @@ env:
   # Turbo's remote cache is optional: without the token it caches on the runner only.
   TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
   TURBO_TEAM: ${{ secrets.TURBO_TOKEN != '' && vars.TURBO_TEAM || '' }}
+  # Only runs on main write the shared remote cache; every other run, which may run a branch's
+  # code, only reads it.
+  TURBO_CACHE: ${{ github.ref == 'refs/heads/main' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+  # Runs on main sign what they upload and refuse what is not signed with the key, which no other
+  # run is given. Without the secret, nothing is signed.
+  TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
+  TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
 
 jobs:
   plan:
