@@ -1,4 +1,5 @@
 import {
+  hubNodesArchiveRoute,
   hubNodesDownloadRoute,
   hubNodesGetRoute,
   hubNodesListRoute,
@@ -14,6 +15,7 @@ import { IMMUTABLE_CACHE_CONTROL } from "../../constants";
 import { AppError, ConflictError, NotFoundError, PayloadTooLargeError } from "../../lib/errors";
 import { createRouter, defineRoute, implementRoute } from "../../lib/hono";
 import { requireCaller, requirePrincipal } from "../../middleware/principal";
+import { archiveNode } from "./hub-nodes.commands";
 import { presentNode } from "./hub-nodes.presenter";
 import { findNode, findNodeModule, listNodes } from "./hub-nodes.queries";
 import { inspectModuleIsolated } from "./verify-module";
@@ -22,6 +24,7 @@ const listRoute = implementRoute(hubNodesListRoute, [] as const);
 const getRoute = implementRoute(hubNodesGetRoute, [] as const);
 const uploadRoute = implementRoute(hubNodesUploadRoute, [requireCaller] as const);
 const downloadRoute = implementRoute(hubNodesDownloadRoute, [] as const);
+const archiveRoute = implementRoute(hubNodesArchiveRoute, [requireCaller] as const);
 
 /**
  * Checks a module against custom node ABI version 1 and reads its manifest from it. A refused
@@ -91,6 +94,15 @@ export function createHubNodeRoutes(database: Database) {
       const row = await findNode(database, sha256);
       if (!row) throw new NotFoundError("Custom node");
       return c.json(presentNode(row), 201);
+    }),
+
+    defineRoute(archiveRoute, async (c) => {
+      const caller = requirePrincipal(c.get("principal"));
+      const { sha256 } = c.req.valid("param");
+      await archiveNode(database, sha256, caller.userId);
+      const row = await findNode(database, sha256);
+      if (!row) throw new NotFoundError("Custom node");
+      return c.json(presentNode(row), 200);
     }),
 
     defineRoute(downloadRoute, async (c) => {

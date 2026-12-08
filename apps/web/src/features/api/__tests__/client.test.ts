@@ -21,6 +21,7 @@ function summary(slug: string) {
     description: 'Resize and convert to WebP.',
     visibility: 'public',
     isTool: false,
+    nodeCount: 4,
     starCount: 3,
     owner: { id: 'user-1', name: 'Ada' },
     forkedFrom: null,

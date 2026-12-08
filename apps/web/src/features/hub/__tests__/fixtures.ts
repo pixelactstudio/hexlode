@@ -22,6 +22,7 @@ export function hubSummary(index: number, overrides: Partial<HubPipelineSummary>
     description: `Does thing ${index}`,
     visibility: 'public',
     isTool: false,
+    nodeCount: 6,
     starCount: index,
     owner: { id: 'user-1', name: 'Ada' },
     forkedFrom: null,

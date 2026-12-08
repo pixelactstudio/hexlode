@@ -16,7 +16,11 @@ afterEach(() => {
 
 /** A Hub of two pages, filtered by `q` on the title. */
 function hubApi() {
-  const all = [hubSummary(1, { title: 'Web photos' }), hubSummary(2, { title: 'Print photos' }), hubSummary(3, { title: 'Icons', isTool: true })]
+  const all = [
+    hubSummary(1, { title: 'Web photos' }),
+    hubSummary(2, { title: 'Print photos', nodeCount: 1 }),
+    hubSummary(3, { title: 'Icons', isTool: true }),
+  ]
   return mockApi([
     {
       method: 'GET',
@@ -36,12 +40,14 @@ const titles = (container: HTMLElement) =>
   ['Web photos', 'Print photos', 'Icons'].filter((title) => container.textContent?.includes(title))
 
 describe('the Hub page', () => {
-  it('lists pipelines with their owner and stars, and loads the next page from the cursor', async () => {
+  it('lists pipelines with their owner, node count and stars, and loads the next page from the cursor', async () => {
     const api = hubApi()
     const { container, unmount } = renderWithApi(createElement(HubPage), { apiUrl: API_URL, fetch: api.fetch })
     cleanup = unmount
     await vi.waitFor(() => expect(titles(container)).toEqual(['Web photos', 'Print photos']), WAIT)
     expect(container.textContent).toContain('by Ada')
+    expect(container.textContent).toContain('6 nodes')
+    expect(container.textContent).toContain('1 node')
     expect(container.querySelector('a[href="/hub/pipeline-1"]')).not.toBeNull()
     const first = new URL(api.requests[0]?.url ?? '')
     expect(first.searchParams.get('sort')).toBe('recent')

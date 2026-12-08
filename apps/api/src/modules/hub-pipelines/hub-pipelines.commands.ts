@@ -1,17 +1,18 @@
-import type { PipelineFile } from "@hexlode/api-contract/hub/pipeline-file";
+import type { HubPipelineFile } from "@hexlode/api-contract/hub/pipeline-file";
 import type {
   ForkHubPipelineBody,
   HubPipelineVisibility,
   UpdateHubPipelineBody,
 } from "@hexlode/api-contract/hub/hub-pipelines.validators";
 import { and, eq, isNull, sql } from "@hexlode/database";
-import type { Database } from "@hexlode/database/client";
+import type { Database, Transaction } from "@hexlode/database/client";
 import { hubPipeline, hubStar } from "@hexlode/database/schema";
 
 import { SLUG_CREATE_ATTEMPTS } from "../../constants";
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from "../../lib/errors";
 import type { PipelineAccessRow } from "./hub-pipelines.queries";
 import { findReadablePipeline } from "./hub-pipelines.queries";
+import { storablePipelineFile } from "./pipeline-file";
 import { createSlug } from "./slug";
 
 export interface NewPipeline {
@@ -19,13 +20,9 @@ export interface NewPipeline {
   title: string;
   description: string;
   visibility: HubPipelineVisibility;
-  pipeline: PipelineFile | Record<string, unknown>;
+  /** A file already checked and migrated by `storablePipelineFile`, or copied from a stored one. */
+  pipeline: HubPipelineFile | Record<string, unknown>;
   forkOf?: string;
-}
-
-function toolOf(pipeline: PipelineFile | Record<string, unknown>): Record<string, unknown> | null {
-  const tool = (pipeline as { tool?: unknown }).tool;
-  return tool !== null && typeof tool === "object" ? (tool as Record<string, unknown>) : null;
 }
 
 /** Inserts a pipeline under a fresh slug, retrying on the rare suffix collision. Returns its id. */
@@ -39,8 +36,7 @@ export async function insertPipeline(database: Database, values: NewPipeline): P
         title: values.title,
         description: values.description,
         visibility: values.visibility,
-        pipeline: values.pipeline as Record<string, unknown>,
-        tool: toolOf(values.pipeline),
+        pipeline: values.pipeline,
         forkOf: values.forkOf ?? null,
       })
       .onConflictDoNothing({ target: hubPipeline.slug })
@@ -64,13 +60,14 @@ async function requireOwnedPipeline(database: Database, slug: string, callerId: 
 
 export async function updatePipeline(database: Database, slug: string, callerId: string, body: UpdateHubPipelineBody) {
   const row = await requireOwnedPipeline(database, slug, callerId);
+  const pipeline = body.pipeline === undefined ? undefined : await storablePipelineFile(database, body.pipeline);
   await database
     .update(hubPipeline)
     .set({
       ...(body.title !== undefined ? { title: body.title } : {}),
       ...(body.description !== undefined ? { description: body.description } : {}),
       ...(body.visibility !== undefined ? { visibility: body.visibility } : {}),
-      ...(body.pipeline !== undefined ? { pipeline: body.pipeline as Record<string, unknown>, tool: toolOf(body.pipeline) } : {}),
+      ...(pipeline !== undefined ? { pipeline } : {}),
       updatedAt: sql`now()`,
     })
     .where(and(eq(hubPipeline.id, row.id), eq(hubPipeline.ownerId, callerId)));
@@ -98,7 +95,20 @@ export interface StarState {
   starCount: number;
 }
 
-/** Adds the caller's star and the count in one transaction, so the count always matches the rows. */
+async function starCountOf(tx: Transaction, pipelineId: string): Promise<number> {
+  const [row] = await tx
+    .select({ starCount: hubPipeline.starCount })
+    .from(hubPipeline)
+    .where(eq(hubPipeline.id, pipelineId))
+    .limit(1);
+  if (!row) throw new NotFoundError("Pipeline");
+  return row.starCount;
+}
+
+/**
+ * Adds the caller's star. A trigger on `hub_star` counts it into `star_count` in the same statement,
+ * so the count read back in the transaction includes it.
+ */
 export async function starPipeline(database: Database, slug: string, callerId: string): Promise<StarState> {
   const row = await requireStarrablePipeline(database, slug, callerId);
   return database.transaction(async (tx) => {
@@ -108,13 +118,7 @@ export async function starPipeline(database: Database, slug: string, callerId: s
       .onConflictDoNothing()
       .returning({ pipelineId: hubStar.pipelineId });
     if (!inserted) throw new ConflictError("ALREADY_STARRED", "You have already starred this pipeline");
-    const [updated] = await tx
-      .update(hubPipeline)
-      .set({ starCount: sql`${hubPipeline.starCount} + 1` })
-      .where(eq(hubPipeline.id, row.id))
-      .returning({ starCount: hubPipeline.starCount });
-    if (!updated) throw new NotFoundError("Pipeline");
-    return { starred: true, starCount: updated.starCount };
+    return { starred: true, starCount: await starCountOf(tx, row.id) };
   });
 }
 
@@ -126,13 +130,7 @@ export async function unstarPipeline(database: Database, slug: string, callerId:
       .where(and(eq(hubStar.userId, callerId), eq(hubStar.pipelineId, row.id)))
       .returning({ pipelineId: hubStar.pipelineId });
     if (!deleted) throw new ConflictError("NOT_STARRED", "You have not starred this pipeline");
-    const [updated] = await tx
-      .update(hubPipeline)
-      .set({ starCount: sql`greatest(${hubPipeline.starCount} - 1, 0)` })
-      .where(eq(hubPipeline.id, row.id))
-      .returning({ starCount: hubPipeline.starCount });
-    if (!updated) throw new NotFoundError("Pipeline");
-    return { starred: false, starCount: updated.starCount };
+    return { starred: false, starCount: await starCountOf(tx, row.id) };
   });
 }
 

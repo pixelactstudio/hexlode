@@ -15,6 +15,13 @@
       "when": 1796774460000,
       "tag": "0001_accounts_hub_and_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796774520000,
+      "tag": "0002_hub_file_star_count_and_key_limit",
+      "breakpoints": true
     }
   ]
 }

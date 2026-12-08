@@ -15,23 +15,14 @@ export const HUB_PIPELINE_DESCRIPTION_MAX_LENGTH = 500;
 export const HUB_PIPELINE_SLUG_MAX_LENGTH = 64;
 export const HUB_PIPELINE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** Pipeline files as the Hub stores them. */
-export const PIPELINE_FILE_FORMAT = "hexlode-pipeline";
-export const PIPELINE_FILE_VERSIONS = [1, 2] as const;
+/**
+ * Pipeline files as the Hub stores them. Their shape and every other limit come from
+ * `@hexlode/format`; the Hub adds a cap on the serialized size, so a watermark logo cannot fill a row.
+ */
 export const PIPELINE_FILE_MAX_BYTES = 256 * 1024;
-export const PIPELINE_NAME_MAX_LENGTH = 80;
-export const PIPELINE_MAX_NODES = 200;
-export const PIPELINE_MAX_CONNECTIONS = 400;
-export const PIPELINE_ID_MAX_LENGTH = 80;
-export const PIPELINE_PORT_MAX_LENGTH = 40;
+/** Custom-node manifests share the format's limits on setting keys and labels. */
 export const PIPELINE_SETTING_KEY_MAX_LENGTH = 80;
-export const PIPELINE_MAX_SETTINGS_PER_NODE = 64;
-export const PIPELINE_TOOL_MAX_PINNED = 32;
 export const PIPELINE_TOOL_LABEL_MAX_LENGTH = 80;
-export const PIPELINE_MAX_CUSTOM_NODES = 32;
-export const PIPELINE_COORDINATE_LIMIT = 1_000_000;
-/** Built-in node types are kebab-case words; custom nodes are named by the SHA-256 of their module. */
-export const PIPELINE_NODE_TYPE_PATTERN = /^(?:[a-z][a-z0-9-]{0,39}|custom:[0-9a-f]{64})$/;
 
 /** Custom nodes. Their manifests are described by `customNodeManifestSchema` in `@hexlode/format`. */
 export const HUB_NODE_MODULE_MAX_BYTES = 4 * 1024 * 1024;

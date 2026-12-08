@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { API_URL, button, inputLabelled, link, mockApi, renderWithApi, typeInto } from '#/features/api/__tests__/render'
 import { PublishToHubDialog } from '#/features/hub/publish-to-hub-dialog'
+import { exportPipelineFile } from '@hexlode/format'
 
 import { hubPipeline, webReadyPhotos } from './fixtures'
 
@@ -49,10 +50,10 @@ describe('publishing to the Hub', () => {
 
     await vi.waitFor(() => expect(inputLabelled('Link')?.value.endsWith('/hub/my-photos')).toBe(true), WAIT)
     const post = api.requests.find((request) => request.method === 'POST')
-    const body = (await post?.json()) as { title: string; visibility: string; pipeline: { nodes: unknown[] } }
+    const body = (await post?.json()) as { title: string; visibility: string; pipeline: unknown }
     expect(body.title).toBe('My photos')
     expect(body.visibility).toBe('public')
-    expect(body.pipeline.nodes).toHaveLength(named.pipeline.nodes.length)
+    expect(body.pipeline).toEqual(JSON.parse(exportPipelineFile(named)))
     expect(post?.credentials).toBe('include')
   })
 

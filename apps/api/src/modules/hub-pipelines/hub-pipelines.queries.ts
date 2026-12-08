@@ -23,13 +23,23 @@ function starredBy(callerId: string | null): SQL<boolean> {
   return sql<boolean>`exists (select 1 from ${hubStar} where ${hubStar.userId} = ${callerId} and ${hubStar.pipelineId} = ${hubPipeline.id})`;
 }
 
+/*
+ * Whether a pipeline is a tool and how many nodes it has are read from its file, the one place the
+ * Hub keeps them, so they can never disagree with what the pipeline opens as.
+ */
+const isToolColumn = sql<boolean>`(${hubPipeline.pipeline} -> 'tool') is not null`.mapWith(Boolean);
+const nodeCountColumn = sql<number>`coalesce(jsonb_array_length(${hubPipeline.pipeline} -> 'pipeline' -> 'nodes'), 0)`.mapWith(
+  Number,
+);
+
 const summaryColumns = {
   id: hubPipeline.id,
   slug: hubPipeline.slug,
   title: hubPipeline.title,
   description: hubPipeline.description,
   visibility: hubPipeline.visibility,
-  tool: hubPipeline.tool,
+  isTool: isToolColumn,
+  nodeCount: nodeCountColumn,
   starCount: hubPipeline.starCount,
   ownerId: hubPipeline.ownerId,
   ownerName: user.name,

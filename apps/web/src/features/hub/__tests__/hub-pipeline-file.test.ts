@@ -4,17 +4,24 @@ import { PIPELINE_FILE_MAX_BYTES } from '@hexlode/api-contract/client'
 
 import { fromHubPipelineFile, HubPipelineFileError, toHubPipelineFile } from '#/features/hub/hub-pipeline-file'
 import { productRegistry } from '@hexlode/core/nodes'
+import { exportPipelineFile, type NamedPipeline } from '@hexlode/format'
 
 import { webReadyPhotos } from './fixtures'
 
 const named = webReadyPhotos()
 
+/** The template as a tool that pins the width of its Resize node. */
+function asTool(): NamedPipeline {
+  const resize = named.pipeline.nodes.find((node) => node.type === 'resize')
+  if (!resize) throw new Error('The template has no Resize node')
+  return { ...named, tool: { title: 'Web-ready', pinned: [{ node: resize.id, setting: 'longestEdge', label: 'Size' }] } }
+}
+
 describe('the Hub pipeline file', () => {
-  it('puts the nodes and connections at the top level, as the Hub stores them', () => {
+  it('is the .hexlode file the app writes', () => {
     const file = toHubPipelineFile(named)
-    expect(file).toMatchObject({ format: 'hexlode-pipeline', name: 'Web-ready photos' })
-    expect(file).not.toHaveProperty('pipeline')
-    expect(file.nodes.map((node) => node.type)).toEqual([
+    expect(file).toEqual(JSON.parse(exportPipelineFile(named)))
+    expect(file.pipeline.nodes.map((node) => node.type)).toEqual([
       'files',
       'rotate',
       'resize',
@@ -22,12 +29,22 @@ describe('the Hub pipeline file', () => {
       'convert',
       'output',
     ])
-    expect(file.connections).toHaveLength(5)
+    expect(file.pipeline.connections).toHaveLength(5)
   })
 
-  it('reads a Hub file back as the same pipeline', () => {
-    const back = fromHubPipelineFile(toHubPipelineFile(named), productRegistry)
+  it('keeps the tool and the custom nodes the pipeline needs', () => {
+    const tool = asTool()
+    const requires = { customNodes: [{ id: 'posterize', sha256: 'a'.repeat(64) }] }
+    const file = toHubPipelineFile({ ...tool, requires })
+    expect(file.tool).toEqual(tool.tool)
+    expect(file.requires).toEqual(requires)
+  })
+
+  it('reads a Hub file back as the same pipeline, pins included', () => {
+    const tool = asTool()
+    const back = fromHubPipelineFile(toHubPipelineFile(tool), productRegistry)
     expect(back.name).toBe(named.name)
+    expect(back.tool).toEqual(tool.tool)
     expect(back.pipeline.connections).toEqual(named.pipeline.connections)
     expect(back.pipeline.nodes.map(({ id, type, settings }) => ({ id, type, settings }))).toEqual(
       named.pipeline.nodes.map(({ id, type, settings }) => ({ id, type, settings })),

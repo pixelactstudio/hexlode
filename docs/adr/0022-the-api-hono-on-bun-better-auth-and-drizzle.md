@@ -45,9 +45,19 @@ database and accounts code is no longer dormant, and it moved out of the web app
 - **Custom nodes are content-addressed.** A module is stored once under the SHA-256 of its bytes,
   so downloads are cacheable forever and served to any origin without credentials. The upload is
   checked against the custom node ABI and the manifest stored is the one the module reports
-  (ADR 0023).
-- **Pipeline files are checked for structure only** at the API, by a boundary schema in the contract
-  package. The format package will replace it, so the API, the app and the CLI share one parser.
+  (ADR 0023). An owner can archive a node: it leaves the list, but its metadata and module stay
+  readable by hash and pipelines may still list it, so pipelines that use it keep working.
+- **The Hub stores the `.hexlode` file as it is.** The contract reads pipeline files with the
+  schema from `@hexlode/format`, and the API migrates each file to the current version and checks it
+  with the format's own parser (node types, settings, ports, loops, tool pins, listed custom nodes)
+  before it stores the file the format writes back. Every custom node in `requires` must be in
+  `hub_node`. The file is the only copy of the tool and the graph: lists read `isTool` and the node
+  count from it.
+- **Counts and limits are held by the database.** A trigger on `hub_star` keeps
+  `hub_pipeline.star_count` in step with the star rows, whoever deletes them, a deleted user
+  included. A trigger on `apikey` takes a per-user advisory lock and refuses a key past the limit
+  of 20, so concurrent requests cannot beat it; the route's own check answers the common case with
+  a clear 409.
 - **Logs are JSON lines** with route patterns, statuses, timings and error names and codes. They
   never carry bodies, query strings, credentials or error messages.
 - **Workspaces import each other by package name and their own files by relative path.** The `#/*`
@@ -61,5 +71,5 @@ database and accounts code is no longer dormant, and it moved out of the web app
 - `compose.yaml` runs the web app on port 3000, the API on 8787 and Postgres 17 with a volume.
 - The API image runs as an unprivileged user and migrates before it serves. A separate
   `native-addon` build stage is reserved for the Node-API build of the Rust image engine.
-- A user's deletion removes their stars without lowering the `star_count` of the pipelines they
-  starred, until a periodic recount or a trigger keeps the two in step.
+- The limit of 20 API keys is written in both `API_KEY_MAX_PER_USER` and the `apikey` trigger;
+  changing it takes a migration as well as the constant.

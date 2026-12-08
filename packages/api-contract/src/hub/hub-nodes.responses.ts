@@ -17,6 +17,9 @@ export const HubNodeSchema = z
     sizeBytes: z.number().int().positive(),
     owner: HubAuthorSchema,
     createdAt: z.iso.datetime({ offset: true }),
+    archivedAt: z.iso.datetime({ offset: true }).nullable().openapi({
+      description: "When the owner archived the node. Archived nodes leave the list but stay readable by their hash.",
+    }),
   })
   .strict()
   .openapi("HubNode");

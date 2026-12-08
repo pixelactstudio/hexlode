@@ -24,6 +24,7 @@ const metadataColumns = {
   ownerId: hubNode.ownerId,
   ownerName: user.name,
   createdAt: hubNode.createdAt,
+  archivedAt: hubNode.archivedAt,
   createdAtText: sql<string>`${hubNode.createdAt}::text`,
 };
 
@@ -52,18 +53,14 @@ export async function listNodes(database: Database, query: HubNodeListQuery) {
   };
 }
 
+/** A node by its hash, archived or not: pipelines that use an archived node still need it. */
 export async function findNode(database: Database, sha256: string): Promise<HubNodeRow | null> {
-  const [row] = await selectMetadata(database)
-    .where(and(eq(hubNode.sha256, sha256), isNull(hubNode.archivedAt)))
-    .limit(1);
+  const [row] = await selectMetadata(database).where(eq(hubNode.sha256, sha256)).limit(1);
   return row ?? null;
 }
 
+/** A node's module by its hash, archived or not, for the same reason. */
 export async function findNodeModule(database: Database, sha256: string): Promise<Uint8Array | null> {
-  const [row] = await database
-    .select({ module: hubNode.module })
-    .from(hubNode)
-    .where(and(eq(hubNode.sha256, sha256), isNull(hubNode.archivedAt)))
-    .limit(1);
+  const [row] = await database.select({ module: hubNode.module }).from(hubNode).where(eq(hubNode.sha256, sha256)).limit(1);
   return row?.module ?? null;
 }

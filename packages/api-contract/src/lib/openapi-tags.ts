@@ -16,7 +16,7 @@ export const OPENAPI_TAGS: readonly { name: OpenApiTagName; description: string 
   },
   {
     name: OPENAPI_TAG_NAMES.hubNodes,
-    description: "Publish and download custom nodes: WebAssembly modules addressed by their SHA-256.",
+    description: "Publish, archive and download custom nodes: WebAssembly modules addressed by their SHA-256.",
   },
   {
     name: OPENAPI_TAG_NAMES.apiKeys,

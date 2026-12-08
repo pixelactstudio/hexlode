@@ -84,7 +84,7 @@ function PipelineDetails({ pipeline }: { pipeline: HubPipeline }) {
   const navigate = useNavigate()
   const opened = useOpened(pipeline)
   const [actionError, setActionError] = useState<string | null>(null)
-  const nodeCount = pipeline.pipeline.nodes.length
+  const { nodeCount } = pipeline
 
   const openAsTool = async (named: NamedPipeline) => {
     setActionError(null)

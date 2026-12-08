@@ -14,5 +14,6 @@ export function presentNode(row: HubNodeRow): HubNode {
     sizeBytes: row.sizeBytes,
     owner: { id: row.ownerId, name: row.ownerName },
     createdAt: row.createdAt.toISOString(),
+    archivedAt: row.archivedAt?.toISOString() ?? null,
   });
 }

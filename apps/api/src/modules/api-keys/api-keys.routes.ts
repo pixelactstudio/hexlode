@@ -44,6 +44,15 @@ function presentKey(row: VisibleKeyRow): ApiKey {
   });
 }
 
+async function keyCountOf(database: Database, userId: string): Promise<number> {
+  const [row] = await database.select({ total: count() }).from(apikey).where(eq(apikey.referenceId, userId));
+  return row?.total ?? 0;
+}
+
+function keyLimitError() {
+  return new ConflictError("API_KEY_LIMIT", `You can have at most ${API_KEY_MAX_PER_USER} API keys`);
+}
+
 async function findOwnKey(database: Database, keyId: string, userId: string) {
   const [row] = await database
     .select(visibleColumns)
@@ -69,21 +78,27 @@ export function createApiKeyRoutes(database: Database) {
     defineRoute(createRoute, async (c) => {
       const caller = requirePrincipal(c.get("principal"));
       const body = c.req.valid("json");
-      const [existing] = await database
-        .select({ total: count() })
-        .from(apikey)
-        .where(eq(apikey.referenceId, caller.userId));
-      if ((existing?.total ?? 0) >= API_KEY_MAX_PER_USER) {
-        throw new ConflictError("API_KEY_LIMIT", `You can have at most ${API_KEY_MAX_PER_USER} API keys`);
-      }
+      if ((await keyCountOf(database, caller.userId)) >= API_KEY_MAX_PER_USER) throw keyLimitError();
 
-      const created = await c.get("auth").api.createApiKey({
-        body: {
-          name: body.name,
-          userId: caller.userId,
-          ...(body.expiresInDays === null ? {} : { expiresIn: body.expiresInDays * SECONDS_PER_DAY }),
-        },
-      });
+      /*
+       * The check above answers the common case. Concurrent requests can all pass it, so the
+       * database holds the limit itself: a trigger on `apikey` locks the user and refuses the insert
+       * past the limit (migration 0002). Better Auth reports that refusal as its own error, so a
+       * failure with the user at the limit is the limit.
+       */
+      const created = await c
+        .get("auth")
+        .api.createApiKey({
+          body: {
+            name: body.name,
+            userId: caller.userId,
+            ...(body.expiresInDays === null ? {} : { expiresIn: body.expiresInDays * SECONDS_PER_DAY }),
+          },
+        })
+        .catch(async (error: unknown) => {
+          if ((await keyCountOf(database, caller.userId)) >= API_KEY_MAX_PER_USER) throw keyLimitError();
+          throw error;
+        });
       const row = await findOwnKey(database, created.id, caller.userId);
       if (!row) throw new NotFoundError("API key");
       return c.json(CreatedApiKeySchema.parse({ key: presentKey(row), plaintext: created.key }), 201);

@@ -73,6 +73,7 @@ describe("GET /openapi.json", () => {
         "apiKeysRevoke",
         "composePipeline",
         "healthCheck",
+        "hubNodesArchive",
         "hubNodesDownload",
         "hubNodesGet",
         "hubNodesList",

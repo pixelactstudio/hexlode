@@ -1,8 +1,9 @@
+import { createHash } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { eq } from "@hexlode/database";
 import { db } from "@hexlode/database/client";
-import { hubPipeline, hubStar } from "@hexlode/database/schema";
+import { hubNode, hubPipeline, hubStar, user } from "@hexlode/database/schema";
 import { assertNoSensitiveFields, expectExactKeys, requireResponseRecord } from "@hexlode/testing/assertions";
 
 import type { TestApp, TestPerson } from "../../../__tests__/harness";
@@ -48,6 +49,41 @@ async function publish(person: TestPerson, options: PublishOptions = {}) {
   return readJson(response);
 }
 
+/** A custom node in the Hub, written straight to the table so these tests do not depend on uploads. */
+async function publishedNode(owner: TestPerson, options: { archived?: boolean } = {}) {
+  const module = new TextEncoder().encode(`node ${crypto.randomUUID()}`);
+  const sha256 = createHash("sha256").update(module).digest("hex");
+  await db.insert(hubNode).values({
+    sha256,
+    ownerId: owner.id,
+    name: "Posterize",
+    version: "1.0.0",
+    manifest: { name: "Posterize", version: "1.0.0", description: "", settings: { type: "object", properties: {} } },
+    sizeBytes: module.byteLength,
+    module,
+    archivedAt: options.archived ? new Date() : null,
+  });
+  return sha256;
+}
+
+/** Files, a custom node and Output, listing the custom node in `requires`. */
+function customNodeFile(sha256: string, requires: { id: string; sha256: string }[] = [{ id: "posterize", sha256 }]) {
+  return pipelineFile({
+    pipeline: {
+      nodes: [
+        { id: "files", type: "files", settings: {}, position: { x: 0, y: 0 } },
+        { id: "posterize", type: `custom:${sha256}`, settings: { levels: 4 }, position: { x: 240, y: 0 } },
+        { id: "output", type: "output", settings: {}, position: { x: 480, y: 0 } },
+      ],
+      connections: [
+        { id: "c1", source: "files", sourcePort: "out", target: "posterize" },
+        { id: "c2", source: "posterize", sourcePort: "out", target: "output" },
+      ],
+    },
+    requires: { customNodes: requires },
+  });
+}
+
 async function rowOf(slug: string) {
   const [row] = await db.select().from(hubPipeline).where(eq(hubPipeline.slug, slug));
   return row;
@@ -66,28 +102,131 @@ async function expectError(response: Response, status: number, code: string) {
   const error = requireResponseRecord(body.error);
   expect(Object.keys(error).every((key) => [...ERROR_BODY_KEYS, "details"].includes(key))).toBe(true);
   expect(error.code).toBe(code);
+  return error;
+}
+
+async function publishResponse(person: TestPerson, pipeline: unknown) {
+  return call(app, "/v1/hub/pipelines", { method: "POST", cookie: person.cookie, json: { title: "Checked", pipeline } });
 }
 
 describe("POST /v1/hub/pipelines", () => {
-  it("publishes a pipeline for a signed-in caller", async () => {
+  it("publishes a tool for a signed-in caller and keeps the whole file, pins included", async () => {
     const owner = await signedInPerson("Ada");
-    const body = await publish(owner, { title: "Sharpen & Shrink", pipeline: pipelineFile({ tool: { title: "Shrink", pinned: [{ node: "resize", setting: "width" }] } }) });
+    const tool = { title: "Shrink", description: "Pick a width.", pinned: [{ node: "resize", setting: "width", label: "Width" }] };
+    const file = pipelineFile({ tool });
+    const body = await publish(owner, { title: "Sharpen & Shrink", pipeline: file });
 
     expectPipelineShape(body);
     expect(body).toMatchObject({
       title: "Sharpen & Shrink",
       visibility: "public",
       isTool: true,
+      nodeCount: 3,
       starCount: 0,
       owner: { id: owner.id, name: "Ada" },
       forkedFrom: null,
       starredByMe: false,
       archivedAt: null,
     });
+    expect(body.pipeline).toEqual(file);
     expect(body.slug).toMatch(/^sharpen-shrink-[a-z0-9]{6}$/);
     const row = await rowOf(String(body.slug));
     expect(row?.ownerId).toBe(owner.id);
-    expect(row?.tool).toEqual({ title: "Shrink", pinned: [{ node: "resize", setting: "width" }] });
+    expect(row?.pipeline).toEqual(file);
+    expect(row).not.toHaveProperty("tool");
+  });
+
+  it("migrates a version 1 file and stores it as the current version", async () => {
+    const owner = await signedInPerson();
+    const body = await publish(owner, { pipeline: pipelineFile({ version: 1 }) });
+    expect(body.pipeline).toEqual(pipelineFile());
+    expect((await rowOf(String(body.slug)))?.pipeline).toMatchObject({ format: "hexlode-pipeline", version: 2 });
+  });
+
+  it("stores only what the format knows, dropping unknown fields inside the file", async () => {
+    const owner = await signedInPerson();
+    const file = pipelineFile();
+    const [first, ...rest] = file.pipeline.nodes;
+    const noisy = { ...file, pipeline: { ...file.pipeline, nodes: [{ ...first, label: "extra" }, ...rest] } };
+    const body = await publish(owner, { pipeline: noisy });
+    expect(body.pipeline).toEqual(file);
+  });
+
+  it("refuses files the format refuses, with the reason, and writes nothing", async () => {
+    const owner = await signedInPerson();
+    const before = await db.$count(hubPipeline);
+    const file = pipelineFile();
+    const [files, resize, output] = file.pipeline.nodes;
+    const refused: [reason: string, pipeline: unknown][] = [
+      ["unknown_nodes", { ...file, pipeline: { ...file.pipeline, nodes: [files, { ...resize, type: "teleport" }, output] } }],
+      [
+        "invalid_settings",
+        { ...file, pipeline: { ...file.pipeline, nodes: [files, { ...resize, settings: { width: -5 } }, output] } },
+      ],
+      [
+        "unknown_port",
+        {
+          ...file,
+          pipeline: {
+            ...file.pipeline,
+            connections: [{ id: "c1", source: "files", sourcePort: "image", target: "resize" }],
+          },
+        },
+      ],
+      [
+        "missing_node",
+        {
+          ...file,
+          pipeline: { ...file.pipeline, connections: [{ id: "c1", source: "ghost", sourcePort: "out", target: "resize" }] },
+        },
+      ],
+      [
+        "loop",
+        {
+          ...file,
+          pipeline: {
+            ...file.pipeline,
+            connections: [
+              ...file.pipeline.connections,
+              { id: "c3", source: "output", sourcePort: "out", target: "resize" },
+            ],
+          },
+        },
+      ],
+      ["invalid_pin", pipelineFile({ tool: { title: "Shrink", pinned: [{ node: "resize", setting: "colour" }] } })],
+      ["invalid_pin", pipelineFile({ tool: { title: "Shrink", pinned: [{ node: "ghost", setting: "width" }] } })],
+      ["unlisted_custom_node", customNodeFile("c".repeat(64), [])],
+    ];
+    for (const [reason, pipeline] of refused) {
+      const error = await expectError(await publishResponse(owner, pipeline), 400, "INVALID_PIPELINE");
+      expect(error.details).toEqual({ reason });
+    }
+    expect(await db.$count(hubPipeline)).toBe(before);
+  });
+
+  it("publishes a pipeline whose custom nodes are in the Hub, archived ones included", async () => {
+    const owner = await signedInPerson();
+    const author = await signedInPerson();
+    for (const archived of [false, true]) {
+      const sha256 = await publishedNode(author, { archived });
+      const body = await publish(owner, { pipeline: customNodeFile(sha256) });
+      expect(body.pipeline).toEqual(customNodeFile(sha256));
+      expect(body.nodeCount).toBe(3);
+    }
+  });
+
+  it("refuses a pipeline that needs a custom node the Hub does not have, and writes nothing", async () => {
+    const owner = await signedInPerson();
+    const known = await publishedNode(owner);
+    const unknown = "d".repeat(64);
+    const before = await db.$count(hubPipeline);
+    await expectError(await publishResponse(owner, customNodeFile(unknown)), 400, "UNKNOWN_CUSTOM_NODE");
+    const both = customNodeFile(known, [
+      { id: "posterize", sha256: known },
+      { id: "unused", sha256: unknown },
+    ]);
+    await expectError(await publishResponse(owner, both), 400, "UNKNOWN_CUSTOM_NODE");
+    expect(await db.$count(hubPipeline)).toBe(before);
   });
 
   it("publishes with an API key", async () => {
@@ -124,10 +263,13 @@ describe("POST /v1/hub/pipelines", () => {
   it("rejects malformed pipeline files and unknown fields and writes nothing", async () => {
     const owner = await signedInPerson();
     const before = await db.$count(hubPipeline);
+    const { pipeline: graph, ...envelope } = pipelineFile();
     const badFiles = [
       pipelineFile({ format: "something-else" }),
-      pipelineFile({ connections: [{ id: "c1", source: "ghost", sourcePort: "image", target: "resize" }] }),
-      pipelineFile({ nodes: [{ id: "a", type: "Not A Type", settings: {}, position: { x: 0, y: 0 } }], connections: [] }),
+      pipelineFile({ version: 3 }),
+      // The shape the Hub stored before it kept `.hexlode` files as they are.
+      { ...envelope, nodes: graph.nodes, connections: graph.connections },
+      pipelineFile({ pipeline: { nodes: graph.nodes } }),
     ];
     for (const pipeline of badFiles) {
       const response = await call(app, "/v1/hub/pipelines", {
@@ -158,6 +300,7 @@ describe("GET /v1/hub/pipelines/{slug}", () => {
       expectPipelineShape(body);
       expect(body.pipeline).toEqual(pipelineFile());
       expect(body.visibility).toBe(visibility);
+      expect(body.nodeCount).toBe(3);
     }
   });
 
@@ -200,6 +343,27 @@ describe("GET /v1/hub/pipelines", () => {
       expectExactKeys(item, PIPELINE_SUMMARY_KEYS);
       assertNoSensitiveFields(item);
     }
+    expect(items[0]).toMatchObject({ nodeCount: 3, isTool: false });
+  });
+
+  it("counts the nodes of each file and tells tools apart", async () => {
+    const owner = await signedInPerson();
+    const marker = `count${crypto.randomUUID().slice(0, 8)}`;
+    const file = pipelineFile();
+    const [files, , output] = file.pipeline.nodes;
+    const short = {
+      ...file,
+      pipeline: { nodes: [files, output], connections: [{ id: "c1", source: "files", sourcePort: "out", target: "output" }] },
+    };
+    await publish(owner, { title: `${marker} short`, pipeline: short });
+    await publish(owner, { title: `${marker} tool`, pipeline: pipelineFile({ tool: { title: "Shrink", pinned: [] } }) });
+
+    const body = await readJson(await call(app, `/v1/hub/pipelines?q=${marker}`));
+    const items = body.items as { title: string; nodeCount: number; isTool: boolean }[];
+    expect(items.map(({ title, nodeCount, isTool }) => ({ title, nodeCount, isTool }))).toEqual([
+      { title: `${marker} tool`, nodeCount: 3, isTool: true },
+      { title: `${marker} short`, nodeCount: 2, isTool: false },
+    ]);
   });
 
   it("lists the caller's own pipelines, archived and unlisted included, with scope=mine", async () => {
@@ -266,6 +430,41 @@ describe("PATCH /v1/hub/pipelines/{slug}", () => {
     expectPipelineShape(body);
     expect(body).toMatchObject({ title: "Renamed", visibility: "unlisted", slug: published.slug });
     expect((await rowOf(String(published.slug)))?.pipeline).toMatchObject({ name: "Renamed" });
+  });
+
+  it("checks a new file like a publish and keeps the old one when it is refused", async () => {
+    const owner = await signedInPerson();
+    const published = await publish(owner);
+    const slug = String(published.slug);
+    const before = await rowOf(slug);
+    const badPin = pipelineFile({ tool: { title: "Shrink", pinned: [{ node: "files", setting: "width" }] } });
+    const error = await expectError(
+      await call(app, `/v1/hub/pipelines/${slug}`, { method: "PATCH", cookie: owner.cookie, json: { pipeline: badPin } }),
+      400,
+      "INVALID_PIPELINE",
+    );
+    expect(error.details).toEqual({ reason: "invalid_pin" });
+    await expectError(
+      await call(app, `/v1/hub/pipelines/${slug}`, {
+        method: "PATCH",
+        cookie: owner.cookie,
+        json: { pipeline: customNodeFile("e".repeat(64)) },
+      }),
+      400,
+      "UNKNOWN_CUSTOM_NODE",
+    );
+    expect(await rowOf(slug)).toEqual(before);
+
+    const tool = { title: "Shrink", pinned: [{ node: "resize", setting: "width" }] };
+    const response = await call(app, `/v1/hub/pipelines/${slug}`, {
+      method: "PATCH",
+      cookie: owner.cookie,
+      json: { pipeline: pipelineFile({ version: 1, tool }) },
+    });
+    expect(response.status).toBe(200);
+    const body = await readJson(response);
+    expect(body.pipeline).toEqual(pipelineFile({ tool }));
+    expect(body.isTool).toBe(true);
   });
 
   it("answers 403 to someone else and changes nothing", async () => {
@@ -370,6 +569,24 @@ describe("PUT and DELETE /v1/hub/pipelines/{slug}/star", () => {
     expect((await rowOf(String(published.slug)))?.starCount).toBe(0);
   });
 
+  it("lowers the count when a user who starred is deleted", async () => {
+    const owner = await signedInPerson();
+    const fan = await signedInPerson();
+    const stays = await signedInPerson();
+    const published = await publish(owner);
+    const slug = String(published.slug);
+    await call(app, `/v1/hub/pipelines/${slug}/star`, { method: "PUT", cookie: fan.cookie });
+    await call(app, `/v1/hub/pipelines/${slug}/star`, { method: "PUT", cookie: stays.cookie });
+    expect((await rowOf(slug))?.starCount).toBe(2);
+
+    await db.delete(user).where(eq(user.id, fan.id));
+
+    expect((await rowOf(slug))?.starCount).toBe(1);
+    expect((await readJson(await call(app, `/v1/hub/pipelines/${slug}`))).starCount).toBe(1);
+    const row = await rowOf(slug);
+    expect(await db.$count(hubStar, eq(hubStar.pipelineId, row?.id ?? ""))).toBe(1);
+  });
+
   it("refuses anonymous callers and archived pipelines without writing", async () => {
     const owner = await signedInPerson();
     const fan = await signedInPerson();
@@ -406,6 +623,19 @@ describe("POST /v1/hub/pipelines/{slug}/fork", () => {
     });
     expect(body.slug).not.toBe(published.slug);
     expect(body.pipeline).toEqual(published.pipeline);
+  });
+
+  it("keeps the tool and the custom nodes of the file it forks", async () => {
+    const owner = await signedInPerson();
+    const forker = await signedInPerson();
+    const sha256 = await publishedNode(owner);
+    const file = { ...customNodeFile(sha256), tool: { title: "Posterize", pinned: [{ node: "posterize", setting: "levels" }] } };
+    const published = await publish(owner, { pipeline: file });
+    const fork = await readJson(
+      await call(app, `/v1/hub/pipelines/${String(published.slug)}/fork`, { method: "POST", cookie: forker.cookie, json: {} }),
+    );
+    expect(fork.pipeline).toEqual(file);
+    expect(fork.isTool).toBe(true);
   });
 
   it("answers 404 for archived pipelines of others and 401 to anonymous callers, writing nothing", async () => {
