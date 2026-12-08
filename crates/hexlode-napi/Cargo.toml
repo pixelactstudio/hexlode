@@ -1,0 +1,57 @@
+[package]
+name = "hexlode-napi"
+description = "The Node-API binding the Hexlode API runs pipelines through."
+version.workspace = true
+# The code napi-derive generates targets the 2021 edition, so this crate stays on it.
+edition = "2021"
+# hexlode-codecs needs Rust 1.94 for its JPEG XL encoder.
+rust-version = "1.94"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+# Node loads the built library as a `.node` file. The API reads its path from HEXLODE_NAPI_PATH.
+crate-type = ["cdylib"]
+
+[features]
+default = ["node"]
+# The Node-API glue. Without it the crate builds only the boundary checks and the runner, so their
+# tests run with `cargo test -p hexlode-napi --no-default-features`, without Node's symbols.
+node = ["dep:napi", "dep:napi-derive"]
+
+[dependencies]
+hexlode-codecs.workspace = true
+hexlode-engine.workspace = true
+hexlode-format.workspace = true
+napi = { version = "3", features = ["napi6"], optional = true }
+napi-derive = { version = "3", optional = true }
+thiserror.workspace = true
+
+[build-dependencies]
+napi-build = "2"
+
+[dev-dependencies]
+serde_json.workspace = true
+
+# The workspace forbids unsafe code. The Node-API glue that napi-derive generates is unsafe, so this
+# crate copies the workspace table with `unsafe_code = "deny"` and allows it only on the module that
+# holds the exported functions (`src/node.rs`). The crate's own code has no unsafe blocks.
+[lints.rust]
+unsafe_code = "deny"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+cast_possible_truncation = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+struct_excessive_bools = "allow"
+fn_params_excessive_bools = "allow"
+similar_names = "allow"
+many_single_char_names = "allow"
+too_many_lines = "allow"
