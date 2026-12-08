@@ -1,0 +1,45 @@
+{
+  "description": "Split / Tile cuts the 48 by 32 PNG into three 16 by 32 tiles numbered after the name. The middle tile holds the red and blue edge.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo-1.png",
+        "format": "png",
+        "width": 16,
+        "height": 32,
+        "pixels": [
+          { "x": 0, "y": 0, "rgba": [255, 0, 0, 255] },
+          { "x": 15, "y": 31, "rgba": [255, 0, 0, 255] }
+        ]
+      },
+      {
+        "node": "output",
+        "path": "photo-2.png",
+        "format": "png",
+        "width": 16,
+        "height": 32,
+        "pixels": [
+          { "x": 7, "y": 0, "rgba": [255, 0, 0, 255] },
+          { "x": 8, "y": 0, "rgba": [0, 0, 255, 255] }
+        ]
+      },
+      {
+        "node": "output",
+        "path": "photo-3.png",
+        "format": "png",
+        "width": 16,
+        "height": 32,
+        "pixels": [
+          { "x": 0, "y": 0, "rgba": [0, 0, 255, 255] },
+          { "x": 15, "y": 31, "rgba": [0, 0, 255, 255] }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

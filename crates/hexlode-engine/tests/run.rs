@@ -157,7 +157,11 @@ fn unimplemented_nodes_fail_their_items_and_other_branches_go_on() {
             link("c", "filter", "else", "output"),
         ]),
     );
-    let report = Engine::builtin()
+    // A build without Palette: its factory makes no node, so the type falls back to
+    // `NotImplemented`.
+    let mut registry = Registry::builtin();
+    registry.register("palette", |_| None);
+    let report = Engine::new(registry)
         .run(&valid, &sources(&["photo.jpg", "location.png"]), &MemoryOutput::new(), &RunOptions::default(), &|_: &RunEvent| {})
         .unwrap();
     assert_eq!(report.status, RunStatus::Complete);

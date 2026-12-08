@@ -163,9 +163,18 @@ mod tests {
         .unwrap()
     }
 
+    /// A build that runs only Files and Convert.
+    fn registry() -> Registry {
+        let mut registry = Registry::empty();
+        for node_type in ["files", "convert"] {
+            registry.register(node_type, |_| None);
+        }
+        registry
+    }
+
     #[test]
     fn checks_list_missing_nodes_and_refused_connections() {
-        let validation = check(&pipeline(), &Registry::builtin());
+        let validation = check(&pipeline(), &registry());
         assert_eq!((validation.nodes, validation.connections), (4, 3));
         let missing: Vec<&str> = validation.not_native.iter().map(|node| node.node_type.as_str()).collect();
         assert_eq!(missing, ["optimize-png", "palette"]);
@@ -180,7 +189,7 @@ mod tests {
 
     #[test]
     fn the_not_native_failure_names_each_node() {
-        let validation = check(&pipeline(), &Registry::builtin());
+        let validation = check(&pipeline(), &registry());
         let failure = not_native(&validation.not_native);
         assert_eq!(failure.exit, Exit::Pipeline);
         assert_eq!(

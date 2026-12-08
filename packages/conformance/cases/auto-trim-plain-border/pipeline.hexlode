@@ -1,0 +1,16 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Trim plain borders",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "auto-trim", "type": "auto-trim", "settings": { "tolerance": 10, "padding": 0 }, "position": { "x": 240, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 480, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "files-auto-trim", "source": "files", "sourcePort": "out", "target": "auto-trim" },
+      { "id": "auto-trim-output", "source": "auto-trim", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}

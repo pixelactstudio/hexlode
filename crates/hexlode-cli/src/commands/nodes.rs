@@ -87,16 +87,23 @@ mod tests {
         let native = |node_type: &str| rows.iter().find(|row| row.node_type == node_type).unwrap().native;
         assert!(native("resize"));
         assert!(native("output"));
-        assert!(!native("palette"));
+        assert!(native("palette"));
+        let none = super::rows(&Registry::empty());
+        assert!(none.iter().all(|row| !row.native));
     }
 
     #[test]
     fn the_table_lines_up_and_counts() {
-        let rows = rows(&Registry::builtin());
+        // A build that runs only Files and Resize.
+        let mut registry = Registry::empty();
+        for node_type in ["files", "resize"] {
+            registry.register(node_type, |_| None);
+        }
+        let rows = rows(&registry);
         let table = table(&rows);
         let files = table.lines().find(|line| line.starts_with("files ")).unwrap();
         let resize = table.lines().find(|line| line.starts_with("resize ")).unwrap();
         assert_eq!(files.find("Files"), resize.find("Resize"));
-        assert!(table.ends_with("9 of 33 node types run natively."));
+        assert!(table.ends_with("2 of 33 node types run natively."));
     }
 }

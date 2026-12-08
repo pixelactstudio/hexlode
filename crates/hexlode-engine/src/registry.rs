@@ -38,8 +38,7 @@ impl Registry {
         Self::default()
     }
 
-    /// The nodes the native engine implements: Files, Filter, Resize, Crop, Rotate / Flip,
-    /// Strip metadata, Convert, Rename and Output.
+    /// The nodes the native engine implements (see [`crate::nodes`]).
     pub fn builtin() -> Self {
         let mut registry = Self::empty();
         nodes::register(&mut registry);
@@ -116,16 +115,38 @@ mod tests {
             "convert",
             "rename",
             "output",
+            "inspect",
+            "compare",
+            "auto-trim",
+            "pad",
+            "pixel-art",
+            "split",
+            "adjust",
+            "filters",
+            "sharpen-blur",
+            "background",
+            "image-watermark",
+            "border",
+            "palette",
         ] {
             assert!(registry.implements(node_type), "{node_type}");
         }
-        assert!(!registry.implements("palette"));
         assert!(!registry.implements(&format!("custom:{}", "a".repeat(64))));
+    }
+
+    /// A registry that implements only these types, as a build without the other nodes.
+    fn only(node_types: &[&str]) -> Registry {
+        let mut registry = Registry::empty();
+        for node_type in node_types {
+            registry.register(node_type, |_| None);
+        }
+        registry
     }
 
     #[test]
     fn unimplemented_nodes_fail_items_with_a_code() {
-        let registry = Registry::builtin();
+        let registry = only(&["files", "output"]);
+        assert!(!registry.implements("palette"));
         let node = registry.create(&NodeSettings::defaults("palette").unwrap());
         let error = Harness::new().run(node.as_ref(), png_item(), None).unwrap_err();
         assert_eq!(error.code, codes::NOT_IMPLEMENTED);
@@ -150,6 +171,6 @@ mod tests {
         })
         .to_string();
         let pipeline = hexlode_format::PipelineFile::import(&text).unwrap();
-        assert_eq!(Registry::builtin().missing(&pipeline), ["palette"]);
+        assert_eq!(only(&["files", "output"]).missing(&pipeline), ["palette"]);
     }
 }

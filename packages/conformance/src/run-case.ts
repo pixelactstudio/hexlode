@@ -1,8 +1,8 @@
 /**
  * Runs one conformance case through the browser engine and lists what differs from its
  * expectations. It checks what the native runner checks: the run status, the failing items, the
- * required warnings, the delivered (node, path) set, and for each file its format, size, metadata
- * facts and sampled upright pixels.
+ * required warnings, the delivered (node, path) set, for each image its format, size, metadata
+ * facts and sampled upright pixels, and for each data file its text.
  */
 import { jsquashCodecs } from "@hexlode/core/codecs";
 import {
@@ -16,6 +16,7 @@ import { fileKind } from "@hexlode/core/file-items";
 import { applyOrientation, imageKind } from "@hexlode/core/images";
 import { productRegistry } from "@hexlode/core/nodes";
 import { decodeFile, sourceFromBytes } from "@hexlode/core/testing";
+import { DATA_FORMATS } from "@hexlode/format";
 import { offscreenTextRenderer } from "@hexlode/host-browser";
 
 import { fixtureBytes, type LoadedCase } from "#/cases";
@@ -31,9 +32,12 @@ function describeError(reason: unknown) {
 function checkOutput(expected: ExpectedOutput, file: DecodedFile, problems: string[]) {
   const fail = (problem: string) => problems.push(`${expected.path}: ${problem}`);
   if (file.format !== expected.format) fail(`format ${file.format} instead of ${expected.format}`);
-  if (file.width !== expected.width || file.height !== expected.height) {
+  if (expected.width === undefined || expected.height === undefined) {
+    fail("an image needs an expected width and height");
+  } else if (file.width !== expected.width || file.height !== expected.height) {
     fail(`size ${file.width}x${file.height} instead of ${expected.width}x${expected.height}`);
   }
+  if (expected.contains.length > 0) fail("only data files can be checked for text");
   const { metadata } = expected;
   const present: [string, boolean | undefined, boolean][] = [
     ["exif", metadata.exif, file.metadata.exif !== undefined],
@@ -67,6 +71,35 @@ function checkOutput(expected: ExpectedOutput, file: DecodedFile, problems: stri
         `pixel ${pixel.x},${pixel.y} is [${actual.join(", ")}], expected [${pixel.rgba.join(", ")}] within ${pixel.tolerance}`,
       );
     }
+  }
+}
+
+function isDataFormat(format: string): boolean {
+  return (DATA_FORMATS as readonly string[]).includes(format);
+}
+
+/** Checks a delivered data file (JSON or text): its text and, for JSON, that it parses. */
+function checkDataOutput(expected: ExpectedOutput, bytes: Uint8Array, problems: string[]) {
+  const fail = (problem: string) => problems.push(`${expected.path}: ${problem}`);
+  if (expected.width !== undefined || expected.height !== undefined || expected.pixels.length > 0) {
+    fail("data files have no size or pixels to check");
+  }
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    fail("is not UTF-8 text");
+    return;
+  }
+  if (expected.format === "json") {
+    try {
+      JSON.parse(text);
+    } catch {
+      fail("is not valid JSON");
+    }
+  }
+  for (const wanted of expected.contains) {
+    if (!text.includes(wanted)) fail(`does not contain ${JSON.stringify(wanted)}`);
   }
 }
 
@@ -149,6 +182,10 @@ export async function runCase(loaded: LoadedCase): Promise<string[]> {
   for (const expected of want.outputs) {
     const found = delivered.find(({ node, path }) => node === expected.node && path === expected.path);
     if (!found) continue;
+    if (isDataFormat(expected.format)) {
+      checkDataOutput(expected, found.bytes, problems);
+      continue;
+    }
     let file: DecodedFile;
     try {
       file = await decodeFile(found.bytes);

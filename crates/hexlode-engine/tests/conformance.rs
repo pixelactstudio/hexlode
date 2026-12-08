@@ -12,7 +12,7 @@ use hexlode_engine::inspect::{InspectedFile, inspect_file};
 use hexlode_engine::{
     Engine, ItemLimits, MemoryOutput, RunEvent, RunOptions, RunStatus, SourceItem,
 };
-use hexlode_format::{CATALOGUE, PipelineFile};
+use hexlode_format::{CATALOGUE, ItemFormat, PipelineFile};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -63,8 +63,14 @@ struct ExpectedOutput {
     node: String,
     path: String,
     format: String,
-    width: u32,
-    height: u32,
+    /// Stored size, required for images. Data files have none.
+    #[serde(default)]
+    width: Option<u32>,
+    #[serde(default)]
+    height: Option<u32>,
+    /// Text a data file must contain.
+    #[serde(default)]
+    contains: Vec<String>,
     #[serde(default)]
     metadata: ExpectedMetadata,
     #[serde(default)]
@@ -159,11 +165,16 @@ fn check_output(expected: &ExpectedOutput, file: &InspectedFile, problems: &mut 
     if file.format.as_str() != expected.format {
         fail(format!("format {} instead of {}", file.format, expected.format));
     }
-    if (file.width, file.height) != (expected.width, expected.height) {
-        fail(format!(
-            "size {}x{} instead of {}x{}",
-            file.width, file.height, expected.width, expected.height
-        ));
+    match (expected.width, expected.height) {
+        (Some(width), Some(height)) if (file.width, file.height) != (width, height) => fail(format!(
+            "size {}x{} instead of {width}x{height}",
+            file.width, file.height
+        )),
+        (Some(_), Some(_)) => {}
+        _ => fail("an image needs an expected width and height".to_owned()),
+    }
+    if !expected.contains.is_empty() {
+        fail("only data files can be checked for text".to_owned());
     }
     let metadata = &expected.metadata;
     let present = [
@@ -204,6 +215,31 @@ fn check_output(expected: &ExpectedOutput, file: &InspectedFile, problems: &mut 
                     ));
                 }
             }
+        }
+    }
+}
+
+/// Checks a delivered data file (JSON or text): its text and, for JSON, that it parses.
+fn check_data_output(
+    expected: &ExpectedOutput,
+    format: ItemFormat,
+    bytes: &[u8],
+    problems: &mut Vec<String>,
+) {
+    let mut fail = |problem: String| problems.push(format!("{}: {problem}", expected.path));
+    if expected.width.is_some() || expected.height.is_some() || !expected.pixels.is_empty() {
+        fail("data files have no size or pixels to check".to_owned());
+    }
+    let Ok(text) = std::str::from_utf8(bytes) else {
+        fail("is not UTF-8 text".to_owned());
+        return;
+    };
+    if format == ItemFormat::Json && serde_json::from_str::<serde_json::Value>(text).is_err() {
+        fail("is not valid JSON".to_owned());
+    }
+    for wanted in &expected.contains {
+        if !text.contains(wanted.as_str()) {
+            fail(format!("does not contain {wanted:?}"));
         }
     }
 }
@@ -293,6 +329,10 @@ fn run_case(dir: &Path, case: &Case) -> Vec<String> {
         let Some((_, _, bytes)) = found else {
             continue;
         };
+        if let Some(format) = ItemFormat::parse(&expected.format).filter(|format| !format.is_image()) {
+            check_data_output(expected, format, bytes, &mut problems);
+            continue;
+        }
         match inspect_file(bytes, &limits) {
             Ok(file) => check_output(expected, &file, &mut problems),
             Err(error) => problems.push(format!("{}: does not decode: {error}", expected.path)),

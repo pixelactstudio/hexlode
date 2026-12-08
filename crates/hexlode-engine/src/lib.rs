@@ -32,6 +32,7 @@ pub mod error;
 pub mod events;
 pub mod exif;
 mod image;
+mod imaging;
 pub mod inspect;
 pub mod item;
 pub mod limits;

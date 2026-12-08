@@ -38,12 +38,14 @@ const expectedPixelSchema = z.strictObject({
   tolerance: channel.default(0),
 });
 
+/** An image needs `width` and `height`; a data file (`json`, `text`) has neither and may list `contains`. */
 const expectedOutputSchema = z.strictObject({
   node: z.string(),
   path: z.string(),
   format: z.string(),
-  width: size,
-  height: size,
+  width: size.optional(),
+  height: size.optional(),
+  contains: z.array(z.string()).default([]),
   metadata: expectedMetadataSchema.default({}),
   pixels: z.array(expectedPixelSchema).default([]),
 });
