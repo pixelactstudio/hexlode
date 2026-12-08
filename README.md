@@ -20,6 +20,11 @@ Hexlode has quick tools for converting, compressing, resizing, cropping, rotatin
 metadata, and a node-based Studio for running many images through the same pipeline. Images are
 processed on your device, without uploading them.
 
+The same `.hexlode` pipeline file also runs as a tool page with a few pinned settings, inside other
+websites' forms with `<hexlode-drop>`, on folders with Autopilot, and from the command line with
+`hexlode`. An optional API adds accounts, API keys, the Hub for sharing pipelines and custom nodes,
+and Say it, which composes a pipeline from a description.
+
 Use it at [hexlode.damnlabs.com](https://hexlode.damnlabs.com). Hexlode is made by [Damn Labs](https://damnlabs.com),
 a [Pixelact Studio](https://pixelactstudio.com) product.
 
@@ -29,59 +34,53 @@ a [Pixelact Studio](https://pixelactstudio.com) product.
 - Make the Studio canvas show real work: progress, results and errors.
 - Never send image bytes, filenames, thumbnails or metadata to analytics.
 
-## Run locally
+## Layout
 
-Requires Node.js 24 and pnpm 11.
+| Path | What it holds |
+|---|---|
+| `apps/web` | The web app: quick tools, the Studio, tool pages, Autopilot and the Hub. |
+| `apps/api` | The API: accounts, API keys, the Hub and Say it. Hono on Bun, PostgreSQL. |
+| `packages/` | Shared TypeScript: the pipeline format, the browser engine, Drop, the API contract, the database, auth, testing helpers and the conformance cases. |
+| `crates/` | The native engine in Rust, its codecs and the `hexlode` command. |
+| `tooling/` | Shared TypeScript and Vite+ configuration. |
 
-```bash
-git clone git@github.com:pixelactstudio/hexlode.git
-cd hexlode
-pnpm install
-pnpm dev
-```
-
-Open [http://localhost:3000](http://localhost:3000). No `.env.local` is needed; copy
-`apps/web/.env.example` to `apps/web/.env.local` only to enable analytics or error reports.
-
-Hexlode processes images in the browser's Origin Private File System, which browsers turn on only
-over HTTPS or at `localhost`. To open the dev server from another device, serve it over HTTPS,
-for example with `tailscale serve --bg --https=8443 http://127.0.0.1:3000`. Over plain HTTP the
-tools explain this instead of running.
+The product is described in [idea.md](./idea.md), the plan in
+[implementation.md](./implementation.md), the vocabulary in [CONTEXT.md](./CONTEXT.md) and the
+decisions in [docs/adr/](./docs/adr/).
 
 ## Checks
 
-Hexlode is a pnpm and Turbo monorepo on [Vite+](https://viteplus.dev): the web app is in
-`apps/web`, shared code in `packages/` and `tooling/`. Every check runs in GitHub Actions, through
-the root scripts:
+Hexlode is a pnpm and Turbo monorepo on [Vite+](https://viteplus.dev) with a Cargo workspace beside
+it. Every check runs in GitHub Actions, never on a developer's machine, and there are no git hooks:
+CI formats, fixes lint, regenerates generated files and refreshes the lockfiles, then commits them
+back to the branch. The root `package.json` scripts (`build`, `check-types`, `lint`, `format`,
+`test:unit`, `test:browser`, `test:integration`, `test:e2e`) are what CI calls.
 
-| Command | What it does |
-|---|---|
-| `pnpm format`, `pnpm lint` | Oxfmt and Oxlint through Vite+, configured in `vite.config.ts`. |
-| `pnpm check-types` | TypeScript in every workspace. |
-| `pnpm test:unit` | Unit tests in Node. |
-| `pnpm test:browser` | Browser tests in Chromium, Firefox or WebKit (`VITEST_BROWSERS`). |
-| `pnpm test:e2e` | Builds the web app and drives the production build with Playwright. |
-| `pnpm build` | Production builds. |
+## Self-hosting
 
-Browser tests use the Chromium at `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, or the one
-`pnpm exec playwright install chromium` downloads.
+`compose.yaml` builds and runs the web app (port 3000), the API (port 8787) and PostgreSQL 17 on one
+machine. Copy `.env.example` to `.env`, fill it in, then:
 
-## Docker
+```bash
+docker compose up -d --build
+```
 
-CI publishes `ghcr.io/pixelactstudio/hexlode` for x86 and ARM: `main` on every merge to `main`,
-and `latest` with the version tags on every release.
+Put a reverse proxy with HTTPS in front of both: browsers allow the file storage Hexlode processes
+images in only on secure pages, and session cookies need HTTPS too. The web app also runs alone,
+without the API:
 
 ```bash
 docker run -p 3000:3000 ghcr.io/pixelactstudio/hexlode:latest
 ```
 
-Settings come from the container's environment, for example `-e VITE_POSTHOG_KEY=…` and
-`-e VITE_SENTRY_DSN=…` to enable analytics and error reports. [DEPLOY.md](./DEPLOY.md) covers
-Dokploy, every variable, zero-downtime updates and deploying on each push.
+CI publishes `ghcr.io/pixelactstudio/hexlode` and `ghcr.io/pixelactstudio/hexlode-api` for x86 and
+ARM. [DEPLOY.md](./DEPLOY.md) covers Dokploy, every variable, zero-downtime updates and the
+release workflow.
 
 ## License
 
 [Apache License 2.0](./LICENSE). Copyright 2026 Dev Talan. The jSquash codecs keep their own
-licences, listed in `apps/web/node_modules/@jsquash/*/LICENSE` and bundled with the app.
+licences, listed in `apps/web/node_modules/@jsquash/*/LICENSE` and bundled with the app. The native
+codecs' licences are listed in [ADR 0021](./docs/adr/0021-native-codecs.md).
 
 An open-source project by [Pixelact Studio](https://pixelactstudio.com).
