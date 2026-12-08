@@ -253,10 +253,13 @@ Version 4 is delivered by area. Items marked **in progress** are decided but not
 10. Accounts: GitHub and Google sign-in and passkeys. No email and password.
 11. API keys (`/v1/keys`): list, create and revoke, at most 20 per user, from the Account page.
 12. The Hub: pipelines (list with search and a cursor, get, publish, update, archive, star, unstar,
-    fork) and custom nodes (list, get, upload, archive, download the module by its SHA-256). A Hub
-    pipeline is public or unlisted.
-13. Web: `/hub`, `/hub/$slug` with Star and Fork, `/account` with sign-in and API keys, and
-    Publish to the Hub in the Studio. Without `VITE_API_URL` the web app hides the Hub, sign-in
+    fork) and custom nodes (list, get, upload, archive, download the module by its SHA-256). Both
+    lists take `scope=mine` for the caller's own, archived ones included. A Hub pipeline is public
+    or unlisted.
+13. Web: `/hub`, `/hub/$slug` with Star and Fork, `/account` with sign-in, API keys and the
+    person's custom nodes (upload and archive), and Publish to the Hub in the Studio. A Hub
+    pipeline that uses custom nodes shows each by its manifest's name and opens in the Studio or
+    as a tool with its `requires`. Without `VITE_API_URL` the web app hides the Hub, sign-in
     and Describe, and everything else works on the device as before.
 
 ### Custom nodes
