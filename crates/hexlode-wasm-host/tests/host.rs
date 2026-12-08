@@ -74,7 +74,7 @@ impl Default for Parts {
     fn default() -> Self {
         Self {
             imports: String::new(),
-            memory: r#"(memory (export "memory") 1)"#.to_owned(),
+            memory: r#"(memory (export "memory") 1 8192)"#.to_owned(),
             abi_version: r#"(export "hexlode_abi_version" (func $abi_version))"#.to_owned(),
             alloc: r#"(export "hexlode_alloc" (func $alloc))"#.to_owned(),
             free: r#"(export "hexlode_free" (func $free))"#.to_owned(),
@@ -406,7 +406,7 @@ fn exports_are_checked_in_the_same_order_as_the_browser_host() {
         ..Limits::default()
     };
     let parts = Parts {
-        memory: r#"(memory (export "memory") 8)"#.to_owned(),
+        memory: r#"(memory (export "memory") 8 8192)"#.to_owned(),
         free: r#"(func (export "hexlode_free") (param i32))"#.to_owned(),
         ..Parts::default()
     };
@@ -534,13 +534,54 @@ fn a_memory_that_starts_past_the_limit_is_rejected_when_it_loads() {
         ..Limits::default()
     };
     let parts = Parts {
-        memory: r#"(memory (export "memory") 8)"#.to_owned(),
+        memory: r#"(memory (export "memory") 8 8192)"#.to_owned(),
         ..Parts::default()
     };
     assert_eq!(
         load_error(&parts, &limits),
         HostError::OutOfMemory { limit: 4 * PAGE }
     );
+}
+
+#[test]
+fn a_memory_without_a_maximum_of_at_most_512_mb_is_rejected_when_it_loads() {
+    for memory in [
+        r#"(memory (export "memory") 1)"#,
+        r#"(memory (export "memory") 1 8193)"#,
+        r#"(memory (export "memory") 1 65536)"#,
+    ] {
+        let parts = Parts {
+            memory: memory.to_owned(),
+            ..Parts::default()
+        };
+        let error = load_error(&parts, &Limits::default());
+        assert_eq!(
+            error,
+            HostError::UnboundedMemory {
+                limit: 512 * 1024 * 1024
+            },
+            "{memory}"
+        );
+        assert_eq!(error.code(), "out_of_memory");
+    }
+
+    // A maximum of exactly 512 MB loads.
+    let parts = Parts {
+        memory: r#"(memory (export "memory") 1 8192)"#.to_owned(),
+        ..Parts::default()
+    };
+    assert!(CustomNodeModule::load(&parts.bytes(), &Limits::default()).is_ok());
+
+    // The initial size is checked first, as the browser host checks it.
+    let limits = Limits {
+        max_memory_bytes: 4 * PAGE,
+        ..Limits::default()
+    };
+    let parts = Parts {
+        memory: r#"(memory (export "memory") 8)"#.to_owned(),
+        ..Parts::default()
+    };
+    assert_eq!(load_error(&parts, &limits), HostError::OutOfMemory { limit: 4 * PAGE });
 }
 
 #[test]

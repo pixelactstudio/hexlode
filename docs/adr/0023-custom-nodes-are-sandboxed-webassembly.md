@@ -21,8 +21,10 @@ module's own error code.
   so a host needs no capability system, and the browser and native hosts behave the same.
 - **Fixed limits:** 4 MB per module, 512 MB of memory (declared or grown), the core engine's pixel
   limits on input and output, 16 KB of manifest and 16 KB of settings JSON, and a time limit per call.
-  Memory a module declares is checked from its binary before it runs; growth past the limit fails
-  the call.
+  Memory a module declares is checked from its binary before it runs: its initial size and its
+  maximum must both be at most 512 MB, and a memory without a maximum is refused with
+  `out_of_memory`, so the engine itself refuses growth past it. Growth past the limit fails the
+  call.
 - **Settings are a small subset of JSON Schema**: one flat object of `number`, `integer`, `string`
   and `boolean` settings with `properties`, `required`, `enum`, `minimum`, `maximum` and `default`,
   plus `title` and `description`. Anything else is refused, so no engine meets a keyword it would
@@ -59,6 +61,9 @@ in the browser's order, and reports the same codes.
   stops at the same point on every machine: 30 billion for a call and 5 billion to read the ABI
   version and manifest, which stand for the browser's 30 and 5 seconds. Instantiation, and so a
   start function, runs under the same fuel.
+- **A module's memory must declare a maximum of at most 512 MB**, checked when it loads after its
+  initial size, as in the browser; one without is refused with `out_of_memory`. Rust modules get
+  it from `-C link-arg=--max-memory=536870912`.
 - **A `ResourceLimiter` grants memory growth up to 512 MB**, tables up to 100,000 elements, and
   one instance and one memory per store. A refused growth reports `out_of_memory` whatever the
   module does next. An allocation that returns 0 or memory outside the module's own is

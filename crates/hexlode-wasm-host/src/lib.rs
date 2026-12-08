@@ -28,6 +28,8 @@
 //! - No imports: the module can reach nothing outside its own memory.
 //! - Module size, linear memory, table size, run time (wasmtime fuel), manifest and settings size,
 //!   and image size, in [`Limits`]. They match the browser host's.
+//! - The module's memory must declare a maximum of at most [`MAX_MEMORY_BYTES`], as the browser
+//!   host requires; a module without one is refused with `out_of_memory` when it loads.
 //! - The manifest and the settings follow the subset of JSON Schema that `@hexlode/format`
 //!   defines, checked by the same rules.
 //! - Every pointer and length the module returns is checked against its memory before the host

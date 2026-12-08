@@ -7,7 +7,8 @@
 ;; `$trap` and `$spin` have the signature of `hexlode_process`. Tests export one of them instead
 ;; of `$invert` to make a node that traps, or one that loops until its fuel runs out.
 (module
-  (memory (export "memory") 1)
+  ;; Hosts refuse a memory without a maximum of at most 512 MB (8192 pages).
+  (memory (export "memory") 1 8192)
   (global $heap (mut i32) (i32.const 8192))
 
   ;; The manifest: 193 bytes at offset 16.
