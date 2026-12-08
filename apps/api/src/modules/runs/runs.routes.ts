@@ -10,13 +10,13 @@ import type { AppEnv } from "../../lib/hono";
 import { createRouter, defineRoute, implementRoute } from "../../lib/hono";
 import type { Logger } from "../../lib/logger";
 import { describeError } from "../../lib/logger";
-import { rateLimitKeyOf } from "../../lib/principal";
 import type { RateLimiter } from "../../lib/rate-limit";
 import { requireCaller, requirePrincipal } from "../../middleware/principal";
 import type { NativeEngine, NativeErrorCode, NativeRunResult } from "./native-engine";
 import { nativeRefusalOf } from "./native-engine";
 import { runArchive, runReportOf } from "./run-archive";
 import { checkRunFiles, pipelineNodeTypes, readPipelineText } from "./run-input";
+import type { RunPool } from "./run-pool";
 import { createRunPool } from "./run-pool";
 
 export interface RunsSettings {
@@ -68,13 +68,52 @@ function requireRunsEnabled(enabled: boolean) {
   });
 }
 
-/** Counts every run a caller starts in an hourly window, on top of the per-minute request limit. */
+/**
+ * The key a user's runs count and hold slots under, the same for their session and every API key,
+ * so more keys buy no more runs.
+ */
+function runCallerKey(userId: string) {
+  return `user:${userId}`;
+}
+
+/** Counts every run a user starts in an hourly window, on top of the per-minute request limit. */
 function limitRunsPerHour(limiter: RateLimiter, perHour: number) {
   return createMiddleware<AppEnv>(async (c, next) => {
     const caller = requirePrincipal(c.get("principal"));
-    const decision = await limiter(`runs:${rateLimitKeyOf(caller)}`, perHour);
+    const decision = await limiter(`runs:${runCallerKey(caller.userId)}`, perHour);
     if (!decision.allowed) throw new TooManyRequestsError(decision.resetSeconds);
     await next();
+  });
+}
+
+const CONTENT_LENGTH_PATTERN = /^\d+$/;
+
+/**
+ * Holds a run slot from before the body is read until the answer is ready, so a full pool refuses
+ * a run before it costs anything. The body must state its length; the body limit has already
+ * refused one over `RUNS_BODY_MAX_BYTES`.
+ */
+function holdRunSlot(pool: RunPool) {
+  return createMiddleware<AppEnv>(async (c, next) => {
+    const length = c.req.header("content-length")?.trim();
+    if (!length || !CONTENT_LENGTH_PATTERN.test(length)) {
+      throw new AppError(411, "LENGTH_REQUIRED", "Send the run with a Content-Length header");
+    }
+    const caller = requirePrincipal(c.get("principal"));
+    const slot = pool.tryAcquire(runCallerKey(caller.userId));
+    if (slot.kind === "caller-busy") {
+      c.header("Retry-After", String(RUNS_BUSY_RETRY_AFTER_SECONDS));
+      throw new AppError(429, "RUN_IN_PROGRESS", "Wait for your run in progress to finish");
+    }
+    if (slot.kind === "busy") {
+      c.header("Retry-After", String(RUNS_BUSY_RETRY_AFTER_SECONDS));
+      throw new AppError(503, "RUNS_BUSY", "Every run slot is taken; try again shortly");
+    }
+    try {
+      await next();
+    } finally {
+      slot.release();
+    }
   });
 }
 
@@ -87,11 +126,11 @@ export function createRunRoutes({ settings, limiter, logger }: RunRoutesOptions)
     requireRunsEnabled(settings.enabled),
     requireCaller,
     limitRunsPerHour(limiter, settings.perCallerPerHour),
+    holdRunSlot(pool),
   ] as const);
 
   return createRouter().openapiRoutes([
     defineRoute(route, async (c) => {
-      const caller = requirePrincipal(c.get("principal"));
       const form = c.req.valid("form");
       const files = Array.isArray(form.files) ? form.files : [form.files];
       checkRunFiles(files);
@@ -105,16 +144,6 @@ export function createRunRoutes({ settings, limiter, logger }: RunRoutesOptions)
         throw new AppError(400, "UNSUPPORTED_NODES", "The native engine does not run some nodes of this pipeline", {
           nodeTypes: unsupported,
         });
-      }
-
-      const slot = pool.tryAcquire(rateLimitKeyOf(caller));
-      if (slot.kind === "caller-busy") {
-        c.header("Retry-After", String(RUNS_BUSY_RETRY_AFTER_SECONDS));
-        throw new AppError(429, "RUN_IN_PROGRESS", "Wait for your run in progress to finish");
-      }
-      if (slot.kind === "busy") {
-        c.header("Retry-After", String(RUNS_BUSY_RETRY_AFTER_SECONDS));
-        throw new AppError(503, "RUNS_BUSY", "Every run slot is taken; try again shortly");
       }
 
       const started = performance.now();
@@ -140,8 +169,6 @@ export function createRunRoutes({ settings, limiter, logger }: RunRoutesOptions)
         }
         logger.error("run_failed", { reason: refusal?.code ?? "unexpected", ...describeError(error) });
         throw runFailed();
-      } finally {
-        slot.release();
       }
 
       const outputBytes = result.outputs.reduce((sum, output) => sum + output.bytes.byteLength, 0);

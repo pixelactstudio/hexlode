@@ -79,7 +79,7 @@ export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
  */
 /** Runs one process works on at once. Each blocks a thread of the libuv pool, which has four. */
 export const RUNS_MAX_CONCURRENT = 2;
-/** Runs one caller may have in progress at once, across the process. */
+/** Runs one user may have in progress at once, across the process and their session and API keys. */
 export const RUNS_MAX_CONCURRENT_PER_CALLER = 1;
 /** Worker threads of one run. */
 export const RUN_JOBS = 2;

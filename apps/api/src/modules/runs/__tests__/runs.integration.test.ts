@@ -250,6 +250,90 @@ describe("POST /v1/runs", () => {
     expect((await running).status).toBe(200);
   });
 
+  it("holds one run per user, whether it came with a session or an API key", async () => {
+    const gate = deferred<NativeRunResult>();
+    const entered = deferred<undefined>();
+    const app = runsApp({
+      maxConcurrent: 2,
+      maxConcurrentPerCaller: 1,
+      loadEngine: () =>
+        fakeEngine(() => {
+          entered.resolve(undefined);
+          return gate.promise;
+        }),
+    });
+    const person = await signedInPerson();
+    const key = await apiKeyFor(app, person);
+    const running = call(app, "/v1/runs", { method: "POST", apiKey: key, body: runForm() });
+    await entered.promise;
+    await expectError(
+      await call(app, "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm() }),
+      429,
+      "RUN_IN_PROGRESS",
+    );
+    gate.resolve(completeResult());
+    expect((await running).status).toBe(200);
+  });
+
+  it("takes the run slot before it reads the body", async () => {
+    const gate = deferred<NativeRunResult>();
+    const entered = deferred<undefined>();
+    const app = runsApp({
+      maxConcurrent: 1,
+      loadEngine: () =>
+        fakeEngine(() => {
+          entered.resolve(undefined);
+          return gate.promise;
+        }),
+    });
+    const first = await signedInPerson();
+    const second = await signedInPerson();
+    const running = call(app, "/v1/runs", { method: "POST", cookie: first.cookie, body: runForm() });
+    await entered.promise;
+    // Without a slot the body is never parsed, so its missing files go unnoticed.
+    const unread = new FormData();
+    unread.set("pipeline", pipelineText());
+    const busy = await call(app, "/v1/runs", { method: "POST", cookie: second.cookie, body: unread });
+    await expectError(busy, 503, "RUNS_BUSY");
+    gate.resolve(completeResult());
+    expect((await running).status).toBe(200);
+    await expectError(
+      await call(app, "/v1/runs", { method: "POST", cookie: second.cookie, body: unread }),
+      400,
+      "VALIDATION_FAILED",
+    );
+  });
+
+  it("answers 411 to a body without a Content-Length, before running anything", async () => {
+    let ran = false;
+    const app = runsApp({
+      loadEngine: () =>
+        fakeEngine(() => {
+          ran = true;
+          return Promise.resolve(completeResult());
+        }),
+    });
+    const person = await signedInPerson();
+    await expectError(
+      await call(app, "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm(), omitContentLength: true }),
+      411,
+      "LENGTH_REQUIRED",
+    );
+    expect(ran).toBe(false);
+  });
+
+  it("limits the runs each user starts per hour, across their session and API keys", async () => {
+    const app = runsApp({ perCallerPerHour: 1 });
+    const person = await signedInPerson();
+    const key = await apiKeyFor(app, person);
+    expect((await call(app, "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm() })).status).toBe(200);
+    await expectError(
+      await call(app, "/v1/runs", { method: "POST", apiKey: key, body: runForm() }),
+      429,
+      "RATE_LIMITED",
+    );
+  });
+
   it("limits the runs each caller starts per hour", async () => {
     const app = runsApp({ perCallerPerHour: 1 });
     const person = await signedInPerson();

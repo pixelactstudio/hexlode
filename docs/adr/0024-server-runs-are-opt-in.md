@@ -16,9 +16,9 @@ OpenAPI document still describes it. A caller needs a signed-in session or an AP
 | Bytes per run              | 100 MB, plus the pipeline file    | same, and the body limit                           |
 | Pixels per image           | 50 million                        | same, checked by the engine from the file's header |
 | Run time                   | 60 seconds                        | same, enforced by the engine                       |
-| Runs per caller per hour   | 60                                | same, counted in the `rate_limit` table            |
+| Runs per user per hour     | 60                                | same, counted in the `rate_limit` table            |
 | Runs per process at once   | 2                                 | `apps/api/src/constants.ts`                        |
-| Runs per caller at once    | 1                                 | same                                               |
+| Runs per user at once      | 1                                 | same                                               |
 | Threads and memory per run | 2 threads, 1 GB of decoded pixels | same                                               |
 
 The binding checks every argument again with ceilings of its own (counts, sizes, names, numbers and
@@ -46,9 +46,12 @@ the pipeline), so a bug in the API cannot hand the engine an unbounded run.
 
 - Every run needs an account: anonymous callers get 401, and an API key cannot mint more keys
   ([ADR 0022](./0022-the-api-hono-on-bun-better-auth-and-drizzle.md)).
-- Four limits stack: requests per address and per caller per minute, runs per caller per hour, one
-  run in progress per caller, and two runs per process. One account cannot hold every slot, and many
-  accounts still cannot take more than the process allows.
+- Four limits stack: requests per address and per caller per minute, runs per user per hour, one
+  run in progress per user, and two runs per process. The hourly limit and the run in progress
+  count per user, the same for a session and every API key, so more keys buy no more runs. One
+  account cannot hold every slot, and many accounts still cannot take more than the process allows.
+- The run slot is taken before the body is read, and the body must state its `Content-Length`
+  (411 `LENGTH_REQUIRED` otherwise), so a full pool refuses a run before parsing up to 101 MB.
 - Sizes are refused in order of cost: the body limit before parsing, file sizes before reading
   bytes, the pipeline before the engine starts, and pixels from each image's header before decoding.
 - Logs carry counts, sizes, timings, statuses and refusal codes, never file names, pipelines or
