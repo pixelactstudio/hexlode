@@ -155,10 +155,10 @@ const TEMPLATE_FIXTURES = [...ALL_FORMAT_FIXTURES, "oriented.jpg", "location.png
 
 describe("templates on every input format", () => {
   it("every template has expected results", () => {
-    expect(Object.keys(TEMPLATE_RESULTS).sort()).toEqual(
+    expect(Object.keys(TEMPLATE_RESULTS).toSorted()).toEqual(
       availableTemplates(productRegistry)
         .map((template) => template.id)
-        .sort(),
+        .toSorted(),
     );
   });
 
@@ -173,7 +173,7 @@ describe("templates on every input format", () => {
     const failures = events.filter((event) => event.type === "node-item" && event.status === "failed");
     expect(failures).toEqual([]);
     const outputs = template.pipeline.nodes.filter((node) => node.type === "output");
-    expect(outputs.map((node) => node.id).sort()).toEqual(Object.keys(expected.outputs).sort());
+    expect(outputs.map((node) => node.id).toSorted()).toEqual(Object.keys(expected.outputs).toSorted());
     const perInput = expected.perInput ?? 1;
     for (const output of outputs) {
       const snippets = files(output.id).filter((file) => file.name.endsWith(".html"));

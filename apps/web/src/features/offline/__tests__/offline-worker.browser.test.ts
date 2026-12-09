@@ -71,7 +71,7 @@ describe("installing", () => {
     const worker = createOfflineWorker(MANIFEST, { caches, fetch: net.fetch, origin: ORIGIN });
     await worker.install();
     const cache = await caches.open("hexlode-app-v1");
-    const cached = (await cache.keys()).map((request) => new URL(request.url).pathname).sort();
+    const cached = (await cache.keys()).map((request) => new URL(request.url).pathname).toSorted();
     expect(cached).toEqual(["/assets/codec-1.wasm", "/assets/index-1.js"]);
     expect(await (await cache.match("/assets/codec-1.wasm"))?.text()).toBe("wasm");
   });
@@ -86,7 +86,7 @@ describe("activating", () => {
     const worker = createOfflineWorker(MANIFEST, { caches, fetch: net.fetch, origin: ORIGIN });
     await worker.install();
     await worker.activate();
-    expect((await caches.keys()).sort()).toEqual(["hexlode-app-v1", "hexlode-pages-v1", "other-models"]);
+    expect((await caches.keys()).toSorted()).toEqual(["hexlode-app-v1", "hexlode-pages-v1", "other-models"]);
   });
 });
 
@@ -114,7 +114,7 @@ describe("taking over from an earlier build", () => {
 
   it("still gives a tab on the earlier build the parts it loads later", async () => {
     const { worker } = await earlierBuildOpen();
-    expect((await caches.keys()).sort()).toEqual(["hexlode-app-v0", "hexlode-app-v1", "hexlode-pages-v1"]);
+    expect((await caches.keys()).toSorted()).toEqual(["hexlode-app-v0", "hexlode-app-v1", "hexlode-pages-v1"]);
     const response = await respond(worker, new Request(new URL("/assets/codec-0.js", ORIGIN)));
     expect(await response?.text()).toBe("codec 0");
   });
@@ -125,7 +125,7 @@ describe("taking over from an earlier build", () => {
     expect(await caches.has("hexlode-app-v0")).toBe(true);
     tabs.splice(0, tabs.length, { id: "tab-on-v1" });
     await respond(worker, navigation("/compress"));
-    expect((await caches.keys()).sort()).toEqual(["hexlode-app-v1", "hexlode-pages-v1"]);
+    expect((await caches.keys()).toSorted()).toEqual(["hexlode-app-v1", "hexlode-pages-v1"]);
   });
 });
 

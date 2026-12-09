@@ -53,7 +53,7 @@ export async function openRuleStore(factory: IDBFactory = indexedDB): Promise<Ru
           const parsed = ruleSchema.safeParse(record);
           return parsed.success ? [parsed.data] : [];
         })
-        .sort((a, b) => a.createdAt - b.createdAt)
+        .toSorted((a, b) => a.createdAt - b.createdAt)
         .slice(0, MAX_RULES);
     },
     async put(rule) {

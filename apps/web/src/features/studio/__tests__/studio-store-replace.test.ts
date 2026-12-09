@@ -55,7 +55,7 @@ describe("studio store: replacing the pipeline", () => {
     expect(after.canUndo).toBe(true);
     expect(after.selectedNodeIds).toEqual([]);
     expect(after.selectedNodeId).toBeNull();
-    expect(Object.keys(after.checks).sort()).toEqual(["files-out-resize-2", "resize-2-out-output"]);
+    expect(Object.keys(after.checks).toSorted()).toEqual(["files-out-resize-2", "resize-2-out-output"]);
 
     store.undo();
     expect(store.getState().pipeline).toEqual(BEFORE);

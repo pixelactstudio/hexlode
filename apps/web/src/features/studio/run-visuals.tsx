@@ -4,42 +4,13 @@
  * Each piece subscribes to its own connection or node, so a run never re-renders the canvas.
  */
 import { motion, useAnimationFrame, useReducedMotion, useSpring, useTransform } from "motion/react";
-import { createContext, useContext, useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef } from "react";
 
-import { type ConnectionFlow, flowDots, type NodeActivity, type RunWatch } from "#/features/studio/run-watch";
+import { flowDots } from "#/features/studio/run-watch";
 import { formatCount } from "#/lib/format";
 
-export const RunWatchContext = createContext<RunWatch | null>(null);
-
-const QUIET: ConnectionFlow = { active: false, rate: 0, items: 0 };
-const IDLE: NodeActivity = {
-  running: false,
-  progress: 0,
-  done: 0,
-  skipped: 0,
-  failed: 0,
-  share: null,
-};
-const noSubscription = () => () => {};
 /** The least room between moving dots, in canvas pixels. */
 const DOT_SPACING = 32;
-
-export function useConnectionFlow(id: string) {
-  const watch = useContext(RunWatchContext);
-  const read = () => watch?.connection(id) ?? QUIET;
-  return useSyncExternalStore(watch?.subscribe ?? noSubscription, read, read);
-}
-
-export function useNodeActivity(id: string) {
-  const watch = useContext(RunWatchContext);
-  const read = () => watch?.node(id) ?? IDLE;
-  return useSyncExternalStore(watch?.subscribe ?? noSubscription, read, read);
-}
-
-/** Items per second, short. */
-export function formatRate(rate: number) {
-  return `${rate >= 10 ? Math.round(rate) : rate.toFixed(1)}/s`;
-}
 
 function MovingDots({ path, rate }: { path: string; rate: number }) {
   const line = useRef<SVGPathElement>(null);

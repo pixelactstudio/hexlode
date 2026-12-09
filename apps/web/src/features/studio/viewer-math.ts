@@ -50,7 +50,7 @@ export function stepZoom(zoom: number, direction: 1 | -1) {
   const next =
     direction > 0
       ? levels.find((level) => level > zoom + 1e-9)
-      : [...levels].reverse().find((level) => level < zoom - 1e-9);
+      : levels.toReversed().find((level) => level < zoom - 1e-9);
   return next ?? clampZoom(zoom);
 }
 

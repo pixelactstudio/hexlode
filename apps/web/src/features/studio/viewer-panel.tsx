@@ -45,6 +45,10 @@ function languageOf(format: string | undefined, text: string) {
  * or the last render changes. Keeps the previous images until the new ones arrive, so the view
  * does not flash.
  */
+function objectUrlOf(blob: Blob | undefined) {
+  return blob ? URL.createObjectURL(blob) : undefined;
+}
+
 function useNodeView(
   session: StudioSession,
   request: { nodeId: string; mode: ViewerMode; against: ViewerState["against"] } | null,
@@ -65,13 +69,12 @@ function useNodeView(
       .view(nodeId, mode, against)
       .then((view) => {
         if (cancelled || !view) return;
-        const url = (blob: Blob | undefined) => (blob ? URL.createObjectURL(blob) : undefined);
         setShown({
           ...view,
           key: `${nodeId}:${mode}:${against}`,
-          image: url(view.image),
-          reference: url(view.reference),
-          diff: url(view.diff),
+          image: objectUrlOf(view.image),
+          reference: objectUrlOf(view.reference),
+          diff: objectUrlOf(view.diff),
         });
       })
       .catch((reason: unknown) => {

@@ -84,6 +84,23 @@ const TOOL_FOLD = "\u0000tool";
 
 const EMPTY: Pipeline = { nodes: [], connections: [] };
 
+/** The nodes of `ids` that are in the pipeline, with `primary` in the inspector when it is one of them. */
+function selectionIn(pipeline: Pipeline, ids: readonly string[], primary: string | null | undefined): Selection {
+  const existing = new Set(pipeline.nodes.map((node) => node.id));
+  const selectedNodeIds = [...new Set(ids)].filter((id) => existing.has(id));
+  const selectedNodeId = primary && selectedNodeIds.includes(primary) ? primary : (selectedNodeIds.at(-1) ?? null);
+  return { selectedNodeIds, selectedNodeId };
+}
+
+/** The pipeline with the nodes around `nodeId` moved to make room for it. */
+function withRoom(pipeline: Pipeline, nodeId: string, room: RoomOptions): Pipeline {
+  const moved = makeRoom(pipeline, nodeId, room);
+  return {
+    ...pipeline,
+    nodes: pipeline.nodes.map((node) => (moved[node.id] ? { ...node, position: moved[node.id] } : node)),
+  };
+}
+
 export function createStudioStore(base: NodeRegistry, now: () => number = () => Date.now()) {
   const listeners = new Set<() => void>();
   /** Custom nodes whose manifests are known, by SHA-256. Knowledge, not an edit: never undone. */
@@ -120,17 +137,6 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
   };
 
   /** A selection of nodes that exist in `pipeline`, with its primary node among them. */
-  const selection = (
-    ids: readonly string[],
-    primary: string | null | undefined,
-    pipeline: Pipeline = state.pipeline,
-  ): Selection => {
-    const existing = new Set(pipeline.nodes.map((node) => node.id));
-    const selectedNodeIds = [...new Set(ids)].filter((id) => existing.has(id));
-    const selectedNodeId = primary && selectedNodeIds.includes(primary) ? primary : (selectedNodeIds.at(-1) ?? null);
-    return { selectedNodeIds, selectedNodeId };
-  };
-
   const emit = (changes: Partial<StudioState>) => {
     state = { ...state, ...changes, canUndo: past.length > 0, canRedo: future.length > 0 };
     for (const listener of listeners) listener();
@@ -169,7 +175,7 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
       tool: prunePins(state.tool, pipeline, registry),
       dirty: true,
       checks: checksOf(pipeline),
-      ...selection(state.selectedNodeIds, state.selectedNodeId, pipeline),
+      ...selectionIn(pipeline, state.selectedNodeIds, state.selectedNodeId),
     });
   };
 
@@ -190,7 +196,7 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
       requires,
       dirty: true,
       checks: checksOf(pipeline),
-      ...selection(state.selectedNodeIds, state.selectedNodeId, pipeline),
+      ...selectionIn(pipeline, state.selectedNodeIds, state.selectedNodeId),
     });
   };
 
@@ -302,7 +308,7 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
     };
     const copies = added.map((node) => node.id);
     change(next, { requires });
-    emit(selection(copies, copies.at(-1)));
+    emit(selectionIn(state.pipeline, copies, copies.at(-1)));
     return copies;
   };
 
@@ -376,14 +382,6 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
   };
 
   /** `pipeline` with room made around a node just put into a connection. */
-  const withRoom = (pipeline: Pipeline, nodeId: string, room: RoomOptions): Pipeline => {
-    const moved = makeRoom(pipeline, nodeId, room);
-    return {
-      ...pipeline,
-      nodes: pipeline.nodes.map((node) => (moved[node.id] ? { ...node, position: moved[node.id] } : node)),
-    };
-  };
-
   const duplicateNodes = (nodeIds: string[]) => {
     const ids = new Set(nodeIds);
     return addCopies(
@@ -465,7 +463,7 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
       if (!made) return null;
       const { id } = made.node;
       change({ ...state.pipeline, nodes: [...state.pipeline.nodes, made.node] }, { requires: made.requires });
-      emit(selection([id], id));
+      emit(selectionIn(state.pipeline, [id], id));
       return id;
     },
     /**
@@ -487,7 +485,7 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
       if (!made) return null;
       const requires = withRequirement(made.requires, { id, sha256 });
       change({ ...state.pipeline, nodes: [...state.pipeline.nodes, made.node] }, { requires });
-      emit(selection([made.node.id], made.node.id));
+      emit(selectionIn(state.pipeline, [made.node.id], made.node.id));
       return made.node.id;
     },
     /** The custom nodes the pipeline uses whose manifests the store does not know yet. */
@@ -570,7 +568,7 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
             },
         { requires: made.requires },
       );
-      emit(selection([id], id));
+      emit(selectionIn(state.pipeline, [id], id));
       return { id, check };
     },
     /**
@@ -630,7 +628,7 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
       change(pipeline && room ? withRoom(pipeline, id, room) : (pipeline ?? withNode), {
         requires: made.requires,
       });
-      emit(selection([id], id));
+      emit(selectionIn(state.pipeline, [id], id));
       return { id, check };
     },
     /** Moves nodes as one undo step, such as a tidy layout. Records nothing when none moves. */
@@ -658,7 +656,7 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
             ids.has(node.id) ? { ...node, position: { x: node.position.x + by.x, y: node.position.y + by.y } } : node,
           ),
         },
-        { foldKey: `\u0000nudge:${[...ids].sort().join()}` },
+        { foldKey: `\u0000nudge:${[...ids].toSorted().join()}` },
       );
     },
     disconnectNode(nodeId: string) {
@@ -761,11 +759,11 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
     },
     /** Selects one node, or none. */
     select(nodeId: string | null) {
-      emit(selection(nodeId ? [nodeId] : [], nodeId));
+      emit(selectionIn(state.pipeline, nodeId ? [nodeId] : [], nodeId));
     },
     /** Selects several nodes. The inspector shows `primary`, or else the last one. */
     setSelection(nodeIds: string[], primary?: string | null) {
-      const next = selection(nodeIds, primary ?? state.selectedNodeId);
+      const next = selectionIn(state.pipeline, nodeIds, primary ?? state.selectedNodeId);
       const same =
         next.selectedNodeId === state.selectedNodeId &&
         next.selectedNodeIds.length === state.selectedNodeIds.length &&

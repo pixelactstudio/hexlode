@@ -10,6 +10,15 @@ async function decodeBlob(blob: Blob) {
   return jsquashCodecs.decode("png", new Uint8Array(await blob.arrayBuffer()));
 }
 
+/** Half size, then WebP at this quality, then Compare. */
+function halfSizeWebp(quality: number) {
+  return chain(
+    ["resize", { mode: "percent", percent: 50 }],
+    ["convert", { format: "webp", webp: { quality } }],
+    ["compare"],
+  );
+}
+
 describe("live previews", () => {
   it("renders every node for the sample and rerenders only what changed", async () => {
     const previewer = createPreviewer(createWorker);
@@ -20,13 +29,7 @@ describe("live previews", () => {
       height: 32,
       format: "jpeg",
     });
-    const pipeline = (quality: number) =>
-      chain(
-        ["resize", { mode: "percent", percent: 50 }],
-        ["convert", { format: "webp", webp: { quality } }],
-        ["compare"],
-      );
-    const first = (await previewer.render(pipeline(80))) ?? [];
+    const first = (await previewer.render(halfSizeWebp(80))) ?? [];
     const byNode = new Map(first.map((preview) => [preview.nodeId, preview]));
     expect(byNode.get("resize-1")).toMatchObject({ status: "processed", width: 24, height: 16 });
     expect(byNode.get("convert-2")).toMatchObject({ status: "processed", format: "webp" });
@@ -34,7 +37,7 @@ describe("live previews", () => {
     expect([thumbnail.width, thumbnail.height]).toEqual([24, 16]);
     expect(byNode.get("compare-3")).toMatchObject({ status: "processed", width: 24 });
 
-    const second = (await previewer.render(pipeline(30))) ?? [];
+    const second = (await previewer.render(halfSizeWebp(30))) ?? [];
     const again = new Map(second.map((preview) => [preview.nodeId, preview]));
     expect(again.get("resize-1")?.status).toBe("cached");
     expect(again.get("convert-2")?.status).toBe("processed");

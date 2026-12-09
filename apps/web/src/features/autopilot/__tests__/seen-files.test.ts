@@ -6,6 +6,7 @@ import { listFiles, pickNew, remember } from "#/features/autopilot/seen-files";
 import { FakeFolder } from "./fake-folder";
 
 const names = (files: { name: string }[]) => files.map((file) => file.name);
+const file = (name: string, size = 1): SeenFile => ({ name, size, lastModified: 1 });
 
 describe("seen files", () => {
   it("lists the files at the top of a folder, without hidden files and subfolders", async () => {
@@ -53,7 +54,6 @@ describe("seen files", () => {
   });
 
   it("remembers a bounded number of files, forgetting the oldest first", () => {
-    const file = (name: string, size = 1): SeenFile => ({ name, size, lastModified: 1 });
     const seen = remember(new Map(), [file("a"), file("b"), file("c")], 3);
     const next = remember(seen, [file("a", 2), file("d")], 3);
     expect([...next.keys()]).toEqual(["c", "a", "d"]);

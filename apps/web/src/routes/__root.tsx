@@ -9,7 +9,7 @@ import { ApiProvider } from "#/features/api/api-provider";
 import { SiteFrame } from "#/features/app-shell/site-frame";
 import { rootHead } from "#/features/seo/head";
 import { COLOUR_MODE_SCRIPT } from "#/features/theme/colour-mode";
-import { useColourMode } from "#/features/theme/colour-mode-menu";
+import { useColourMode } from "#/features/theme/use-colour-mode";
 import { DEFAULT_COLOUR_MODE } from "#/features/theme/constants";
 import { hexlodeTheme } from "#/features/theme/hexlode";
 import { PUBLIC_CONFIG_META } from "#/features/usage/constants";

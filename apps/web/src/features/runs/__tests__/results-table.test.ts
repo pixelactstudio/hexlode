@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { SourceItem } from "@hexlode/core/engine";
-import { resultRows } from "#/features/runs/results-table";
+import { resultRows } from "#/features/runs/run-results";
 import type { RunControllerState } from "#/features/runs/run-controller";
 import { createRunStats } from "#/features/runs/run-stats";
 

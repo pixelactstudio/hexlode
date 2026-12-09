@@ -47,6 +47,11 @@ function same<T extends object>(a: T | undefined, b: T): a is T {
   return (Object.keys(b) as (keyof T)[]).every((key) => Object.is(a[key], b[key]));
 }
 
+/** Items per second, short. */
+export function formatRate(rate: number) {
+  return `${rate >= 10 ? Math.round(rate) : rate.toFixed(1)}/s`;
+}
+
 /** How a connection's dots move: seconds to cross it and how many travel at once. */
 export function flowDots(rate: number) {
   const seconds = Math.min(3, Math.max(0.8, 3 / Math.sqrt(Math.max(rate, 0.01))));

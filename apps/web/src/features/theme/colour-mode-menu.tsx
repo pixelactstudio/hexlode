@@ -1,11 +1,10 @@
 import { DropdownMenu, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@astryxdesign/core/DropdownMenu";
 import { Icon } from "@astryxdesign/core/Icon";
 import { Monitor, Moon, Sun } from "lucide-react";
-import { useSyncExternalStore } from "react";
 
 import { colourModeStore } from "#/features/theme/colour-mode";
-import { DEFAULT_COLOUR_MODE } from "#/features/theme/constants";
 import type { ColourMode } from "#/features/theme/types";
+import { useColourMode } from "#/features/theme/use-colour-mode";
 import { colourModeSchema } from "#/features/theme/validators";
 import { track } from "#/features/usage/usage";
 
@@ -14,12 +13,6 @@ const MODES: { value: ColourMode; label: string; icon: typeof Moon }[] = [
   { value: "light", label: "Light", icon: Sun },
   { value: "system", label: "System", icon: Monitor },
 ];
-
-/** The colour mode the user picked. Dark during server rendering, like the first paint. */
-export function useColourMode() {
-  const store = colourModeStore();
-  return useSyncExternalStore(store.subscribe, store.get, () => DEFAULT_COLOUR_MODE);
-}
 
 /** A top bar button that switches between dark, light and the system's mode. */
 export function ColourModeMenu() {

@@ -59,7 +59,7 @@ import { NodeLibrary } from "#/features/studio/node-library";
 import { PipelineName } from "#/features/studio/pipeline-name";
 import { NODE_WIDTH } from "#/features/studio/pipeline-node";
 import { ResultsDrawer } from "#/features/studio/results-drawer";
-import { RunWatchContext } from "#/features/studio/run-visuals";
+import { RunWatchContext } from "#/features/studio/run-watch-context";
 import { SampleStrip } from "#/features/studio/sample-strip-view";
 import { type AddNodeRequest, StudioCanvas } from "#/features/studio/studio-canvas";
 import { OpenDialog, SaveDialog, SettingsDialog, StudioHelp, TemplatePicker } from "#/features/studio/studio-dialogs";

@@ -10,7 +10,8 @@ import type { ReactNode } from "react";
 
 import { describeEstimate } from "@hexlode/core/engine";
 import { FileDrop } from "#/features/runs/file-drop";
-import { ResultsTable, resultRows } from "#/features/runs/results-table";
+import { ResultsTable } from "#/features/runs/results-table";
+import { resultRows } from "#/features/runs/run-results";
 import {
   downloadDelivery,
   type RunController,
