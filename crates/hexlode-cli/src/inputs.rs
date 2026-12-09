@@ -99,8 +99,7 @@ fn has_image_extension(name: &str) -> bool {
 
 fn display_name(path: &Path) -> String {
     path.file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default()
+        .map_or_else(String::new, |name| name.to_string_lossy().into_owned())
 }
 
 fn unreadable(path: &Path, error: &std::io::Error) -> Failure {

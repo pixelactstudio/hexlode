@@ -154,8 +154,7 @@ impl<W: Write + Send> Progress<W> {
                 let place = delivery
                     .folder
                     .as_ref()
-                    .map(|folder| format!(" to {}", folder.display()))
-                    .unwrap_or_default();
+                    .map_or_else(String::new, |folder| format!(" to {}", folder.display()));
                 let files = if delivery.files.len() == 1 {
                     "1 file".to_owned()
                 } else {

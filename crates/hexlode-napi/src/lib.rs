@@ -19,7 +19,9 @@
 pub mod boundary;
 pub mod runner;
 
-#[cfg(feature = "node")]
+// The Node glue only registers its exports outside test builds, so a test build would find it
+// unused. Nothing in it is tested without Node, so test builds leave it out.
+#[cfg(all(feature = "node", not(test)))]
 mod node;
 
 pub use boundary::{

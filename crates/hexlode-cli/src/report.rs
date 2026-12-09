@@ -1,5 +1,6 @@
 //! What commands print when they end: a summary for people on stderr, or JSON on stdout.
 
+use std::fmt::Write as _;
 use std::io::{self, Write};
 use std::path::PathBuf;
 
@@ -108,13 +109,11 @@ pub fn run_lines(summary: &RunSummary) -> Vec<String> {
         human_bytes(bytes),
         report.failures.len()
     );
+    // Writing to a String cannot fail.
     if !summary.refused_inputs.is_empty() {
-        line.push_str(&format!(
-            ", {} inputs refused",
-            summary.refused_inputs.len()
-        ));
+        let _ = write!(line, ", {} inputs refused", summary.refused_inputs.len());
     }
-    line.push_str(&format!(" in {:.1} s.", report.ms / 1000.0));
+    let _ = write!(line, " in {:.1} s.", report.ms / 1000.0);
     lines.push(line);
     if let Some(error) = &report.error {
         lines.push(format!("The delivery failed: {error}"));

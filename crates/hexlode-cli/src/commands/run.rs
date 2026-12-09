@@ -233,7 +233,7 @@ pub fn command(args: &RunArgs) -> Result<Exit, Failure> {
         options,
     };
     let summary = execute(&engine, request, &|event: &RunEvent| {
-        progress.observe(event)
+        progress.observe(event);
     })?;
     progress.finish();
     if args.json {

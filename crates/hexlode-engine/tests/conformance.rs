@@ -188,7 +188,7 @@ fn check_output(expected: &ExpectedOutput, file: &InspectedFile, problems: &mut 
             fail(format!(
                 "size {}x{} instead of {width}x{height}",
                 file.width, file.height
-            ))
+            ));
         }
         (Some(_), Some(_)) => {}
         _ => fail("an image needs an expected width and height".to_owned()),
@@ -208,13 +208,13 @@ fn check_output(expected: &ExpectedOutput, file: &InspectedFile, problems: &mut 
             fail(format!("{name} is {actual}"));
         }
     }
-    if let Some(orientation) = metadata.orientation {
-        if file.exif_orientation() != orientation {
-            fail(format!(
-                "orientation {} instead of {orientation}",
-                file.exif_orientation()
-            ));
-        }
+    if let Some(orientation) = metadata.orientation
+        && file.exif_orientation() != orientation
+    {
+        fail(format!(
+            "orientation {} instead of {orientation}",
+            file.exif_orientation()
+        ));
     }
     if metadata.copyright.is_some() && file.copyright() != metadata.copyright {
         fail(format!("copyright {:?}", file.copyright()));

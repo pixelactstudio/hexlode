@@ -316,21 +316,16 @@ pub fn gather(
     let mut custom = CustomNodes::new(host);
     let mut missing = Vec::new();
     for node in used {
-        let bytes = match given.remove(&node.sha256) {
-            Some(bytes) => bytes,
-            None => match hub {
-                Some(hub) => match hub.fetch(&node)? {
-                    Some(bytes) => bytes,
-                    None => {
-                        missing.push(node);
-                        continue;
-                    }
-                },
-                None => {
-                    missing.push(node);
-                    continue;
-                }
-            },
+        let found = if let Some(bytes) = given.remove(&node.sha256) {
+            Some(bytes)
+        } else if let Some(hub) = hub {
+            hub.fetch(&node)?
+        } else {
+            None
+        };
+        let Some(bytes) = found else {
+            missing.push(node);
+            continue;
         };
         custom
             .load(&node.sha256, &bytes)
