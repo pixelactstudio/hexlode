@@ -86,7 +86,10 @@ export function scrubBrowserLog<T extends CapturedLog>(log: T): T | null {
   const scrubbed: T = { ...log, body: scrubLogText(log.body) };
   if (log.attributes) {
     scrubbed.attributes = Object.fromEntries(
-      Object.entries(log.attributes).map(([key, value]) => [key, typeof value === "string" ? scrubLogText(value) : value]),
+      Object.entries(log.attributes).map(([key, value]) => [
+        key,
+        typeof value === "string" ? scrubLogText(value) : value,
+      ]),
     );
   }
   return scrubbed;
