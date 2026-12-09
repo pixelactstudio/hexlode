@@ -319,6 +319,6 @@ mod tests {
             Vec::new(),
         );
         progress.observe(&failed(Some(0)));
-        assert!(text(progress).is_empty());
+        assert_eq!(text(progress), "");
     }
 }

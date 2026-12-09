@@ -99,8 +99,8 @@ fn canvas_of(all: &[Chunk<'_>], image: &[&Chunk<'_>]) -> Result<Canvas, CodecErr
     })
 }
 
-fn chunk(output: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
-    output.extend_from_slice(kind);
+fn chunk(output: &mut Vec<u8>, kind: [u8; 4], data: &[u8]) {
+    output.extend_from_slice(&kind);
     output.extend_from_slice(&(data.len() as u32).to_le_bytes());
     output.extend_from_slice(data);
     if data.len() % 2 == 1 {
@@ -131,19 +131,19 @@ pub(crate) fn write(bytes: &[u8], metadata: &Metadata) -> Result<Written, CodecE
             | flag(canvas.animated, ANIMATION_FLAG);
         header[4..7].copy_from_slice(&canvas.width.saturating_sub(1).to_le_bytes()[..3]);
         header[7..10].copy_from_slice(&canvas.height.saturating_sub(1).to_le_bytes()[..3]);
-        chunk(&mut body, b"VP8X", &header);
+        chunk(&mut body, *b"VP8X", &header);
     }
     if let Some(icc) = &metadata.icc {
-        chunk(&mut body, b"ICCP", icc);
+        chunk(&mut body, *b"ICCP", icc);
     }
     for part in &image {
-        chunk(&mut body, &part.kind, part.data);
+        chunk(&mut body, part.kind, part.data);
     }
     if let Some(exif) = &metadata.exif {
-        chunk(&mut body, b"EXIF", exif);
+        chunk(&mut body, *b"EXIF", exif);
     }
     if let Some(xmp) = &metadata.xmp {
-        chunk(&mut body, b"XMP ", xmp);
+        chunk(&mut body, *b"XMP ", xmp);
     }
     let mut output = Vec::with_capacity(body.len() + 8);
     output.extend_from_slice(b"RIFF");

@@ -56,7 +56,7 @@ pub(crate) fn average_colour(pixels: &Pixels) -> String {
     let step = (count / 65_536).max(1);
     let mut sum = [0.0_f64; 3];
     let mut weight = 0.0_f64;
-    for pixel in pixels.data.chunks_exact(4).step_by(step) {
+    for pixel in pixels.data.as_chunks::<4>().0.iter().step_by(step) {
         let alpha = f64::from(pixel[3]);
         for (total, channel) in sum.iter_mut().zip(pixel) {
             *total += f64::from(*channel) * alpha;
@@ -125,7 +125,9 @@ pub(crate) fn encode_blurhash(pixels: &Pixels, across: u32, down: u32) -> String
     // The browser keeps linear values in a `Float32Array`.
     let linear: Vec<[f64; 3]> = pixels
         .data
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|pixel| [0, 1, 2].map(|channel| f64::from(to_linear(pixel[channel]) as f32)))
         .collect();
     let mut factors: Vec<[f64; 3]> = Vec::new();

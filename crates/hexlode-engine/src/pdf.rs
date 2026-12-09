@@ -96,11 +96,6 @@ impl PdfWriter {
         }
     }
 
-    /// The bytes written so far.
-    pub(crate) fn len(&self) -> usize {
-        self.bytes.len()
-    }
-
     fn object(&mut self, id: usize, body: &str, stream: Option<&[u8]>) {
         if self.offsets.len() < id {
             self.offsets.resize(id, None);

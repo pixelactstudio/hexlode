@@ -264,7 +264,7 @@ pub(crate) mod tests {
     pub(crate) fn alpha_item() -> Item {
         let item = pixel_item("alpha.png", 4, 4, 1);
         let mut pixels = halves(4, 4);
-        for pixel in pixels.data.chunks_exact_mut(4).take(8) {
+        for pixel in pixels.data.as_chunks_mut::<4>().0.iter_mut().take(8) {
             pixel[3] = 0;
         }
         let cell = OnceLock::new();

@@ -183,7 +183,7 @@ impl Engine {
         sources: &[SourceItem],
         output: &dyn OutputStore,
         options: &RunOptions,
-        events: &EventSink,
+        events: &EventSink<'_>,
     ) -> Result<RunReport, RunError> {
         let limits = &options.run_limits;
         if sources.len() > limits.max_sources {
@@ -458,7 +458,7 @@ struct Flow<'a> {
     limits: ItemLimits,
     spill: Spill,
     output: &'a dyn OutputStore,
-    events: &'a EventSink,
+    events: &'a EventSink<'a>,
     collector: Collector,
 }
 

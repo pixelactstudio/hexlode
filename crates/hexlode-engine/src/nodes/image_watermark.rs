@@ -130,7 +130,6 @@ mod tests {
     use super::*;
     use crate::node::testing::{Harness, only_output};
     use crate::source::tests::pixel_item;
-    use base64::Engine as _;
     use hexlode_format::catalogue::size::Position;
 
     /// A 2 by 1 PNG logo, white on the left and clear on the right, in base64.
@@ -176,7 +175,7 @@ mod tests {
         assert_eq!(pixels.pixel(0, 0), Some([255, 255, 255, 255]));
         assert_eq!(pixels.pixel(1, 0), Some([255, 0, 0, 255]));
         assert_eq!(pixels.pixel(0, 1), Some([255, 0, 0, 255]));
-        assert!(harness.warnings().is_empty());
+        assert_eq!(harness.warnings(), [] as [String; 0]);
     }
 
     #[test]

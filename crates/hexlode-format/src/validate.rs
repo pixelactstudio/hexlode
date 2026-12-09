@@ -226,7 +226,9 @@ mod tests {
     use serde_json::{Value, json};
 
     fn node(id: &str, node_type: &str, settings: Value) -> Value {
-        json!({ "id": id, "type": node_type, "settings": settings, "position": { "x": 0, "y": 0 } })
+        let mut node = json!({ "id": id, "type": node_type, "position": { "x": 0, "y": 0 } });
+        node["settings"] = settings;
+        node
     }
 
     fn link(id: &str, source: &str, port: &str, target: &str) -> Value {
@@ -234,14 +236,11 @@ mod tests {
     }
 
     fn import(nodes: Vec<Value>, connections: Vec<Value>) -> Result<ValidPipeline, FileError> {
-        let text = json!({
-            "format": "hexlode-pipeline",
-            "version": 2,
-            "name": "Test",
-            "pipeline": { "nodes": nodes, "connections": connections },
-        })
-        .to_string();
-        PipelineFile::import(&text)
+        let mut file = json!({ "format": "hexlode-pipeline", "version": 2, "name": "Test" });
+        file["pipeline"] = json!({});
+        file["pipeline"]["nodes"] = Value::Array(nodes);
+        file["pipeline"]["connections"] = Value::Array(connections);
+        PipelineFile::import(&file.to_string())
     }
 
     fn code(nodes: Vec<Value>, connections: Vec<Value>) -> FileErrorCode {

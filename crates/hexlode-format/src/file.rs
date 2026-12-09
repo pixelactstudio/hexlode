@@ -344,9 +344,9 @@ mod tests {
     use serde_json::json;
 
     fn file(version: Value) -> Value {
-        json!({
+        let mut file = json!({
             "format": "hexlode-pipeline",
-            "version": version,
+            "version": null,
             "name": "Web images",
             "pipeline": {
                 "nodes": [
@@ -359,7 +359,9 @@ mod tests {
                     { "id": "c2", "source": "convert", "sourcePort": "out", "target": "output" },
                 ],
             },
-        })
+        });
+        file["version"] = version;
+        file
     }
 
     fn code(value: &Value) -> FileErrorCode {

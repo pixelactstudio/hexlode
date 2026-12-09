@@ -63,7 +63,7 @@ pub(crate) fn adjust_tone(pixels: &Pixels, adjustments: &AdjustSettings) -> Pixe
     let colour_scale = 1.0 + adjustments.saturation / 100.0;
     let scales = colour_scale - 1.0 != 0.0;
     let mut data = Vec::with_capacity(pixels.data.len());
-    for pixel in pixels.data.chunks_exact(4) {
+    for pixel in pixels.data.as_chunks::<4>().0 {
         let red = table[usize::from(pixel[0])];
         let green = table[usize::from(pixel[1])];
         let blue = table[usize::from(pixel[2])];
@@ -103,7 +103,7 @@ pub(crate) fn apply_filter(
 ) -> Pixels {
     let mix = strength / 100.0;
     let mut data = Vec::with_capacity(pixels.data.len());
-    for pixel in pixels.data.chunks_exact(4) {
+    for pixel in pixels.data.as_chunks::<4>().0 {
         let red = f64::from(pixel[0]);
         let green = f64::from(pixel[1]);
         let blue = f64::from(pixel[2]);

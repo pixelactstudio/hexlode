@@ -424,7 +424,7 @@ mod tests {
         assert_eq!(names, ["a.png", "a-2.png", "b.png"]);
         assert_eq!(delivery.bytes, 6);
         assert_eq!(store.files("out")[0], ("a.png".to_owned(), b"333".to_vec()));
-        assert!(store.deliver("other").unwrap().files.is_empty());
+        assert_eq!(store.deliver("other").unwrap().files, [] as [DeliveryFile; 0]);
     }
 
     #[test]
@@ -434,7 +434,7 @@ mod tests {
         store.write(save("out", "trip/a.png", b"1", &[0])).unwrap();
         store.write(save("out", "../b.png", b"2", &[1])).unwrap();
         let delivery = store.deliver("out").unwrap();
-        assert!(delivery.refused.is_empty());
+        assert_eq!(delivery.refused, [] as [RefusedFile; 0]);
         assert_eq!(fs::read(temp.path().join("trip/a.png")).unwrap(), b"1");
         assert_eq!(fs::read(temp.path().join("b.png")).unwrap(), b"2");
         drop(store);
@@ -461,7 +461,7 @@ mod tests {
         };
         let store = DirectoryOutput::create(temp.path(), options).unwrap();
         store.write(save("out", "a.png", b"new", &[0])).unwrap();
-        assert!(store.deliver("out").unwrap().refused.is_empty());
+        assert_eq!(store.deliver("out").unwrap().refused, [] as [RefusedFile; 0]);
         assert_eq!(fs::read(temp.path().join("a.png")).unwrap(), b"new");
     }
 

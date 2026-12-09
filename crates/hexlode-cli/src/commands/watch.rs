@@ -295,12 +295,12 @@ impl Intake {
         true
     }
 
-    fn take(&mut self, report: DebounceEventResult, now: Instant, out: &Output) {
+    fn take(&mut self, report: DebounceEventResult, now: Instant) {
         let events = match report {
             Ok(events) => events,
             Err(errors) => {
                 for error in errors {
-                    out.warn(&format!("the watcher reported: {error}"));
+                    warn(&format!("the watcher reported: {error}"));
                 }
                 self.rescan = true;
                 return;
@@ -400,10 +400,11 @@ impl Output {
             print_stderr(&words());
         }
     }
+}
 
-    fn warn(&self, text: &str) {
-        print_stderr(&[format!("hexlode: {text}")]);
-    }
+/// Prints a warning on stderr, in JSON mode and when quiet too.
+fn warn(text: &str) {
+    print_stderr(&[format!("hexlode: {text}")]);
 }
 
 /// Everything one session needs to run files.
@@ -630,7 +631,7 @@ impl Session {
             });
         }
         if let Some(error) = &report.error {
-            out.warn(&format!("the delivery failed: {error}"));
+            warn(&format!("the delivery failed: {error}"));
         }
         Ok(finished)
     }
@@ -807,7 +808,7 @@ pub fn command(args: &WatchArgs) -> Result<Exit, Failure> {
     // file that lands during this scan is either in the baseline as it is, or changes after it.
     let mut existing = Vec::new();
     if intake.rules.scan(&root, MAX_REMEMBERED, &mut existing) {
-        out.warn(&format!(
+        warn(&format!(
             "the folder holds more than {MAX_REMEMBERED} files; only the first are tracked."
         ));
     }
@@ -856,7 +857,7 @@ pub fn command(args: &WatchArgs) -> Result<Exit, Failure> {
     let result = watch_loop(&mut intake, &mut session, &receiver, args, &stop, &out);
     // Stops the watcher thread before the last lines are printed.
     watcher.stop();
-    save_state(args, &intake.done, &root, &out);
+    save_state(args, &intake.done, &root);
     let stopped = WatchLine::Stopped {
         files: session.files,
         failed: session.failed,
@@ -870,11 +871,11 @@ pub fn command(args: &WatchArgs) -> Result<Exit, Failure> {
     result.map(|()| session.exit)
 }
 
-fn save_state(args: &WatchArgs, done: &Remembered, root: &Path, out: &Output) {
+fn save_state(args: &WatchArgs, done: &Remembered, root: &Path) {
     if let Some(path) = &args.state
         && let Err(error) = done.save(path, root)
     {
-        out.warn(&format!(
+        warn(&format!(
             "the state file {} could not be written: {error}",
             path.display()
         ));
@@ -894,7 +895,7 @@ fn watch_loop(
     let mut full_warned = false;
     while !stop.load(Ordering::SeqCst) {
         match receiver.recv_timeout(tick) {
-            Ok(report) => intake.take(report, Instant::now(), out),
+            Ok(report) => intake.take(report, Instant::now()),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => {
                 return Err(Failure::new(
@@ -905,7 +906,7 @@ fn watch_loop(
             }
         }
         for report in receiver.try_iter().take(MAX_REPORTS_PER_TICK) {
-            intake.take(report, Instant::now(), out);
+            intake.take(report, Instant::now());
         }
         if intake.rescan && intake.waiting.len() < MAX_PENDING {
             intake.rescan = false;
@@ -927,11 +928,11 @@ fn watch_loop(
             }
             if intake.done.is_full() && !full_warned {
                 full_warned = true;
-                out.warn(&format!(
+                warn(&format!(
                     "more than {MAX_REMEMBERED} files were run; new ones are no longer remembered."
                 ));
             }
-            save_state(args, &intake.done, &intake.rules.root, out);
+            save_state(args, &intake.done, &intake.rules.root);
         }
     }
     Ok(())

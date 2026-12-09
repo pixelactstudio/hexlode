@@ -29,9 +29,9 @@ pub fn read_pipeline(argument: &str) -> Result<ValidPipeline, Failure> {
 
 /// A refused pipeline, with the browser's code and message.
 pub fn refused(error: FileError) -> Failure {
-    let message = match &error.detail {
+    let message = match error.detail {
         Some(detail) => format!("{} ({detail})", error.message),
-        None => error.message.clone(),
+        None => error.message,
     };
     Failure::new(Exit::Pipeline, error.code.as_str(), message)
 }

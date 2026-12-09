@@ -117,8 +117,9 @@ mod tests {
     use serde_json::json;
 
     fn filter(rules: serde_json::Value) -> Filter {
-        let settings = hexlode_format::NodeSettings::parse("filter", &json!({ "rules": rules }));
-        match settings.unwrap() {
+        let mut value = json!({});
+        value["rules"] = rules;
+        match hexlode_format::NodeSettings::parse("filter", &value).unwrap() {
             hexlode_format::NodeSettings::Filter(settings) => Filter::new(settings),
             _ => unreachable!(),
         }

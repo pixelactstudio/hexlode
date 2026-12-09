@@ -7,9 +7,10 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
 use hexlode_engine::inspect::inspect_file;
+use hexlode_engine::output::DeliveryFile;
 use hexlode_engine::{
-    Engine, ItemLimits, ItemStatus, MemoryOutput, Node, NodeContext, NodeError, NodeInput,
-    NodeResult, Registry, RunEvent, RunOptions, RunStatus, SourceItem,
+    Engine, ItemFailure, ItemLimits, ItemStatus, MemoryOutput, Node, NodeContext, NodeError,
+    NodeInput, NodeResult, Registry, RunEvent, RunOptions, RunStatus, SourceItem,
 };
 use hexlode_format::{NodeSettings, PipelineFile, ValidPipeline};
 use serde_json::{Value, json};
@@ -28,7 +29,9 @@ fn sources(names: &[&str]) -> Vec<SourceItem> {
 }
 
 fn node(id: &str, node_type: &str, settings: Value) -> Value {
-    json!({ "id": id, "type": node_type, "settings": settings, "position": { "x": 0, "y": 0 } })
+    let mut node = json!({ "id": id, "type": node_type, "position": { "x": 0, "y": 0 } });
+    node["settings"] = settings;
+    node
 }
 
 fn link(id: &str, source: &str, port: &str, target: &str) -> Value {
@@ -36,14 +39,11 @@ fn link(id: &str, source: &str, port: &str, target: &str) -> Value {
 }
 
 fn pipeline(nodes: Value, connections: Value) -> ValidPipeline {
-    let text = json!({
-        "format": "hexlode-pipeline",
-        "version": 2,
-        "name": "Test",
-        "pipeline": { "nodes": nodes, "connections": connections },
-    })
-    .to_string();
-    PipelineFile::import(&text).unwrap()
+    let mut file = json!({ "format": "hexlode-pipeline", "version": 2, "name": "Test" });
+    file["pipeline"] = json!({});
+    file["pipeline"]["nodes"] = nodes;
+    file["pipeline"]["connections"] = connections;
+    PipelineFile::import(&file.to_string()).unwrap()
 }
 
 struct Recorded {
@@ -164,7 +164,7 @@ fn items_skip_nodes_that_do_not_accept_them() {
         .unwrap();
     assert_eq!(recorded.statuses("convert"), [ItemStatus::Processed]);
     assert_eq!(recorded.statuses("optimize"), [ItemStatus::Skipped]);
-    assert!(report.failures.is_empty());
+    assert_eq!(report.failures, [] as [ItemFailure; 0]);
     let optimize = report
         .nodes
         .iter()
@@ -343,7 +343,7 @@ fn cancelled_runs_stop_before_any_item() {
         .unwrap();
     assert_eq!(report.status, RunStatus::Cancelled);
     assert!(!recorded.types().contains(&"item-finished".to_owned()));
-    assert!(report.deliveries[0].files.is_empty());
+    assert_eq!(report.deliveries[0].files, [] as [DeliveryFile; 0]);
 }
 
 #[test]

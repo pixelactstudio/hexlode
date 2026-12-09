@@ -108,7 +108,8 @@ pub(crate) fn draw_over(base: &mut Pixels, top: &Pixels, x: i64, y: i64, opacity
         ) else {
             continue;
         };
-        for (pixel, below) in source.chunks_exact(4).zip(target.chunks_exact_mut(4)) {
+        let targets = target.as_chunks_mut::<4>().0;
+        for (pixel, below) in source.as_chunks::<4>().0.iter().zip(targets) {
             let alpha = f64::from(pixel[3]) * opacity;
             blend_at(below, [pixel[0], pixel[1], pixel[2]], alpha);
         }
@@ -118,7 +119,7 @@ pub(crate) fn draw_over(base: &mut Pixels, top: &Pixels, x: i64, y: i64, opacity
 /// The image over a solid colour, fully opaque when the colour is (`flatten`).
 pub(crate) fn flatten(pixels: &Pixels, colour: Rgba) -> Pixels {
     let mut flat = pixels.clone();
-    for pixel in flat.data.chunks_exact_mut(4) {
+    for pixel in flat.data.as_chunks_mut::<4>().0 {
         let top = [pixel[0], pixel[1], pixel[2]];
         let alpha = f64::from(pixel[3]);
         pixel.copy_from_slice(&colour);

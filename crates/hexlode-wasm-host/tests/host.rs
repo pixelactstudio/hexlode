@@ -745,7 +745,7 @@ fn bad_inputs_and_settings_are_rejected_before_the_module_runs() {
     assert_eq!(code(module.process(b"{}", 2, 1, &[0; 4])), Err("bad_input"));
     assert_eq!(code(module.process(b"{}", 0, 1, &[])), Err("bad_input"));
     assert_eq!(
-        code(module.process(b"{}", 16_384, 1, &[0; 16_384 * 4])),
+        code(module.process(b"{}", 16_384, 1, &vec![0; 16_384 * 4])),
         Err("bad_input")
     );
     assert_eq!(

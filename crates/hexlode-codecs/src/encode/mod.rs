@@ -197,7 +197,9 @@ fn avif(
     .max(1);
     let pixels: Vec<RGBA8> = image
         .pixels
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|pixel| RGBA8 {
             r: pixel[0],
             g: pixel[1],
@@ -258,7 +260,9 @@ fn jxl(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecError> {
     } else {
         let rgb: Vec<u8> = image
             .pixels
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .flat_map(|pixel| [pixel[0], pixel[1], pixel[2]])
             .collect();
         jixel::encode_image(&rgb, width, height, &config)

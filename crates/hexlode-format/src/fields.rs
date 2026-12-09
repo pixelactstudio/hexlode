@@ -59,13 +59,13 @@ impl<'a> Fields<'a> {
         Self { map: None }
     }
 
-    fn get(&self, key: &str) -> Option<&'a Value> {
+    fn get(self, key: &str) -> Option<&'a Value> {
         self.map.and_then(|map| map.get(key))
     }
 
     /// A number between `min` and `max` inclusive.
     pub(crate) fn number(
-        &self,
+        self,
         key: &str,
         default: f64,
         min: f64,
@@ -85,7 +85,7 @@ impl<'a> Fields<'a> {
     }
 
     /// A number above zero, up to `max`.
-    pub(crate) fn positive(&self, key: &str, default: f64, max: f64) -> Result<f64, SettingsError> {
+    pub(crate) fn positive(self, key: &str, default: f64, max: f64) -> Result<f64, SettingsError> {
         let number = self.number(key, default, f64::MIN, max)?;
         if number <= 0.0 {
             return Err(SettingsError::new(key, "must be above 0"));
@@ -95,7 +95,7 @@ impl<'a> Fields<'a> {
 
     /// A whole number between `min` and `max` inclusive.
     pub(crate) fn integer(
-        &self,
+        self,
         key: &str,
         default: u32,
         min: u32,
@@ -109,7 +109,7 @@ impl<'a> Fields<'a> {
 
     /// A whole number that must be one of `allowed`.
     pub(crate) fn one_of(
-        &self,
+        self,
         key: &str,
         default: u32,
         allowed: &[u32],
@@ -127,7 +127,7 @@ impl<'a> Fields<'a> {
     }
 
     /// `true` or `false`.
-    pub(crate) fn boolean(&self, key: &str, default: bool) -> Result<bool, SettingsError> {
+    pub(crate) fn boolean(self, key: &str, default: bool) -> Result<bool, SettingsError> {
         match self.get(key) {
             None => Ok(default),
             Some(Value::Bool(value)) => Ok(*value),
@@ -137,7 +137,7 @@ impl<'a> Fields<'a> {
 
     /// Text of at most `max` UTF-16 code units.
     pub(crate) fn string(
-        &self,
+        self,
         key: &str,
         default: &str,
         max: usize,
@@ -150,7 +150,7 @@ impl<'a> Fields<'a> {
 
     /// One of the names an enum accepts.
     pub(crate) fn choice<T>(
-        &self,
+        self,
         key: &str,
         default: T,
         parse: fn(&str) -> Option<T>,
@@ -165,7 +165,7 @@ impl<'a> Fields<'a> {
     }
 
     /// A `#rrggbb` or `#rrggbbaa` colour, lowercased.
-    pub(crate) fn colour(&self, key: &str, default: &str) -> Result<String, SettingsError> {
+    pub(crate) fn colour(self, key: &str, default: &str) -> Result<String, SettingsError> {
         match self.get(key) {
             None => Ok(default.to_owned()),
             Some(Value::String(text)) if is_hex_colour(text) => Ok(text.to_ascii_lowercase()),
@@ -177,7 +177,7 @@ impl<'a> Fields<'a> {
     }
 
     /// A nested object that defaults to `{}` when missing (zod's `prefault({})`).
-    pub(crate) fn object(&self, key: &str) -> Result<Fields<'a>, SettingsError> {
+    pub(crate) fn object(self, key: &str) -> Result<Fields<'a>, SettingsError> {
         match self.get(key) {
             None => Ok(Fields::empty()),
             Some(Value::Object(map)) => Ok(Fields { map: Some(map) }),
@@ -186,7 +186,7 @@ impl<'a> Fields<'a> {
     }
 
     /// A list, or `None` when the key is missing.
-    pub(crate) fn list(&self, key: &str) -> Result<Option<&'a [Value]>, SettingsError> {
+    pub(crate) fn list(self, key: &str) -> Result<Option<&'a [Value]>, SettingsError> {
         match self.get(key) {
             None => Ok(None),
             Some(Value::Array(values)) => Ok(Some(values)),
@@ -195,7 +195,7 @@ impl<'a> Fields<'a> {
     }
 
     /// The raw value of a key, for settings with their own shape.
-    pub(crate) fn raw(&self, key: &str) -> Option<&'a Value> {
+    pub(crate) fn raw(self, key: &str) -> Option<&'a Value> {
         self.get(key)
     }
 }

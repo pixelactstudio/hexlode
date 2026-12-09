@@ -119,8 +119,10 @@ mod tests {
         let pixels = item.image().unwrap().pixels.get().unwrap().clone();
         let red_or_blue = pixels
             .data
-            .chunks_exact(4)
-            .all(|pixel| pixel == [255, 0, 0, 255] || pixel == [0, 0, 255, 255]);
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .all(|&pixel| pixel == [255, 0, 0, 255] || pixel == [0, 0, 255, 255]);
         assert!(red_or_blue);
     }
 

@@ -172,8 +172,8 @@ proptest! {
     #[test]
     fn orientation_keeps_every_pixel(image in random_image(), orientation in 0u16..=10) {
         let turned = orient::apply(image.clone(), orientation);
-        let mut before = image.pixels.chunks_exact(4).map(<[u8]>::to_vec).collect::<Vec<_>>();
-        let mut after = turned.pixels.chunks_exact(4).map(<[u8]>::to_vec).collect::<Vec<_>>();
+        let mut before = image.pixels.as_chunks::<4>().0.to_vec();
+        let mut after = turned.pixels.as_chunks::<4>().0.to_vec();
         before.sort();
         after.sort();
         prop_assert_eq!(before, after);

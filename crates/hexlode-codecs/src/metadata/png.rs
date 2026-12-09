@@ -94,11 +94,11 @@ fn read_xmp(data: &[u8]) -> Option<Vec<u8>> {
     }
 }
 
-fn chunk(kind: &[u8; 4], parts: &[&[u8]]) -> Vec<u8> {
+fn chunk(kind: [u8; 4], parts: &[&[u8]]) -> Vec<u8> {
     let length: usize = parts.iter().map(|part| part.len()).sum();
     let mut bytes = Vec::with_capacity(length + 12);
     bytes.extend_from_slice(&(length as u32).to_be_bytes());
-    bytes.extend_from_slice(kind);
+    bytes.extend_from_slice(&kind);
     for part in parts {
         bytes.extend_from_slice(part);
     }
@@ -118,16 +118,16 @@ pub(crate) fn write(bytes: &[u8], metadata: &Metadata) -> Result<Written, CodecE
     if let Some(icc) = &metadata.icc {
         let compressed = miniz_oxide::deflate::compress_to_vec_zlib(icc, 6);
         inserted.push(chunk(
-            b"iCCP",
+            *b"iCCP",
             &[b"ICC profile\0\0".as_slice(), compressed.as_slice()],
         ));
     }
     if let Some(exif) = &metadata.exif {
-        inserted.push(chunk(b"eXIf", &[exif.as_slice()]));
+        inserted.push(chunk(*b"eXIf", &[exif.as_slice()]));
     }
     if let Some(xmp) = &metadata.xmp {
         inserted.push(chunk(
-            b"iTXt",
+            *b"iTXt",
             &[XMP_KEYWORD, [0u8; 5].as_slice(), xmp.as_slice()],
         ));
     }

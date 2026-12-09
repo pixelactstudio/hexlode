@@ -49,7 +49,9 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 fn node(id: &str, node_type: &str, settings: Value) -> Value {
-    json!({ "id": id, "type": node_type, "settings": settings, "position": { "x": 0, "y": 0 } })
+    let mut node = json!({ "id": id, "type": node_type, "position": { "x": 0, "y": 0 } });
+    node["settings"] = settings;
+    node
 }
 
 fn link(id: &str, source: &str, target: &str) -> Value {
