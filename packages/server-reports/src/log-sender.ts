@@ -137,8 +137,8 @@ export function createLogSender(options: LogSenderOptions): LogSender {
   }
 
   const timer = setInterval(() => void flush(), options.flushIntervalMs ?? LOG_FLUSH_INTERVAL_MS);
-  // The timer alone never keeps the process running.
-  timer.unref?.();
+  // The timer alone never keeps the process running. Under DOM types the handle is a number.
+  if (typeof timer === "object") timer.unref();
 
   return {
     log(record) {
