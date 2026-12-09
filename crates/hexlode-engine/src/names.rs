@@ -92,11 +92,13 @@ impl NameResolver {
         let leaf = segments
             .pop()
             .unwrap_or_else(|| DEFAULT_FILE_NAME.to_owned());
-        let directory = segments.iter().fold(String::new(), |mut directory, segment| {
-            directory.push_str(segment);
-            directory.push('/');
-            directory
-        });
+        let directory = segments
+            .iter()
+            .fold(String::new(), |mut directory, segment| {
+                directory.push_str(segment);
+                directory.push('/');
+                directory
+            });
         let (stem, extension) = split_leaf(&leaf);
         let mut candidate = format!("{directory}{stem}{extension}");
         let mut counter = 2_u64;
@@ -169,6 +171,9 @@ mod tests {
         let long = format!("{}.png", "é".repeat(300));
         let resolved = resolve_all(&[&long]).remove(0);
         assert!(resolved.len() <= MAX_SEGMENT_BYTES);
-        assert_eq!(resolved.rsplit_once('.').map(|(_, extension)| extension), Some("png"));
+        assert_eq!(
+            resolved.rsplit_once('.').map(|(_, extension)| extension),
+            Some("png")
+        );
     }
 }

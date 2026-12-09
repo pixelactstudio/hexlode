@@ -244,7 +244,9 @@ impl<'a> Joined<'a> {
         let locations = isobmff::item_locations(bytes, children, &wanted);
         let layout = GridLayout::read(bytes, locations.get(&id).map(Vec::as_slice))?;
         if tiles.len() != layout.rows * layout.columns {
-            return Err(corrupt("the grid's tiles do not match its rows and columns"));
+            return Err(corrupt(
+                "the grid's tiles do not match its rows and columns",
+            ));
         }
         let properties = isobmff::item_properties(bytes, children, id);
         let declared = properties
@@ -276,7 +278,9 @@ impl<'a> Joined<'a> {
                 .get(tile)
                 .into_iter()
                 .flatten()
-                .fold(data_length, |total, &(_, length)| total.saturating_add(length));
+                .fold(data_length, |total, &(_, length)| {
+                    total.saturating_add(length)
+                });
         }
         if coded_pixels > limits.max_pixels {
             return Err(CodecError::TooLarge(format!(
@@ -402,8 +406,8 @@ fn single_image_file(
     properties: &[BoxRange],
     ranges: &[(usize, usize)],
 ) -> Result<Vec<u8>, CodecError> {
-    let count = u8::try_from(properties.len())
-        .map_err(|_| corrupt("an image has too many properties"))?;
+    let count =
+        u8::try_from(properties.len()).map_err(|_| corrupt("an image has too many properties"))?;
     let mut ipco = Vec::new();
     for property in properties {
         push_box(&mut ipco, property.kind, property.payload(bytes))?;
@@ -524,8 +528,16 @@ fn clean_aperture(
         let value = be32(payload, index * 4);
         *field = value.ok_or_else(|| corrupt("the clean aperture is cut short"))?;
     }
-    let [kept_width_n, kept_width_d, kept_height_n, kept_height_d, left_n, left_d, top_n, top_d] =
-        fields;
+    let [
+        kept_width_n,
+        kept_width_d,
+        kept_height_n,
+        kept_height_d,
+        left_n,
+        left_d,
+        top_n,
+        top_d,
+    ] = fields;
     if [kept_width_d, kept_height_d, left_d, top_d].contains(&0) {
         return Err(corrupt("the clean aperture divides by zero"));
     }
@@ -795,7 +807,10 @@ mod tests {
         };
         assert_eq!(small, Ok(expected));
         let large = GridLayout::parse(&[0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 2]);
-        assert_eq!(large.map(|layout| (layout.width, layout.height)), Ok((65_536, 2)));
+        assert_eq!(
+            large.map(|layout| (layout.width, layout.height)),
+            Ok((65_536, 2))
+        );
         assert!(matches!(
             GridLayout::parse(&[0, 0, 1, 2, 0, 96]),
             Err(CodecError::Corrupt(_))
@@ -830,7 +845,10 @@ mod tests {
             .expect("tile");
         assert_eq!((tile.width, tile.height, tile.channels), (32, 32, 4));
         let pixel = &tile.samples[..4];
-        assert!(pixel[0] > 200 && pixel[1] < 60 && pixel[2] < 60, "{pixel:?}");
+        assert!(
+            pixel[0] > 200 && pixel[1] < 60 && pixel[2] < 60,
+            "{pixel:?}"
+        );
         assert_eq!(pixel[3], 255);
     }
 }
