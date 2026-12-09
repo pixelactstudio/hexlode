@@ -46,6 +46,8 @@ function NewKey({ created, onDismiss }: { created: CreatedApiKey; onDismiss: () 
       description="Copy it now. It is shown only this once."
       isDismissable
       onDismiss={onDismiss}
+      // Banner folds its content away by default; the key must show at once.
+      defaultIsExpanded
     >
       <VStack gap={2} paddingBlock={2}>
         <TextInput label="API key" isLabelHidden value={created.plaintext} onChange={() => undefined} />

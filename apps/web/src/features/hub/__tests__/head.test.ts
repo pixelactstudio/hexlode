@@ -4,7 +4,7 @@ import { hubHead, hubPipelineHead } from "#/features/hub/head";
 
 import { hubPipeline } from "./fixtures";
 
-const robots = (head: { meta: Array<Record<string, string>> }) =>
+const robots = (head: { meta: readonly Record<string, unknown>[] }) =>
   head.meta.find((tag) => tag.name === "robots")?.content;
 
 describe("Hub head tags", () => {
@@ -20,7 +20,7 @@ describe("Hub head tags", () => {
     expect(robots(head)).toBeUndefined();
     expect(head.meta).toContainEqual({ name: "description", content: "Small WebP files" });
     expect(head.meta).toContainEqual({ property: "og:title", content: "Web photos" });
-    const canonical = "links" in head ? head.links[0] : undefined;
+    const canonical = head.links?.[0];
     expect(canonical?.rel).toBe("canonical");
     expect(canonical?.href.endsWith("/hub/web-photos")).toBe(true);
   });

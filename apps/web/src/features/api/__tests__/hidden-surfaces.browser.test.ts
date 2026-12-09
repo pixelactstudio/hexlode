@@ -38,7 +38,9 @@ describe("without an API", () => {
     );
     cleanup = unmount;
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(container.childElementCount).toBe(0);
+    // The theme always renders its own wrapper, so check that nothing is inside it.
+    expect(container.textContent).toBe("");
+    expect(container.querySelector("input, textarea, button, form")).toBeNull();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(api.fetch).not.toHaveBeenCalled();
   });

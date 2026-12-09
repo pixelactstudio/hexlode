@@ -12,7 +12,6 @@ async function serverOptions() {
     init,
     consoleLoggingIntegration: (options: object) => ({ name: "ConsoleLogs", options }),
   }));
-  // @ts-expect-error: a plain module that Node loads with --import, without types.
   await import("../../../../instrument.server.mjs");
   return init.mock.calls[0][0] as {
     beforeSend: BeforeSend;
