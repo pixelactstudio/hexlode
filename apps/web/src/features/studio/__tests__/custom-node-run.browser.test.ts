@@ -31,7 +31,9 @@ async function withInvert(created: StudioSession, sha256: string) {
   expect(store.insertNode("c0", id).status).toBe("ok");
   const bytes = await fixtureBytes("photo.png");
   await runs.addFiles([{ file: new File([bytes], "photo.png"), relativePath: "photo.png" }]);
-  await vi.waitFor(() => expect(runs.getState().sources).toHaveLength(1));
+  // Files are read once the pipeline's custom node module has loaded and been checked in a worker,
+  // which takes longer than waitFor's one second on a cold CI runner.
+  await vi.waitFor(() => expect(runs.getState().sources).toHaveLength(1), { timeout: 15_000 });
   return id;
 }
 
