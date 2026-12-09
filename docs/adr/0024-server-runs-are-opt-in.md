@@ -75,6 +75,11 @@ the pipeline), so a bug in the API cannot hand the engine an unbounded run.
 - The image builds the binding from source in a Rust stage for each architecture, which adds several
   minutes to every API image build. A failed load leaves the API serving everything else and answers
   503 `RUNS_UNAVAILABLE` to runs.
+- The binding links with `-Bsymbolic` on Linux, set by its build script. rav1d's x86 assembly
+  reads tables that Rust defines as `#[no_mangle]` statics with PC-relative relocations, and a
+  `cdylib` exports those symbols, so without the flag the linker refuses them in a shared library.
+  Binding the library's own symbols to itself keeps rav1d's assembly, and so AVIF decoding at the
+  CLI's speed. Building rav1d without assembly would also link, at several times the decode time.
 - The hourly limit counts attempts, so a caller who retries a 503 spends runs from the hour.
 - A run with custom nodes reserves 512 MB of module memory per thread from its 1 GB budget, so it
   runs on one thread, and it reads up to 4 MB per module from the database while it holds its slot.
