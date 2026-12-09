@@ -79,8 +79,10 @@ pub(crate) fn pad_area(area: Area, padding: u32, width: u32, height: u32) -> Are
 fn words(pixels: &Pixels) -> Vec<u32> {
     pixels
         .data
-        .chunks_exact(4)
-        .map(|pixel| u32::from_ne_bytes([pixel[0], pixel[1], pixel[2], pixel[3]]))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|&pixel| u32::from_ne_bytes(pixel))
         .collect()
 }
 

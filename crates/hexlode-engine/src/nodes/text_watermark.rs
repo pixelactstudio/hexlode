@@ -147,7 +147,7 @@ mod tests {
     }
 
     fn green(pixels: &Pixels, columns: std::ops::Range<u32>, rows: std::ops::Range<u32>) -> usize {
-        rows.flat_map(|y| columns.clone().map(move |x| (x, y)))
+        rows.flat_map(move |y| columns.clone().map(move |x| (x, y)))
             .filter(|(x, y)| pixels.pixel(*x, *y).is_some_and(|p| p[1] > 128))
             .count()
     }
@@ -233,6 +233,6 @@ mod tests {
             assert!(touched > 0, "nothing drawn in {quarter:?}");
         }
         // At half opacity no pixel turns fully green.
-        assert!(marked.data.chunks_exact(4).all(|p| p[1] <= 128));
+        assert!(marked.data.as_chunks::<4>().0.iter().all(|p| p[1] <= 128));
     }
 }

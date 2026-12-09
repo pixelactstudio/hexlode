@@ -43,8 +43,8 @@ fn mix(pixels: &Pixels, seed: u32) -> u64 {
     };
     take(pixels.width);
     take(pixels.height);
-    for word in pixels.data.chunks_exact(4) {
-        take(u32::from_le_bytes([word[0], word[1], word[2], word[3]]));
+    for word in pixels.data.as_chunks::<4>().0 {
+        take(u32::from_le_bytes(*word));
     }
     h1 = (h1 ^ (h1 >> 16)).wrapping_mul(2_246_822_507)
         ^ (h2 ^ (h2 >> 13)).wrapping_mul(3_266_489_909);
@@ -63,7 +63,9 @@ fn levels(flat: &Pixels, width: u32, height: u32) -> Result<Vec<f64>, NodeError>
     let small = scale(flat, width, height, ResizeMethod::Triangle)?;
     Ok(small
         .data
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|pixel| luma_of(pixel[0], pixel[1], pixel[2]))
         .collect())
 }
@@ -252,7 +254,7 @@ mod tests {
         };
         assert!(hash_distance(&large, &small) <= 0.02);
         let mut flipped = halves(48, 32);
-        for pixel in flipped.data.chunks_exact_mut(4) {
+        for pixel in flipped.data.as_chunks_mut::<4>().0 {
             pixel.swap(0, 2);
         }
         let Fingerprint::Near(other) = difference_hash(&flipped).unwrap() else {

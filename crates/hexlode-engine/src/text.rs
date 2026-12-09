@@ -245,7 +245,9 @@ mod tests {
     fn inked(pixels: &Pixels) -> usize {
         pixels
             .data
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .filter(|pixel| pixel[3] > 128)
             .count()
     }
@@ -269,7 +271,9 @@ mod tests {
         }
         let ink = pixels
             .data
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .find(|pixel| pixel[3] == 255)
             .unwrap();
         assert_eq!(&ink[..3], &[10, 20, 30]);

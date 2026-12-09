@@ -156,18 +156,17 @@ mod tests {
     use serde_json::json;
 
     fn pipeline(nodes: serde_json::Value, connections: serde_json::Value) -> ValidPipeline {
-        let text = json!({
-            "format": "hexlode-pipeline",
-            "version": 2,
-            "name": "Test",
-            "pipeline": { "nodes": nodes, "connections": connections },
-        })
-        .to_string();
-        PipelineFile::import(&text).unwrap()
+        let mut file = json!({ "format": "hexlode-pipeline", "version": 2, "name": "Test" });
+        file["pipeline"] = json!({});
+        file["pipeline"]["nodes"] = nodes;
+        file["pipeline"]["connections"] = connections;
+        PipelineFile::import(&file.to_string()).unwrap()
     }
 
     fn node(id: &str, node_type: &str, settings: serde_json::Value) -> serde_json::Value {
-        json!({ "id": id, "type": node_type, "settings": settings, "position": { "x": 0, "y": 0 } })
+        let mut node = json!({ "id": id, "type": node_type, "position": { "x": 0, "y": 0 } });
+        node["settings"] = settings;
+        node
     }
 
     fn link(id: &str, source: &str, port: &str, target: &str) -> serde_json::Value {

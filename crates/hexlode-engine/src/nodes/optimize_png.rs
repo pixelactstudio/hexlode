@@ -103,10 +103,10 @@ mod tests {
         !crc
     }
 
-    fn chunk(file: &mut Vec<u8>, name: &[u8; 4], data: &[u8]) {
+    fn chunk(file: &mut Vec<u8>, name: [u8; 4], data: &[u8]) {
         file.extend_from_slice(&u32::try_from(data.len()).unwrap().to_be_bytes());
         let start = file.len();
-        file.extend_from_slice(name);
+        file.extend_from_slice(&name);
         file.extend_from_slice(data);
         let sum = crc(&file[start..]);
         file.extend_from_slice(&sum.to_be_bytes());
@@ -117,7 +117,7 @@ mod tests {
         use std::io::Write;
         let pixels = halves(64, 64);
         let mut raw = Vec::new();
-        for row in pixels.data.chunks_exact(64 * 4) {
+        for row in pixels.data.as_chunks::<{ 64 * 4 }>().0 {
             raw.push(0);
             raw.extend_from_slice(row);
         }
@@ -128,9 +128,9 @@ mod tests {
         header.extend_from_slice(&64_u32.to_be_bytes());
         header.extend_from_slice(&[8, 6, 0, 0, 0]);
         let mut file = b"\x89PNG\r\n\x1a\n".to_vec();
-        chunk(&mut file, b"IHDR", &header);
-        chunk(&mut file, b"IDAT", &zlib.finish().unwrap());
-        chunk(&mut file, b"IEND", &[]);
+        chunk(&mut file, *b"IHDR", &header);
+        chunk(&mut file, *b"IDAT", &zlib.finish().unwrap());
+        chunk(&mut file, *b"IEND", &[]);
         file
     }
 

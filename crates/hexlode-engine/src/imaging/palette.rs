@@ -199,7 +199,7 @@ mod tests {
             [("#c8c8c8", 0.6667), ("#0a0a0a", 0.3333)]
         );
         let clear = image(2, 2, |_, _| [5, 5, 5, 127]);
-        assert!(extract_palette(&clear, 4).is_empty());
+        assert_eq!(extract_palette(&clear, 4), [] as [PaletteColour; 0]);
     }
 
     #[test]

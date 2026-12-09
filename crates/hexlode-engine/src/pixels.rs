@@ -50,7 +50,7 @@ impl Pixels {
 
     /// Whether any pixel is not fully opaque.
     pub fn has_transparency(&self) -> bool {
-        self.data.chunks_exact(4).any(|pixel| pixel[3] < 255)
+        self.data.as_chunks::<4>().0.iter().any(|pixel| pixel[3] < 255)
     }
 
     /// A new image `width` by `height` whose pixel `(x, y)` is the source pixel at the index
@@ -154,7 +154,7 @@ mod tests {
     }
 
     fn reds(pixels: &Pixels) -> Vec<u8> {
-        pixels.data.chunks_exact(4).map(|pixel| pixel[0]).collect()
+        pixels.data.as_chunks::<4>().0.iter().map(|pixel| pixel[0]).collect()
     }
 
     #[test]

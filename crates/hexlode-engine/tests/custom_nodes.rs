@@ -63,7 +63,9 @@ fn sources(names: &[&str]) -> Vec<SourceItem> {
 }
 
 fn node(id: &str, node_type: &str, settings: Value) -> Value {
-    json!({ "id": id, "type": node_type, "settings": settings, "position": { "x": 0, "y": 0 } })
+    let mut node = json!({ "id": id, "type": node_type, "position": { "x": 0, "y": 0 } });
+    node["settings"] = settings;
+    node
 }
 
 fn link(id: &str, source: &str, target: &str) -> Value {
@@ -211,7 +213,7 @@ fn a_module_that_traps_fails_each_item_with_trap() {
         .map(|failure| (failure.node_id.as_str(), failure.code.as_str()))
         .collect();
     assert_eq!(codes, [("custom", "trap"), ("custom", "trap")]);
-    assert!(output.files("output").is_empty());
+    assert_eq!(output.files("output"), [] as [(String, Vec<u8>); 0]);
 }
 
 #[test]
@@ -223,7 +225,7 @@ fn a_module_that_never_returns_stops_when_its_fuel_runs_out() {
     assert_eq!(report.failures.len(), 1);
     assert_eq!(report.failures[0].code, "timeout");
     assert_eq!(report.failures[0].name.as_deref(), Some("photo.png"));
-    assert!(output.files("output").is_empty());
+    assert_eq!(output.files("output"), [] as [(String, Vec<u8>); 0]);
 }
 
 #[test]
@@ -271,7 +273,7 @@ fn a_pipeline_whose_module_is_missing_is_refused_before_it_runs() {
         )
         .unwrap_err();
     assert_eq!(error, RunError::MissingCustomNodes(missing));
-    assert!(output.files("output").is_empty());
+    assert_eq!(output.files("output"), [] as [(String, Vec<u8>); 0]);
 }
 
 #[test]

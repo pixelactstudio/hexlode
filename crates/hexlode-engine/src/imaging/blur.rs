@@ -143,8 +143,10 @@ pub(crate) fn sharpen(pixels: &Pixels, sigma: f64, amount: f64) -> Pixels {
     let mut data = Vec::with_capacity(pixels.data.len());
     for (pixel, soft) in pixels
         .data
-        .chunks_exact(4)
-        .zip(blurred.data.chunks_exact(4))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(blurred.data.as_chunks::<4>().0.iter())
     {
         for channel in 0..3 {
             let value = f64::from(pixel[channel]);
@@ -203,10 +205,10 @@ mod tests {
         let mut values = vec![[0, 0, 0, 255]; 9];
         values[4] = [255, 255, 255, 255];
         let blurred = gaussian_blur(&row(&values), 2.0);
-        let reds: Vec<u8> = blurred.data.chunks_exact(4).map(|pixel| pixel[0]).collect();
+        let reds: Vec<u8> = blurred.data.as_chunks::<4>().0.iter().map(|pixel| pixel[0]).collect();
         // Passes of radius 1, 1 and 2 give the weights 1 3 6 8 9 8 6 3 1 over 45.
         assert_eq!(reds, [6, 17, 34, 45, 51, 45, 34, 17, 6]);
-        assert!(blurred.data.chunks_exact(4).all(|pixel| pixel[3] == 255));
+        assert!(blurred.data.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 255));
     }
 
     #[test]

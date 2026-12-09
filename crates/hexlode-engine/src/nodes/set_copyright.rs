@@ -145,6 +145,6 @@ mod tests {
             codec::decode(bytes, &crate::limits::ItemLimits::default()).unwrap(),
             pixels
         );
-        assert!(harness.warnings().is_empty());
+        assert_eq!(harness.warnings(), [] as [String; 0]);
     }
 }

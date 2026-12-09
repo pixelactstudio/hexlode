@@ -78,46 +78,46 @@ pub use pixel_art::PixelArt;
 pub use sharpen_blur::SharpenBlur;
 pub use split::{Split, Tile, name_with_suffix, plan_tiles};
 
-fn boxed(node: impl Node + 'static) -> Option<Box<dyn Node>> {
-    Some(Box::new(node))
+fn boxed(node: impl Node + 'static) -> Box<dyn Node> {
+    Box::new(node)
 }
 
 /// Registers every built-in node.
 pub(crate) fn register(registry: &mut Registry) {
     registry.register("files", |settings| match settings {
-        NodeSettings::Files(_) => boxed(Files),
+        NodeSettings::Files(_) => Some(boxed(Files)),
         _ => None,
     });
     registry.register("filter", |settings| match settings {
-        NodeSettings::Filter(settings) => boxed(Filter::new(settings.clone())),
+        NodeSettings::Filter(settings) => Some(boxed(Filter::new(settings.clone()))),
         _ => None,
     });
     registry.register("resize", |settings| match settings {
-        NodeSettings::Resize(settings) => boxed(Resize::new(settings.clone())),
+        NodeSettings::Resize(settings) => Some(boxed(Resize::new(settings.clone()))),
         _ => None,
     });
     registry.register("crop", |settings| match settings {
-        NodeSettings::Crop(settings) => boxed(Crop::new(settings.clone())),
+        NodeSettings::Crop(settings) => Some(boxed(Crop::new(settings.clone()))),
         _ => None,
     });
     registry.register("rotate", |settings| match settings {
-        NodeSettings::Rotate(settings) => boxed(Rotate::new(settings.clone())),
+        NodeSettings::Rotate(settings) => Some(boxed(Rotate::new(settings.clone()))),
         _ => None,
     });
     registry.register("strip-metadata", |settings| match settings {
-        NodeSettings::StripMetadata(settings) => boxed(StripMetadata::new(settings.clone())),
+        NodeSettings::StripMetadata(settings) => Some(boxed(StripMetadata::new(settings.clone()))),
         _ => None,
     });
     registry.register("convert", |settings| match settings {
-        NodeSettings::Convert(settings) => boxed(Convert::new(settings.clone())),
+        NodeSettings::Convert(settings) => Some(boxed(Convert::new(settings.clone()))),
         _ => None,
     });
     registry.register("rename", |settings| match settings {
-        NodeSettings::Rename(settings) => boxed(Rename::new(settings.clone())),
+        NodeSettings::Rename(settings) => Some(boxed(Rename::new(settings.clone()))),
         _ => None,
     });
     registry.register("output", |settings| match settings {
-        NodeSettings::Output(_) => boxed(Output),
+        NodeSettings::Output(_) => Some(boxed(Output)),
         _ => None,
     });
     register_pixel_nodes(registry);
@@ -129,55 +129,57 @@ pub(crate) fn register(registry: &mut Registry) {
 /// Background, Image watermark, Border / Rounded corners and Palette.
 fn register_pixel_nodes(registry: &mut Registry) {
     registry.register("inspect", |settings| match settings {
-        NodeSettings::Inspect(_) => boxed(Inspect),
+        NodeSettings::Inspect(_) => Some(boxed(Inspect)),
         _ => None,
     });
     registry.register("compare", |settings| match settings {
-        NodeSettings::Compare(_) => boxed(Compare),
+        NodeSettings::Compare(_) => Some(boxed(Compare)),
         _ => None,
     });
     registry.register("auto-trim", |settings| match settings {
-        NodeSettings::AutoTrim(settings) => boxed(AutoTrim::new(settings.clone())),
+        NodeSettings::AutoTrim(settings) => Some(boxed(AutoTrim::new(settings.clone()))),
         _ => None,
     });
     registry.register("pad", |settings| match settings {
-        NodeSettings::Pad(settings) => boxed(Pad::new(settings.clone())),
+        NodeSettings::Pad(settings) => Some(boxed(Pad::new(settings.clone()))),
         _ => None,
     });
     registry.register("pixel-art", |settings| match settings {
-        NodeSettings::PixelArt(settings) => boxed(PixelArt::new(settings.clone())),
+        NodeSettings::PixelArt(settings) => Some(boxed(PixelArt::new(settings.clone()))),
         _ => None,
     });
     registry.register("split", |settings| match settings {
-        NodeSettings::Split(settings) => boxed(Split::new(settings.clone())),
+        NodeSettings::Split(settings) => Some(boxed(Split::new(settings.clone()))),
         _ => None,
     });
     registry.register("adjust", |settings| match settings {
-        NodeSettings::Adjust(settings) => boxed(Adjust::new(settings.clone())),
+        NodeSettings::Adjust(settings) => Some(boxed(Adjust::new(settings.clone()))),
         _ => None,
     });
     registry.register("filters", |settings| match settings {
-        NodeSettings::Filters(settings) => boxed(Filters::new(settings.clone())),
+        NodeSettings::Filters(settings) => Some(boxed(Filters::new(settings.clone()))),
         _ => None,
     });
     registry.register("sharpen-blur", |settings| match settings {
-        NodeSettings::SharpenBlur(settings) => boxed(SharpenBlur::new(settings.clone())),
+        NodeSettings::SharpenBlur(settings) => Some(boxed(SharpenBlur::new(settings.clone()))),
         _ => None,
     });
     registry.register("background", |settings| match settings {
-        NodeSettings::Background(settings) => boxed(Background::new(settings.clone())),
+        NodeSettings::Background(settings) => Some(boxed(Background::new(settings.clone()))),
         _ => None,
     });
     registry.register("image-watermark", |settings| match settings {
-        NodeSettings::ImageWatermark(settings) => boxed(ImageWatermark::new(settings.clone())),
+        NodeSettings::ImageWatermark(settings) => {
+            Some(boxed(ImageWatermark::new(settings.clone())))
+        }
         _ => None,
     });
     registry.register("border", |settings| match settings {
-        NodeSettings::Border(settings) => boxed(Border::new(settings.clone())),
+        NodeSettings::Border(settings) => Some(boxed(Border::new(settings.clone()))),
         _ => None,
     });
     registry.register("palette", |settings| match settings {
-        NodeSettings::Palette(settings) => boxed(Palette::new(settings.clone())),
+        NodeSettings::Palette(settings) => Some(boxed(Palette::new(settings.clone()))),
         _ => None,
     });
 }
@@ -187,47 +189,49 @@ fn register_pixel_nodes(registry: &mut Registry) {
 /// Placeholder, Contact sheet and Images to PDF.
 fn register_output_nodes(registry: &mut Registry) {
     registry.register("compress-to-size", |settings| match settings {
-        NodeSettings::CompressToSize(settings) => boxed(CompressToSize::new(settings.clone())),
+        NodeSettings::CompressToSize(settings) => {
+            Some(boxed(CompressToSize::new(settings.clone())))
+        }
         _ => None,
     });
     registry.register("optimize-png", |settings| match settings {
-        NodeSettings::OptimizePng(settings) => boxed(OptimizePng::new(settings.clone())),
+        NodeSettings::OptimizePng(settings) => Some(boxed(OptimizePng::new(settings.clone()))),
         _ => None,
     });
     registry.register("deduplicate", |settings| match settings {
-        NodeSettings::Deduplicate(settings) => boxed(Deduplicate::new(settings.clone())),
+        NodeSettings::Deduplicate(settings) => Some(boxed(Deduplicate::new(settings.clone()))),
         _ => None,
     });
     registry.register("text-watermark", |settings| match settings {
-        NodeSettings::TextWatermark(settings) => boxed(TextWatermark::new(settings.clone())),
+        NodeSettings::TextWatermark(settings) => Some(boxed(TextWatermark::new(settings.clone()))),
         _ => None,
     });
     registry.register("set-copyright", |settings| match settings {
-        NodeSettings::SetCopyright(settings) => boxed(SetCopyright::new(settings.clone())),
+        NodeSettings::SetCopyright(settings) => Some(boxed(SetCopyright::new(settings.clone()))),
         _ => None,
     });
     registry.register("best-format", |settings| match settings {
-        NodeSettings::BestFormat(settings) => boxed(BestFormat::new(settings.clone())),
+        NodeSettings::BestFormat(settings) => Some(boxed(BestFormat::new(settings.clone()))),
         _ => None,
     });
     registry.register("responsive-set", |settings| match settings {
-        NodeSettings::ResponsiveSet(settings) => boxed(ResponsiveSet::new(settings.clone())),
+        NodeSettings::ResponsiveSet(settings) => Some(boxed(ResponsiveSet::new(settings.clone()))),
         _ => None,
     });
     registry.register("favicon", |settings| match settings {
-        NodeSettings::Favicon(settings) => boxed(Favicon::new(settings.clone())),
+        NodeSettings::Favicon(settings) => Some(boxed(Favicon::new(settings.clone()))),
         _ => None,
     });
     registry.register("placeholder", |settings| match settings {
-        NodeSettings::Placeholder(settings) => boxed(Placeholder::new(settings.clone())),
+        NodeSettings::Placeholder(settings) => Some(boxed(Placeholder::new(settings.clone()))),
         _ => None,
     });
     registry.register("contact-sheet", |settings| match settings {
-        NodeSettings::ContactSheet(settings) => boxed(ContactSheet::new(settings.clone())),
+        NodeSettings::ContactSheet(settings) => Some(boxed(ContactSheet::new(settings.clone()))),
         _ => None,
     });
     registry.register("images-to-pdf", |settings| match settings {
-        NodeSettings::ImagesToPdf(settings) => boxed(ImagesToPdf::new(settings.clone())),
+        NodeSettings::ImagesToPdf(settings) => Some(boxed(ImagesToPdf::new(settings.clone()))),
         _ => None,
     });
 }

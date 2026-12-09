@@ -246,7 +246,7 @@ mod tests {
         assert_eq!(item.meta.size, Some(bytes.len() as u64));
         let decoded = codec::decode(&bytes, &ItemLimits::default()).unwrap();
         assert_eq!((decoded.width, decoded.height), (64, 64));
-        assert!(harness.warnings().is_empty());
+        assert_eq!(harness.warnings(), [] as [String; 0]);
     }
 
     #[test]
