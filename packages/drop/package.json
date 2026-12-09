@@ -1,6 +1,6 @@
 {
   "name": "@hexlode/drop",
-  "version": "0.0.0",
+  "version": "0.1.1",
   "description": "<hexlode-drop>: a drop zone that runs a Hexlode pipeline on the visitor's device before a form uploads the images.",
   "license": "Apache-2.0",
   "type": "module",
