@@ -11,9 +11,14 @@ export function applyTestEnv(overrides: Readonly<Record<string, string | undefin
   }
 }
 
-/** Test runs never sign in with real providers, whatever the shell exports. */
+/**
+ * Test runs never sign in with real providers, whatever the shell exports. They also always
+ * validate the environment: CI skips validation for builds, and a skipped env.ts hands out raw
+ * strings, such as WEB_ORIGINS unsplit, so the API under test would refuse its own web origin.
+ */
 export const PINNED_TEST_ENV = {
   NODE_ENV: TEST_ENV_DEFAULTS.NODE_ENV,
+  SKIP_ENV_VALIDATION: undefined,
   BETTER_AUTH_SECRET: TEST_ENV_DEFAULTS.BETTER_AUTH_SECRET,
   BETTER_AUTH_URL: TEST_ENV_DEFAULTS.BETTER_AUTH_URL,
   GITHUB_CLIENT_ID: undefined,
