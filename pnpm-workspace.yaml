@@ -65,12 +65,20 @@ overrides:
   # GHSA-hrxw-jjj6-2g2j and GHSA-qm7q-q8h9-jg8q, through posthog-js, which sanitises survey HTML in
   # the browser.
   "dompurify@<3.5.0": ^3.5.0
+  # CVE-2026-137199, through dotenv-cli and glob > foreground-child. Trivy fails the API image on it.
+  "cross-spawn@<7.1.0": ^7.1.0
   # GHSA-68fv-2mgg-jv7q, through @tailwindcss/node and @vitest/coverage-v8 > magicast.
   "source-map-js@>=1.0.0 <1.2.2": ^1.2.2
   # Every package that asks for Vite gets the Vite+ build of it (ADR 0018). The `@*` range leaves
   # `catalog:` references to the catalog, as Vite+ recommends for pnpm. The core has its own version
   # line: read it with `npm view vite-plus@<version> dependencies.vite`.
   "vite@*": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+  # Optional peers of better-auth that only tooling needs. pnpm linked them because other
+  # workspaces install them, which put drizzle-kit (with esbuild binaries Trivy fails) and TanStack
+  # Start into the API image. Nothing imports better-auth's integrations for these.
+  "better-auth>@tanstack/react-start": "-"
+  "better-auth>drizzle-kit": "-"
+  "better-auth>solid-js": "-"
 
 peerDependencyRules:
   allowedVersions:

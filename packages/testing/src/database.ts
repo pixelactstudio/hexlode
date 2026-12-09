@@ -1,12 +1,7 @@
-import { fileURLToPath } from "node:url";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
-import { drizzle } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { Pool } from "pg";
 
-/** The committed migrations of `@hexlode/database`, applied in order. */
-export const MIGRATIONS_FOLDER = fileURLToPath(new URL("../../database/drizzle", import.meta.url));
+import { migrateDatabase } from "@hexlode/database/migrate";
 
 /** The same major version as `compose.yaml` and production. */
 export const TEST_POSTGRES_IMAGE = "postgres:17";
@@ -26,12 +21,11 @@ export async function startTemplateDatabase(): Promise<TemplateDatabase> {
     .withCommand(["postgres", ...TEST_POSTGRES_SETTINGS.flatMap((setting) => ["-c", setting])])
     .start();
   const connectionUri = container.getConnectionUri();
-  const pool = new Pool({ connectionString: connectionUri });
-  const migrated = await migrate(drizzle(pool), { migrationsFolder: MIGRATIONS_FOLDER }).then(
+  // The same migrator the API container runs at start, so every integration test covers it.
+  const migrated = await migrateDatabase(connectionUri).then(
     () => ({ ok: true as const }),
     (error: unknown) => ({ ok: false as const, error }),
   );
-  await pool.end();
   if (!migrated.ok) {
     await container.stop();
     throw migrated.error;

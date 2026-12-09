@@ -19,8 +19,8 @@
     "test:unit": "vp test --project unit"
   },
   "dependencies": {
+    "@hexlode/database": "workspace:*",
     "@testcontainers/postgresql": "catalog:",
-    "drizzle-orm": "catalog:",
     "pg": "catalog:",
     "testcontainers": "catalog:"
   },

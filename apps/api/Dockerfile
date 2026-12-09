@@ -11,10 +11,12 @@ FROM base AS pruner
 COPY . .
 RUN pnpm dlx turbo@2.11.10 prune @hexlode/api --docker
 
-# Production dependencies only. Bun runs the TypeScript sources directly, so nothing is built.
+# Production dependencies of the API and the workspaces it imports. Bun runs the TypeScript sources
+# directly, so nothing is built. The prune keeps the API's development workspaces too (the test
+# helpers and the Vitest config); `--filter-prod` leaves them and their dependencies out.
 FROM base AS installer
 COPY --from=pruner /app/out/json/ .
-RUN pnpm install --frozen-lockfile --prod
+RUN pnpm install --frozen-lockfile --prod --filter-prod "@hexlode/api..."
 COPY --from=pruner /app/out/full/ .
 
 # The native addon: the Rust image engine built as a Node-API library for the image's own
@@ -51,5 +53,6 @@ USER bun
 EXPOSE 8787
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=3 \
   CMD ["bun", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 8787) + '/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-# Migrations run before the server starts; they give up on a lock after ten seconds (drizzle.config.ts).
-CMD ["sh", "-c", "cd /app/packages/database && bunx drizzle-kit migrate && cd /app/apps/api && exec bun run src/index.ts"]
+# Migrations run before the server starts, with drizzle-orm's migrator; they give up on a lock after
+# ten seconds (packages/database/src/migration-options.ts).
+CMD ["sh", "-c", "cd /app/packages/database && bun scripts/migrate.ts && cd /app/apps/api && exec bun run src/index.ts"]

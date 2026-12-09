@@ -12,7 +12,9 @@ database and accounts code is no longer dormant, and it moved out of the web app
 - `@hexlode/database` owns the schema, the migrations and the client. Better Auth's tables (`user`,
   `session`, `account`, `verification`, `passkey`, `apikey` and its own `auth_rate_limit`) sit next
   to `hub_pipeline`, `hub_star`, `hub_node` and the API's `rate_limit`. Migrations are committed SQL
-  that `drizzle-kit migrate` applies at container start, with a ten second `lock_timeout`.
+  that drizzle-kit generates and drizzle-orm's migrator applies at container start
+  (`packages/database/scripts/migrate.ts`), with a ten second `lock_timeout`. drizzle-kit is a
+  development dependency, so the API image ships neither it nor the esbuild binaries it brings.
 - `@hexlode/auth` configures Better Auth: GitHub and Google sign-in, each on only when both of its
   settings are present; passkeys; API keys with the `hxl_` prefix, stored as SHA-256 hashes and
   limited per key. Email and password sign-in is off.
