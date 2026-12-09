@@ -22,7 +22,7 @@ fn budget_usize(header: &Header, bytes_per_pixel: u64) -> usize {
 }
 
 /// Builds RGBA pixels from samples with one to four channels: grey, grey and alpha, RGB, RGBA.
-fn to_rgba(
+pub(crate) fn to_rgba(
     format: Format,
     width: u32,
     height: u32,
@@ -77,7 +77,7 @@ fn narrow(value: u16) -> u8 {
 
 /// Undoes premultiplied alpha, for files that store their colours multiplied by it.
 #[cfg(any(feature = "heic", test))]
-fn unpremultiply(pixels: &mut [u8]) {
+pub(crate) fn unpremultiply(pixels: &mut [u8]) {
     for pixel in pixels.as_chunks_mut::<4>().0 {
         let alpha = u32::from(pixel[3]);
         if alpha == 0 || alpha == 255 {
@@ -379,37 +379,7 @@ fn gif(bytes: &[u8], header: &Header) -> Result<Image, CodecError> {
 
 #[cfg(feature = "heic")]
 fn heic(bytes: &[u8], limits: &Limits) -> Result<Image, CodecError> {
-    use zune_core::bytestream::ZCursor;
-    use zune_core::colorspace::ColorSpace;
-    use zune_core::options::DecoderOptions;
-    let side = usize_of(limits.max_dimension);
-    let options = DecoderOptions::default()
-        .hvec_set_use_videotoolbox(false)
-        .set_max_width(side)
-        .set_max_height(side)
-        .set_hevc_max_mdat_size(bytes.len());
-    let mut decoder = zune_heic::HeifDecoder::new_with_options(ZCursor::new(bytes), options);
-    let samples = decoder
-        .decode()
-        .map_err(|error| CodecError::corrupt(Format::Heic, error))?;
-    let missing = || CodecError::corrupt(Format::Heic, "the image size is missing");
-    let width = decoder.width().ok_or_else(missing)?;
-    let height = decoder.height().ok_or_else(missing)?;
-    let channels = match decoder.colorspace() {
-        Some(ColorSpace::Luma) => 1,
-        Some(ColorSpace::LumaA) => 2,
-        Some(ColorSpace::RGB) => 3,
-        Some(ColorSpace::RGBA) => 4,
-        _ => 0,
-    };
-    let too_large = || CodecError::TooLarge("the HEIC image is too large".into());
-    let width = u32::try_from(width).map_err(|_| too_large())?;
-    let height = u32::try_from(height).map_err(|_| too_large())?;
-    let mut image = to_rgba(Format::Heic, width, height, samples, channels)?;
-    if decoder.is_alpha_premultiplied() {
-        unpremultiply(&mut image.pixels);
-    }
-    Ok(image)
+    crate::heic::decode(bytes, limits)
 }
 
 #[cfg(not(feature = "heic"))]

@@ -15,6 +15,8 @@ mod encode;
 mod error;
 mod guard;
 mod header;
+#[cfg(feature = "heic")]
+mod heic;
 mod isobmff;
 pub mod metadata;
 pub mod orient;

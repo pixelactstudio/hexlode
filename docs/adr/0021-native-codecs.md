@@ -81,6 +81,11 @@ HEIC. Nothing is re-encoded to change metadata.
   uses the compiler's own assembler. The crate needs Rust 1.98, which avif-decode 3 requires.
 - **macOS.** zune-heic compiles a VideoToolbox path on Apple targets, so the binary links that
   framework. The crate turns the path off at run time, so pixels match the other platforms.
+- **HEIC grids.** zune-heic places grid tiles at the size of their coded pictures and ignores a
+  tile's own `clap`, `irot` and `imir`, which libheif's encoder uses to crop padded tiles. The
+  crate joins those grids itself, as libheif does: zune-heic decodes each tile on its own, and the
+  crate places the tiles at their output size and applies the grid's transformations. zune-heic
+  still decodes single images and grids of plain tiles whole, with its parallel tile decoding.
 - **Licences.** jpeg-encoder carries the IJG licence because its code derives from libjpeg, so
   `deny.toml` must allow `IJG`, and the binary's notices must include the IJG statement.
   avif-parse is MPL-2.0, file-level copyleft that permits static linking. The rest are MIT,

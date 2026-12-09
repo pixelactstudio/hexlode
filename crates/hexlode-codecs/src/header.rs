@@ -235,13 +235,18 @@ fn has_alpha_plane(bytes: &[u8]) -> bool {
     };
     child_boxes(bytes, ipco.start, ipco.end)
         .iter()
-        .filter(|property| property.is(*b"auxC"))
-        .any(|property| {
-            let payload = property.payload(bytes);
-            let urn = payload.get(4..).unwrap_or_default();
-            let end = urn.iter().position(|&byte| byte == 0).unwrap_or(urn.len());
-            ALPHA_AUXILIARY_TYPES.contains(&&urn[..end])
-        })
+        .any(|property| is_alpha_auxiliary(bytes, property))
+}
+
+/// Whether `property` is an `auxC` property that marks its item as an alpha plane.
+pub(crate) fn is_alpha_auxiliary(bytes: &[u8], property: &BoxRange) -> bool {
+    if !property.is(*b"auxC") {
+        return false;
+    }
+    let payload = property.payload(bytes);
+    let urn = payload.get(4..).unwrap_or_default();
+    let end = urn.iter().position(|&byte| byte == 0).unwrap_or(urn.len());
+    ALPHA_AUXILIARY_TYPES.contains(&&urn[..end])
 }
 
 /// AVIF sizes come from the first `ispe` property, which can follow the image data.
@@ -265,7 +270,8 @@ fn avif(bytes: &[u8]) -> Result<Size, CodecError> {
 
 /// HEIC sizes come from the primary item's properties, in their listed order: `ispe` gives the
 /// coded size, a clean aperture (`clap`) crops it, and a quarter turn (`irot`) swaps it. The
-/// decoder applies all three, so this is the size it decodes at.
+/// decoder applies all three, so this is the size it decodes at. For a grid, `ispe` is the size of
+/// the joined tiles, which the decoder checks against the grid's own description.
 fn heic(bytes: &[u8]) -> Result<Size, CodecError> {
     let children = meta_children(bytes).ok_or_else(|| truncated(Format::Heic))?;
     let primary =
@@ -298,8 +304,8 @@ fn apply_property(
     if property.is(*b"clap") && length >= 16 {
         let fraction = |at: usize| -> Option<u32> {
             let numerator = be32(bytes, property.start + at)?;
-            let denominator = be32(bytes, property.start + at + 4)?.max(1);
-            Some((f64::from(numerator) / f64::from(denominator) + 0.5).floor() as u32)
+            let denominator = be32(bytes, property.start + at + 4)?;
+            Some(isobmff::rounded_ratio(numerator, denominator))
         };
         return Some((fraction(0)?, fraction(8)?));
     }
