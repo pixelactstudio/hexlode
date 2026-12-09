@@ -11,10 +11,12 @@ FROM base AS pruner
 COPY . .
 RUN pnpm dlx turbo@2.11.10 prune @hexlode/api --docker
 
-# Production dependencies only. Bun runs the TypeScript sources directly, so nothing is built.
+# Production dependencies of the API and the workspaces it imports. Bun runs the TypeScript sources
+# directly, so nothing is built. The prune keeps the API's development workspaces too (the test
+# helpers and the Vitest config); `--filter-prod` leaves them and their dependencies out.
 FROM base AS installer
 COPY --from=pruner /app/out/json/ .
-RUN pnpm install --frozen-lockfile --prod
+RUN pnpm install --frozen-lockfile --prod --filter-prod "@hexlode/api..."
 COPY --from=pruner /app/out/full/ .
 
 # The native addon: the Rust image engine built as a Node-API library for the image's own

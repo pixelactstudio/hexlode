@@ -73,6 +73,15 @@ overrides:
   # `catalog:` references to the catalog, as Vite+ recommends for pnpm. The core has its own version
   # line: read it with `npm view vite-plus@<version> dependencies.vite`.
   "vite@*": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+  # Optional peers that only tooling needs. pnpm links an optional peer whenever another workspace
+  # installs it, which put drizzle-kit (with esbuild binaries Trivy fails), vitest, TanStack Start
+  # and the TypeScript compiler into the API image. Nothing imports better-auth's integrations for
+  # these.
+  "better-auth>@tanstack/react-start": "-"
+  "better-auth>drizzle-kit": "-"
+  "better-auth>solid-js": "-"
+  "better-auth>vitest": "-"
+  "@t3-oss/env-core>typescript": "-"
 
 peerDependencyRules:
   allowedVersions:
