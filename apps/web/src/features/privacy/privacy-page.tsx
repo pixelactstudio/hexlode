@@ -179,9 +179,9 @@ export function PrivacyPage() {
 
         <Section title="Error reports">
           <Paragraph>
-            When something breaks, Hexlode sends an error report with the technical cause, the warnings the app logged
-            and how long pages and requests took. File names are removed, and reports hold no personal data and no
-            screen recording.
+            When something breaks, Hexlode sends an error report with the technical cause, and it sends the warnings and
+            errors the app logged. Both go to PostHog, like the usage statistics. File names and paths are removed
+            first, and reports hold no personal data and no screen recording.
           </Paragraph>
         </Section>
 
