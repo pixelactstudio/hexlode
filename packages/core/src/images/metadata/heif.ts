@@ -30,7 +30,7 @@ function metadataItems(bytes: Uint8Array): MetadataItem[] {
   const entriesStart = iinf.start + 4 + (iinfVersion === 0 ? 2 : 4);
   for (const infe of childBoxes(bytes, entriesStart, iinf.end)) {
     if (infe.type !== "infe") continue;
-    const version = bytes[infe.start];
+    const version = view.getUint8(infe.start);
     if (version < 2) continue;
     const idSize = version === 2 ? 2 : 4;
     const id = readSized(view, infe.start + 4, idSize);
@@ -46,12 +46,12 @@ function metadataItems(bytes: Uint8Array): MetadataItem[] {
     }
   }
 
-  const version = bytes[iloc.start];
+  const version = view.getUint8(iloc.start);
   let at = iloc.start + 4;
-  const offsetSize = bytes[at] >> 4;
-  const lengthSize = bytes[at] & 0xf;
-  const baseOffsetSize = bytes[at + 1] >> 4;
-  const indexSize = version === 1 || version === 2 ? bytes[at + 1] & 0xf : 0;
+  const offsetSize = view.getUint8(at) >> 4;
+  const lengthSize = view.getUint8(at) & 0xf;
+  const baseOffsetSize = view.getUint8(at + 1) >> 4;
+  const indexSize = version === 1 || version === 2 ? view.getUint8(at + 1) & 0xf : 0;
   at += 2;
   const itemCount = version < 2 ? view.getUint16(at) : view.getUint32(at);
   at += version < 2 ? 2 : 4;

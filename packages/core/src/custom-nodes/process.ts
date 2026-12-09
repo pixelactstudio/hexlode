@@ -18,10 +18,10 @@ import {
 import { MAX_DECODE_BYTES, MAX_IMAGE_DIMENSION } from "#/image-input/constants";
 
 /** Pixels as a custom node sees them: RGBA8, row by row, without padding. */
-export interface RgbaImage {
+export interface RgbaImage<Buffer extends ArrayBufferLike = ArrayBufferLike> {
   width: number;
   height: number;
-  data: Uint8ClampedArray;
+  data: Uint8ClampedArray<Buffer>;
 }
 
 function isDimension(value: number) {
@@ -57,7 +57,7 @@ export async function processWithModule(
   module: WebAssembly.Module,
   settingsJson: string,
   image: RgbaImage,
-): Promise<RgbaImage> {
+): Promise<RgbaImage<ArrayBuffer>> {
   const { width, height, data } = image;
   if (!fitsPixelLimits(width, height) || data.byteLength !== width * height * 4) {
     throw new RangeError("The image does not fit the limits of a custom node.");

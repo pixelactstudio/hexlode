@@ -8,14 +8,15 @@ export async function runQueue<T>(
   process: (item: T) => Promise<void>,
   shouldStop: () => boolean,
 ) {
-  let next = 0;
+  // One iterator shared by every lane, so each item is taken exactly once, in order.
+  const pending = items.values();
   const errors: unknown[] = [];
   const lane = async () => {
-    while (next < items.length && !shouldStop()) {
-      const item = items[next];
-      next += 1;
+    while (!shouldStop()) {
+      const entry = pending.next();
+      if (entry.done) return;
       try {
-        await process(item);
+        await process(entry.value);
       } catch (reason) {
         errors.push(reason);
       }

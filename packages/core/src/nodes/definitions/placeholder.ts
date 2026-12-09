@@ -21,16 +21,19 @@ const DATA_URI_ENCODE: EncodeOptions = {
 function averageColour(pixels: Pixels) {
   const { data } = pixels;
   const step = Math.max(1, Math.floor(data.length / 4 / 65_536)) * 4;
-  const sum = [0, 0, 0];
+  let red = 0;
+  let green = 0;
+  let blue = 0;
   let weight = 0;
+  // RGBA data holds whole pixels and `at` steps by pixels, so every read is in bounds.
   for (let at = 0; at < data.length; at += step) {
-    const alpha = data[at + 3];
-    sum[0] += data[at] * alpha;
-    sum[1] += data[at + 1] * alpha;
-    sum[2] += data[at + 2] * alpha;
+    const alpha = data[at + 3] ?? 0;
+    red += (data[at] ?? 0) * alpha;
+    green += (data[at + 1] ?? 0) * alpha;
+    blue += (data[at + 2] ?? 0) * alpha;
     weight += alpha;
   }
-  return weight === 0 ? "#000000" : hexOf(sum[0] / weight, sum[1] / weight, sum[2] / weight);
+  return weight === 0 ? "#000000" : hexOf(red / weight, green / weight, blue / weight);
 }
 
 export const placeholderNode = defineNode(placeholderEntry, {

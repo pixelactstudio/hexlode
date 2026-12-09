@@ -84,6 +84,7 @@ function readJpeg(bytes: Uint8Array): Dimensions | null {
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
     return null;
   }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset = 2;
   while (offset < bytes.length) {
     while (bytes[offset] === 0xff) offset += 1;
@@ -94,14 +95,14 @@ function readJpeg(bytes: Uint8Array): Dimensions | null {
     if (marker === 0xd9 || marker === 0xda) malformed("JPEG");
     if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
     if (offset + 2 > bytes.length) break;
-    const segmentLength = (bytes[offset] << 8) | bytes[offset + 1];
+    const segmentLength = view.getUint16(offset);
     if (segmentLength < 2) malformed("JPEG");
     if (offset + segmentLength > bytes.length) break;
     if (JPEG_START_OF_FRAME_MARKERS.has(marker)) {
       if (segmentLength < 7) malformed("JPEG");
       return {
-        height: (bytes[offset + 3] << 8) | bytes[offset + 4],
-        width: (bytes[offset + 5] << 8) | bytes[offset + 6],
+        height: view.getUint16(offset + 3),
+        width: view.getUint16(offset + 5),
       };
     }
     offset += segmentLength;
@@ -114,18 +115,19 @@ function readWebp(bytes: Uint8Array): Dimensions | null {
   if (ascii(bytes, 0, 4) !== "RIFF" || ascii(bytes, 8, 4) !== "WEBP") return null;
   if (bytes.length < 30) headerTruncated("WebP");
   const chunk = ascii(bytes, 12, 4);
-  const u24 = (at: number) => bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const u24 = (at: number) => view.getUint16(at, true) | (view.getUint8(at + 2) << 16);
   if (chunk === "VP8X") return { width: u24(24) + 1, height: u24(27) + 1 };
   if (chunk === "VP8L") {
     if (bytes[20] !== 0x2f) malformed("WebP");
-    const bits = bytes[21] | (bytes[22] << 8) | (bytes[23] << 16) | (bytes[24] << 24);
+    const bits = view.getUint32(21, true);
     return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
   }
   if (chunk === "VP8 ") {
     if (!startsWith(bytes, [0x9d, 0x01, 0x2a], 23)) malformed("WebP");
     return {
-      width: (bytes[26] | (bytes[27] << 8)) & 0x3fff,
-      height: (bytes[28] | (bytes[29] << 8)) & 0x3fff,
+      width: view.getUint16(26, true) & 0x3fff,
+      height: view.getUint16(28, true) & 0x3fff,
     };
   }
   malformed("WebP");
@@ -174,7 +176,7 @@ function readHeic(bytes: Uint8Array): Dimensions | null {
       const fraction = (at: number) =>
         Math.round(view.getUint32(property.start + at) / (view.getUint32(property.start + at + 4) || 1));
       size = { width: fraction(0), height: fraction(8) };
-    } else if (property.type === "irot" && size && bytes[property.start] % 2 === 1) {
+    } else if (property.type === "irot" && size && (bytes[property.start] ?? 0) % 2 === 1) {
       size = { width: size.height, height: size.width };
     }
   }
@@ -214,14 +216,16 @@ const JXL_RATIOS: [number, number][] = [
 function readJxlSize(codestream: Uint8Array): Dimensions {
   const reader = new BitReader(codestream.subarray(2));
   const dimension = () => {
-    const bits = [9, 13, 18, 30][reader.read(2)];
+    const selector = reader.read(2);
+    const bits = selector === 0 ? 9 : selector === 1 ? 13 : selector === 2 ? 18 : 30;
     return reader.read(bits) + 1;
   };
   const small = reader.read(1) === 1;
   const height = small ? (reader.read(5) + 1) * 8 : dimension();
-  const ratio = reader.read(3);
-  if (ratio > 0) {
-    const [numerator, denominator] = JXL_RATIOS[ratio - 1];
+  // Ratio 0 means the width is stored; 1 to 7 pick an aspect ratio.
+  const aspect = JXL_RATIOS[reader.read(3) - 1];
+  if (aspect) {
+    const [numerator, denominator] = aspect;
     return { width: Math.floor((height * numerator) / denominator), height };
   }
   return { width: small ? (reader.read(5) + 1) * 8 : dimension(), height };

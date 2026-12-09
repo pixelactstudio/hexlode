@@ -19,8 +19,8 @@ export const deduplicateNode = defineNode(deduplicateEntry, {
     if (input.mode !== "all") throw new Error("Deduplicate waits for every item.");
     const codecs = codecsOf(context);
     const groups: Group[] = [];
-    const groupOf: number[] = [];
-    const names: string[] = [];
+    /** Each item in order, with the group it joined. */
+    const members: { group: Group; name: string }[] = [];
     let index = 0;
     for await (const entry of input.items) {
       const item = asImage(entry);
@@ -28,30 +28,29 @@ export const deduplicateNode = defineNode(deduplicateEntry, {
       const fingerprint = settings.mode === "exact" ? exactHash(pixels) : await differenceHash(pixels, codecs);
       const area = pixels.width * pixels.height;
       const limit = settings.difference / 100;
-      const match = groups.findIndex((group) =>
+      const match = groups.find((group) =>
         typeof fingerprint === "string"
           ? group.fingerprint === fingerprint
           : hashDistance(group.fingerprint as Uint32Array, fingerprint) <= limit,
       );
-      names.push(item.meta.name);
-      if (match === -1) {
-        groups.push({ fingerprint, kept: index, pixels: area, name: item.meta.name });
-        groupOf.push(groups.length - 1);
-      } else {
-        groupOf.push(match);
-        const group = groups[match];
-        if (settings.keep === "largest" && area > group.pixels) {
-          group.kept = index;
-          group.pixels = area;
-          group.name = item.meta.name;
+      if (match) {
+        members.push({ group: match, name: item.meta.name });
+        if (settings.keep === "largest" && area > match.pixels) {
+          match.kept = index;
+          match.pixels = area;
+          match.name = item.meta.name;
         }
+      } else {
+        const group: Group = { fingerprint, kept: index, pixels: area, name: item.meta.name };
+        groups.push(group);
+        members.push({ group, name: item.meta.name });
       }
       index += 1;
     }
-    return groupOf.map((group, position) => {
-      const kept = groups[group].kept === position;
+    return members.map(({ group, name }, position) => {
+      const kept = group.kept === position;
       if (!kept) {
-        context.record({ name: names[position], fields: { duplicateOf: groups[group].name } });
+        context.record({ name, fields: { duplicateOf: group.name } });
       }
       return { port: kept ? "out" : DUPLICATES_PORT, input: position };
     });

@@ -57,6 +57,7 @@ export async function readPngMetadata(bytes: Uint8Array): Promise<ImageMetadata>
 export async function writePngMetadata(bytes: Uint8Array, metadata: ImageMetadata) {
   const all = chunks(bytes);
   const [header, ...rest] = all;
+  if (!header) throw new RangeError("The PNG has no chunks.");
   const inserted: Uint8Array[] = [];
   if (metadata.icc) {
     inserted.push(

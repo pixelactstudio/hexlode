@@ -45,21 +45,18 @@ type NodeSpec = [type: string, settings?: Record<string, unknown>];
 /** Files, then the given nodes in a line, then Output. */
 export function chain(...nodes: NodeSpec[]): Pipeline {
   const all: NodeSpec[] = [["files"], ...nodes, ["output"]];
-  const ids = all.map(([type], index) => (index === all.length - 1 ? "out" : `${type}-${index}`));
-  return {
-    nodes: all.map(([type, settings], index) => ({
-      id: ids[index],
-      type,
-      settings: settings ?? {},
-      position: { x: index * 200, y: 0 },
-    })),
-    connections: ids.slice(1).map((target, index) => ({
-      id: `c${index}`,
-      source: ids[index],
-      sourcePort: "out",
-      target,
-    })),
-  };
+  const pipelineNodes = all.map(([type, settings], index) => ({
+    id: index === all.length - 1 ? "out" : `${type}-${index}`,
+    type,
+    settings: settings ?? {},
+    position: { x: index * 200, y: 0 },
+  }));
+  const connections: Pipeline["connections"] = [];
+  for (const [index, source] of pipelineNodes.entries()) {
+    const target = pipelineNodes[index + 1];
+    if (target) connections.push({ id: `c${index}`, source: source.id, sourcePort: "out", target: target.id });
+  }
+  return { nodes: pipelineNodes, connections };
 }
 
 export async function run(
@@ -122,7 +119,8 @@ export function pixelAt(image: { pixels: { data: Uint8ClampedArray; width: numbe
 
 /** True when a pixel is close to the colour, allowing for lossy encoders. */
 export function near(actual: number[], expected: number[], tolerance = 48) {
-  return expected.every((value, index) => Math.abs(actual[index] - value) <= tolerance);
+  // A missing channel is NaN, which is never near.
+  return expected.every((value, index) => Math.abs((actual[index] ?? Number.NaN) - value) <= tolerance);
 }
 
 export const RED = [255, 0, 0, 255];

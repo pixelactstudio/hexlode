@@ -18,15 +18,19 @@ export interface Area {
 export function trimBounds(pixels: Pixels, tolerance: number): Area | null {
   const { data, width, height } = pixels;
   const limit = (tolerance / 100) * 255;
-  const reference = [data[0], data[1], data[2], data[3]];
-  const transparent = reference[3] === 0;
+  // Every index read below is a pixel inside the image, so the `?? 0` never applies.
+  const red = data[0] ?? 0;
+  const green = data[1] ?? 0;
+  const blue = data[2] ?? 0;
+  const alpha = data[3] ?? 0;
+  const transparent = alpha === 0;
   const isBorder = (at: number) => {
-    if (transparent) return data[at + 3] <= limit;
+    if (transparent) return (data[at + 3] ?? 0) <= limit;
     return (
-      Math.abs(data[at] - reference[0]) <= limit &&
-      Math.abs(data[at + 1] - reference[1]) <= limit &&
-      Math.abs(data[at + 2] - reference[2]) <= limit &&
-      Math.abs(data[at + 3] - reference[3]) <= limit
+      Math.abs((data[at] ?? 0) - red) <= limit &&
+      Math.abs((data[at + 1] ?? 0) - green) <= limit &&
+      Math.abs((data[at + 2] ?? 0) - blue) <= limit &&
+      Math.abs((data[at + 3] ?? 0) - alpha) <= limit
     );
   };
   const rowIsBorder = (y: number) => {
@@ -74,7 +78,7 @@ function scaleNearest(pixels: Pixels, scale: number): Pixels {
   const target = new Uint32Array(data.buffer);
   for (let y = 0; y < height; y += 1) {
     const from = Math.floor(y / scale) * pixels.width;
-    for (let x = 0; x < width; x += 1) target[y * width + x] = source[from + Math.floor(x / scale)];
+    for (let x = 0; x < width; x += 1) target[y * width + x] = source[from + Math.floor(x / scale)] ?? 0;
   }
   return { data, width, height };
 }
@@ -90,8 +94,9 @@ function scaleSmooth(pixels: Pixels, scale: 2 | 3): Pixels {
   const outWidth = width * scale;
   const data = new Uint8ClampedArray(outWidth * height * scale * 4);
   const target = new Uint32Array(data.buffer);
+  // Clamped to the image, so the read is always in bounds and the `?? 0` never applies.
   const at = (x: number, y: number) =>
-    source[Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))];
+    source[Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))] ?? 0;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const a = at(x - 1, y - 1);

@@ -16,24 +16,29 @@ export interface PaletteColour {
   share: number;
 }
 
-type Box = number[][];
+type Colour = [red: number, green: number, blue: number];
+type Channel = 0 | 1 | 2;
+type Box = Colour[];
+
+const CHANNELS: readonly Channel[] = [0, 1, 2];
 
 function sample(pixels: Pixels) {
   const { data, width, height } = pixels;
   const step = Math.max(1, Math.ceil(Math.sqrt((width * height) / SAMPLE_PIXELS)));
-  const colours: number[][] = [];
+  const colours: Colour[] = [];
   for (let y = 0; y < height; y += step) {
     for (let x = 0; x < width; x += step) {
+      // Every sampled pixel is inside the image, so the `?? 0` never applies.
       const at = (y * width + x) * 4;
-      if (data[at + 3] >= MIN_ALPHA) colours.push([data[at], data[at + 1], data[at + 2]]);
+      if ((data[at + 3] ?? 0) >= MIN_ALPHA) colours.push([data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0]);
     }
   }
   return colours;
 }
 
 function widestChannel(box: Box) {
-  let best = { channel: 0, range: -1 };
-  for (let channel = 0; channel < 3; channel += 1) {
+  let best: { channel: Channel; range: number } = { channel: 0, range: -1 };
+  for (const channel of CHANNELS) {
     let low = 255;
     let high = 0;
     for (const colour of box) {
@@ -46,10 +51,11 @@ function widestChannel(box: Box) {
 }
 
 /** Splits at the median, moved to the nearest change of value so equal colours stay together. */
-function split(box: Box, channel: number): [Box, Box] {
+function split(box: Box, channel: Channel): [Box, Box] {
   const sorted = [...box].toSorted((a, b) => a[channel] - b[channel]);
   const end = sorted.length;
-  const same = (index: number) => sorted[index - 1][channel] === sorted[index][channel];
+  // A box with a range holds at least two colours, so both indexes are always inside it.
+  const same = (index: number) => sorted[index - 1]?.[channel] === sorted[index]?.[channel];
   const middle = Math.floor(end / 2);
   let below = middle;
   while (below > 0 && same(below)) below -= 1;
@@ -66,6 +72,7 @@ export function extractPalette(pixels: Pixels, count: number): PaletteColour[] {
   const boxes: Box[] = [colours];
   while (boxes.length < count) {
     let target = -1;
+    let chosen: Box | undefined;
     let widest = 0;
     for (const [index, box] of boxes.entries()) {
       const { range } = widestChannel(box);
@@ -74,16 +81,17 @@ export function extractPalette(pixels: Pixels, count: number): PaletteColour[] {
       if (range > 0 && score > widest) {
         widest = score;
         target = index;
+        chosen = box;
       }
     }
-    if (target === -1) break;
-    const [first, second] = split(boxes[target], widestChannel(boxes[target]).channel);
+    if (!chosen) break;
+    const [first, second] = split(chosen, widestChannel(chosen).channel);
     boxes.splice(target, 1, first, second);
   }
   const shares = new Map<string, number>();
   for (const box of boxes) {
-    const average = [0, 1, 2].map((channel) => box.reduce((total, colour) => total + colour[channel], 0) / box.length);
-    const hex = hexOf(average[0], average[1], average[2]);
+    const average = (channel: Channel) => box.reduce((total, colour) => total + colour[channel], 0) / box.length;
+    const hex = hexOf(average(0), average(1), average(2));
     shares.set(hex, (shares.get(hex) ?? 0) + box.length);
   }
   return [...shares]

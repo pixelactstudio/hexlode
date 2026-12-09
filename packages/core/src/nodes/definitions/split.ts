@@ -5,9 +5,10 @@ import { splitEntry, type SplitSettings } from "@hexlode/format";
 import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "#/engine/cost";
 import { defineNode } from "#/nodes/define-node";
 
-/** Tile edges along one side, spreading leftover pixels evenly. */
-function edges(length: number, parts: number) {
-  return Array.from({ length: parts + 1 }, (_, index) => Math.round((index * length) / parts));
+/** Where each tile starts along one side and how long it is, spreading leftover pixels evenly. */
+function spans(length: number, parts: number) {
+  const edge = (index: number) => Math.round((index * length) / parts);
+  return Array.from({ length: parts }, (_, index) => ({ start: edge(index), size: edge(index + 1) - edge(index) }));
 }
 
 /** Tiles of an upright image, left to right and top to bottom, with their numbered names. */
@@ -15,21 +16,21 @@ function planTiles(settings: SplitSettings, meta: ItemMeta) {
   const { width, height } = displaySize(meta);
   const columns = Math.min(settings.columns, width);
   const rows = Math.min(settings.rows, height);
-  const xs = edges(width, columns);
-  const ys = edges(height, rows);
-  const total = columns * rows;
-  const digits = String(total).length;
-  return Array.from({ length: total }, (_, index) => {
-    const column = index % columns;
-    const row = Math.floor(index / columns);
-    return {
-      name: nameWithSuffix(meta.name, `-${String(index + 1).padStart(digits, "0")}`),
-      x: xs[column],
-      y: ys[row],
-      width: xs[column + 1] - xs[column],
-      height: ys[row + 1] - ys[row],
-    };
-  });
+  const columnSpans = spans(width, columns);
+  const rowSpans = spans(height, rows);
+  const digits = String(columns * rows).length;
+  return rowSpans.flatMap((row, rowIndex) =>
+    columnSpans.map((column, columnIndex) => {
+      const tileNumber = rowIndex * columns + columnIndex + 1;
+      return {
+        name: nameWithSuffix(meta.name, `-${String(tileNumber).padStart(digits, "0")}`),
+        x: column.start,
+        y: row.start,
+        width: column.size,
+        height: row.size,
+      };
+    }),
+  );
 }
 
 export const splitNode = defineNode(splitEntry, {

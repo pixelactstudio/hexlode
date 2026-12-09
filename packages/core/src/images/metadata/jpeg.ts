@@ -1,4 +1,4 @@
-import { asciiBytes, concatBytes, startsWithAscii } from "#/images/metadata/bytes";
+import { asciiBytes, concatBytes, startsWithAscii, viewOf } from "#/images/metadata/bytes";
 import type { ImageMetadata, MetadataPart } from "#/images/metadata/types";
 
 const EXIF_ID = "Exif\0\0";
@@ -16,11 +16,12 @@ interface Segment {
 
 function segments(bytes: Uint8Array) {
   const found: Segment[] = [];
+  const view = viewOf(bytes);
   let offset = 2;
   while (offset + 4 <= bytes.length && bytes[offset] === 0xff) {
-    const marker = bytes[offset + 1];
+    const marker = view.getUint8(offset + 1);
     if (marker === 0xda) break;
-    const length = (bytes[offset + 2] << 8) | bytes[offset + 3];
+    const length = view.getUint16(offset + 2);
     const end = offset + 2 + length;
     found.push({ marker, start: offset, end, payload: bytes.subarray(offset + 4, end) });
     offset = end;
@@ -37,7 +38,7 @@ export function readJpegMetadata(bytes: Uint8Array): ImageMetadata {
     } else if (marker === 0xe1 && startsWithAscii(payload, XMP_ID)) {
       metadata.xmp = new TextDecoder().decode(payload.subarray(XMP_ID.length));
     } else if (marker === 0xe2 && startsWithAscii(payload, ICC_ID)) {
-      icc.push({ index: payload[ICC_ID.length], data: payload.slice(ICC_ID.length + 2) });
+      icc.push({ index: payload[ICC_ID.length] ?? 0, data: payload.slice(ICC_ID.length + 2) });
     }
   }
   if (icc.length > 0) {

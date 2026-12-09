@@ -85,10 +85,11 @@ function isError(value: unknown) {
 /** Undoes premultiplied alpha, for files that store their colours multiplied by it. */
 function unpremultiply(data: Uint8ClampedArray) {
   for (let index = 0; index < data.length; index += 4) {
-    const alpha = data[index + 3];
+    // RGBA rows hold whole pixels, so every read here is in bounds.
+    const alpha = data[index + 3] ?? 0;
     if (alpha === 0 || alpha === 255) continue;
     for (let channel = index; channel < index + 3; channel += 1) {
-      data[channel] = Math.round((data[channel] * 255) / alpha);
+      data[channel] = Math.round(((data[channel] ?? 0) * 255) / alpha);
     }
   }
 }

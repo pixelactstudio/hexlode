@@ -1,7 +1,7 @@
 import { gaussianBlur } from "#/images/blur";
 import { rgbaOf } from "#/images/colour";
 import { canvas, drawOver } from "#/images/compose";
-import { asImage, codecsOf, uprightPixelsOf, withUprightPixels } from "#/images/image-item";
+import { asImage, codecsOf, uprightMeta, uprightPixelsOf, withUprightPixels } from "#/images/image-item";
 import { crop, displaySize } from "#/images/pixel-ops";
 import type { Codecs, Pixels } from "#/images/types";
 import { padEntry, type PadSettings } from "@hexlode/format";
