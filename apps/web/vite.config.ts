@@ -1,5 +1,4 @@
 import babel from "@rolldown/plugin-babel";
-import { sentryTanstackStart } from "@sentry/tanstackstart-react/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -39,9 +38,14 @@ function appConfig(): ViteUserConfig {
     ...shared,
     // The dev server is also opened from other devices on the tailnet, such as the T3 Code preview.
     server: { allowedHosts: [".ts.net"] },
+    // Source maps for PostHog error tracking, with no comment pointing browsers at them. The image
+    // build uploads the client's maps when it has the PostHog secrets, then deletes every map, so
+    // the image never serves one (apps/web/Dockerfile).
+    build: { sourcemap: "hidden" },
     plugins: [
       devtools(),
-      nitro({ rollupConfig: { external: [/^@sentry\//] } }),
+      // posthog-node is plain JavaScript, so the server bundle carries it like any other module.
+      nitro(),
       tailwindcss(),
       tanstackStart(),
       viteReact(),
@@ -51,10 +55,6 @@ function appConfig(): ViteUserConfig {
       engineBuild(),
       // Writes /sw.js with every build file listed, so the app works offline after one visit.
       serviceWorker({ entry: "src/features/offline/service-worker.ts", pages: OFFLINE_PAGES }),
-      // Last, as Sentry's guide asks. Uploads source maps when SENTRY_AUTH_TOKEN, SENTRY_ORG and
-      // SENTRY_PROJECT are set at build time, then deletes them from the output. The tunnel sends
-      // browser reports through this server, at a path generated per build, past content blockers.
-      sentryTanstackStart({ tunnelRoute: true, telemetry: false }),
     ],
   };
 }

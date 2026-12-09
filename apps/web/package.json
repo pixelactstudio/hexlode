@@ -8,10 +8,10 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "dev": "dotenv -e .env.local -- sh -c \"NODE_OPTIONS='--import ./instrument.server.mjs' vp dev --port 3000 --host\"",
-    "build": "vp build && cp instrument.server.mjs .output/server",
+    "dev": "dotenv -e .env.local -- vp dev --port 3000 --host",
+    "build": "vp build",
     "preview": "vp preview",
-    "start": "node --import ./.output/server/instrument.server.mjs .output/server/index.mjs",
+    "start": "node .output/server/index.mjs",
     "generate": "tsr generate",
     "theme:build": "astryx theme build src/features/theme/hexlode-theme.ts -o src/features/theme/hexlode-theme.css",
     "seo:build": "tsx scripts/seo-build.tsx",
@@ -31,7 +31,7 @@
     "@hexlode/core": "workspace:*",
     "@hexlode/format": "workspace:*",
     "@hexlode/host-browser": "workspace:*",
-    "@sentry/tanstackstart-react": "^10.67.0",
+    "@hexlode/server-reports": "workspace:*",
     "@t3-oss/env-core": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@tanstack/react-devtools": "catalog:",

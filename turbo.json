@@ -14,8 +14,7 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": [".output/**", "dist/**"],
-      "env": ["VITE_*", "HEXLODE_VERSION", "SENTRY_ORG", "SENTRY_PROJECT", "SENTRY_RELEASE"],
-      "passThroughEnv": ["SENTRY_AUTH_TOKEN"]
+      "env": ["VITE_*", "HEXLODE_VERSION"]
     },
     "generate": {
       "description": "Regenerate committed generated files, such as the web app's route tree.",

@@ -1,6 +1,8 @@
 /**
- * Removes file names and paths from text before it leaves the device in an error report.
+ * Removes file names and paths from text before it leaves the device in an error report or log.
  */
+import { BROWSER_LOG_LEVELS, POSTHOG_MESSAGE } from "#/features/usage/constants";
+
 const EXTENSIONS = "jpe?g|jfif|png|webp|avif|jxl|qoi|heic|heif|gif|bmp|tiff?|svg|hexlode|zip|json|txt|pdf";
 const PATH = /(?:[a-z]:)?(?:[\\/][^\\/\s"'<>|]+){2,}/gi;
 const QUOTED_FILE = new RegExp(`(["'])[^"'\\n]*\\.(?:${EXTENSIONS})\\1`, "gi");
@@ -34,49 +36,53 @@ export function stripUrlFragments<T>(value: T): T {
   ) as T;
 }
 
-interface SentryLikeEvent {
-  message?: string;
-  exception?: { values?: { type?: string; value?: string }[] };
-  breadcrumbs?: { message?: string }[];
-  user?: unknown;
-  request?: unknown;
+/** The part of a PostHog event the exception scrub reads. */
+export interface CapturedEvent {
+  event?: string;
+  properties?: Record<string, unknown>;
 }
 
-export function scrubSentryEvent<T extends SentryLikeEvent>(event: T): T {
-  const scrubbed: T = { ...event };
-  delete scrubbed.user;
-  delete scrubbed.request;
-  if (event.message) scrubbed.message = scrubText(event.message);
-  if (event.exception?.values) {
-    scrubbed.exception = {
-      ...event.exception,
-      values: event.exception.values.map((value) => ({
-        ...value,
-        ...(value.value ? { value: scrubText(value.value) } : {}),
-      })),
-    };
+/**
+ * Removes file names and paths from a `$exception` event: from the message of every exception in
+ * `$exception_list`, and from every property whose name says it holds a message. Stack frames keep
+ * their script URLs, which PostHog needs to apply source maps. Other events pass unchanged.
+ */
+export function scrubExceptionEvent<T extends CapturedEvent>(event: T): T {
+  if (event.event !== "$exception" || !event.properties) return event;
+  const properties: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(event.properties)) {
+    if (key === "$exception_list" && Array.isArray(value)) {
+      properties[key] = value.map((entry: unknown) =>
+        isPlainObject(entry) && typeof entry.value === "string" ? { ...entry, value: scrubText(entry.value) } : entry,
+      );
+    } else if (/message/i.test(key) && typeof value === "string") {
+      properties[key] = scrubText(value);
+    } else {
+      properties[key] = value;
+    }
   }
-  if (event.breadcrumbs) {
-    scrubbed.breadcrumbs = event.breadcrumbs.map((crumb) => ({
-      ...crumb,
-      ...(crumb.message ? { message: scrubText(crumb.message) } : {}),
-    }));
-  }
-  return scrubbed;
+  return { ...event, properties };
 }
 
-interface SentryLikeLog {
-  message?: unknown;
+/** The part of a PostHog log record the log scrub reads. */
+interface CapturedLog {
+  body: string;
+  level?: string;
   attributes?: Record<string, unknown>;
 }
 
-/** Logs carry console arguments as attributes, so both the message and the attributes are scrubbed. */
-export function scrubSentryLog<T extends SentryLikeLog>(log: T): T {
-  const scrubbed: T = { ...log };
-  if (typeof log.message === "string") scrubbed.message = scrubText(log.message);
+/**
+ * Keeps console warnings and errors and drops the rest, PostHog's own messages included. What it
+ * keeps loses file names, paths and URL fragments from its body and its text attributes, which
+ * hold the console arguments.
+ */
+export function scrubBrowserLog<T extends CapturedLog>(log: T): T | null {
+  if (!BROWSER_LOG_LEVELS.includes(log.level ?? "info") || POSTHOG_MESSAGE.test(log.body)) return null;
+  const clean = (text: string) => scrubText(stripUrlFragments(text));
+  const scrubbed: T = { ...log, body: clean(log.body) };
   if (log.attributes) {
     scrubbed.attributes = Object.fromEntries(
-      Object.entries(log.attributes).map(([key, value]) => [key, typeof value === "string" ? scrubText(value) : value]),
+      Object.entries(log.attributes).map(([key, value]) => [key, typeof value === "string" ? clean(value) : value]),
     );
   }
   return scrubbed;

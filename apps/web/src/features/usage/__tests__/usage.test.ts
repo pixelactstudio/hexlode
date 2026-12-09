@@ -3,7 +3,7 @@ import { chain } from "@hexlode/core/testing";
 import { productRegistry } from "@hexlode/core/nodes";
 import { EVENTS } from "#/features/usage/events";
 import { pipelineShape } from "#/features/usage/pipeline-shape";
-import { scrubSentryEvent, scrubSentryLog, scrubText, stripUrlFragments } from "#/features/usage/scrub";
+import { scrubBrowserLog, scrubExceptionEvent, scrubText, stripUrlFragments } from "#/features/usage/scrub";
 import { createAnalytics, POSTHOG_OPTIONS } from "#/features/usage/usage";
 
 function fakePostHog() {
@@ -51,7 +51,47 @@ describe("analytics", () => {
     expect(posthog.inits[0].options).toMatchObject({
       mask_all_text: true,
       mask_all_element_attributes: true,
-      capture_exceptions: false,
+    });
+  });
+
+  it("captures uncaught errors and rejections for error tracking, and console output for PostHog Logs", () => {
+    const posthog = fakePostHog();
+    createAnalytics({ key: "phc_test", posthog: posthog.client });
+    const { options } = posthog.inits[0];
+    expect(options.capture_exceptions).toEqual({
+      capture_unhandled_errors: true,
+      capture_unhandled_rejections: true,
+      capture_console_errors: false,
+    });
+    expect(options.logs).toMatchObject({ captureConsoleLogs: true, beforeSend: scrubBrowserLog });
+  });
+
+  it("removes file names and paths from exception messages before they are sent", () => {
+    const posthog = fakePostHog();
+    createAnalytics({ key: "phc_test", posthog: posthog.client });
+    const beforeSend = posthog.inits[0].options.before_send as (event: unknown) => unknown;
+    const frames = [{ filename: "https://hexlode.app/assets/index-a1.js", lineno: 3 }];
+    const sent = beforeSend({
+      event: "$exception",
+      properties: {
+        $exception_list: [
+          { type: "Error", value: "Could not decode holiday.heic", stacktrace: { frames } },
+          { type: "TypeError", value: "Failed at https://hexlode.app/tools/shared#1.eJxSecret" },
+        ],
+        $exception_message: "Could not decode holiday.heic",
+        $current_url: "https://hexlode.app/studio#1.eJxSecret",
+      },
+    });
+    expect(sent).toEqual({
+      event: "$exception",
+      properties: {
+        $exception_list: [
+          { type: "Error", value: "Could not decode [file]", stacktrace: { frames } },
+          { type: "TypeError", value: "Failed at https:/[path]" },
+        ],
+        $exception_message: "Could not decode [file]",
+        $current_url: "https://hexlode.app/studio",
+      },
     });
   });
 
@@ -60,10 +100,10 @@ describe("analytics", () => {
     createAnalytics({
       key: "phc_test",
       appVersion: "1.4.0",
-      environment: "staging",
+      environment: "production",
       posthog: posthog.client,
     });
-    expect(posthog.registered).toEqual([{ app_version: "1.4.0", environment: "staging" }]);
+    expect(posthog.registered).toEqual([{ app_version: "1.4.0", environment: "production" }]);
   });
 
   // PostHog hashes the IP into the daily cookieless ID and drops cookieless events without one.
@@ -251,20 +291,6 @@ describe("scrub", () => {
     );
   });
 
-  it("scrubs Sentry messages, exceptions and breadcrumbs", () => {
-    const event = scrubSentryEvent({
-      message: "Failed on cat.png",
-      exception: { values: [{ type: "Error", value: "Decoding a.jpg failed" }] },
-      breadcrumbs: [{ message: "dropped b.avif" }],
-      user: { email: "ada@example.com" },
-    });
-    expect(event).toEqual({
-      message: "Failed on [file]",
-      exception: { values: [{ type: "Error", value: "Decoding [file] failed" }] },
-      breadcrumbs: [{ message: "dropped [file]" }],
-    });
-  });
-
   it("removes the part after the # from URLs and paths, and leaves other text alone", () => {
     expect(
       stripUrlFragments({
@@ -283,16 +309,31 @@ describe("scrub", () => {
     });
   });
 
-  it("scrubs Sentry log messages and their attributes", () => {
-    const log = scrubSentryLog({
+  it("sends console warnings and errors to PostHog Logs without file names, and drops the rest", () => {
+    expect(
+      scrubBrowserLog({
+        body: "Could not read cat.png from https://hexlode.app/studio#1.eJxSecret",
+        level: "warn",
+        attributes: { "log.source": "console.warn", "arg.1": "/Users/ada/dog.webp", count: 2 },
+      }),
+    ).toEqual({
+      body: "Could not read [file] from https:/[path]",
       level: "warn",
-      message: "Could not read cat.png",
-      attributes: { "sentry.message.parameter.0": "dog.webp", count: 2 },
+      attributes: { "log.source": "console.warn", "arg.1": "[path]", count: 2 },
     });
-    expect(log).toEqual({
-      level: "warn",
-      message: "Could not read [file]",
-      attributes: { "sentry.message.parameter.0": "[file]", count: 2 },
-    });
+    expect(scrubBrowserLog({ body: "Worker crashed", level: "error" })).toEqual({ body: "Worker crashed", level: "error" });
+    expect(scrubBrowserLog({ body: "Rendering", level: "info" })).toBeNull();
+    expect(scrubBrowserLog({ body: "Rendering", level: "debug" })).toBeNull();
+    expect(scrubBrowserLog({ body: "Rendering" })).toBeNull();
+  });
+
+  it("leaves PostHog's own console messages out of the logs", () => {
+    expect(scrubBrowserLog({ body: "[PostHog Toolbar][api] Request failed: load_experiments", level: "warn" })).toBeNull();
+    expect(scrubBrowserLog({ body: "[PostHog.js] persistence is set to 'memory'", level: "error" })).toBeNull();
+  });
+
+  it("leaves events other than exceptions to the URL scrub alone", () => {
+    const event = { event: "$pageview", properties: { message: "holiday.heic" } };
+    expect(scrubExceptionEvent(event)).toBe(event);
   });
 });

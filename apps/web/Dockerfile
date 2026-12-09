@@ -15,27 +15,33 @@ FROM base AS build
 COPY --from=pruner /app/out/json/ .
 RUN pnpm install --frozen-lockfile
 COPY --from=pruner /app/out/full/ .
-# With a Sentry auth token (a build secret), the build uploads source maps and removes them from the
-# output. Without one it skips the upload.
 ARG HEXLODE_VERSION=dev
-ARG SENTRY_ORG
-ARG SENTRY_PROJECT
-RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN \
-    SENTRY_RELEASE="$HEXLODE_VERSION" pnpm exec turbo run build --filter=@hexlode/web \
+RUN pnpm exec turbo run build --filter=@hexlode/web
+# With a PostHog personal API key (a build secret) and project id, the client's source maps go to
+# PostHog error tracking, which then shows readable stack traces. Without them the upload is
+# skipped, and a failed upload only costs readable traces, so neither stops the build. Every map is
+# deleted either way, so the image never serves one.
+ARG POSTHOG_CLI_PROJECT_ID
+ARG POSTHOG_CLI_HOST=https://us.posthog.com
+ARG POSTHOG_CLI_VERSION=0.20.1
+RUN --mount=type=secret,id=POSTHOG_CLI_API_KEY,env=POSTHOG_CLI_API_KEY \
+    if [ -n "${POSTHOG_CLI_API_KEY:-}" ] && [ -n "${POSTHOG_CLI_PROJECT_ID:-}" ]; then \
+      npx --yes "@posthog/cli@$POSTHOG_CLI_VERSION" sourcemap process \
+        --directory apps/web/.output/public \
+        --release-name hexlode-web --release-version "$HEXLODE_VERSION" \
+        || echo "The source map upload failed, so PostHog shows minified stack traces for this build."; \
+    else \
+      echo "POSTHOG_CLI_API_KEY or POSTHOG_CLI_PROJECT_ID is not set, so source maps were not uploaded."; \
+    fi \
+    && find apps/web/.output -name '*.map' -type f -delete \
     && chmod -R a+rX apps/web/.output
-# Nitro leaves Sentry out of the server bundle, so install it on its own at the locked version.
-WORKDIR /app/apps/web
-RUN SENTRY=$(node -p "require('@sentry/tanstackstart-react/package.json').version") \
-    && npm install --prefix /runtime --omit=dev --omit=optional --ignore-scripts \
-      --no-package-lock --no-audit --no-fund "@sentry/tanstackstart-react@$SENTRY"
 
 FROM gcr.io/distroless/nodejs24-debian13:nonroot
 WORKDIR /app
 ARG HEXLODE_VERSION=dev
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 HEXLODE_VERSION=$HEXLODE_VERSION
-COPY --from=build /runtime/node_modules ./node_modules
 COPY --from=build /app/apps/web/.output ./.output
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
   CMD ["/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-CMD ["--import", "./.output/server/instrument.server.mjs", ".output/server/index.mjs"]
+CMD [".output/server/index.mjs"]

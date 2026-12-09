@@ -10,10 +10,7 @@ const origin = z.url().refine((value) => new URL(value).origin === value, {
 
 export const env = createEnv({
   server: {
-    // Build time only: the Sentry Vite plugin uploads source maps with them.
-    SENTRY_AUTH_TOKEN: z.string().min(1).optional(),
-    SENTRY_ORG: z.string().min(1).optional(),
-    SENTRY_PROJECT: z.string().min(1).optional(),
+    NODE_ENV: z.enum(["development", "test", "production"]).optional(),
     HEXLODE_VERSION: z.string().min(1).optional(),
     HEXLODE_ENVIRONMENT: z.string().min(1).optional(),
   },
@@ -21,7 +18,6 @@ export const env = createEnv({
   client: {
     VITE_POSTHOG_KEY: z.string().min(1).optional(),
     VITE_POSTHOG_HOST: z.url().optional(),
-    VITE_SENTRY_DSN: z.url().optional(),
     // The Hexlode API. Without it the Hub, accounts, sign-in and custom nodes from the Hub are off.
     VITE_API_URL: origin.optional(),
   },

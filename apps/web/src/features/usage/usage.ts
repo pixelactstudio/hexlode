@@ -1,13 +1,15 @@
 /**
- * The only way the app sends product analytics. PostHog starts as its TanStack Start guide shows,
- * in cookieless mode and without person profiles. It captures pageviews, page leaves, clicks,
- * heatmaps and web vitals by itself, with element text and attributes masked because file names are
- * shown on screen. Session replay stays off. The app's own events are checked against their schema
- * before they are sent, and every URL loses the part after its `#`, where pipeline links live.
+ * The only way the app sends product analytics, error tracking and logs. PostHog starts as its
+ * TanStack Start guide shows, in cookieless mode and without person profiles. It captures
+ * pageviews, page leaves, clicks, heatmaps and web vitals by itself, with element text and
+ * attributes masked because file names are shown on screen. Session replay stays off. Unhandled
+ * errors and rejections go to error tracking, and console warnings and errors to PostHog Logs, both
+ * with file names and paths removed. The app's own events are checked against their schema before
+ * they are sent, and every URL loses the part after its `#`, where pipeline links live.
  */
 import { DEFAULT_POSTHOG_HOST, POSTHOG_DEFAULTS } from "#/features/usage/constants";
 import { type AnalyticsEventName, EVENTS, type EventProperties } from "#/features/usage/events";
-import { stripUrlFragments } from "#/features/usage/scrub";
+import { type CapturedEvent, scrubBrowserLog, scrubExceptionEvent, stripUrlFragments } from "#/features/usage/scrub";
 import type { PublicConfig } from "#/features/usage/types";
 
 export interface PostHogLike {
@@ -24,12 +26,18 @@ export const POSTHOG_OPTIONS = {
   mask_all_element_attributes: true,
   capture_heatmaps: true,
   capture_performance: { web_vitals: true },
-  // Sentry reports errors, with file names removed first.
-  capture_exceptions: false,
+  // Console errors reach PostHog Logs below, so only uncaught errors become exceptions.
+  capture_exceptions: {
+    capture_unhandled_errors: true,
+    capture_unhandled_rejections: true,
+    capture_console_errors: false,
+  },
+  logs: { captureConsoleLogs: true, beforeSend: scrubBrowserLog },
   disable_session_recording: true,
   // A pipeline link carries the whole pipeline after the `#`, so no URL PostHog sends keeps it.
   disable_capture_url_hashes: true,
-  before_send: (event: unknown) => (event ? stripUrlFragments(event) : null),
+  // Exceptions lose file names and paths from their messages, as logs do in scrubBrowserLog.
+  before_send: (event: CapturedEvent | null) => (event ? scrubExceptionEvent(stripUrlFragments(event)) : null),
 } as const;
 
 export interface AnalyticsOptions {

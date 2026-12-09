@@ -19,7 +19,6 @@ export function parsePublicConfig(env: Record<string, string | undefined>): Publ
   return withoutEmpty({
     posthogKey: optionalText.parse(env.VITE_POSTHOG_KEY),
     posthogHost: optionalUrl.parse(env.VITE_POSTHOG_HOST),
-    sentryDsn: optionalUrl.parse(env.VITE_SENTRY_DSN),
     appVersion: optionalText.parse(env.HEXLODE_VERSION),
     environment:
       optionalEnvironment.parse(env.HEXLODE_ENVIRONMENT) ??
@@ -31,7 +30,6 @@ export function parsePublicConfig(env: Record<string, string | undefined>): Publ
 const publicConfigSchema = z.object({
   posthogKey: optionalText,
   posthogHost: optionalUrl,
-  sentryDsn: optionalUrl,
   appVersion: optionalText,
   environment: optionalEnvironment,
   apiUrl: optionalOrigin,

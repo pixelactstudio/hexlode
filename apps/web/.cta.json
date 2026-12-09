@@ -12,5 +12,5 @@
   "routerOnly": false,
   "version": 1,
   "framework": "react",
-  "chosenAddOns": ["nitro", "tanstack-query", "posthog", "store", "t3env", "mcp", "form", "compiler", "sentry"]
+  "chosenAddOns": ["nitro", "tanstack-query", "posthog", "store", "t3env", "mcp", "form", "compiler"]
 }

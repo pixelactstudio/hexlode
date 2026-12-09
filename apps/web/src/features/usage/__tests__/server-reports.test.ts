@@ -1,74 +1,106 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { notFound, redirect } from "@tanstack/react-router";
+import { describe, expect, it, vi } from "vite-plus/test";
 
-type BeforeSend = (event: object, hint: { originalException?: unknown }) => object | null;
+import type { ExceptionClient, ExceptionClientOptions, ServerReports } from "@hexlode/server-reports";
 
-type BeforeSendSpan = (span: { data: Record<string, unknown> }) => { data: Record<string, unknown> };
+import { createWebServerReports, reportingErrors, shouldReport } from "#/features/usage/server-reports";
 
-/** Loads instrument.server.mjs with a DSN and returns the options it gives Sentry. */
-async function serverOptions() {
-  vi.stubEnv("VITE_SENTRY_DSN", "https://key@o1.ingest.sentry.io/2");
-  const init = vi.fn();
-  vi.doMock("@sentry/tanstackstart-react", () => ({
-    init,
-    consoleLoggingIntegration: (options: object) => ({ name: "ConsoleLogs", options }),
-  }));
-  await import("../../../../instrument.server.mjs");
-  return init.mock.calls[0][0] as {
-    beforeSend: BeforeSend;
-    beforeSendSpan: BeforeSendSpan;
-    enableLogs: boolean;
-    integrations: { name: string; options: { levels: string[] } }[];
+function fakeClient() {
+  const created: { key: string; options: ExceptionClientOptions }[] = [];
+  const captured: { distinctId?: string; properties?: Record<string, unknown> }[] = [];
+  const client: ExceptionClient = {
+    captureException: (_error, distinctId, properties) => captured.push({ distinctId, properties }),
+    flush: () => Promise.resolve(),
+    shutdown: () => Promise.resolve(),
+  };
+  return {
+    created,
+    captured,
+    createClient: (key: string, options: ExceptionClientOptions) => {
+      created.push({ key, options });
+      return client;
+    },
   };
 }
 
-async function serverBeforeSend() {
-  return (await serverOptions()).beforeSend;
+function fakeReports() {
+  return { captureException: vi.fn() } satisfies Pick<ServerReports, "captureException">;
 }
 
-describe("server error reports", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.doUnmock("@sentry/tanstackstart-react");
-    vi.resetModules();
+describe("web server reports", () => {
+  it("are off without the PostHog key the browser uses", () => {
+    const posthog = fakeClient();
+    const reports = createWebServerReports({ VITE_POSTHOG_HOST: "https://eu.i.posthog.com" }, posthog);
+    expect(reports.enabled).toBe(false);
+    expect(posthog.created).toHaveLength(0);
   });
 
-  it("drops the abort when a browser disconnects before its request is read", async () => {
-    const beforeSend = await serverBeforeSend();
-    const aborted = new DOMException("This operation was aborted", "AbortError");
-    expect(beforeSend({ transaction: "POST /zna1yjzu" }, { originalException: aborted })).toBeNull();
-  });
-
-  it("drops an error whose cause is that abort", async () => {
-    const beforeSend = await serverBeforeSend();
-    const aborted = new DOMException("This operation was aborted", "AbortError");
-    const wrapped = Object.assign(new Error("This operation was aborted"), { cause: aborted });
-    expect(beforeSend({}, { originalException: wrapped })).toBeNull();
-  });
-
-  it("keeps every other error", async () => {
-    const beforeSend = await serverBeforeSend();
-    const event = { transaction: "GET /api/health" };
-    expect(beforeSend(event, { originalException: new TypeError("x is undefined") })).toBe(event);
-  });
-
-  it("removes the visitor IP the proxy forwards from every span", async () => {
-    const { beforeSendSpan } = await serverOptions();
-    const span = beforeSendSpan({
-      data: {
-        "http.client_ip": "203.0.113.7",
-        "client.address": "203.0.113.7",
-        "http.target": "/api/health",
+  it("read the key and host the browser uses, and label exceptions with the version and environment", () => {
+    const posthog = fakeClient();
+    const reports = createWebServerReports(
+      {
+        VITE_POSTHOG_KEY: "phc_live",
+        VITE_POSTHOG_HOST: "https://eu.i.posthog.com",
+        HEXLODE_VERSION: "1.4.0",
+        HEXLODE_ENVIRONMENT: "production",
       },
-    });
-    expect(span.data).toEqual({ "http.target": "/api/health" });
+      { ...posthog, fetch: vi.fn() as unknown as typeof fetch },
+    );
+    expect(posthog.created[0]).toMatchObject({ key: "phc_live", options: { host: "https://eu.i.posthog.com" } });
+    reports.captureException(new Error("x"), { source: "request" });
+    expect(posthog.captured).toEqual([
+      {
+        distinctId: "hexlode-web",
+        properties: {
+          $process_person_profile: false,
+          service: "hexlode-web",
+          app_version: "1.4.0",
+          environment: "production",
+          source: "request",
+        },
+      },
+    ]);
   });
 
-  it("sends what the server writes to the console, as Dokploy shows it, to Sentry logs", async () => {
-    const options = await serverOptions();
-    expect(options.enableLogs).toBe(true);
-    expect(options.integrations).toContainEqual({
-      name: "ConsoleLogs",
-      options: { levels: ["log", "info", "warn", "error"] },
+  it("remove file names and paths from exception messages", () => {
+    const posthog = fakeClient();
+    createWebServerReports({ VITE_POSTHOG_KEY: "phc_live" }, { ...posthog, fetch: vi.fn() as unknown as typeof fetch });
+    const sent = posthog.created[0].options.before_send({
+      event: "$exception",
+      properties: { $exception_list: [{ type: "Error", value: "Could not read /srv/uploads/cat.png" }] },
     });
+    expect(sent?.properties?.$exception_list).toEqual([{ type: "Error", value: "Could not read [path]" }]);
+  });
+});
+
+describe("which server errors are reported", () => {
+  it("skips redirects, not-found answers and browsers that disconnect", () => {
+    expect(shouldReport(redirect({ to: "/" }))).toBe(false);
+    expect(shouldReport(notFound())).toBe(false);
+    expect(shouldReport(new DOMException("This operation was aborted", "AbortError"))).toBe(false);
+    expect(shouldReport(new TypeError("x is undefined"))).toBe(true);
+  });
+});
+
+describe("reportingErrors", () => {
+  it("reports an error with its properties, then rethrows it", async () => {
+    const reports = fakeReports();
+    const error = new TypeError("x is undefined");
+    await expect(
+      reportingErrors(
+        reports,
+        () => Promise.reject(error),
+        () => ({ source: "request", path: "/studio" }),
+      ),
+    ).rejects.toBe(error);
+    expect(reports.captureException).toHaveBeenCalledWith(error, { source: "request", path: "/studio" });
+  });
+
+  it("rethrows redirects without reporting them, and passes results through", async () => {
+    const reports = fakeReports();
+    const redirection = redirect({ to: "/" });
+    await expect(reportingErrors(reports, () => Promise.reject(redirection), () => ({}))).rejects.toBe(redirection);
+    await expect(reportingErrors(reports, () => "ok", () => ({}))).resolves.toBe("ok");
+    expect(reports.captureException).not.toHaveBeenCalled();
   });
 });
