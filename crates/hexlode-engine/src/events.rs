@@ -155,8 +155,9 @@ pub enum RunEvent {
 }
 
 /// Receives events while a run goes on. Called from worker threads, so it must be cheap and must
-/// not block for long.
-pub type EventSink = dyn Fn(&RunEvent) + Send + Sync;
+/// not block for long. It needs to live only as long as the run: the worker threads end before
+/// [`Engine::run`](crate::Engine::run) returns, so a sink may borrow from its caller.
+pub type EventSink<'a> = dyn Fn(&RunEvent) + Send + Sync + 'a;
 
 /// An event sink that ignores every event.
 pub fn ignore_events(_event: &RunEvent) {}

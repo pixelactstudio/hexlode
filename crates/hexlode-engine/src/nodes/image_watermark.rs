@@ -130,7 +130,6 @@ mod tests {
     use super::*;
     use crate::node::testing::{Harness, only_output};
     use crate::source::tests::pixel_item;
-    use base64::Engine as _;
     use hexlode_format::catalogue::size::Position;
 
     /// A 2 by 1 PNG logo, white on the left and clear on the right, in base64.
