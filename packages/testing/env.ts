@@ -9,3 +9,9 @@ export const TEST_ENV_DEFAULTS = {
   RATE_LIMIT_PER_IP: "100000",
   RATE_LIMIT_PER_CALLER: "100000",
 } as const satisfies Record<string, string>;
+
+/**
+ * The test process's environment. Test setup writes the settings above into it before any
+ * workspace's validated env.ts reads them, so the setup reaches it only through here.
+ */
+export const processEnvironment: NodeJS.ProcessEnv = process.env;

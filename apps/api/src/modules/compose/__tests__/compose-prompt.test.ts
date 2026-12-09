@@ -37,9 +37,9 @@ describe("composeSystemPrompt", () => {
       const listed = catalogue.find((item) => item.type === entry.type);
       expect(listed?.label, entry.type).toBe(entry.label);
       expect(listed?.defaults, entry.type).toEqual(JSON.parse(JSON.stringify(entry.defaults)));
-      const ports = (listed?.ports as { id: string }[]).map((port) => port.id);
+      const ports = ((listed?.ports ?? []) as { id: string }[]).map((port) => port.id);
       expect(ports, entry.type).toEqual(entry.ports(entry.defaults).map((port) => port.id));
-      expect((listed?.settingsSchema as Record<string, unknown>).type, entry.type).toBe("object");
+      expect(((listed?.settingsSchema ?? {}) as Record<string, unknown>).type, entry.type).toBe("object");
     }
   });
 

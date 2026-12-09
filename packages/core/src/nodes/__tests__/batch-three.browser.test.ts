@@ -91,14 +91,14 @@ describe("Best format", () => {
 
 const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 
-describe("Palette", () => {
-  /** Three quarters red, one quarter blue. */
-  const redAndBlue = () =>
-    pngInput(
-      "flag.png",
-      solidPixels(40, 10, (x) => (x < 30 ? [255, 0, 0, 255] : [0, 0, 255, 255])),
-    );
+/** Three quarters red, one quarter blue. */
+const redAndBlue = () =>
+  pngInput(
+    "flag.png",
+    solidPixels(40, 10, (x) => (x < 30 ? [255, 0, 0, 255] : [0, 0, 255, 255])),
+  );
 
+describe("Palette", () => {
   it("extracts the main colours as JSON, largest share first", async () => {
     const { files } = await run(chain(["palette", { count: 4, format: "json" }]), [await redAndBlue()]);
     const [file] = files();
@@ -129,24 +129,26 @@ describe("Palette", () => {
   });
 });
 
+const srgbToLinear = (value: number) => {
+  const v = value / 255;
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+};
+
+const linearToSrgb = (value: number) => {
+  const v = Math.max(0, Math.min(1, value));
+  return Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) * 255);
+};
+
 /** Decodes a BlurHash to RGB pixels, written from the specification at blurha.sh. */
 function decodeBlurhash(hash: string, width: number, height: number) {
   const digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz#$%*+,-.:;=?@[]^_{|}~";
   const number = (part: string) => [...part].reduce((value, c) => value * 83 + digits.indexOf(c), 0);
-  const linear = (value: number) => {
-    const v = value / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  };
-  const stored = (value: number) => {
-    const v = Math.max(0, Math.min(1, value));
-    return Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) * 255);
-  };
   const size = number(hash[0]);
   const across = (size % 9) + 1;
   const down = Math.floor(size / 9) + 1;
   const maximum = (number(hash[1]) + 1) / 166;
   const dc = number(hash.slice(2, 6));
-  const factors = [[linear(dc >> 16), linear((dc >> 8) & 255), linear(dc & 255)]];
+  const factors = [[srgbToLinear(dc >> 16), srgbToLinear((dc >> 8) & 255), srgbToLinear(dc & 255)]];
   for (let index = 1; index < across * down; index += 1) {
     const value = number(hash.slice(4 + index * 2, 6 + index * 2));
     const ac = (q: number) => Math.sign(q - 9) * ((q - 9) / 9) ** 2 * maximum;
@@ -160,7 +162,7 @@ function decodeBlurhash(hash: string, width: number, height: number) {
         for (let c = 0; c < 3; c += 1) sum[c] += factors[i + j * across][c] * basis;
       }
     }
-    return sum.map(stored);
+    return sum.map(linearToSrgb);
   };
 }
 
@@ -212,13 +214,15 @@ describe("Placeholder", () => {
   });
 });
 
-describe("Responsive set", () => {
-  const wide = () =>
-    pngInput(
-      "hero.png",
-      solidPixels(2000, 1000, (x) => (x < 1000 ? [255, 0, 0, 255] : [0, 0, 255, 255])),
-    );
+const wide = () =>
+  pngInput(
+    "hero.png",
+    solidPixels(2000, 1000, (x) => (x < 1000 ? [255, 0, 0, 255] : [0, 0, 255, 255])),
+  );
 
+const shade = (x: number, y: number) => 128 + 100 * Math.sin(x / 7) * Math.cos(y / 11);
+
+describe("Responsive set", () => {
   it("makes each width and a srcset snippet that names them", async () => {
     const { files } = await run(
       chain([
@@ -269,7 +273,6 @@ describe("Responsive set", () => {
   });
 
   it("makes each width from a larger one it already made, with the same detail", async () => {
-    const shade = (x: number, y: number) => 128 + 100 * Math.sin(x / 7) * Math.cos(y / 11);
     const pattern = solidPixels(1600, 800, (x, y) => [shade(x, y), 255 - shade(x, y), 128, 255]);
     const resizes: [from: number, to: number][] = [];
     const codecs: Codecs = {
@@ -331,12 +334,12 @@ function icoEntries(bytes: Uint8Array) {
   });
 }
 
-describe("Favicon / App icons", () => {
-  const favicon = (settings: Record<string, unknown> = {}) =>
-    run(chain(["favicon", { name: "Hexlode", background: "#ffffff", themeColour: "#112233", ...settings }]), [
-      "alpha.png",
-    ]);
+const favicon = (settings: Record<string, unknown> = {}) =>
+  run(chain(["favicon", { name: "Hexlode", background: "#ffffff", themeColour: "#112233", ...settings }]), [
+    "alpha.png",
+  ]);
 
+describe("Favicon / App icons", () => {
   it("makes every icon size in a folder named after the image", async () => {
     const { files } = await favicon();
     expect(files().map(({ name }) => name)).toEqual([
@@ -423,6 +426,15 @@ describe("Favicon / App icons", () => {
   });
 });
 
+const sheet = (settings: Record<string, unknown>) => ({
+  columns: 2,
+  cell: 20,
+  gap: 4,
+  background: "#000000",
+  format: "png",
+  ...settings,
+});
+
 describe("Contact sheet", () => {
   const GREEN = [0, 255, 0, 255];
   const BLACK = [0, 0, 0, 255];
@@ -432,14 +444,6 @@ describe("Contact sheet", () => {
         pngInput(`square-${index}.png`, solidPixels(10, 10, colour)),
       ),
     );
-  const sheet = (settings: Record<string, unknown>) => ({
-    columns: 2,
-    cell: 20,
-    gap: 4,
-    background: "#000000",
-    format: "png",
-    ...settings,
-  });
 
   // Images are resampled into their cells, which can move a level by one or two.
   it("combines every image into one grid, in order", async () => {

@@ -62,17 +62,17 @@ export function engineBuildId(root = process.cwd()) {
   const core = coreDirectory(root);
   const codecs = Object.keys(readManifest(core).dependencies ?? {})
     .filter((name) => CODEC_PACKAGE.test(name))
-    .sort()
+    .toSorted()
     .map((name) => `${name}@${readManifest(dependencyDirectory(core, name)).version}`);
   return [`hexlode@${readManifest(root).version}`, ...codecs].join(" ");
 }
 
-/** Defines `__ENGINE_BUILD__`, which `ENGINE_BUILD` in `@hexlode/core/engine` reads. */
+/** Defines `HEXLODE_ENGINE_BUILD`, which `ENGINE_BUILD` in `@hexlode/core/engine` reads. */
 export function engineBuild(): Plugin {
   return {
     name: "hexlode:engine-build",
     config(config) {
-      return { define: { __ENGINE_BUILD__: JSON.stringify(engineBuildId(config.root)) } };
+      return { define: { HEXLODE_ENGINE_BUILD: JSON.stringify(engineBuildId(config.root)) } };
     },
   };
 }

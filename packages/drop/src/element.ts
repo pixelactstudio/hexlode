@@ -50,7 +50,7 @@ const BUSY_MESSAGE = "Wait until the images are processed.";
 const MISSING_MESSAGE = "Add an image.";
 
 /** Lets the module load where there is no DOM, as when a page is rendered on a server. */
-const ElementBase = typeof HTMLElement === "undefined" ? (class {} as unknown as typeof HTMLElement) : HTMLElement;
+const ElementBase = typeof HTMLElement === "undefined" ? (Object as unknown as typeof HTMLElement) : HTMLElement;
 
 let styleSheet: CSSStyleSheet | undefined;
 

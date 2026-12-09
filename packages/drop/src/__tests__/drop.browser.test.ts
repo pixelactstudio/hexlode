@@ -8,10 +8,13 @@ import { exportPipelineFile, type Pipeline } from "@hexlode/format";
 import { ERROR_EVENT, INLINE_PIPELINE_TYPE, PROCESSED_EVENT } from "#/constants";
 import { type DropErrorDetail, type DropProcessedDetail, HexlodeDropElement } from "#/index";
 
-const WIDTH = 64;
+/** Narrower than the 48 by 32 pixel photo fixture: Resize shrinks images but does not enlarge them. */
+const WIDTH = 24;
+/** Smaller than the photo fixture, which is 666 bytes. */
+const MAX_FILE_SIZE = "512";
 const CUSTOM_SHA256 = "a".repeat(64);
 
-/** Resize to 64 pixels wide, then Convert to WebP. */
+/** Resize to WIDTH pixels wide, then Convert to WebP. */
 const RESIZE_TO_WEBP = exportPipelineFile({
   name: "Resize to WebP",
   pipeline: chain(["resize", { mode: "width", width: WIDTH }], ["convert", { format: "webp" }]),
@@ -59,6 +62,7 @@ describe("<hexlode-drop>", () => {
   it("runs the pipeline on the device and holds the processed files", async () => {
     const { drop } = mount(RESIZE_TO_WEBP, { name: "photos" });
     const { file, width, height } = await photo();
+    expect(width).toBeGreaterThan(WIDTH);
     const processed = nextEvent<DropProcessedDetail>(drop, PROCESSED_EVENT);
 
     const files = await drop.process([file]);
@@ -112,8 +116,9 @@ describe("<hexlode-drop>", () => {
   });
 
   it("refuses a file over max-file-size with an error event", async () => {
-    const { drop } = mount(RESIZE_TO_WEBP, { name: "photos", "max-file-size": "1KB" });
+    const { drop } = mount(RESIZE_TO_WEBP, { name: "photos", "max-file-size": MAX_FILE_SIZE });
     const { file } = await photo();
+    expect(file.size).toBeGreaterThan(Number(MAX_FILE_SIZE));
     const error = nextEvent<DropErrorDetail>(drop, ERROR_EVENT);
 
     await expect(drop.process([file])).rejects.toMatchObject({ code: "file_too_large" });

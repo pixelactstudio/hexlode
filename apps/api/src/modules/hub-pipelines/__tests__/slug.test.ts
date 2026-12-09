@@ -4,6 +4,11 @@ import { HUB_PIPELINE_SLUG_MAX_LENGTH, HUB_PIPELINE_SLUG_PATTERN } from "@hexlod
 
 import { createSlug, randomSlugSuffix, slugifyTitle } from "../slug";
 
+/** The random part of a slug, after its last hyphen. */
+function suffixOf(slug: string) {
+  return slug.slice(slug.lastIndexOf("-") + 1);
+}
+
 describe("slugifyTitle", () => {
   it("keeps lower-case ASCII words joined by hyphens", () => {
     expect(slugifyTitle("  Sharpen & Shrink — for the Web!  ")).toBe("sharpen-shrink-for-the-web");
@@ -31,7 +36,6 @@ describe("createSlug", () => {
   });
 
   it("gives unlisted pipelines a suffix too long to guess, and public ones a short one", () => {
-    const suffixOf = (slug: string) => slug.slice(slug.lastIndexOf("-") + 1);
     const unlisted = createSlug("Shrink for the web", "unlisted");
     expect(unlisted).toMatch(HUB_PIPELINE_SLUG_PATTERN);
     expect(suffixOf(unlisted)).toMatch(/^[abcdefghijkmnpqrstuvwxyz23456789]{12}$/);

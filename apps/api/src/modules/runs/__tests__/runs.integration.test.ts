@@ -100,9 +100,13 @@ async function expectError(response: Response, status: number, code: string) {
   return error;
 }
 
+function ignore() {
+  return undefined;
+}
+
 /** A promise the test settles by hand, to hold a run in progress. */
 function deferred<T>() {
-  let resolve: (value: T) => void = () => undefined;
+  let resolve: (value: T) => void = ignore;
   const promise = new Promise<T>((settle) => {
     resolve = settle;
   });
@@ -529,13 +533,13 @@ describe("POST /v1/runs", () => {
 
 const NAPI_PATH = env.HEXLODE_NAPI_PATH;
 
+function nativeApp() {
+  return createTestApp({ runs: { enabled: true } });
+}
+
 describe.skipIf(!NAPI_PATH)(
   "POST /v1/runs through the native engine (skipped unless HEXLODE_NAPI_PATH names the built hexlode-napi library)",
   () => {
-    function nativeApp() {
-      return createTestApp({ runs: { enabled: true } });
-    }
-
     it("resizes then converts a JPEG into a WebP of the new size, with a report", async () => {
       const person = await signedInPerson();
       const response = await call(nativeApp(), "/v1/runs", { method: "POST", cookie: person.cookie, body: runForm() });

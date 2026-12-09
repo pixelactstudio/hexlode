@@ -57,10 +57,10 @@ export type EncodeOptions =
   | { format: "qoi"; options: Record<string, never> };
 
 export interface Codecs {
-  decode(format: ImageFormat, bytes: Uint8Array): Promise<Pixels>;
-  encode(settings: EncodeOptions, pixels: Pixels): Promise<Uint8Array>;
-  resize(pixels: Pixels, width: number, height: number, method: ResizeMethod): Promise<Pixels>;
-  optimisePng(bytes: Uint8Array, options: PngOptions): Promise<Uint8Array>;
+  decode: (format: ImageFormat, bytes: Uint8Array) => Promise<Pixels>;
+  encode: (settings: EncodeOptions, pixels: Pixels) => Promise<Uint8Array>;
+  resize: (pixels: Pixels, width: number, height: number, method: ResizeMethod) => Promise<Pixels>;
+  optimisePng: (bytes: Uint8Array, options: PngOptions) => Promise<Uint8Array>;
 }
 
 export interface ImagePayload {

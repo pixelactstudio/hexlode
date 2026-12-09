@@ -11,7 +11,7 @@ import {
   type SpilledEntry,
   type SpillStore,
 } from "@hexlode/core/engine";
-import { directoryAt, fileOf, listNames, readFile, removeEntry, writeFile } from "#/opfs/files";
+import { directoryAt, fileOf, listNames, recordReader, removeEntry, writeFile } from "#/opfs/files";
 import { decodeBlob, decodeHeader, encodeRecord, isComplete } from "#/opfs/record-file";
 
 export const RUNS_PATH = ["runs"];
@@ -84,8 +84,8 @@ export function createOpfsOutputSink(
 }
 
 export interface FolderTarget {
-  getDirectoryHandle(name: string, options?: { create?: boolean }): Promise<FileSystemDirectoryHandle>;
-  getFileHandle(name: string, options?: { create?: boolean }): Promise<FileSystemFileHandle>;
+  getDirectoryHandle: (name: string, options?: { create?: boolean }) => Promise<FileSystemDirectoryHandle>;
+  getFileHandle: (name: string, options?: { create?: boolean }) => Promise<FileSystemFileHandle>;
 }
 
 /**
@@ -101,7 +101,7 @@ export function createOpfsOutputStore(
     /** Deliver a single file as itself instead of in a ZIP. */
     singleFileAsIs?: boolean;
   } = {},
-): OutputStore & { record(written: WrittenOutput): void } {
+): OutputStore & { record: (written: WrittenOutput) => void } {
   const written = new Map<string, WrittenOutput[]>();
   const outputDirectory = (nodeId: string) =>
     directoryAt(root, [...runPath(runId), "output", nodeId]) as Promise<FileSystemDirectoryHandle>;
@@ -186,8 +186,6 @@ export function createOpfsSpillStore(
 ): SpillStore {
   const directory = (nodeId: string) =>
     directoryAt(root, [...runPath(runId), "spill", nodeId]) as Promise<FileSystemDirectoryHandle>;
-  const reader = (dir: FileSystemDirectoryHandle, key: string) => (start: number, length: number) =>
-    readFile(dir, `${key}.bin`, start, length);
   return {
     async put(nodeId, order, key, item) {
       const { parts } = encodeRecord<SpillHeader>({ order, meta: item.meta }, [storable(item)]);
@@ -199,16 +197,16 @@ export function createOpfsSpillStore(
       for (const name of await listNames(dir)) {
         if (!name.endsWith(".bin")) continue;
         const key = name.slice(0, -".bin".length);
-        const read = reader(dir, key);
+        const read = recordReader(dir, key);
         const record = await decodeHeader<SpillHeader>(read);
         if (!record || !(await isComplete(record, read))) continue;
         entries.push({ key, order: record.header.order, meta: record.header.meta });
       }
-      return entries.sort((a, b) => compareOrder(a.order, b.order));
+      return entries.toSorted((a, b) => compareOrder(a.order, b.order));
     },
     async load(nodeId, key) {
       const dir = await directory(nodeId);
-      const read = reader(dir, key);
+      const read = recordReader(dir, key);
       const record = await decodeHeader<SpillHeader>(read);
       if (!record) throw new Error("The waiting item is missing.");
       return { meta: record.header.meta, payload: await decodeBlob(record, 0, read) };

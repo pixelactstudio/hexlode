@@ -20,6 +20,7 @@ import { offscreenTextRenderer } from "#/offscreen-text";
 import { fromOwnerPage } from "#/worker-message";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
+// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage takes no target origin.
 const post = (message: WorkerResponse) => scope.postMessage(message);
 const kinds = { image: imageKind, data: fileKind, document: fileKind };
 
@@ -119,9 +120,9 @@ async function handle(request: WorkerRequest) {
   }
 }
 
-scope.onmessage = (event: MessageEvent<unknown>) => {
+scope.addEventListener("message", (event: MessageEvent<unknown>) => {
   if (!fromOwnerPage(event, scope)) return;
   const parsed = workerRequestSchema.safeParse(event.data);
   if (!parsed.success) return;
   queue = queue.then(() => handle(parsed.data));
-};
+});

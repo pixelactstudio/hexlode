@@ -20,8 +20,8 @@ export interface StepCacheEntry {
  * downstream needs costs no reads.
  */
 export interface StepCache {
-  lookup(key: string): Promise<StepCacheEntry | undefined>;
+  lookup: (key: string) => Promise<StepCacheEntry | undefined>;
   /** Returns undefined when the payload was deleted since the lookup. */
-  load(key: string, index: number): Promise<unknown | undefined>;
-  store(key: string, entry: StepCacheEntry, payloads: (unknown | undefined)[]): Promise<void>;
+  load: (key: string, index: number) => Promise<unknown | undefined>;
+  store: (key: string, entry: StepCacheEntry, payloads: (unknown | undefined)[]) => Promise<void>;
 }

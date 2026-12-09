@@ -53,11 +53,11 @@ describe("pipeline file", () => {
     });
     const migrations = {
       ...MIGRATIONS,
-      0: (file: Record<string, unknown>) => ({
-        format: file.format,
+      0: (raw: Record<string, unknown>) => ({
+        format: raw.format,
         version: 1,
-        name: file.title,
-        pipeline: file.graph,
+        name: raw.title,
+        pipeline: raw.graph,
       }),
     };
     expect(importPipelineFile(old, NODE_CATALOGUE, migrations)).toEqual({
@@ -73,7 +73,7 @@ describe("pipeline file", () => {
       name: "x",
       pipeline: { nodes: [], connections: [] },
     });
-    const stuck = { 1: (file: Record<string, unknown>) => file };
+    const stuck = { 1: (raw: Record<string, unknown>) => raw };
     expect(() => importPipelineFile(old, NODE_CATALOGUE, stuck)).toThrow(refusal("damaged"));
   });
 

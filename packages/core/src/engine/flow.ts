@@ -65,17 +65,17 @@ export interface FlowDeps {
   cache?: StepCache;
   kinds?: KindHandlers;
   signal: AbortSignal;
-  emit(event: RunEvent): void;
+  emit: (event: RunEvent) => void;
   /** Sees every item a node produces. Live previews use it to render thumbnails. */
-  observe?(nodeId: string, port: string, item: Item, status: "processed" | "cached"): Promise<void>;
+  observe?: (nodeId: string, port: string, item: Item, status: "processed" | "cached") => Promise<void>;
 }
 
 interface ItemRef {
   key: string;
   meta: ItemMeta;
   order: number[];
-  get(): Promise<Item>;
-  release(): void;
+  get: () => Promise<Item>;
+  release: () => void;
 }
 
 const COMBINING_ORDER = 1e15;
@@ -124,7 +124,7 @@ export function createFlowPlan(pipeline: Pipeline, registry: NodeRegistry): Flow
     const before = ancestors(pipeline, id);
     deliveries.set(
       id,
-      combining.filter((id) => before.has(id)),
+      combining.filter((combiningId) => before.has(combiningId)),
     );
   }
   return { nodes, order, filesId: starts[0].id, combining, deliveries };

@@ -47,6 +47,17 @@ function fixture(name: string) {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 }
 
+/** Whether the header is refused as cut short, which is worth reading more of the file for. */
+function isTruncated(buffer: ArrayBuffer) {
+  try {
+    inspectImageHeader(buffer);
+  } catch (reason) {
+    assert.ok(reason instanceof ImageValidationError);
+    return reason.truncated;
+  }
+  throw new Error("The header was accepted.");
+}
+
 describe("inspectImageHeader", () => {
   it.each([
     ["photo.jpg", "jpeg", "image/jpeg"],
@@ -134,25 +145,16 @@ describe("inspectImageHeader", () => {
 
   // Only a header cut short is worth reading further; other refusals are final.
   it("tells a header cut short from a file that is no image", () => {
-    const truncated = (buffer: ArrayBuffer) => {
-      try {
-        inspectImageHeader(buffer);
-      } catch (reason) {
-        assert.ok(reason instanceof ImageValidationError);
-        return reason.truncated;
-      }
-      throw new Error("The header was accepted.");
-    };
     const jpeg = new Uint8Array(jpegHeader(3000, 2000));
-    expect(truncated(jpeg.slice(0, 2 + 4 + 8).buffer)).toBe(true);
-    expect(truncated(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x40, 0x00, 0, 0]).buffer)).toBe(true);
-    expect(truncated(pngHeader(100, 100).slice(0, 24))).toBe(true);
-    expect(truncated(fixture("photo.webp").slice(0, 20))).toBe(true);
-    expect(truncated(fixture("photo.qoi").slice(0, 10))).toBe(true);
-    expect(truncated(new TextEncoder().encode("%PDF-1.7 hello").buffer)).toBe(false);
-    expect(truncated(new ArrayBuffer(24))).toBe(false);
+    expect(isTruncated(jpeg.slice(0, 2 + 4 + 8).buffer)).toBe(true);
+    expect(isTruncated(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x40, 0x00, 0, 0]).buffer)).toBe(true);
+    expect(isTruncated(pngHeader(100, 100).slice(0, 24))).toBe(true);
+    expect(isTruncated(fixture("photo.webp").slice(0, 20))).toBe(true);
+    expect(isTruncated(fixture("photo.qoi").slice(0, 10))).toBe(true);
+    expect(isTruncated(new TextEncoder().encode("%PDF-1.7 hello").buffer)).toBe(false);
+    expect(isTruncated(new ArrayBuffer(24))).toBe(false);
     // A JPEG that reaches its scan without a frame header is damaged, not cut short.
-    expect(truncated(Uint8Array.from([0xff, 0xd8, 0xff, 0xda, 0x00, 0x02, 0xff, 0xd9]).buffer)).toBe(false);
+    expect(isTruncated(Uint8Array.from([0xff, 0xd8, 0xff, 0xda, 0x00, 0x02, 0xff, 0xd9]).buffer)).toBe(false);
   });
 
   it("rejects malformed and unsafe dimensions before decode", () => {

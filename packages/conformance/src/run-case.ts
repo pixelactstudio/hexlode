@@ -104,6 +104,11 @@ function pdfPages(bytes: Uint8Array): number {
   return count;
 }
 
+/** An ICO directory stores a side of 256 pixels as 0. */
+function icoSide(value: number) {
+  return value === 0 ? 256 : value;
+}
+
 /** The width and height of each entry in an ICO directory, or `undefined` when it is not one. */
 function icoEntries(bytes: Uint8Array): [number, number][] | undefined {
   if (bytes.length < 6) return undefined;
@@ -111,10 +116,9 @@ function icoEntries(bytes: Uint8Array): [number, number][] | undefined {
   if (view.getUint16(0, true) !== 0 || view.getUint16(2, true) !== 1) return undefined;
   const count = view.getUint16(4, true);
   if (bytes.length < 6 + count * 16) return undefined;
-  const side = (value: number) => (value === 0 ? 256 : value);
   return Array.from({ length: count }, (_, index): [number, number] => {
     const at = 6 + index * 16;
-    return [side(view.getUint8(at)), side(view.getUint8(at + 1))];
+    return [icoSide(view.getUint8(at)), icoSide(view.getUint8(at + 1))];
   });
 }
 
@@ -215,11 +219,11 @@ export async function runCase(loaded: LoadedCase): Promise<string[]> {
     .flatMap((event) =>
       event.type === "node-item" && event.status === "failed" ? [`${event.nodeId}: ${event.error ?? ""}`] : [],
     )
-    .sort();
+    .toSorted();
   const failedNodes = events
     .flatMap((event) => (event.type === "node-item" && event.status === "failed" ? [event.nodeId] : []))
-    .sort();
-  const expectedFailedNodes = want.failures.map((failure) => failure.node).sort();
+    .toSorted();
+  const expectedFailedNodes = want.failures.map((failure) => failure.node).toSorted();
   if (JSON.stringify(failedNodes) !== JSON.stringify(expectedFailedNodes)) {
     const wanted = want.failures.map((failure) => `${failure.node} (${failure.code})`).join(", ");
     problems.push(`failures [${failures.join("; ")}] instead of [${wanted}]`);
@@ -244,8 +248,8 @@ export async function runCase(loaded: LoadedCase): Promise<string[]> {
       delivered.push({ node: delivery.nodeId, path: file.name, bytes });
     }
   }
-  const deliveredPaths = delivered.map(({ node, path }) => `${node} ${path}`).sort();
-  const expectedPaths = want.outputs.map(({ node, path }) => `${node} ${path}`).sort();
+  const deliveredPaths = delivered.map(({ node, path }) => `${node} ${path}`).toSorted();
+  const expectedPaths = want.outputs.map(({ node, path }) => `${node} ${path}`).toSorted();
   if (JSON.stringify(deliveredPaths) !== JSON.stringify(expectedPaths)) {
     problems.push(`delivered [${deliveredPaths.join(", ")}] instead of [${expectedPaths.join(", ")}]`);
   }

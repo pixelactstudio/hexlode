@@ -4,7 +4,7 @@ import type { OutputStore } from "#/engine/stores";
 
 /** Keeps delivered files in memory. Used in tests and for single-image quick tool previews. */
 export function createMemoryOutputStore(): OutputStore & {
-  files(nodeId: string): { name: string; bytes: Uint8Array }[];
+  files: (nodeId: string) => { name: string; bytes: Uint8Array }[];
 } {
   const written = new Map<string, { name: string; bytes: Uint8Array; source?: number }[]>();
   return {

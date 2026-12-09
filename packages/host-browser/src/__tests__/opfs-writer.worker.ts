@@ -15,15 +15,17 @@ interface WriteRequest {
   failAt?: number;
 }
 
-scope.onmessage = async (event: MessageEvent<WriteRequest>) => {
+scope.addEventListener("message", async (event: MessageEvent<WriteRequest>) => {
   const { name, parts, failAt } = event.data;
   const written = parts.map((part, index) => (index === failAt ? ({} as Uint8Array) : part));
   try {
     const root = await appDirectory();
     const directory = (await directoryAt(root, STEP_CACHE_PATH)) as FileSystemDirectoryHandle;
     const bytes = await writeFile(directory, name, written);
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage takes no target origin.
     scope.postMessage({ ok: true, bytes });
   } catch (reason) {
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage takes no target origin.
     scope.postMessage({ ok: false, message: String(reason) });
   }
-};
+});

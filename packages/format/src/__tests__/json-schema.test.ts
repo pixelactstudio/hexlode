@@ -9,10 +9,10 @@ describe("JSON Schema", () => {
     expect(schema.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
     expect(schema.$id).toBe(`${JSON_SCHEMA_BASE_URL}/pipeline.schema.json`);
     expect(schema.type).toBe("object");
-    expect(Object.keys(schema.properties ?? {}).sort()).toEqual(
-      ["format", "name", "pipeline", "requires", "tool", "version"].sort(),
+    expect(Object.keys(schema.properties ?? {}).toSorted()).toEqual(
+      ["format", "name", "pipeline", "requires", "tool", "version"].toSorted(),
     );
-    expect([...(schema.required ?? [])].sort()).toEqual(["format", "name", "pipeline", "version"]);
+    expect([...(schema.required ?? [])].toSorted()).toEqual(["format", "name", "pipeline", "version"]);
   });
 
   it("carries the limits of the format", () => {

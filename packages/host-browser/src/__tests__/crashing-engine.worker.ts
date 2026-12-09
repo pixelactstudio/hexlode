@@ -6,12 +6,16 @@
 import "#/engine.worker";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
-const engine = scope.onmessage;
 
-scope.onmessage = (event: MessageEvent) => {
-  const { data } = event;
-  if (data?.type === "source" && String(data.source?.meta?.name).startsWith("crash.")) {
-    throw new Error("The worker ran out of memory.");
-  }
-  engine?.call(scope, event);
-};
+// A capturing listener runs before the engine worker's own, so a crashing item never reaches it.
+scope.addEventListener(
+  "message",
+  (event: MessageEvent) => {
+    const { data } = event;
+    if (data?.type === "source" && String(data.source?.meta?.name).startsWith("crash.")) {
+      event.stopImmediatePropagation();
+      throw new Error("The worker ran out of memory.");
+    }
+  },
+  { capture: true },
+);

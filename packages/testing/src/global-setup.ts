@@ -1,3 +1,4 @@
+import { processEnvironment } from "../env";
 import type { TemplateDatabase } from "./database";
 import { startTemplateDatabase } from "./database";
 import { applyTestEnv, PINNED_TEST_ENV } from "./process-env-setup";
@@ -9,8 +10,8 @@ let templateDatabase: TemplateDatabase | undefined;
 export async function setup() {
   applyTestEnv(PINNED_TEST_ENV);
   templateDatabase = await startTemplateDatabase();
-  process.env[TEMPLATE_DATABASE_URL_VARIABLE] = templateDatabase.connectionUri;
-  process.env.DATABASE_URL = templateDatabase.connectionUri;
+  processEnvironment[TEMPLATE_DATABASE_URL_VARIABLE] = templateDatabase.connectionUri;
+  processEnvironment.DATABASE_URL = templateDatabase.connectionUri;
 }
 
 export async function teardown() {

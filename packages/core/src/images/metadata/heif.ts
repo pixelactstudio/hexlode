@@ -142,6 +142,11 @@ function fillItem(output: Uint8Array, ranges: NonNullable<MetadataItem["ranges"]
   }
 }
 
+/** Bytes an item's extents hold, which is as much as it can be rewritten with in place. */
+function capacity(item: MetadataItem) {
+  return (item.ranges ?? []).reduce((total, { length }) => total + length, 0);
+}
+
 function sameBytes(a: Uint8Array, b: Uint8Array) {
   return a.length === b.length && a.every((value, index) => value === b[index]);
 }
@@ -164,7 +169,6 @@ export function writeHeifMetadata(bytes: Uint8Array, metadata: ImageMetadata, na
       : part === "exif"
         ? Uint8Array.from([0, 0, 0, 0, ...(value as Uint8Array)])
         : new TextEncoder().encode(value as string);
-    const capacity = (item: MetadataItem) => (item.ranges ?? []).reduce((total, { length }) => total + length, 0);
     const target = value ? existing.find((item) => capacity(item) >= encoded.length) : undefined;
     if (value && !target) dropped.push(part);
     for (const item of existing) {

@@ -8,12 +8,12 @@ declare const WorkerGlobalScope: { new (): unknown } | undefined;
 const APP_DIRECTORY = "hexlode";
 
 interface SyncAccessHandle {
-  read(buffer: Uint8Array, options?: { at: number }): number;
-  write(buffer: Uint8Array, options?: { at: number }): number;
-  truncate(size: number): void;
-  getSize(): number;
-  flush(): void;
-  close(): void;
+  read: (buffer: Uint8Array, options?: { at: number }) => number;
+  write: (buffer: Uint8Array, options?: { at: number }) => number;
+  truncate: (size: number) => void;
+  getSize: () => number;
+  flush: () => void;
+  close: () => void;
 }
 
 function syncHandle(handle: FileSystemFileHandle) {
@@ -177,6 +177,11 @@ export async function readFile(
   return new Uint8Array(await file.slice(start, end).arrayBuffer());
 }
 
+/** Reads ranges of the record file `<key>.bin`, as the record decoders ask for them. */
+export function recordReader(directory: FileSystemDirectoryHandle, key: string) {
+  return (start: number, length: number) => readFile(directory, `${key}.bin`, start, length);
+}
+
 export async function fileOf(directory: FileSystemDirectoryHandle, name: string) {
   const handle = await fileHandle(directory, name, false);
   return handle ? handle.getFile() : undefined;
@@ -194,7 +199,7 @@ export async function removeEntry(directory: FileSystemDirectoryHandle, name: st
 
 export async function listNames(directory: FileSystemDirectoryHandle) {
   const names: string[] = [];
-  for await (const name of (directory as unknown as { keys(): AsyncIterable<string> }).keys()) {
+  for await (const name of (directory as unknown as { keys: () => AsyncIterable<string> }).keys()) {
     names.push(name);
   }
   return names;

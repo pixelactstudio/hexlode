@@ -91,6 +91,32 @@ async function run(
   return { result, events, statuses };
 }
 
+/**
+ * Checks what Deduplicate passed on. A new run deletes the last run's files, so each delivery is
+ * read before the next run.
+ */
+const expectDeduplicated = async (result: Awaited<ReturnType<typeof run>>["result"]) => {
+  const entries = await unzip(result.deliveries[0].archive as Blob);
+  expect(entries.map(({ name }) => name)).toEqual(["photo.png", "photo.jpg"]);
+  expect(entries[0].bytes).toEqual(await fixtureBytes("photo.png"));
+  expect(entries[1].bytes).toEqual(await fixtureBytes("photo.jpg"));
+};
+
+const pipelineNode = (id: string, type: string, settings = {}) => ({
+  id,
+  type,
+  settings,
+  position: { x: 0, y: 0 },
+});
+
+const webpPipeline = (quality: number) =>
+  chain(
+    ["rotate", { auto: true }],
+    ["resize", { mode: "percent", percent: 50 }],
+    ["strip-metadata", { mode: "copyright" }],
+    ["convert", { format: "webp", webp: { quality } }],
+  );
+
 describe("worker pool", () => {
   beforeEach(async () => {
     const root = await appDirectory();
@@ -104,40 +130,27 @@ describe("worker pool", () => {
     const pipeline = chain(["deduplicate", { mode: "exact" }]);
     // photo.png and photo.qoi have the same pixels; photo.jpg is lossy, so it differs.
     const names = ["photo.png", "photo.jpg", "photo.qoi"];
-    // A new run deletes the last run's files, so each delivery is read before the next run.
-    const delivered = async (result: Awaited<ReturnType<typeof run>>["result"]) => {
-      const entries = await unzip(result.deliveries[0].archive as Blob);
-      expect(entries.map(({ name }) => name)).toEqual(["photo.png", "photo.jpg"]);
-      expect(entries[0].bytes).toEqual(await fixtureBytes("photo.png"));
-      expect(entries[1].bytes).toEqual(await fixtureBytes("photo.jpg"));
-    };
     const first = await run(pipeline, host, names);
     expect(first.result.status).toBe("complete");
     expect(first.statuses("deduplicate-1")).toEqual(["processed"]);
-    await delivered(first.result);
+    await expectDeduplicated(first.result);
     const second = await run(pipeline, host, names);
     expect(second.statuses("deduplicate-1")).toEqual(["cached"]);
-    await delivered(second.result);
+    await expectDeduplicated(second.result);
     host.dispose();
   });
 
   it("delivers documents and data that nodes make in workers", async () => {
     const host = createWorkerPoolHost({ size: 2, createWorker, index: null });
-    const node = (id: string, type: string, settings = {}) => ({
-      id,
-      type,
-      settings,
-      position: { x: 0, y: 0 },
-    });
     const pipeline: Pipeline = {
       nodes: [
-        node("files", "files"),
-        node("pdf", "images-to-pdf", { name: "album" }),
-        node("palette", "palette", { count: 2 }),
-        node("icons", "favicon"),
-        node("out-pdf", "output"),
-        node("out-palette", "output"),
-        node("out-icons", "output"),
+        pipelineNode("files", "files"),
+        pipelineNode("pdf", "images-to-pdf", { name: "album" }),
+        pipelineNode("palette", "palette", { count: 2 }),
+        pipelineNode("icons", "favicon"),
+        pipelineNode("out-pdf", "output"),
+        pipelineNode("out-palette", "output"),
+        pipelineNode("out-icons", "output"),
       ],
       connections: [
         ["files", "pdf"],
@@ -167,7 +180,7 @@ describe("worker pool", () => {
     expect(pdfText.match(/\/Type \/Page(?!s)/g)).toHaveLength(2);
     const palettes = await delivered("out-palette");
     // Workers finish in any order, so Output numbers whichever arrives second.
-    expect(palettes.map(({ name }) => name).sort()).toEqual(["photo.palette-2.json", "photo.palette.json"]);
+    expect(palettes.map(({ name }) => name).toSorted()).toEqual(["photo.palette-2.json", "photo.palette.json"]);
     const values = palettes.map(({ bytes }) => JSON.parse(new TextDecoder().decode(bytes)));
     const png = values.find((value) => value.image === "photo.png");
     expect(png.colours.map(({ hex }: { hex: string }) => hex)).toEqual(["#0000ff", "#ff0000"]);
@@ -186,15 +199,15 @@ describe("worker pool", () => {
     expect(result.status).toBe("complete");
     const archive = result.deliveries[0].archive as Blob;
     const entries = await unzip(archive);
-    expect(entries.map(({ name }) => name).sort()).toEqual(
-      ["photo.png", "photo-2.png", "photo-3.png", "photo-4.png", "photo-5.png", "photo-6.png", "photo-7.png"].sort(),
+    expect(entries.map(({ name }) => name).toSorted()).toEqual(
+      ["photo.png", "photo-2.png", "photo-3.png", "photo-4.png", "photo-5.png", "photo-6.png", "photo-7.png"].toSorted(),
     );
     for (const entry of entries) {
       expect(await decodeFile(entry.bytes)).toMatchObject({ format: "png", width: 48, height: 32 });
     }
     // Workers finish in any order; each file still names the source it came from.
     const { files } = result.deliveries[0];
-    expect(files.map((file) => file.source).sort()).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(files.map((file) => file.source).toSorted()).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(files.map((file) => file.size)).toEqual(entries.map((entry) => entry.bytes.byteLength));
   });
 
@@ -202,24 +215,17 @@ describe("worker pool", () => {
     const root = await appDirectory();
     const index = await createStepCacheIndex(root, 1024 ** 3);
     const host = createWorkerPoolHost({ size: 2, createWorker, index });
-    const pipeline = (quality: number) =>
-      chain(
-        ["rotate", { auto: true }],
-        ["resize", { mode: "percent", percent: 50 }],
-        ["strip-metadata", { mode: "copyright" }],
-        ["convert", { format: "webp", webp: { quality } }],
-      );
-    const first = await run(pipeline(80), host, ["photo.jpg", "oriented.jpg"]);
+    const first = await run(webpPipeline(80), host, ["photo.jpg", "oriented.jpg"]);
     expect(first.statuses("resize-2")).toEqual(["processed", "processed"]);
     const estimate = estimateRun({
-      pipeline: pipeline(40),
+      pipeline: webpPipeline(40),
       registry: productRegistry,
       sources: await sources(["photo.jpg", "oriented.jpg"]),
       workers: 2,
       lookup: index.entry,
     });
     expect(estimate).toMatchObject({ cached: 6, encodes: 2 });
-    const second = await run(pipeline(40), host, ["photo.jpg", "oriented.jpg"]);
+    const second = await run(webpPipeline(40), host, ["photo.jpg", "oriented.jpg"]);
     host.dispose();
     expect(second.statuses("rotate-1")).toEqual(["cached", "cached"]);
     expect(second.statuses("resize-2")).toEqual(["cached", "cached"]);

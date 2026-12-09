@@ -22,13 +22,19 @@ beforeAll(() => {
 /** The middle of a rate limit window, so the requests of one test always share it. */
 const MID_WINDOW = () => 1_800_000_030_000;
 
+function octet() {
+  return Math.floor(Math.random() * 254) + 1;
+}
+
 function randomAddress() {
-  const octet = () => Math.floor(Math.random() * 254) + 1;
   return `198.51.${octet()}.${octet()}`;
 }
 
+function group() {
+  return Math.floor(Math.random() * 0xffff).toString(16);
+}
+
 function randomIpv6Network() {
-  const group = () => Math.floor(Math.random() * 0xffff).toString(16);
   return `2001:db8:${group()}:${group()}`;
 }
 
@@ -175,17 +181,17 @@ describe("the auth boundary", () => {
   });
 });
 
-describe("the address Better Auth sees", () => {
-  /** Better Auth in name only: it records the address header each request reaches it with. */
-  function recordingAuth(seen: (string | null)[]) {
-    return {
-      handler: (request: Request) => {
-        seen.push(request.headers.get(RESOLVED_CLIENT_IP_HEADER));
-        return Promise.resolve(new Response(null, { status: 204 }));
-      },
-    } as unknown as Auth;
-  }
+/** Better Auth in name only: it records the address header each request reaches it with. */
+function recordingAuth(seen: (string | null)[]) {
+  return {
+    handler: (request: Request) => {
+      seen.push(request.headers.get(RESOLVED_CLIENT_IP_HEADER));
+      return Promise.resolve(new Response(null, { status: 204 }));
+    },
+  } as unknown as Auth;
+}
 
+describe("the address Better Auth sees", () => {
   it("is the address the API resolved, never one the client wrote", async () => {
     const seen: (string | null)[] = [];
     const direct = createTestApp({ auth: recordingAuth(seen) });

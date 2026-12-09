@@ -7,11 +7,12 @@
  * libheif applies the image's clean aperture, rotation and mirroring, so the pixels come out as
  * the photo shows. The EXIF orientation tag is not applied again.
  */
+import type createLibheif from "libheif-js/libheif-wasm/libheif.js";
 import wasmUrl from "libheif-js/libheif-wasm/libheif.wasm?url";
 
 import type { Pixels } from "#/images/types";
 
-type Libheif = ReturnType<typeof import("libheif-js/libheif-wasm/libheif.js").default>;
+type Libheif = ReturnType<typeof createLibheif>;
 
 interface DecodedChannel {
   /** An embind enum value, the same object as the one on `heif_channel`. */

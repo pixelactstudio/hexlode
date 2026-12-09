@@ -176,8 +176,8 @@ describe("GET /v1/hub/nodes?scope=mine", () => {
     const body = await readJson(
       await call(app, `/v1/hub/nodes?q=${encodeURIComponent(name)}`, { cookie: owner.cookie }),
     );
-    expect((body.items as { sha256: string }[]).map((item) => item.sha256).sort()).toEqual(
-      [mine.sha256, theirs.sha256].sort(),
+    expect((body.items as { sha256: string }[]).map((item) => item.sha256).toSorted()).toEqual(
+      [mine.sha256, theirs.sha256].toSorted(),
     );
   });
 });
