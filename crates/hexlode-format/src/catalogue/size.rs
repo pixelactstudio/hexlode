@@ -188,7 +188,7 @@ impl AspectSettings {
             .aspect
             .as_str()
             .split(':')
-            .map(|part| part.parse::<f64>());
+            .map(str::parse::<f64>);
         match (parts.next(), parts.next()) {
             (Some(Ok(width)), Some(Ok(height))) => width / height,
             _ => 1.0,
