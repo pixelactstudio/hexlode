@@ -13,8 +13,9 @@ import { Trash2 } from "lucide-react";
 import type { AnyNodeDefinition } from "@hexlode/core/engine";
 import { type FilterRule, type ImageFormat, RENAME_TOKENS } from "@hexlode/format";
 import { canPickFolder } from "#/features/image-input/folder";
-import { Field, FORMAT_OPTIONS, SettingsPanel } from "#/features/quick-tools/settings-panels";
-import { LATER_EDITORS } from "#/features/studio/node-editors";
+import { Field, SettingsPanel } from "#/features/quick-tools/settings-panels";
+import { FORMAT_OPTIONS } from "#/features/quick-tools/tool-ui";
+import { LATER_EDITORS } from "#/features/studio/later-editors";
 import { type EditorProps, MoreOptions, type Settings } from "#/features/studio/settings-fields";
 
 function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {

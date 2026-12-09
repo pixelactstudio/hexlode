@@ -12,13 +12,13 @@ describe("the tools catalogue", () => {
     const expected = [
       ...Object.values(QUICK_TOOL_DEFINITIONS).map((tool) => tool.path),
       ...BUILT_IN_TOOLS.map((tool) => `/tools/${tool.slug}`),
-    ].sort();
-    expect(entries.map((entry) => entry.href).sort()).toEqual(expected);
+    ].toSorted();
+    expect(entries.map((entry) => entry.href).toSorted()).toEqual(expected);
   });
 
   it("puts every tool in a group, so the home page shows them all", () => {
     const grouped = TOOL_GROUPS.flatMap((group) => group.tools);
-    expect([...grouped].sort()).toEqual(entries.map((entry) => entry.id).sort());
+    expect(grouped.toSorted()).toEqual(entries.map((entry) => entry.id).toSorted());
     expect(new Set(grouped).size).toBe(grouped.length);
   });
 

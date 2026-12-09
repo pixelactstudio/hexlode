@@ -108,7 +108,11 @@ function startWorker(code: string) {
 }
 
 function cachedPaths(store: Map<string, Response> | undefined) {
-  return [...(store?.keys() ?? [])].map((url) => new URL(url).pathname).sort();
+  return [...(store?.keys() ?? [])].map((url) => new URL(url).pathname).toSorted();
+}
+
+function cacheNames(worker: ReturnType<typeof startWorker>) {
+  return [...worker.caches.stores.keys()].toSorted();
 }
 
 describe("the service worker build step", () => {
@@ -145,8 +149,7 @@ describe("the service worker build step", () => {
     writeFileSync(join(root, "public/icons/icon.png"), "a new icon");
     const after = startWorker(await buildApp(root));
     for (const worker of [before, again, after]) await worker.dispatch("install");
-    const names = (worker: typeof before) => [...worker.caches.stores.keys()].sort();
-    expect(names(again)).toEqual(names(before));
-    expect(names(after)).not.toEqual(names(before));
+    expect(cacheNames(again)).toEqual(cacheNames(before));
+    expect(cacheNames(after)).not.toEqual(cacheNames(before));
   });
 });

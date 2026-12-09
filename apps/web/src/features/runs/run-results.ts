@@ -3,8 +3,49 @@
  * then the images that failed, skipped it or were refused, with the reason. Plain TypeScript; the
  * Studio's results drawer shows these.
  */
-import type { ResultRow } from "#/features/runs/results-table";
 import type { RunControllerState } from "#/features/runs/run-controller";
+
+/** One file in a results table: its sizes before and after, and how it went. */
+export interface ResultRow extends Record<string, unknown> {
+  id: string;
+  name: string;
+  before: number | null;
+  after: number | null;
+  status: "waiting" | "running" | "done" | "skipped" | "failed" | "refused";
+  detail: string;
+}
+
+/** The rows of a quick tool's results table: each source file, then the refused ones. */
+export function resultRows(state: RunControllerState): ResultRow[] {
+  const { stats } = state;
+  const running = state.running || stats.status === "running";
+  const rows: ResultRow[] = state.sources.map((source) => {
+    const row = stats.sources[source.key];
+    const finished = stats.status !== "idle" && row !== undefined && row.status !== "pending";
+    const inFlight = running && source.index < stats.finishedItems + state.workers;
+    let status: ResultRow["status"] = inFlight ? "running" : "waiting";
+    if (finished) status = row.status as ResultRow["status"];
+    return {
+      id: source.key,
+      name: source.meta.name,
+      before: source.meta.size ?? null,
+      after: finished && row.status === "done" ? (row.outputBytes ?? null) : null,
+      status,
+      detail: row?.error ?? row?.warnings[0] ?? "",
+    };
+  });
+  for (const refused of state.refused) {
+    rows.push({
+      id: `refused:${refused.name}`,
+      name: refused.name,
+      before: null,
+      after: null,
+      status: "refused",
+      detail: refused.reason,
+    });
+  }
+  return rows;
+}
 
 export interface OutputResult extends ResultRow {
   /** Bytes saved against the input; negative when the file grew. */
@@ -119,7 +160,7 @@ export function chooseResults(
         : results;
   if (order === "files") return kept;
   // A stable sort keeps file order among results without a size.
-  return [...kept].sort((a, b) => (b.saved ?? Number.NEGATIVE_INFINITY) - (a.saved ?? Number.NEGATIVE_INFINITY));
+  return kept.toSorted((a, b) => (b.saved ?? Number.NEGATIVE_INFINITY) - (a.saved ?? Number.NEGATIVE_INFINITY));
 }
 
 /** Totals for the drawer's header: input bytes count once per image that made files. */

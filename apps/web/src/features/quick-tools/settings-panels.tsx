@@ -8,17 +8,6 @@ import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Switch } from "@astryxdesign/core/Switch";
 import { Text } from "@astryxdesign/core/Text";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
-import {
-  ArrowDown,
-  ArrowDownLeft,
-  ArrowDownRight,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  ArrowUpLeft,
-  ArrowUpRight,
-  Dot,
-} from "lucide-react";
 import type { ReactNode } from "react";
 
 import { ASPECT_PRESETS } from "@hexlode/format";
@@ -36,32 +25,13 @@ import {
   type StripToolSettings,
   type TargetFormat,
 } from "#/features/quick-tools/tools";
+import { FORMAT_OPTIONS, POSITIONS, STRIP_MODES } from "#/features/quick-tools/tool-ui";
 
 interface PanelProps<T> {
   value: T;
   onChange: (value: T) => void;
   isDisabled?: boolean;
 }
-
-export const FORMAT_OPTIONS: {
-  value: TargetFormat;
-  label: string;
-  /** Fits the format switch on narrow panels. */
-  short: string;
-  hint: string;
-}[] = [
-  { value: "webp", label: "WebP", short: "WebP", hint: "Small files that open in every browser." },
-  { value: "jpeg", label: "JPEG", short: "JPEG", hint: "Photos that open everywhere." },
-  { value: "avif", label: "AVIF", short: "AVIF", hint: "The smallest files. Slower to save." },
-  { value: "png", label: "PNG", short: "PNG", hint: "Lossless and keeps transparency." },
-  {
-    value: "jxl",
-    label: "JPEG XL",
-    short: "JXL",
-    hint: "JPEG XL: small files, but few apps open them yet.",
-  },
-  { value: "qoi", label: "QOI", short: "QOI", hint: "Fast and lossless, but rarely supported." },
-];
 
 const QUALITY_HINT = "75 to 85 suits most photos.";
 
@@ -370,22 +340,6 @@ function ResizePanel({ value, onChange, isDisabled }: PanelProps<ResizeToolSetti
   );
 }
 
-export const POSITIONS: {
-  value: CropToolSettings["position"];
-  label: string;
-  icon: typeof ArrowUp;
-}[] = [
-  { value: "top-left", label: "Top left", icon: ArrowUpLeft },
-  { value: "top", label: "Top", icon: ArrowUp },
-  { value: "top-right", label: "Top right", icon: ArrowUpRight },
-  { value: "left", label: "Left", icon: ArrowLeft },
-  { value: "center", label: "Centre", icon: Dot },
-  { value: "right", label: "Right", icon: ArrowRight },
-  { value: "bottom-left", label: "Bottom left", icon: ArrowDownLeft },
-  { value: "bottom", label: "Bottom", icon: ArrowDown },
-  { value: "bottom-right", label: "Bottom right", icon: ArrowDownRight },
-];
-
 const ASPECTS = [...ASPECT_PRESETS, "custom"] as const;
 
 function sidesOf(aspect: (typeof ASPECT_PRESETS)[number]) {
@@ -532,24 +486,6 @@ function RotatePanel({ value, onChange, isDisabled }: PanelProps<RotateToolSetti
     </VStack>
   );
 }
-
-export const STRIP_MODES = [
-  {
-    value: "all",
-    label: "All metadata",
-    description: "Camera, dates, location and names.",
-  },
-  {
-    value: "location",
-    label: "Only location",
-    description: "GPS and place names. Keeps the rest.",
-  },
-  {
-    value: "copyright",
-    label: "All but copyright",
-    description: "Keeps only the copyright notice.",
-  },
-] as const;
 
 function StripPanel({ value, onChange, isDisabled }: PanelProps<StripToolSettings>) {
   return (

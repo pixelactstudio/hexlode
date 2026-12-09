@@ -82,7 +82,7 @@ describe("pipeline layout", () => {
   it("gives the same places whatever order the nodes are listed in", () => {
     const first = layoutPipeline(branching, { sizes });
     const reversed = layoutPipeline(
-      { nodes: [...branching.nodes].reverse(), connections: [...branching.connections].reverse() },
+      { nodes: branching.nodes.toReversed(), connections: branching.connections.toReversed() },
       { sizes },
     );
     expect(reversed).toEqual(first);
@@ -122,7 +122,7 @@ describe("pipeline layout", () => {
   it("places every node of every template on the grid", () => {
     for (const template of TEMPLATES) {
       const positions = layoutPipeline(template.pipeline);
-      expect(Object.keys(positions).sort()).toEqual(template.pipeline.nodes.map((candidate) => candidate.id).sort());
+      expect(Object.keys(positions).toSorted()).toEqual(template.pipeline.nodes.map((candidate) => candidate.id).toSorted());
       for (const { x, y } of Object.values(positions)) {
         expect(x % 20).toBe(0);
         expect(y % 20).toBe(0);

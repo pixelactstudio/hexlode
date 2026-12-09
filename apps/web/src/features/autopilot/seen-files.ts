@@ -41,7 +41,7 @@ export function pickNew(
       const known = seen.get(file.name);
       return !known || !isSame(known, file);
     })
-    .sort((a, b) => a.lastModified - b.lastModified || a.name.localeCompare(b.name));
+    .toSorted((a, b) => a.lastModified - b.lastModified || a.name.localeCompare(b.name));
   const tooLarge = changed.filter((file) => file.size > maxBytes);
   const fitting = changed.filter((file) => file.size <= maxBytes);
   return { run: fitting.slice(0, perPoll), tooLarge, waiting: Math.max(0, fitting.length - perPoll) };

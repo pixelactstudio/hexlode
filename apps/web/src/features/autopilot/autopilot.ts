@@ -69,6 +69,14 @@ export interface AutopilotState {
   rules: RuleView[];
 }
 
+function viewOf(rule: AutopilotRule, status: RuleView["status"]): RuleView {
+  return { ...rule, status, lastRunAt: null, lastFiles: 0, lastWritten: 0, lastFailed: 0, message: null };
+}
+
+function ruleOf({ id, pipelineId, source, output, paused, createdAt }: RuleView): AutopilotRule {
+  return { id, pipelineId, source, output, paused, createdAt };
+}
+
 export function createAutopilot({ store, pipelineOf, runFiles, now = () => Date.now() }: AutopilotOptions) {
   const listeners = new Set<() => void>();
   const views = new Map<string, RuleView>();
@@ -79,7 +87,7 @@ export function createAutopilot({ store, pipelineOf, runFiles, now = () => Date.
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const emit = () => {
-    state = { loaded: true, rules: [...views.values()].sort((a, b) => a.createdAt - b.createdAt) };
+    state = { loaded: true, rules: [...views.values()].toSorted((a, b) => a.createdAt - b.createdAt) };
     for (const listener of listeners) listener();
   };
 
@@ -89,25 +97,6 @@ export function createAutopilot({ store, pipelineOf, runFiles, now = () => Date.
     views.set(id, { ...view, ...changes });
     emit();
   };
-
-  const viewOf = (rule: AutopilotRule, status: RuleView["status"]): RuleView => ({
-    ...rule,
-    status,
-    lastRunAt: null,
-    lastFiles: 0,
-    lastWritten: 0,
-    lastFailed: 0,
-    message: null,
-  });
-
-  const ruleOf = ({ id, pipelineId, source, output, paused, createdAt }: RuleView): AutopilotRule => ({
-    id,
-    pipelineId,
-    source,
-    output,
-    paused,
-    createdAt,
-  });
 
   const outputOf = (rule: AutopilotRule) => {
     let folder = outputs.get(rule.id);
@@ -177,7 +166,8 @@ export function createAutopilot({ store, pipelineOf, runFiles, now = () => Date.
   };
 
   const pollNow = async () => {
-    for (const view of [...views.values()]) {
+    // A snapshot: rules may be added or removed while a pass awaits.
+    for (const view of Array.from(views.values())) {
       const current = views.get(view.id);
       if (!current || (current.status !== "watching" && current.status !== "error")) continue;
       try {

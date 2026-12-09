@@ -9,7 +9,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { inspectImageHeader } from "@hexlode/core/image-input";
 import { type NamedPipeline, pipelineLinkUrl } from "@hexlode/format";
 
-import { download, FIXTURES, type ProductionApp, startProductionApp } from "#/lib/__tests__/production-app";
+import {
+  download,
+  FIXTURES,
+  type ProductionApp,
+  readStoredZip,
+  startProductionApp,
+} from "#/lib/__tests__/production-app";
 import { quickToolPipeline } from "#/features/quick-tools/tools";
 
 /** Files, a quarter turn and Output. */
@@ -45,9 +51,12 @@ describe("the Studio", () => {
     const run = page.getByRole("button", { name: "Run", exact: true });
     await expect.poll(() => run.isEnabled(), { timeout: 60_000 }).toBe(true);
     await run.click();
-    // photo.jpg is 48 × 32; a quarter turn makes it 32 × 48.
-    const bytes = await download(page);
-    expect(inspectImageHeader(bytes.slice().buffer)).toMatchObject({ format: "jpeg", width: 32, height: 48 });
+    // Output delivers a ZIP in the Studio, even of one file. photo.jpg is 48 × 32; a quarter turn
+    // makes it 32 × 48.
+    const entries = readStoredZip(await download(page));
+    expect(entries).toHaveLength(1);
+    const [photo] = entries;
+    expect(inspectImageHeader(photo.bytes.slice().buffer)).toMatchObject({ format: "jpeg", width: 32, height: 48 });
     await page.close();
   });
 });

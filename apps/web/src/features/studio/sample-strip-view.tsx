@@ -120,11 +120,11 @@ function StripBody({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       if (!isForCanvas(event)) return;
-      const files = sources.map((source) => source.file);
-      const next = steppedSample(files, sampleFile, event.key === "ArrowLeft" ? -1 : 1);
+      const stripFiles = sources.map((source) => source.file);
+      const next = steppedSample(stripFiles, sampleFile, event.key === "ArrowLeft" ? -1 : 1);
       if (next === null) return;
       event.preventDefault();
-      const file = files[next];
+      const file = stripFiles[next];
       if (file instanceof File) void session.setSample(file);
     };
     window.addEventListener("keydown", onKey);

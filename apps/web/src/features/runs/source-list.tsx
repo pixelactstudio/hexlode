@@ -69,10 +69,10 @@ function useObjectUrls(sources: SourceItem[]) {
           if (!current) return;
           const url = URL.createObjectURL(image);
           created.push(url);
-          setUrls((urls) => new Map(urls).set(key, url));
+          setUrls((previous) => new Map(previous).set(key, url));
         },
         () => {
-          if (current) setUrls((urls) => new Map(urls).set(key, null));
+          if (current) setUrls((previous) => new Map(previous).set(key, null));
         },
       );
     }

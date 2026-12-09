@@ -7,7 +7,9 @@ import { X } from "lucide-react";
 import type { ConnectionCheck } from "@hexlode/core/engine";
 import { FORMAT_LABELS } from "@hexlode/format";
 import type { ConnectionStats } from "#/features/runs/run-stats";
-import { FlowDots, formatRate, useConnectionFlow } from "#/features/studio/run-visuals";
+import { FlowDots } from "#/features/studio/run-visuals";
+import { formatRate } from "#/features/studio/run-watch";
+import { useConnectionFlow } from "#/features/studio/run-watch-context";
 import { formatBytes, formatCount } from "#/lib/format";
 
 export interface PipelineEdgeData extends Record<string, unknown> {

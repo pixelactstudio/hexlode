@@ -8,7 +8,7 @@ interface FolderPickerWindow extends Window {
 }
 
 async function collectFiles(directory: FileSystemDirectoryHandle, path: string, files: LocalInputFile[]) {
-  for await (const handle of (directory as unknown as { values(): AsyncIterable<FileSystemHandle> }).values()) {
+  for await (const handle of (directory as unknown as { values: () => AsyncIterable<FileSystemHandle> }).values()) {
     if (handle.name.startsWith(".")) continue;
     const relativePath = path ? `${path}/${handle.name}` : handle.name;
     if (handle.kind === "directory") {

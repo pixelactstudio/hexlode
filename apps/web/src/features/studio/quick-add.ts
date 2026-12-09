@@ -44,7 +44,7 @@ export function nodeChoices(
       return !checks || checks[definition.type] !== undefined;
     })
     .map((entry) => ({ ...entry, check: checks?.[entry.definition.type] }))
-    .sort(
+    .toSorted(
       (a, b) =>
         (a.check ? STATUS_RANK[a.check.status] : 0) - (b.check ? STATUS_RANK[b.check.status] : 0) ||
         b.score - a.score ||

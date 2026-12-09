@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { chain, decodeFile, fixtureBytes, unzip } from "@hexlode/core/testing";
 import { productRegistry } from "@hexlode/core/nodes";
+import type * as EngineRuntimeModule from "#/features/runs/engine-runtime";
 import { createRunController, type RunController } from "#/features/runs/run-controller";
+import type * as UsageModule from "#/features/usage/usage";
 
 async function photo(name = "photo.jpg") {
   const bytes = await fixtureBytes(name);
@@ -11,7 +13,7 @@ async function photo(name = "photo.jpg") {
 const tracked = vi.hoisted(() => [] as { event: string; properties: Record<string, unknown> }[]);
 
 vi.mock("#/features/usage/usage", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#/features/usage/usage")>()),
+  ...(await importOriginal<typeof UsageModule>()),
   track: (event: string, properties: Record<string, unknown>) => {
     tracked.push({ event, properties });
   },
@@ -20,7 +22,7 @@ vi.mock("#/features/usage/usage", async (importOriginal) => ({
 const workersCreated = vi.hoisted(() => ({ count: 0 }));
 
 vi.mock("#/features/runs/engine-runtime", async (importOriginal) => {
-  const original = await importOriginal<typeof import("#/features/runs/engine-runtime")>();
+  const original = await importOriginal<typeof EngineRuntimeModule>();
   return {
     ...original,
     createEngineWorker: () => {

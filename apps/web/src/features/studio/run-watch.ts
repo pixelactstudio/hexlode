@@ -28,8 +28,8 @@ export interface NodeActivity {
 }
 
 interface RunSource {
-  getState(): { running: boolean; stats: RunSnapshot };
-  subscribe(listener: () => void): () => void;
+  getState: () => { running: boolean; stats: RunSnapshot };
+  subscribe: (listener: () => void) => () => void;
 }
 
 const QUIET: ConnectionFlow = { active: false, rate: 0, items: 0 };
@@ -45,6 +45,11 @@ const IDLE: NodeActivity = {
 function same<T extends object>(a: T | undefined, b: T): a is T {
   if (!a) return false;
   return (Object.keys(b) as (keyof T)[]).every((key) => Object.is(a[key], b[key]));
+}
+
+/** Items per second, short. */
+export function formatRate(rate: number) {
+  return `${rate >= 10 ? Math.round(rate) : rate.toFixed(1)}/s`;
 }
 
 /** How a connection's dots move: seconds to cross it and how many travel at once. */

@@ -227,7 +227,7 @@ export function Missing({ title, description }: { title: string; description: st
  * Why a pipeline cannot run in this version of Hexlode, or null when it can. A custom node only
  * has to be listed here; its module is loaded and checked when a run starts.
  */
-export function pipelineProblem(pipeline: Pipeline, requires?: PipelineRequirements) {
+function pipelineProblem(pipeline: Pipeline, requires?: PipelineRequirements) {
   try {
     validateRequirements(pipeline, requires);
     validatePipeline(pipeline, fileCatalogue);

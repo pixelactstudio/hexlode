@@ -1,9 +1,13 @@
 import { z } from "zod";
 
-const originSchema = z.url().refine((value) => {
+/** Whether the text is exactly an http or https origin. Never throws, whatever the text. */
+function isOrigin(value: string): boolean {
+  if (!URL.canParse(value)) return false;
   const url = new URL(value);
   return (url.protocol === "https:" || url.protocol === "http:") && url.origin === value;
-});
+}
+
+const originSchema = z.string().refine(isOrigin);
 
 /**
  * Reads the API's address from a setting. Only an origin such as `https://api.hexlode.app` counts,

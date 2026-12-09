@@ -4,12 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { HubNode } from "@hexlode/api-contract/client";
 
 import { CustomNodesCard } from "#/features/account/custom-nodes-card";
+import type * as UsageModule from "#/features/usage/usage";
 import { API_URL, button, mockApi, renderWithApi } from "#/features/api/__tests__/render";
 
 const tracked = vi.hoisted(() => [] as { event: string; properties: Record<string, unknown> }[]);
 
 vi.mock("#/features/usage/usage", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#/features/usage/usage")>()),
+  ...(await importOriginal<typeof UsageModule>()),
   track: (event: string, properties: Record<string, unknown>) => {
     tracked.push({ event, properties });
   },

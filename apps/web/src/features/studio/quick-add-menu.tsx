@@ -23,6 +23,11 @@ export interface QuickAddPlacement {
 }
 
 /** Pins the popover's corner to the point, flipping above or left where it would not fit. */
+/** A category's place in the menu. */
+function categoryOrder(category: string) {
+  return CATEGORIES.findIndex((entry) => entry.id === category);
+}
+
 function placementStyle({ at, canvas }: QuickAddPlacement) {
   const room = QUICK_ADD_MAX_HEIGHT + QUICK_ADD_MARGIN;
   const below = canvas.height - at.y >= room;
@@ -63,11 +68,10 @@ export function QuickAddMenu({
   const root = useRef<HTMLDivElement>(null);
   const rows = useRef(new Map<number, HTMLDivElement>());
 
-  const order = (category: string) => CATEGORIES.findIndex((entry) => entry.id === category);
   const definitions = registry
     .list()
     .map((definition, index) => ({ definition, index }))
-    .sort((a, b) => order(a.definition.category) - order(b.definition.category) || a.index - b.index)
+    .toSorted((a, b) => categoryOrder(a.definition.category) - categoryOrder(b.definition.category) || a.index - b.index)
     .map(({ definition }) => definition);
   const choices = nodeChoices(definitions, { query, hasFiles, checks });
   const usable = choices.filter((choice) => choice.check?.status !== "refused");

@@ -13,12 +13,13 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { CANDIDATE_FORMATS, type Logo, MAX_LOGO_BYTES, MAX_RESIZE_DIMENSION } from "@hexlode/format";
-import { AspectFields, Field, FORMAT_OPTIONS } from "#/features/quick-tools/settings-panels";
+import { AspectFields, Field } from "#/features/quick-tools/settings-panels";
+import { FORMAT_OPTIONS } from "#/features/quick-tools/tool-ui";
 import type { CropToolSettings } from "#/features/quick-tools/tools";
 import { LOGO_ACCEPT, readLogo } from "#/features/studio/logo";
 import { ColourField, type EditorProps, MoreOptions, PositionField } from "#/features/studio/settings-fields";
 
-type Editor = (props: EditorProps) => ReactNode;
+export type Editor = (props: EditorProps) => ReactNode;
 
 const formatLabel = (format: string) => FORMAT_OPTIONS.find((option) => option.value === format)?.label ?? format;
 
@@ -93,7 +94,7 @@ function Percent({
   );
 }
 
-const DeduplicateEditor: Editor = ({ settings, onChange, isDisabled }) => (
+export const DeduplicateEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
     <Choice
       label="Find"
@@ -135,7 +136,7 @@ const DeduplicateEditor: Editor = ({ settings, onChange, isDisabled }) => (
   </VStack>
 );
 
-const AutoTrimEditor: Editor = ({ settings, onChange, isDisabled }) => (
+export const AutoTrimEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
     <Percent
       label="Tolerance"
@@ -158,7 +159,7 @@ const AutoTrimEditor: Editor = ({ settings, onChange, isDisabled }) => (
   </VStack>
 );
 
-const PadEditor: Editor = ({ settings, onChange, isDisabled }) => {
+export const PadEditor: Editor = ({ settings, onChange, isDisabled }) => {
   const isBlur = settings.fill === "blur";
   return (
     <VStack gap={4}>
@@ -203,7 +204,7 @@ const PadEditor: Editor = ({ settings, onChange, isDisabled }) => {
   );
 };
 
-const PixelArtEditor: Editor = ({ settings, onChange, isDisabled }) => (
+export const PixelArtEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
     <Choice
       label="Scale"
@@ -230,7 +231,7 @@ const PixelArtEditor: Editor = ({ settings, onChange, isDisabled }) => (
   </VStack>
 );
 
-const SplitEditor: Editor = ({ settings, onChange, isDisabled }) => (
+export const SplitEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
     <HStack gap={2}>
       {(["columns", "rows"] as const).map((key) => (
@@ -257,7 +258,7 @@ const ADJUSTMENTS = [
   { key: "saturation", label: "Saturation" },
 ] as const;
 
-const AdjustEditor: Editor = ({ settings, onChange, isDisabled }) => (
+export const AdjustEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
     {ADJUSTMENTS.map(({ key, label }) => (
       <Slider
@@ -286,7 +287,7 @@ const AdjustEditor: Editor = ({ settings, onChange, isDisabled }) => (
   </VStack>
 );
 
-const FiltersEditor: Editor = ({ settings, onChange, isDisabled }) => {
+export const FiltersEditor: Editor = ({ settings, onChange, isDisabled }) => {
   const isDuotone = settings.filter === "duotone";
   return (
     <VStack gap={4}>
@@ -329,7 +330,7 @@ const AREA_FIELDS = [
   { key: "height", label: "Height" },
 ] as const;
 
-const SharpenBlurEditor: Editor = ({ settings, onChange, isDisabled }) => {
+export const SharpenBlurEditor: Editor = ({ settings, onChange, isDisabled }) => {
   const isBlur = settings.effect === "blur";
   const area = settings.area as Record<string, number>;
   const isWhole = settings.region === "whole";
@@ -395,7 +396,7 @@ const SharpenBlurEditor: Editor = ({ settings, onChange, isDisabled }) => {
   );
 };
 
-const BackgroundEditor: Editor = ({ settings, onChange, isDisabled }) => (
+export const BackgroundEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
     <ColourField
       label="Colour"
@@ -407,7 +408,7 @@ const BackgroundEditor: Editor = ({ settings, onChange, isDisabled }) => (
   </VStack>
 );
 
-const TextWatermarkEditor: Editor = ({ settings, onChange, isDisabled }) => {
+export const TextWatermarkEditor: Editor = ({ settings, onChange, isDisabled }) => {
   const isTile = settings.tile === true;
   return (
     <VStack gap={4}>
@@ -543,7 +544,7 @@ function LogoField({ settings, onChange, isDisabled }: EditorProps) {
   );
 }
 
-const ImageWatermarkEditor: Editor = (props) => {
+export const ImageWatermarkEditor: Editor = (props) => {
   const { settings, onChange, isDisabled } = props;
   return (
     <VStack gap={4}>
@@ -582,7 +583,7 @@ const ImageWatermarkEditor: Editor = (props) => {
   );
 };
 
-const BorderEditor: Editor = ({ settings, onChange, isDisabled }) => {
+export const BorderEditor: Editor = ({ settings, onChange, isDisabled }) => {
   const units = settings.unit === "pixels" ? "px" : "%";
   return (
     <VStack gap={4}>
@@ -651,7 +652,7 @@ const BorderEditor: Editor = ({ settings, onChange, isDisabled }) => {
   );
 };
 
-const SetCopyrightEditor: Editor = ({ settings, onChange, isDisabled }) => (
+export const SetCopyrightEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
     <TextInput
       label="Author"
@@ -673,7 +674,7 @@ const SetCopyrightEditor: Editor = ({ settings, onChange, isDisabled }) => (
   </VStack>
 );
 
-const BestFormatEditor: Editor = ({ settings, onChange, isDisabled }) => {
+export const BestFormatEditor: Editor = ({ settings, onChange, isDisabled }) => {
   const formats = settings.formats as string[];
   return (
     <VStack gap={4}>
@@ -714,20 +715,22 @@ const BestFormatEditor: Editor = ({ settings, onChange, isDisabled }) => {
   );
 };
 
+/** 1 to 12 widths from a comma-separated list, or null when the text is not that. */
+function parseWidths(value: string) {
+  const parts = value.split(/[\s,]+/).filter(Boolean);
+  const numbers = parts.map(Number);
+  const valid =
+    parts.length > 0 &&
+    parts.length <= 12 &&
+    numbers.every((n) => Number.isInteger(n) && n >= 16 && n <= MAX_RESIZE_DIMENSION);
+  return valid ? numbers : null;
+}
+
 /** Widths as a comma-separated list, kept as typed until it reads as valid widths. */
 function WidthsField({ settings, onChange, isDisabled }: EditorProps) {
   const widths = settings.widths as number[];
   const [text, setText] = useState(widths.join(", "));
   useEffect(() => setText(widths.join(", ")), [widths]);
-  const parse = (value: string) => {
-    const parts = value.split(/[\s,]+/).filter(Boolean);
-    const numbers = parts.map(Number);
-    const valid =
-      parts.length > 0 &&
-      parts.length <= 12 &&
-      numbers.every((n) => Number.isInteger(n) && n >= 16 && n <= MAX_RESIZE_DIMENSION);
-    return valid ? numbers : null;
-  };
   return (
     <TextInput
       label="Widths"
@@ -735,18 +738,18 @@ function WidthsField({ settings, onChange, isDisabled }: EditorProps) {
       value={text}
       onChange={(value) => {
         setText(value);
-        const parsed = parse(value);
+        const parsed = parseWidths(value);
         if (parsed) onChange({ widths: parsed });
       }}
       status={
-        parse(text) ? undefined : { type: "error", message: `Use 1 to 12 widths from 16 to ${MAX_RESIZE_DIMENSION}.` }
+        parseWidths(text) ? undefined : { type: "error", message: `Use 1 to 12 widths from 16 to ${MAX_RESIZE_DIMENSION}.` }
       }
       isDisabled={isDisabled}
     />
   );
 }
 
-const ResponsiveSetEditor: Editor = (props) => {
+export const ResponsiveSetEditor: Editor = (props) => {
   const { settings, onChange, isDisabled } = props;
   return (
     <VStack gap={4}>
@@ -792,7 +795,7 @@ const ResponsiveSetEditor: Editor = (props) => {
   );
 };
 
-const FaviconEditor: Editor = ({ settings, onChange, isDisabled }) => (
+export const FaviconEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
     <Choice
       label="Non-square images"
@@ -843,7 +846,7 @@ const FaviconEditor: Editor = ({ settings, onChange, isDisabled }) => (
   </VStack>
 );
 
-const PlaceholderEditor: Editor = ({ settings, onChange, isDisabled }) => {
+export const PlaceholderEditor: Editor = ({ settings, onChange, isDisabled }) => {
   const isBlurhash = settings.method === "blurhash";
   return (
     <VStack gap={4}>
@@ -893,7 +896,7 @@ const PlaceholderEditor: Editor = ({ settings, onChange, isDisabled }) => {
   );
 };
 
-const PaletteEditor: Editor = ({ settings, onChange, isDisabled }) => (
+export const PaletteEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
     <Slider
       label="Colours"
@@ -917,7 +920,7 @@ const PaletteEditor: Editor = ({ settings, onChange, isDisabled }) => (
   </VStack>
 );
 
-const ContactSheetEditor: Editor = ({ settings, onChange, isDisabled }) => (
+export const ContactSheetEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
     <HStack gap={2} wrap="wrap">
       <NumberInput
@@ -1008,7 +1011,7 @@ const ContactSheetEditor: Editor = ({ settings, onChange, isDisabled }) => (
   </VStack>
 );
 
-const ImagesToPdfEditor: Editor = ({ settings, onChange, isDisabled }) => {
+export const ImagesToPdfEditor: Editor = ({ settings, onChange, isDisabled }) => {
   const isImageSize = settings.pageSize === "image";
   return (
     <VStack gap={4}>
@@ -1075,28 +1078,4 @@ const ImagesToPdfEditor: Editor = ({ settings, onChange, isDisabled }) => {
       />
     </VStack>
   );
-};
-
-/** Settings forms for node batches 2 and 3, by node type. */
-export const LATER_EDITORS: Record<string, Editor> = {
-  deduplicate: DeduplicateEditor,
-  "auto-trim": AutoTrimEditor,
-  pad: PadEditor,
-  "pixel-art": PixelArtEditor,
-  split: SplitEditor,
-  adjust: AdjustEditor,
-  filters: FiltersEditor,
-  "sharpen-blur": SharpenBlurEditor,
-  background: BackgroundEditor,
-  "text-watermark": TextWatermarkEditor,
-  "image-watermark": ImageWatermarkEditor,
-  border: BorderEditor,
-  "set-copyright": SetCopyrightEditor,
-  "best-format": BestFormatEditor,
-  "responsive-set": ResponsiveSetEditor,
-  favicon: FaviconEditor,
-  placeholder: PlaceholderEditor,
-  palette: PaletteEditor,
-  "contact-sheet": ContactSheetEditor,
-  "images-to-pdf": ImagesToPdfEditor,
 };

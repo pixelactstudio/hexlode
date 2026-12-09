@@ -44,6 +44,19 @@ function recordingFetch(answer: (request: Request) => Response | Promise<Respons
   return { fetch: fetch as unknown as typeof globalThis.fetch, requests };
 }
 
+/**
+ * Answers nothing until the request's signal aborts, then rejects as fetch does. The signal may have
+ * aborted before this runs, since recordingFetch answers a microtask later, and fetch rejects at
+ * once for an aborted signal.
+ */
+function neverAnswer(request: Request): Promise<Response> {
+  return new Promise<Response>((_resolve, reject) => {
+    const abort = () => reject(new DOMException("Aborted", "AbortError"));
+    if (request.signal.aborted) abort();
+    else request.signal.addEventListener("abort", abort, { once: true });
+  });
+}
+
 async function failure(promise: Promise<unknown>): Promise<ApiError> {
   try {
     await promise;
@@ -165,12 +178,7 @@ describe("the API client", () => {
       "NETWORK_ERROR",
     );
 
-    const hanging = recordingFetch(
-      (request) =>
-        new Promise<Response>((_resolve, reject) => {
-          request.signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
-        }),
-    );
+    const hanging = recordingFetch(neverAnswer);
     const slow = createApiClient({ baseUrl: BASE_URL, fetch: hanging.fetch, timeoutMs: 20 });
     expect((await failure(slow.hub.list({}))).code).toBe("TIMEOUT");
 
@@ -399,12 +407,7 @@ describe("the API client: compose", () => {
   });
 
   it("stops when its signal aborts", async () => {
-    const hanging = recordingFetch(
-      (request) =>
-        new Promise<Response>((_resolve, reject) => {
-          request.signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
-        }),
-    );
+    const hanging = recordingFetch(neverAnswer);
     const controller = new AbortController();
     const pending = failure(
       createApiClient({ baseUrl: BASE_URL, fetch: hanging.fetch }).compose({ prompt: "x" }, controller.signal),

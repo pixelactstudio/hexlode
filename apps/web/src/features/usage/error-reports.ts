@@ -4,13 +4,14 @@
  * replay; file names are removed from messages, exceptions, breadcrumbs and logs before sending,
  * and the part after the `#` from every URL in errors, traces, breadcrumbs and logs.
  */
+import type * as SentryTypes from "@sentry/tanstackstart-react";
 import type { AnyRouter } from "@tanstack/react-router";
 
 import { TRACES_SAMPLE_RATE } from "#/features/usage/constants";
 import { scrubSentryEvent, scrubSentryLog, scrubText, stripUrlFragments } from "#/features/usage/scrub";
 import type { PublicConfig } from "#/features/usage/types";
 
-type SentryModule = typeof import("@sentry/tanstackstart-react");
+type SentryModule = typeof SentryTypes;
 
 /**
  * PostHog writes its own warnings to the console, such as its toolbar failing to load for a signed

@@ -17,26 +17,26 @@ export interface RuleStore {
 
 function settle<T>(request: IDBRequest<T>) {
   return new Promise<T>((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB refused the request."));
+    request.addEventListener("success", () => resolve(request.result));
+    request.addEventListener("error", () => reject(request.error ?? new Error("IndexedDB refused the request.")));
   });
 }
 
 function done(transaction: IDBTransaction) {
   return new Promise<void>((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB refused the change."));
-    transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB dropped the change."));
+    transaction.addEventListener("complete", () => resolve());
+    transaction.addEventListener("error", () => reject(transaction.error ?? new Error("IndexedDB refused the change.")));
+    transaction.addEventListener("abort", () => reject(transaction.error ?? new Error("IndexedDB dropped the change.")));
   });
 }
 
 function open(factory: IDBFactory) {
   const request = factory.open(AUTOPILOT_DB, AUTOPILOT_DB_VERSION);
-  request.onupgradeneeded = () => {
+  request.addEventListener("upgradeneeded", () => {
     const db = request.result;
     if (!db.objectStoreNames.contains(RULES_STORE)) db.createObjectStore(RULES_STORE, { keyPath: "id" });
     if (!db.objectStoreNames.contains(SEEN_STORE)) db.createObjectStore(SEEN_STORE, { keyPath: "ruleId" });
-  };
+  });
   return settle(request);
 }
 
@@ -44,7 +44,7 @@ function open(factory: IDBFactory) {
 export async function openRuleStore(factory: IDBFactory = indexedDB): Promise<RuleStore> {
   const db = await open(factory);
   // A newer version of the app, or a reset, waits for no tab: this one lets go of the database.
-  db.onversionchange = () => db.close();
+  db.addEventListener("versionchange", () => db.close());
   return {
     async list() {
       const records: unknown[] = await settle(db.transaction(RULES_STORE).objectStore(RULES_STORE).getAll());
@@ -53,7 +53,7 @@ export async function openRuleStore(factory: IDBFactory = indexedDB): Promise<Ru
           const parsed = ruleSchema.safeParse(record);
           return parsed.success ? [parsed.data] : [];
         })
-        .sort((a, b) => a.createdAt - b.createdAt)
+        .toSorted((a, b) => a.createdAt - b.createdAt)
         .slice(0, MAX_RULES);
     },
     async put(rule) {

@@ -13,12 +13,12 @@ export function createThumbnailer(createWorker: () => Worker, { edge = FILE_PREV
   const started = () => {
     if (worker) return worker;
     worker = createWorker();
-    worker.onmessage = (event: MessageEvent<unknown>) => {
+    worker.addEventListener("message", (event: MessageEvent<unknown>) => {
       const parsed = thumbnailResponseSchema.safeParse(event.data);
       if (!parsed.success) return;
       waiting.get(parsed.data.id)?.(parsed.data);
       waiting.delete(parsed.data.id);
-    };
+    });
     return worker;
   };
 
@@ -28,6 +28,7 @@ export function createThumbnailer(createWorker: () => Worker, { edge = FILE_PREV
       counter += 1;
       const id = counter;
       const response = new Promise<ThumbnailResponse>((resolve) => waiting.set(id, resolve));
+      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- A worker takes no target origin; this is Worker.postMessage.
       started().postMessage({ id, file, name, edge });
       const { image, error } = await response;
       if (!image) throw new Error(error ?? "The preview failed.");

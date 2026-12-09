@@ -33,20 +33,20 @@ export function createPreviewer(createWorker: () => Worker) {
   /** Custom node modules the worker was sent, by SHA-256. It keeps them, so each goes once. */
   const sentModules = new Set<string>();
 
-  worker.onmessage = (event: MessageEvent<unknown>) => {
+  worker.addEventListener("message", (event: MessageEvent<unknown>) => {
     const parsed = previewResponseSchema.safeParse(event.data);
     if (!parsed.success) return;
     waiting.get(parsed.data.requestId)?.resolve(parsed.data);
     waiting.delete(parsed.data.requestId);
-  };
+  });
 
   // A crashed worker never answers, so the requests it holds fail instead of waiting forever.
-  worker.onerror = (event: ErrorEvent) => {
+  worker.addEventListener("error", (event: ErrorEvent) => {
     event.preventDefault();
     failure = new Error(event.message || PREVIEW_STOPPED_MESSAGE);
     for (const { reject } of waiting.values()) reject(failure);
     waiting.clear();
-  };
+  });
 
   const request = (message: Record<string, unknown>) => {
     counter += 1;
@@ -57,6 +57,7 @@ export function createPreviewer(createWorker: () => Worker) {
         return;
       }
       waiting.set(requestId, { resolve, reject });
+      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- A worker takes no target origin; this is Worker.postMessage.
       worker.postMessage({ ...message, requestId });
     });
     return { requestId, response };

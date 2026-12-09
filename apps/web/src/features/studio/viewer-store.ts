@@ -31,6 +31,11 @@ export interface ViewerState extends ViewerPrefs {
 
 const clampHeight = (height: number) => Math.round(Math.min(VIEWER_MAX_HEIGHT, Math.max(VIEWER_MIN_HEIGHT, height)));
 
+/** The view moved so enough of the image stays in the viewport. */
+function contained(view: View, frame: ViewerState["frame"]): View {
+  return frame ? keepInView(view, frame.image, frame.viewport, VIEWER_KEEP_VISIBLE) : view;
+}
+
 export function createViewerStore(prefs: ViewerPrefs, persist: (prefs: ViewerPrefs) => void) {
   const listeners = new Set<() => void>();
   let state: ViewerState = {
@@ -56,11 +61,8 @@ export function createViewerStore(prefs: ViewerPrefs, persist: (prefs: ViewerPre
   const fitted = (frame: ViewerState["frame"]): View =>
     frame ? { zoom: fitZoom(frame.image, frame.viewport, VIEWER_FIT_MARGIN), x: 0, y: 0 } : state.view;
 
-  const contained = (view: View, frame = state.frame) =>
-    frame ? keepInView(view, frame.image, frame.viewport, VIEWER_KEEP_VISIBLE) : view;
-
   /** A view the user chose, which stops refitting. */
-  const moved = (view: View) => set({ view: contained(view), fitted: false });
+  const moved = (view: View) => set({ view: contained(view, state.frame), fitted: false });
 
   const store = {
     getState: () => state,

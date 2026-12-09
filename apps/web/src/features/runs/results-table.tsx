@@ -4,17 +4,8 @@ import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { pixel, proportional, Table } from "@astryxdesign/core/Table";
 import { Text } from "@astryxdesign/core/Text";
 
-import type { RunControllerState } from "#/features/runs/run-controller";
+import type { ResultRow } from "#/features/runs/run-results";
 import { formatBytes, formatChange } from "#/lib/format";
-
-export interface ResultRow extends Record<string, unknown> {
-  id: string;
-  name: string;
-  before: number | null;
-  after: number | null;
-  status: "waiting" | "running" | "done" | "skipped" | "failed" | "refused";
-  detail: string;
-}
 
 const STATUS = {
   waiting: { dot: "neutral", label: "Waiting" },
@@ -24,37 +15,6 @@ const STATUS = {
   failed: { dot: "error", label: "Failed" },
   refused: { dot: "error", label: "Refused" },
 } as const;
-
-export function resultRows(state: RunControllerState): ResultRow[] {
-  const { stats } = state;
-  const running = state.running || stats.status === "running";
-  const rows: ResultRow[] = state.sources.map((source) => {
-    const row = stats.sources[source.key];
-    const finished = stats.status !== "idle" && row !== undefined && row.status !== "pending";
-    const inFlight = running && source.index < stats.finishedItems + state.workers;
-    let status: ResultRow["status"] = inFlight ? "running" : "waiting";
-    if (finished) status = row.status as ResultRow["status"];
-    return {
-      id: source.key,
-      name: source.meta.name,
-      before: source.meta.size ?? null,
-      after: finished && row.status === "done" ? (row.outputBytes ?? null) : null,
-      status,
-      detail: row?.error ?? row?.warnings[0] ?? "",
-    };
-  });
-  for (const refused of state.refused) {
-    rows.push({
-      id: `refused:${refused.name}`,
-      name: refused.name,
-      before: null,
-      after: null,
-      status: "refused",
-      detail: refused.reason,
-    });
-  }
-  return rows;
-}
 
 export function ResultsTable({ rows }: { rows: ResultRow[] }) {
   return (

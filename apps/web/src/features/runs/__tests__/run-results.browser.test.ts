@@ -3,9 +3,8 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { chain, decodeFile, fixtureBytes } from "@hexlode/core/testing";
 import { productRegistry } from "@hexlode/core/nodes";
 import { deliveryFile } from "#/features/runs/delivery-files";
-import { resultRows } from "#/features/runs/results-table";
 import { createRunController, type RunController } from "#/features/runs/run-controller";
-import { chooseResults, outputResults } from "#/features/runs/run-results";
+import { chooseResults, outputResults, resultRows } from "#/features/runs/run-results";
 
 async function input(name: string, bytes?: Uint8Array<ArrayBuffer>) {
   const content = bytes ?? (await fixtureBytes(name));

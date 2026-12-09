@@ -13,5 +13,5 @@ export function precacheUrls(files: Iterable<string>): string[] {
     if (PRECACHE_SKIPPED.some((pattern) => pattern.test(path))) continue;
     urls.add(`/${path}`);
   }
-  return [...urls].sort();
+  return [...urls].toSorted();
 }

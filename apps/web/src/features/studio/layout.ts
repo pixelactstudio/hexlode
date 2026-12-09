@@ -33,6 +33,15 @@ type Point = { x: number; y: number };
 
 const SWEEPS = 8;
 
+/** Each node's place within its column. */
+function indexIn(order: string[][]) {
+  const index = new Map<string, number>();
+  for (const column of order) {
+    for (const [i, id] of column.entries()) index.set(id, i);
+  }
+  return index;
+}
+
 export function layoutPipeline(
   pipeline: Pipeline,
   {
@@ -54,10 +63,10 @@ export function layoutPipeline(
   const where = (id: string) => byId.get(id)?.position ?? { x: 0, y: 0 };
   const byPlace = (a: string, b: string) =>
     where(a).y - where(b).y || where(a).x - where(b).x || (a < b ? -1 : a > b ? 1 : 0);
-  const ids = pipeline.nodes.map((node) => node.id).sort(byPlace);
+  const ids = pipeline.nodes.map((node) => node.id).toSorted(byPlace);
   const links = pipeline.connections
     .filter((link) => byId.has(link.source) && byId.has(link.target) && link.source !== link.target)
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    .toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const linked = new Set(links.flatMap((link) => [link.source, link.target]));
   const graph = ids.filter((id) => linked.has(id));
   const loose = ids.filter((id) => !linked.has(id));
@@ -93,13 +102,6 @@ export function layoutPipeline(
   for (const id of graph) columns[layer.get(id) ?? 0].push(id);
 
   // 2. Order columns to reduce crossings.
-  const indexIn = (order: string[][]) => {
-    const index = new Map<string, number>();
-    for (const column of order) {
-      for (const [i, id] of column.entries()) index.set(id, i);
-    }
-    return index;
-  };
   const crossings = (order: string[][]) => {
     const index = indexIn(order);
     let count = 0;
@@ -123,7 +125,7 @@ export function layoutPipeline(
       : next
           .map((_, i) => i)
           .slice(0, -1)
-          .reverse();
+          .toReversed();
     for (const c of range) {
       const index = indexIn(next);
       const barycenter = (id: string, fallback: number) => {
@@ -141,7 +143,7 @@ export function layoutPipeline(
       };
       next[c] = next[c]
         .map((id, i) => ({ id, i, at: barycenter(id, i) }))
-        .sort((a, b) => a.at - b.at || a.i - b.i)
+        .toSorted((a, b) => a.at - b.at || a.i - b.i)
         .map(({ id }) => id);
     }
     return next;

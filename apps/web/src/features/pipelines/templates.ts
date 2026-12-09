@@ -170,5 +170,5 @@ export const TEMPLATES: Template[] = [
 ];
 
 export function availableTemplates(registry: NodeRegistry) {
-  return TEMPLATES.filter((template) => template.pipeline.nodes.every((node) => registry.get(node.type)));
+  return TEMPLATES.filter((template) => template.pipeline.nodes.every((candidate) => registry.get(candidate.type)));
 }

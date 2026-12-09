@@ -3,6 +3,15 @@ import { describe, expect, it } from "vite-plus/test";
 import { SEO_PAGES, SITE_URL } from "#/features/seo/constants";
 import { robotsTxt, sitemapXml, webManifest } from "#/features/seo/files";
 
+/** Whether a crawler may fetch `path`: the longest matching rule wins, as Google reads it. */
+function crawlable(text: string, path: string) {
+  const rules = [...text.matchAll(/^(Allow|Disallow): (\S+)$/gm)]
+    .map(([, kind, prefix]) => ({ allow: kind === "Allow", prefix }))
+    .filter(({ prefix }) => path.startsWith(prefix))
+    .toSorted((a, b) => b.prefix.length - a.prefix.length || Number(b.allow) - Number(a.allow));
+  return rules[0]?.allow ?? true;
+}
+
 describe("robotsTxt", () => {
   it("lets crawlers in on production and points them at the sitemap", () => {
     const text = robotsTxt({ indexable: true });
@@ -10,15 +19,6 @@ describe("robotsTxt", () => {
     expect(text).toContain("Allow: /");
     expect(text).toContain(`Sitemap: ${SITE_URL}/sitemap.xml`);
   });
-
-  /** Whether a crawler may fetch `path`: the longest matching rule wins, as Google reads it. */
-  function crawlable(text: string, path: string) {
-    const rules = [...text.matchAll(/^(Allow|Disallow): (\S+)$/gm)]
-      .map(([, kind, prefix]) => ({ allow: kind === "Allow", prefix }))
-      .filter(({ prefix }) => path.startsWith(prefix))
-      .sort((a, b) => b.prefix.length - a.prefix.length || Number(b.allow) - Number(a.allow));
-    return rules[0]?.allow ?? true;
-  }
 
   it("lets crawlers reach every page in the sitemap, built-in tools included", () => {
     const text = robotsTxt({ indexable: true });

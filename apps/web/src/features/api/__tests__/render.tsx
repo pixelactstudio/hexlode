@@ -1,6 +1,6 @@
 import { Theme } from "@astryxdesign/core/theme";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createElement, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { vi } from "vite-plus/test";
 
@@ -51,9 +51,15 @@ export function renderWithApi(node: ReactNode, options: { apiUrl?: string; fetch
   document.body.append(container);
   const root = createRoot(container);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  const withApi = createElement(ApiProvider, { apiUrl: options.apiUrl, fetch: options.fetch, children: node });
-  const withQueries = createElement(QueryClientProvider, { client: queryClient, children: withApi });
-  root.render(createElement(Theme, { theme: hexlodeTheme, mode: "light", children: withQueries }));
+  root.render(
+    <Theme theme={hexlodeTheme} mode="light">
+      <QueryClientProvider client={queryClient}>
+        <ApiProvider apiUrl={options.apiUrl} fetch={options.fetch}>
+          {node}
+        </ApiProvider>
+      </QueryClientProvider>
+    </Theme>,
+  );
   return {
     container,
     unmount() {
