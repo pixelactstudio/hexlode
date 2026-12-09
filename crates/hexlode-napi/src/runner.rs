@@ -316,7 +316,9 @@ mod tests {
     }
 
     fn node(id: &str, node_type: &str, settings: Value) -> Value {
-        json!({ "id": id, "type": node_type, "settings": settings, "position": { "x": 0, "y": 0 } })
+        let mut node = json!({ "id": id, "type": node_type, "position": { "x": 0, "y": 0 } });
+        node["settings"] = settings;
+        node
     }
 
     fn link(id: &str, source: &str, target: &str) -> Value {
@@ -570,7 +572,7 @@ mod tests {
             &options(),
         )
         .unwrap();
-        assert!(outcome.outputs.is_empty());
+        assert_eq!(outcome.outputs, [] as [OutputFile; 0]);
         assert_eq!(outcome.failures.len(), 1);
         assert_eq!(outcome.failures[0].node_id, "invert");
         assert_eq!(outcome.failures[0].code, "trap");
