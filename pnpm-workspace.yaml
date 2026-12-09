@@ -29,8 +29,8 @@ catalog:
   "@types/react": ^19.2.18
   "@types/react-dom": ^19.2.4
   "@vitejs/plugin-react": ^6.0.5
-  "@vitest/browser-playwright": 4.1.10
-  "@vitest/coverage-v8": 4.1.10
+  "@vitest/browser-playwright": 5.1.1
+  "@vitest/coverage-v8": 5.1.1
   better-auth: 1.7.25
   client-zip: ^2.5.0
   drizzle-kit: ^0.31.10
@@ -44,8 +44,8 @@ catalog:
   testcontainers: 11.14.0
   tsx: ^4.21.0
   typescript: 7.0.2
-  vite: "npm:@voidzero-dev/vite-plus-core@0.2.9"
-  vite-plus: 0.2.9
+  vite: "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+  vite-plus: 1.8.0
   zod: ^4.6.7
 
 allowBuilds:
@@ -69,10 +69,10 @@ overrides:
   "dompurify@<3.5.0": ^3.5.0
   # GHSA-68fv-2mgg-jv7q, through @tailwindcss/node and @vitest/coverage-v8 > magicast.
   "source-map-js@>=1.0.0 <1.2.2": ^1.2.2
-  # GHSA-85c8-ppgw-ccpr and GHSA-5gmw-xhrv-c9v3, through vite-plus > oxfmt.
-  "tinypool@<2.1.2": ^2.1.2
-  # Every package that asks for Vite gets the Vite+ build of it (ADR 0018).
-  vite: "npm:@voidzero-dev/vite-plus-core@0.2.9"
+  # Every package that asks for Vite gets the Vite+ build of it (ADR 0018). The `@*` range leaves
+  # `catalog:` references to the catalog, as Vite+ recommends for pnpm. The core has its own version
+  # line: read it with `npm view vite-plus@<version> dependencies.vite`.
+  "vite@*": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
 
 peerDependencyRules:
   allowedVersions:
