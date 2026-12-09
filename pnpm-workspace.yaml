@@ -64,6 +64,9 @@ allowBuilds:
 overrides:
   # GHSA-qhr7-859c-m2p7 and GHSA-6j4f-fj2g-mc7p, through @sentry/vite-plugin > glob > minimatch.
   "brace-expansion@>=4 <5.0.11": ^5.0.12
+  # GHSA-hrxw-jjj6-2g2j and GHSA-qm7q-q8h9-jg8q, through posthog-js, which sanitises survey HTML in
+  # the browser.
+  "dompurify@<3.5.0": ^3.5.0
   # GHSA-68fv-2mgg-jv7q, through @tailwindcss/node and @vitest/coverage-v8 > magicast.
   "source-map-js@>=1.0.0 <1.2.2": ^1.2.2
   # GHSA-85c8-ppgw-ccpr and GHSA-5gmw-xhrv-c9v3, through vite-plus > oxfmt.
