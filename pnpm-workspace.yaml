@@ -38,6 +38,7 @@ catalog:
   hono: 4.12.25
   pg: ^8.20.0
   playwright: ^1.63.0
+  posthog-node: ^5.57.1
   react: ^19.2.8
   react-dom: ^19.2.8
   tailwindcss: ^4.3.3

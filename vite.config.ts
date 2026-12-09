@@ -42,7 +42,17 @@ const appImportPatterns = [
 
 const CLIENT_BOUNDARY_MESSAGE = "Backend-only. Talk to the API from the client.";
 
+const SERVER_REPORTS_MESSAGE =
+  "Server-only error and log reports. In the web app, only its server modules import it; see WEB_SERVER_FILES.";
+
+/** Server reports, which client code must never pull into a bundle. */
+const serverReportsImportPaths = [
+  { name: "@hexlode/server-reports", message: SERVER_REPORTS_MESSAGE, allowTypeImports: true },
+  { name: "posthog-node", message: SERVER_REPORTS_MESSAGE, allowTypeImports: true },
+];
+
 const clientRestrictedImportPaths = [
+  ...serverReportsImportPaths,
   { name: "@hexlode/database", message: CLIENT_BOUNDARY_MESSAGE, allowTypeImports: true },
   {
     name: "@hexlode/auth",
@@ -60,6 +70,9 @@ const clientRestrictedImportPaths = [
   { name: "hono", message: CLIENT_BOUNDARY_MESSAGE, allowTypeImports: true },
   { name: "bun", message: "Backend-only runtime API." },
 ];
+
+/** Web app files that run only in the Nitro server, so they may import the server reports. */
+const WEB_SERVER_FILES = ["apps/web/src/server.ts", "apps/web/src/features/usage/server-reports.ts"];
 
 const clientRestrictedImportPatterns = [
   { group: ["@hexlode/database/*"], message: CLIENT_BOUNDARY_MESSAGE, allowTypeImports: true },
@@ -263,11 +276,9 @@ export default defineConfig({
         // These read the environment at request time or in standalone scripts, before env.ts is
         // loaded or outside the app. Move each behind env.ts when it next changes.
         files: [
-          "apps/web/instrument.server.mjs",
           "apps/web/scripts/seo-build.tsx",
           "apps/web/src/lib/__tests__/production-app.ts",
           "apps/web/src/features/offline/register.ts",
-          "apps/web/src/features/usage/error-reports.ts",
           "apps/web/src/features/usage/public-config.ts",
           "apps/web/src/features/usage/usage.ts",
           "apps/web/src/routes/__root.tsx",
@@ -331,6 +342,18 @@ export default defineConfig({
         },
       },
       {
+        files: WEB_SERVER_FILES,
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              paths: clientRestrictedImportPaths.filter((path) => !serverReportsImportPaths.includes(path)),
+              patterns: [...clientRestrictedImportPatterns, ...vitestImportPatterns],
+            },
+          ],
+        },
+      },
+      {
         files: [
           "apps/web/src/routes/**/*.{ts,tsx}",
           "apps/web/src/integrations/**/*.{ts,tsx}",
@@ -341,7 +364,13 @@ export default defineConfig({
         },
       },
       {
-        files: ["apps/api/**/*", "packages/database/**/*", "packages/auth/**/*", "packages/testing/**/*"],
+        files: [
+          "apps/api/**/*",
+          "packages/database/**/*",
+          "packages/auth/**/*",
+          "packages/server-reports/**/*",
+          "packages/testing/**/*",
+        ],
         env: {
           node: true,
         },
