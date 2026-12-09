@@ -1,9 +1,28 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vite-plus/test";
 
 import { sql } from "@hexlode/database";
 import { db } from "@hexlode/database/client";
+import { env } from "@hexlode/database/env";
+import { MIGRATIONS_FOLDER, migrateDatabase } from "@hexlode/database/migrate";
+
+/** The migrations drizzle-kit generated, in order. */
+const journal = JSON.parse(readFileSync(join(MIGRATIONS_FOLDER, "meta/_journal.json"), "utf8")) as {
+  entries: { tag: string }[];
+};
 
 describe("the migrations", () => {
+  it("are each recorded once, and applying them again at the next start changes nothing", async () => {
+    await migrateDatabase(env.DATABASE_URL);
+    const applied = await db.execute<{ count: string }>(
+      sql`select count(*)::text as count from drizzle.__drizzle_migrations`,
+    );
+    expect(journal.entries.length).toBeGreaterThan(0);
+    expect(Number(applied.rows[0]?.count)).toBe(journal.entries.length);
+  });
+
   it("enable trigram search and create its indexes", async () => {
     const extensions = await db.execute<{ extname: string }>(sql`select extname from pg_extension`);
     expect(extensions.rows.map((row) => row.extname)).toContain("pg_trgm");

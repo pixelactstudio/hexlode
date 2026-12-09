@@ -9,18 +9,19 @@
     "./client": "./src/client.ts",
     "./env": "./env.ts",
     "./schema": "./src/schema/index.ts",
-    "./enums/*": "./src/enums/*.ts"
+    "./enums/*": "./src/enums/*.ts",
+    "./migrate": "./src/migrate.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit --checkers 1",
     "clean": "git clean -xdf .cache .turbo node_modules",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "test:unit": "vp test --project unit"
+    "test:unit": "vp test --project unit",
+    "db:migrate:apply": "bun scripts/migrate.ts"
   },
   "dependencies": {
     "@t3-oss/env-core": "catalog:",
-    "drizzle-kit": "catalog:",
     "drizzle-orm": "catalog:",
     "pg": "catalog:",
     "zod": "catalog:"
@@ -30,6 +31,7 @@
     "@hexlode/vite-config": "workspace:*",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
+    "drizzle-kit": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   }

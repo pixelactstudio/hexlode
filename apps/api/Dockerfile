@@ -51,5 +51,6 @@ USER bun
 EXPOSE 8787
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=3 \
   CMD ["bun", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 8787) + '/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-# Migrations run before the server starts; they give up on a lock after ten seconds (drizzle.config.ts).
-CMD ["sh", "-c", "cd /app/packages/database && bunx drizzle-kit migrate && cd /app/apps/api && exec bun run src/index.ts"]
+# Migrations run before the server starts, with drizzle-orm's migrator; they give up on a lock after
+# ten seconds (packages/database/src/migration-options.ts).
+CMD ["sh", "-c", "cd /app/packages/database && bun scripts/migrate.ts && cd /app/apps/api && exec bun run src/index.ts"]
