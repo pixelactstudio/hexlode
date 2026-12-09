@@ -251,10 +251,7 @@ fn the_module_receives_checked_settings_with_defaults_filled_in() {
     assert_eq!(received(b"{}"), br#"{"levels":4}"#.to_vec());
     assert_eq!(received(b"null"), br#"{"levels":4}"#.to_vec());
     // A whole number written with a fraction reaches the module as an integer.
-    assert_eq!(
-        received(br#"{"levels":8.0}"#),
-        br#"{"levels":8}"#.to_vec()
-    );
+    assert_eq!(received(br#"{"levels":8.0}"#), br#"{"levels":8}"#.to_vec());
 }
 
 #[test]

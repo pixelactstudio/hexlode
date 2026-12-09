@@ -7,14 +7,7 @@ import { MAX_CUSTOM_NODE_SETTINGS_BYTES } from "@hexlode/format";
 
 import { OUTPUT_HEADER_BYTES } from "./constants";
 import { CustomNodeError } from "./errors";
-import {
-  callGuest,
-  checkMemory,
-  type GuestExports,
-  instantiateGuest,
-  readGuestBytes,
-  unpackPointer,
-} from "./module";
+import { callGuest, checkMemory, type GuestExports, instantiateGuest, readGuestBytes, unpackPointer } from "./module";
 import { MAX_DECODE_BYTES, MAX_IMAGE_DIMENSION } from "../image-input/constants";
 
 /** Pixels as a custom node sees them: RGBA8, row by row, without padding. */
