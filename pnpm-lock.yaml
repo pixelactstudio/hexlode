@@ -147,8 +147,6 @@ overrides:
   better-auth>@tanstack/react-start: '-'
   better-auth>drizzle-kit: '-'
   better-auth>solid-js: '-'
-  better-auth>vitest: '-'
-  '@t3-oss/env-core>typescript': '-'
 
 importers:
 
@@ -2700,7 +2698,7 @@ packages:
     resolution: {integrity: sha512-sM7GYY+KL7H/Hl0BE0inWfk3nRHZOLhmVn7sHGxaZt9FAR6KqREXAE+6TqKfiavfXmpRxO/OZ2QgKRd+oiBYRQ==}
     peerDependencies:
       arktype: ^2.1.0
-      typescript: '*'
+      typescript: '>=5.0.0'
       valibot: ^1.0.0-beta.7 || ^1.0.0
       zod: ^3.24.0 || ^4.0.0
     peerDependenciesMeta:
@@ -3797,7 +3795,7 @@ packages:
       react-dom: ^18.0.0 || ^19.0.0
       solid-js: '*'
       svelte: ^4.0.0 || ^5.0.0
-      vitest: '*'
+      vitest: ^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0
       vue: ^3.0.0
     peerDependenciesMeta:
       '@lynx-js/react':
