@@ -585,7 +585,7 @@ jobs:
         if: steps.changes.outputs.build == 'true'
         env:
           APP: ${{ matrix.app }}
-        run: bash .github/scripts/smoke-image.sh "$APP" "hexlode-$APP:ci"
+        run: bash .github/scripts/smoke-image.sh "$APP" "hexlode-$APP:ci" ci
 
       # The same gate as the release build in image.yml, so a pull request finds what would stop
       # the image from being published.

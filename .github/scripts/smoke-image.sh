@@ -3,13 +3,15 @@
 #   web: the home page renders, carries a public key set only on the running container (ADR 0008),
 #        and the container reports healthy when the image has a health check.
 #   api: starts against an empty PostgreSQL 17, migrates it, and answers /health.
+# Given the version the image was built with, both apps must report it on their health route.
 # The port is read from the image's EXPOSE, so the Dockerfiles own it.
 set -euo pipefail
 shopt -s inherit_errexit
 
-usage="Usage: smoke-image.sh web|api <image>"
+usage="Usage: smoke-image.sh web|api <image> [version]"
 app="${1:?$usage}"
 image="${2:?$usage}"
+version="${3:-}"
 suffix="$$"
 network="smoke-$suffix"
 app_container="smoke-$app-$suffix"
@@ -57,6 +59,18 @@ wait_for_url() {
   return 1
 }
 
+# Fails unless the health route reports the version the image was built with, when one was given.
+check_version() {
+  local route="$1" field="$2" body reported
+  [ -n "$version" ] || return 0
+  body="$(curl -fsS "http://127.0.0.1:$host_port$route")" || fail "$route did not return 200."
+  reported="$(jq -r --arg field "$field" '.[$field] // ""' <<<"$body")" \
+    || fail "$route did not return JSON: $body"
+  [ "$reported" = "$version" ] \
+    || fail "$route reports $field '$reported', not '$version', the version the image was built with."
+  echo "$route reports $field $version."
+}
+
 wait_for_health() {
   local status="none" attempt
   if [ "$(docker image inspect --format '{{if .Config.Healthcheck}}yes{{end}}' "$image")" != "yes" ]; then
@@ -98,6 +112,7 @@ smoke_web() {
   page="$(curl -fsS "http://127.0.0.1:$host_port/")" || fail "/ did not return 200."
   grep -qai 'hexlode' <<<"$page" || fail "/ did not render the Hexlode page."
   grep -qaF "$runtime_key" <<<"$page" || fail "/ does not carry the PostHog key set on the container, so the server did not read its environment."
+  check_version /api/health version
   wait_for_health || fail "The web container never reported healthy."
   echo "The web image serves / and reads its configuration at runtime."
 }
@@ -116,6 +131,7 @@ smoke_api() {
   wait_for_url "http://127.0.0.1:$host_port/health" 180 || fail "The api image did not answer /health within 180 seconds."
   body="$(curl -fsS "http://127.0.0.1:$host_port/health")" || fail "/health did not return 200."
   echo "/health answered: $body"
+  check_version /health revision
   wait_for_health || fail "The api container never reported healthy."
   echo "The api image migrated an empty database and answers /health."
 }
