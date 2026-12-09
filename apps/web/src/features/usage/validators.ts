@@ -7,7 +7,8 @@ import type { PublicConfig } from "#/features/usage/types";
 const optionalText = z.string().trim().min(1).optional().catch(undefined);
 const optionalUrl = z.url().optional().catch(undefined);
 const optionalEnvironment = z.string().regex(ENVIRONMENT_PATTERN).optional().catch(undefined);
-const optionalOrigin = z.unknown().transform(parseApiOrigin);
+// Optional, so an absent key is allowed: z.unknown() alone makes the key required.
+const optionalOrigin = z.unknown().transform(parseApiOrigin).optional();
 
 function withoutEmpty(config: PublicConfig): PublicConfig {
   return Object.fromEntries(Object.entries(config).filter(([, value]) => value !== undefined)) as PublicConfig;

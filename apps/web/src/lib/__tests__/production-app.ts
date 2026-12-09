@@ -110,6 +110,41 @@ export async function download(page: Page) {
   return new Uint8Array(readFileSync(await (await downloaded).path()));
 }
 
+const ZIP_END_OF_DIRECTORY = 0x06054b50;
+const ZIP_DIRECTORY_ENTRY = 0x02014b50;
+/** The end-of-directory record is 22 bytes plus a comment of at most 65,535 bytes. */
+const ZIP_END_SEARCH = 22 + 0xffff;
+
+/**
+ * Reads the entries of a ZIP the app delivered. client-zip stores files uncompressed, so each entry
+ * is a slice of the archive found through the central directory.
+ */
+export function readStoredZip(bytes: Uint8Array): { name: string; bytes: Uint8Array }[] {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let end = bytes.length - 22;
+  const lowest = Math.max(0, bytes.length - ZIP_END_SEARCH);
+  while (end >= lowest && view.getUint32(end, true) !== ZIP_END_OF_DIRECTORY) end -= 1;
+  if (end < lowest) throw new Error("The download is not a ZIP.");
+  const count = view.getUint16(end + 10, true);
+  let at = view.getUint32(end + 16, true);
+  const entries: { name: string; bytes: Uint8Array }[] = [];
+  for (let index = 0; index < count; index += 1) {
+    if (view.getUint32(at, true) !== ZIP_DIRECTORY_ENTRY) throw new Error("The ZIP's directory is broken.");
+    const method = view.getUint16(at + 10, true);
+    if (method !== 0) throw new Error("The ZIP holds a compressed entry.");
+    const size = view.getUint32(at + 20, true);
+    const nameLength = view.getUint16(at + 28, true);
+    const extraLength = view.getUint16(at + 30, true);
+    const commentLength = view.getUint16(at + 32, true);
+    const local = view.getUint32(at + 42, true);
+    const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    entries.push({ name, bytes: bytes.slice(start, start + size) });
+    at += 46 + nameLength + extraLength + commentLength;
+  }
+  return entries;
+}
+
 /** Waits until the page shows this exact text somewhere visible. */
 export function waitForText(page: Page, text: string) {
   return page.getByText(text, { exact: true }).locator("visible=true").first().waitFor();

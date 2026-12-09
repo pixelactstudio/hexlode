@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { productRegistry } from "@hexlode/core/nodes";
+import { PIPELINE_FILE_FORMAT, PIPELINE_FILE_VERSION } from "@hexlode/format";
 import { TEMPLATES } from "#/features/pipelines/templates";
 import { createStudioStore } from "#/features/studio/studio-store";
 
@@ -233,7 +234,7 @@ describe("studio store", () => {
     store.setSelection(["files", resize, output]);
     const text = store.copySelection() as string;
     const file = JSON.parse(text);
-    expect(file).toMatchObject({ format: "hexlode-pipeline", version: 1 });
+    expect(file).toMatchObject({ format: PIPELINE_FILE_FORMAT, version: PIPELINE_FILE_VERSION });
     // Files is never copied, and only connections inside the selection travel with it.
     expect(file.pipeline.nodes.map((node: { id: string }) => node.id)).toEqual([resize, output]);
     expect(file.pipeline.connections).toHaveLength(1);
@@ -344,9 +345,9 @@ describe("studio store", () => {
     store.insertNode(connection.id, resize, {
       room: { defaultSize: { width: 224, height: 80 }, gap: 60, grid: 20 },
     });
-    const at = (id: string) => store.getState().pipeline.nodes.find((n) => n.id === id)?.position;
-    expect(at(resize)).toEqual({ x: 300, y: 0 });
-    expect(at(output)).toEqual({ x: 600, y: 0 });
+    const positionOf = (id: string) => store.getState().pipeline.nodes.find((n) => n.id === id)?.position;
+    expect(positionOf(resize)).toEqual({ x: 300, y: 0 });
+    expect(positionOf(output)).toEqual({ x: 600, y: 0 });
     store.undo();
     expect(store.getState().pipeline).toEqual(before);
   });
