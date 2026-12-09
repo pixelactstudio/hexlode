@@ -45,7 +45,7 @@ describe("API reports", () => {
       environment: "production",
       route: "/v1/keys",
     });
-    const sent = posthog.created[0].options.before_send({
+    const sent = posthog.created[0]?.options.before_send({
       event: "$exception",
       properties: { $exception_list: [{ type: "Error", value: error.message }] },
     });

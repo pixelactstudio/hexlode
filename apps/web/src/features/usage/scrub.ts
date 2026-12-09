@@ -71,6 +71,11 @@ interface CapturedLog {
   attributes?: Record<string, unknown>;
 }
 
+/** Removes file names, paths and URL fragments from browser log text. */
+function scrubLogText(text: string) {
+  return scrubText(stripUrlFragments(text));
+}
+
 /**
  * Keeps console warnings and errors and drops the rest, PostHog's own messages included. What it
  * keeps loses file names, paths and URL fragments from its body and its text attributes, which
@@ -78,11 +83,10 @@ interface CapturedLog {
  */
 export function scrubBrowserLog<T extends CapturedLog>(log: T): T | null {
   if (!BROWSER_LOG_LEVELS.includes(log.level ?? "info") || POSTHOG_MESSAGE.test(log.body)) return null;
-  const clean = (text: string) => scrubText(stripUrlFragments(text));
-  const scrubbed: T = { ...log, body: clean(log.body) };
+  const scrubbed: T = { ...log, body: scrubLogText(log.body) };
   if (log.attributes) {
     scrubbed.attributes = Object.fromEntries(
-      Object.entries(log.attributes).map(([key, value]) => [key, typeof value === "string" ? clean(value) : value]),
+      Object.entries(log.attributes).map(([key, value]) => [key, typeof value === "string" ? scrubLogText(value) : value]),
     );
   }
   return scrubbed;

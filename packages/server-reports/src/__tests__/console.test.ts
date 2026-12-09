@@ -25,7 +25,7 @@ describe("forwardConsole", () => {
       ["warn", "slow { ms: 12 }"],
       ["error", "Error: boom"],
     ]);
-    expect(records[0].attributes).toEqual({ "log.source": "console.log" });
+    expect(records[0]?.attributes).toEqual({ "log.source": "console.log" });
     expect(printed.log).toHaveBeenCalledWith("started on port %d", 3000);
     expect(printed.error).toHaveBeenCalledTimes(1);
     expect(printed.debug).toHaveBeenCalledWith("not forwarded");
@@ -36,7 +36,7 @@ describe("forwardConsole", () => {
     const records: LogRecord[] = [];
     forwardConsole(target, (record) => records.push(record), { scrub: (text) => text.replace("cat.png", "[file]") });
     target.warn("Could not read cat.png");
-    expect(records[0].body).toBe("Could not read [file]");
+    expect(records[0]?.body).toBe("Could not read [file]");
   });
 
   it("leaves PostHog's own messages out", () => {

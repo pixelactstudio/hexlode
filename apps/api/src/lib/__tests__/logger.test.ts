@@ -14,7 +14,7 @@ describe("logger", () => {
     const records: LogRecord[] = [];
     const logger = createLogger((record) => records.push(record));
     logger.warn("rate_limit_sweep_failed", { errorName: "Error", attempt: 2, missing: undefined });
-    expect(JSON.parse(String(written.mock.calls[0][0]))).toMatchObject({
+    expect(JSON.parse(String(written.mock.calls[0]?.[0]))).toMatchObject({
       level: "warn",
       event: "rate_limit_sweep_failed",
       errorName: "Error",

@@ -64,6 +64,13 @@ function attributes(list: { key: string; value: OtlpValue }[]) {
   return Object.fromEntries(list.map(({ key, value }) => [key, value]));
 }
 
+/** The item a test expects at `index`, failing the test when it is missing. */
+function itemAt<T>(items: readonly T[], index = 0): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`Expected an item at index ${index}`);
+  return item;
+}
+
 describe("log sender", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -76,16 +83,16 @@ describe("log sender", () => {
     await logs.flush();
 
     expect(sent).toHaveLength(1);
-    const [request] = sent;
+    const request = itemAt(sent);
     expect(request.url).toBe("https://eu.i.posthog.com/i/v1/logs");
     expect(request.headers.authorization).toBe("Bearer phc_test");
     expect(request.headers["content-type"]).toBe("application/json");
-    expect(attributes(request.body.resourceLogs[0].resource.attributes)).toEqual({
+    expect(attributes(itemAt(request.body.resourceLogs).resource.attributes)).toEqual({
       "service.name": { stringValue: "hexlode-api" },
       "service.version": { stringValue: "1.4.0" },
       "deployment.environment": { stringValue: "production" },
     });
-    const [record] = records(request.body);
+    const record = itemAt(records(request.body));
     expect(record).toMatchObject({
       severityNumber: 13,
       severityText: "WARN",
@@ -103,7 +110,7 @@ describe("log sender", () => {
     const logs = sender({ fetch });
     for (const level of ["debug", "info", "warn", "error"] as const) logs.log({ level, body: level });
     await logs.flush();
-    expect(records(sent[0].body).map((record) => [record.severityText, record.severityNumber])).toEqual([
+    expect(records(itemAt(sent).body).map((record) => [record.severityText, record.severityNumber])).toEqual([
       ["DEBUG", 5],
       ["INFO", 9],
       ["WARN", 13],
@@ -145,7 +152,7 @@ describe("log sender", () => {
       attributes: { stack: "y".repeat(LOG_ATTRIBUTE_VALUE_MAX_CHARS + 5), ratio: 0.5, ok: false, missing: undefined },
     });
     await logs.flush();
-    const [record] = records(sent[0].body);
+    const record = itemAt(records(itemAt(sent).body));
     expect(record.body.stringValue).toHaveLength(LOG_BODY_MAX_CHARS);
     expect(attributes(record.attributes)).toEqual({
       stack: { stringValue: "y".repeat(LOG_ATTRIBUTE_VALUE_MAX_CHARS) },

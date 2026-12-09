@@ -39,6 +39,13 @@ function okFetch() {
   return vi.fn(() => Promise.resolve(new Response(null))) as unknown as typeof globalThis.fetch;
 }
 
+/** The item a test expects at `index`, failing the test when it is missing. */
+function itemAt<T>(items: readonly T[], index = 0): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`Expected an item at index ${index}`);
+  return item;
+}
+
 describe("server reports", () => {
   it("is off without a key: no client, no requests, nothing thrown", async () => {
     const posthog = fakeClient();
@@ -57,14 +64,14 @@ describe("server reports", () => {
     const posthog = fakeClient();
     expect(createServerReports({ ...settings, key: " " }, { createClient: posthog.createClient }).enabled).toBe(false);
     createServerReports({ ...settings, host: "not a url" }, { createClient: posthog.createClient, fetch: okFetch() });
-    expect(posthog.created[0].options.host).toBe("https://us.i.posthog.com");
+    expect(itemAt(posthog.created).options.host).toBe("https://us.i.posthog.com");
   });
 
   it("starts posthog-node with a bounded queue and batch, a timeout, and no GeoIP", () => {
     const posthog = fakeClient();
     createServerReports(settings, { createClient: posthog.createClient, fetch: okFetch() });
     expect(posthog.created).toHaveLength(1);
-    const [{ key, options }] = posthog.created;
+    const { key, options } = itemAt(posthog.created);
     expect(key).toBe("phc_test");
     expect(options).toMatchObject({
       host: "https://eu.i.posthog.com",
@@ -119,7 +126,7 @@ describe("server reports", () => {
       fetch: okFetch(),
       scrubMessage: (message) => message.replaceAll("secret.jpg", "[file]"),
     });
-    const beforeSend = posthog.created[0].options.before_send;
+    const beforeSend = itemAt(posthog.created).options.before_send;
     const event = {
       event: "$exception",
       distinctId: "hexlode-web",
