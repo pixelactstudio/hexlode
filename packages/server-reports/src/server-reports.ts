@@ -168,9 +168,10 @@ export function createServerReports(
     },
     async shutdown() {
       await withTimeout(
-        Promise.all([logs.shutdown(), client ? settle(() => client.shutdown(SHUTDOWN_FLUSH_TIMEOUT_MS)) : undefined]).then(
-          () => undefined,
-        ),
+        Promise.all([
+          logs.shutdown(),
+          client ? settle(() => client.shutdown(SHUTDOWN_FLUSH_TIMEOUT_MS)) : undefined,
+        ]).then(() => undefined),
         SHUTDOWN_FLUSH_TIMEOUT_MS,
       );
     },

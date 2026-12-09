@@ -153,7 +153,10 @@ describe("server reports", () => {
     const reports = createServerReports(settings, { createClient: posthog.createClient, fetch });
     reports.log({ level: "info", body: "request", attributes: { status: 200 } });
     await reports.flush();
-    expect(fetch).toHaveBeenCalledWith("https://eu.i.posthog.com/i/v1/logs", expect.objectContaining({ method: "POST" }));
+    expect(fetch).toHaveBeenCalledWith(
+      "https://eu.i.posthog.com/i/v1/logs",
+      expect.objectContaining({ method: "POST" }),
+    );
     expect(posthog.client.flush).toHaveBeenCalled();
     await reports.shutdown();
     expect(posthog.client.shutdown).toHaveBeenCalled();

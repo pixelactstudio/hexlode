@@ -40,7 +40,10 @@ describe("error handler reports", () => {
     const { app, reports } = appThatThrows(new AppError(503, "ENGINE_UNAVAILABLE", "Engine unavailable"));
     const response = await app.request("/v1/things/1");
     expect(response.status).toBe(503);
-    expect(reports.captureException).toHaveBeenCalledWith(expect.any(AppError), expect.objectContaining({ status: 503 }));
+    expect(reports.captureException).toHaveBeenCalledWith(
+      expect.any(AppError),
+      expect.objectContaining({ status: 503 }),
+    );
   });
 
   it("keeps the caller's own mistakes, the 4xx answers, out of error tracking", async () => {

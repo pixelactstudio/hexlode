@@ -99,8 +99,20 @@ describe("reportingErrors", () => {
   it("rethrows redirects without reporting them, and passes results through", async () => {
     const reports = fakeReports();
     const redirection = redirect({ to: "/" });
-    await expect(reportingErrors(reports, () => Promise.reject(redirection), () => ({}))).rejects.toBe(redirection);
-    await expect(reportingErrors(reports, () => "ok", () => ({}))).resolves.toBe("ok");
+    await expect(
+      reportingErrors(
+        reports,
+        () => Promise.reject(redirection),
+        () => ({}),
+      ),
+    ).rejects.toBe(redirection);
+    await expect(
+      reportingErrors(
+        reports,
+        () => "ok",
+        () => ({}),
+      ),
+    ).resolves.toBe("ok");
     expect(reports.captureException).not.toHaveBeenCalled();
   });
 });

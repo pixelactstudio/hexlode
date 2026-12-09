@@ -21,7 +21,11 @@ describe("logger", () => {
       attempt: 2,
     });
     expect(records).toEqual([
-      { level: "warn", body: "rate_limit_sweep_failed", attributes: { errorName: "Error", attempt: 2, missing: undefined } },
+      {
+        level: "warn",
+        body: "rate_limit_sweep_failed",
+        attributes: { errorName: "Error", attempt: 2, missing: undefined },
+      },
     ]);
   });
 

@@ -5,7 +5,10 @@ import type { ServerReportsSettings } from "./types";
 
 const settingsSchema = z.object({
   key: z.string().trim().min(1).max(256),
-  host: z.url({ protocol: /^https?$/ }).catch(DEFAULT_POSTHOG_HOST).default(DEFAULT_POSTHOG_HOST),
+  host: z
+    .url({ protocol: /^https?$/ })
+    .catch(DEFAULT_POSTHOG_HOST)
+    .default(DEFAULT_POSTHOG_HOST),
   service: z.string().regex(ENVIRONMENT_PATTERN),
   version: z.string().trim().min(1).max(64).optional().catch(undefined),
   environment: z.string().regex(ENVIRONMENT_PATTERN).optional().catch(undefined),

@@ -86,7 +86,11 @@ describe("log sender", () => {
       "deployment.environment": { stringValue: "production" },
     });
     const [record] = records(request.body);
-    expect(record).toMatchObject({ severityNumber: 13, severityText: "WARN", body: { stringValue: "rate_limit_sweep_failed" } });
+    expect(record).toMatchObject({
+      severityNumber: 13,
+      severityText: "WARN",
+      body: { stringValue: "rate_limit_sweep_failed" },
+    });
     expect(record.timeUnixNano).toMatch(/^\d{19}$/);
     expect(attributes(record.attributes)).toEqual({
       errorName: { stringValue: "Error" },

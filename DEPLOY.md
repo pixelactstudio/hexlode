@@ -39,11 +39,11 @@ first, since it migrates the database as it starts. Both hosts are proxied A rec
 `damnlabs.com` Cloudflare zone, pointing at the Dokploy server (SSL mode **Full**, **Always Use
 HTTPS** off so Let's Encrypt's HTTP challenge reaches Traefik).
 
-| Service    | Dokploy service                      | Image                                       | Address                            |
-| ---------- | ------------------------------------ | ------------------------------------------- | ---------------------------------- |
-| PostgreSQL | **Database → PostgreSQL**, version 17 | none                                        | internal only                      |
-| API        | **Application**, Docker provider     | `ghcr.io/pixelactstudio/hexlode-api:main`   | `https://hexlode-api.damnlabs.com` |
-| Web        | **Application**, Docker provider     | `ghcr.io/pixelactstudio/hexlode:main`       | `https://hexlode.damnlabs.com`     |
+| Service    | Dokploy service                       | Image                                     | Address                            |
+| ---------- | ------------------------------------- | ----------------------------------------- | ---------------------------------- |
+| PostgreSQL | **Database → PostgreSQL**, version 17 | none                                      | internal only                      |
+| API        | **Application**, Docker provider      | `ghcr.io/pixelactstudio/hexlode-api:main` | `https://hexlode-api.damnlabs.com` |
+| Web        | **Application**, Docker provider      | `ghcr.io/pixelactstudio/hexlode:main`     | `https://hexlode.damnlabs.com`     |
 
 ### 1. Let Dokploy pull the images
 
@@ -68,15 +68,15 @@ On its **Backups** tab, back it up daily to an S3-compatible destination and kee
 
 On the **Environment** tab, set what `apps/api/.env.example` describes. Production needs:
 
-| Variable             | Value                                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`       | PostgreSQL's internal connection URL, so traffic stays on the VPS.                                     |
-| `BETTER_AUTH_URL`    | `https://hexlode-api.damnlabs.com`                                                                     |
-| `BETTER_AUTH_SECRET` | At least 32 random characters, for example from `openssl rand -base64 32`.                             |
-| `WEB_ORIGINS`        | `https://hexlode.damnlabs.com`                                                                         |
-| `CLIENT_IP_HEADER`   | `cf-connecting-ip`, the visitor's address as Cloudflare sets it. See below.                            |
-| `POSTHOG_KEY`        | The PostHog project key. Turns on error tracking and logs for the API.                                 |
-| `POSTHOG_HOST`       | The PostHog ingestion host, such as `https://eu.i.posthog.com`. Defaults to the US host.               |
+| Variable             | Value                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| `DATABASE_URL`       | PostgreSQL's internal connection URL, so traffic stays on the VPS.                       |
+| `BETTER_AUTH_URL`    | `https://hexlode-api.damnlabs.com`                                                       |
+| `BETTER_AUTH_SECRET` | At least 32 random characters, for example from `openssl rand -base64 32`.               |
+| `WEB_ORIGINS`        | `https://hexlode.damnlabs.com`                                                           |
+| `CLIENT_IP_HEADER`   | `cf-connecting-ip`, the visitor's address as Cloudflare sets it. See below.              |
+| `POSTHOG_KEY`        | The PostHog project key. Turns on error tracking and logs for the API.                   |
+| `POSTHOG_HOST`       | The PostHog ingestion host, such as `https://eu.i.posthog.com`. Defaults to the US host. |
 
 Sign-in with GitHub and Google and Say it (`ANTHROPIC_API_KEY`) are each off until their variables
 are set. Server runs (`POST /v1/runs`) are off unless `HEXLODE_RUNS_ENABLED=true`; the image carries
@@ -115,12 +115,12 @@ on with a Let's Encrypt certificate, and the middleware `hexlode-cloudflare-only
 
 On the **Environment** tab:
 
-| Variable              | Value                                                                                                    |
-| --------------------- | -------------------------------------------------------------------------------------------------------- |
+| Variable              | Value                                                                                                           |
+| --------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `VITE_POSTHOG_KEY`    | The PostHog project key. Turns on cookieless analytics, error tracking and logs, in browsers and on the server. |
-| `VITE_POSTHOG_HOST`   | The PostHog ingestion host, such as `https://eu.i.posthog.com`. Defaults to the US host.                 |
-| `VITE_API_URL`        | `https://hexlode-api.damnlabs.com`. Turns on the Hub, sign-in and Say it. Unset runs without an API.     |
-| `HEXLODE_ENVIRONMENT` | `production`. PostHog labels events, exceptions and logs with it.                                        |
+| `VITE_POSTHOG_HOST`   | The PostHog ingestion host, such as `https://eu.i.posthog.com`. Defaults to the US host.                        |
+| `VITE_API_URL`        | `https://hexlode-api.damnlabs.com`. Turns on the Hub, sign-in and Say it. Unset runs without an API.            |
+| `HEXLODE_ENVIRONMENT` | `production`. PostHog labels events, exceptions and logs with it.                                               |
 
 Every variable is optional: without any, the app runs with analytics, error tracking and logs off
 and without an API. The `VITE_*` values are public: they reach every visitor's browser, so never put
@@ -241,10 +241,10 @@ The web image build uploads the browser bundle's source maps to PostHog error tr
 these values, then deletes every map from the image either way. Add them in GitHub under
 **Settings → Secrets and variables → Actions**:
 
-| Name                     | Kind               | Value                                                                                             |
-| ------------------------ | ------------------ | ------------------------------------------------------------------------------------------------- |
-| `POSTHOG_CLI_API_KEY`    | Secret             | A personal API key with **Error tracking: write**, from **Account settings → Personal API keys**. |
-| `POSTHOG_CLI_PROJECT_ID` | Variable           | The project id, from **Project settings → General**.                                              |
+| Name                     | Kind               | Value                                                                                                 |
+| ------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------- |
+| `POSTHOG_CLI_API_KEY`    | Secret             | A personal API key with **Error tracking: write**, from **Account settings → Personal API keys**.     |
+| `POSTHOG_CLI_PROJECT_ID` | Variable           | The project id, from **Project settings → General**.                                                  |
 | `POSTHOG_CLI_HOST`       | Variable, optional | PostHog's app host, `https://eu.posthog.com` for the EU region. Defaults to `https://us.posthog.com`. |
 
 Without the key or the project id the image builds the same and PostHog shows minified stack

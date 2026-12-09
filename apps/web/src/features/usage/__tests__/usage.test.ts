@@ -321,14 +321,19 @@ describe("scrub", () => {
       level: "warn",
       attributes: { "log.source": "console.warn", "arg.1": "[path]", count: 2 },
     });
-    expect(scrubBrowserLog({ body: "Worker crashed", level: "error" })).toEqual({ body: "Worker crashed", level: "error" });
+    expect(scrubBrowserLog({ body: "Worker crashed", level: "error" })).toEqual({
+      body: "Worker crashed",
+      level: "error",
+    });
     expect(scrubBrowserLog({ body: "Rendering", level: "info" })).toBeNull();
     expect(scrubBrowserLog({ body: "Rendering", level: "debug" })).toBeNull();
     expect(scrubBrowserLog({ body: "Rendering" })).toBeNull();
   });
 
   it("leaves PostHog's own console messages out of the logs", () => {
-    expect(scrubBrowserLog({ body: "[PostHog Toolbar][api] Request failed: load_experiments", level: "warn" })).toBeNull();
+    expect(
+      scrubBrowserLog({ body: "[PostHog Toolbar][api] Request failed: load_experiments", level: "warn" }),
+    ).toBeNull();
     expect(scrubBrowserLog({ body: "[PostHog.js] persistence is set to 'memory'", level: "error" })).toBeNull();
   });
 
