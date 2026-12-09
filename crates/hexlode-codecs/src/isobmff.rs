@@ -91,7 +91,7 @@ pub(crate) fn meta_children(bytes: &[u8]) -> Option<Vec<BoxRange>> {
     Some(child_boxes(bytes, meta.start.saturating_add(4), meta.end))
 }
 
-pub(crate) fn find<'a>(children: &'a [BoxRange], kind: [u8; 4]) -> Option<&'a BoxRange> {
+pub(crate) fn find(children: &[BoxRange], kind: [u8; 4]) -> Option<&BoxRange> {
     children.iter().find(|child| child.is(kind))
 }
 

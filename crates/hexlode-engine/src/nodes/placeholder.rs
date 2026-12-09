@@ -278,8 +278,9 @@ mod tests {
         // One component: the size digit, the maximum digit and the average colour, pure red.
         let flat = Pixels::new(4, 4, [255, 0, 0, 255].repeat(16)).unwrap();
         assert_eq!(encode_blurhash(&flat, 1, 1), "00TI:j");
+        // The size and maximum digits, four for the average colour, then two per other component.
         let hash = encode_blurhash(&flat, 4, 3);
-        assert_eq!(hash.len(), 4 + 2 * 11);
+        assert_eq!(hash.len(), 6 + 2 * 11);
         assert!(hash.starts_with('L'), "{hash}");
         assert_eq!(&hash[2..6], "TI:j", "{hash}");
     }
@@ -304,7 +305,7 @@ mod tests {
             (Some(32), Some(48))
         );
         assert_eq!(value["colour"], "#800080");
-        assert_eq!(value["blurhash"].as_str().unwrap().len(), 4 + 2 * 11);
+        assert_eq!(value["blurhash"].as_str().unwrap().len(), 6 + 2 * 11);
         assert!(value.get("dataUri").is_none());
     }
 

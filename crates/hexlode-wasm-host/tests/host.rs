@@ -216,6 +216,7 @@ fn every_call_starts_from_a_fresh_instance() {
 }
 
 /// A node that returns the settings it received as its pixels: one row, a pixel per four bytes.
+/// The settings the tests send are a whole number of pixels long, twelve bytes.
 fn settings_echo() -> Parts {
     Parts {
         process: r#"
@@ -251,8 +252,8 @@ fn the_module_receives_checked_settings_with_defaults_filled_in() {
     assert_eq!(received(b"null"), br#"{"levels":4}"#.to_vec());
     // A whole number written with a fraction reaches the module as an integer.
     assert_eq!(
-        received(br#"{"levels":16.0}"#),
-        br#"{"levels":16}"#.to_vec()
+        received(br#"{"levels":8.0}"#),
+        br#"{"levels":8}"#.to_vec()
     );
 }
 
