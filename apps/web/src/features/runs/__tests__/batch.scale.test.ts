@@ -131,6 +131,7 @@ it(`runs ${COUNT} images of 12 megapixels without memory growing with the batch`
     stepCacheMb: Math.round(index.usedBytes() / MEGABYTE),
   };
   await commands.writeReport("batch-500", report);
+  // oxlint-disable-next-line no-console -- The scale run prints its summary for whoever started it.
   console.log(
     `${COUNT} images in ${seconds.toFixed(0)} s on ${workers} workers. Browser memory after 100: ${
       early ? Math.round(early.rssBytes / MEGABYTE) : "?"
