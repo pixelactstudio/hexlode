@@ -39,6 +39,10 @@ export const env = createEnv({
     HEXLODE_RUNS_ENABLED: z.stringbool().default(false),
     /** The native engine's Node-API library (`.node`). Runs answer 503 while it is missing. */
     HEXLODE_NAPI_PATH: z.string().min(1).optional(),
+    /** The PostHog project key. Unexpected errors and log records go to PostHog; without it, nothing does. */
+    POSTHOG_KEY: z.string().min(1).optional(),
+    /** The PostHog ingestion host. Defaults to the US host. */
+    POSTHOG_HOST: z.url({ protocol: /^https?$/ }).optional(),
   },
   shared: {
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),

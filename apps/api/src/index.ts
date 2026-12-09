@@ -11,10 +11,14 @@ import {
   SHUTDOWN_GRACE_MS,
 } from "./constants";
 import { env } from "./env";
+import { createLogger, describeError } from "./lib/logger";
 import { createPostgresRateLimitStore } from "./lib/postgres-rate-limit-store";
-import { describeError, logger } from "./lib/logger";
+import { createApiReports } from "./lib/reports";
 
-const app = createApp();
+// Unexpected errors and every log line also go to PostHog when POSTHOG_KEY is set.
+const reports = createApiReports(env);
+const logger = createLogger(reports.log);
+const app = createApp({ logger, reports });
 
 const server = Bun.serve({
   hostname: env.HOST,
@@ -49,6 +53,8 @@ async function shutdown(signal: string) {
   const forced = setTimeout(() => process.exit(1), SHUTDOWN_GRACE_MS);
   await server.stop();
   await pool.end();
+  // The last log lines and exceptions, within the reports' own shutdown timeout.
+  await reports.shutdown();
   clearTimeout(forced);
   process.exit(0);
 }

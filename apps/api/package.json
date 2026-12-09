@@ -19,6 +19,7 @@
     "@hexlode/core": "workspace:*",
     "@hexlode/database": "workspace:*",
     "@hexlode/format": "workspace:*",
+    "@hexlode/server-reports": "workspace:*",
     "@hono/zod-openapi": "catalog:",
     "@t3-oss/env-core": "catalog:",
     "client-zip": "catalog:",

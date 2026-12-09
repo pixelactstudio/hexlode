@@ -9,6 +9,7 @@ import type { Auth } from "@hexlode/auth";
 import { AUTH_BASE_PATH } from "@hexlode/auth";
 import type { Database } from "@hexlode/database/client";
 import { db } from "@hexlode/database/client";
+import type { ServerReports } from "@hexlode/server-reports";
 
 import {
   COMPOSE_PROMPTS_PER_USER_PER_DAY,
@@ -73,6 +74,8 @@ export interface AppOptions {
    */
   now?: () => number;
   logger?: Logger;
+  /** Where unexpected errors are reported. The server entry passes PostHog's; tests leave it out. */
+  reports?: Pick<ServerReports, "captureException">;
   /** Off in tests, which assert on responses rather than log lines. */
   logRequests?: boolean;
   revision?: string;
@@ -164,7 +167,7 @@ export function createApp(options: AppOptions = {}) {
   mountOpenApi(app, revision);
 
   app.notFound(notFoundHandler);
-  app.onError(createErrorHandler(logger));
+  app.onError(createErrorHandler(logger, { reports: options.reports, revision }));
 
   return app;
 }

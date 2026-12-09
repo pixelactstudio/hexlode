@@ -117,3 +117,12 @@ export const SHUTDOWN_GRACE_MS = 10_000;
  * Bun allows at most 255.
  */
 export const SERVER_IDLE_TIMEOUT_SECONDS = 180;
+
+/** The service name the API's exceptions and logs carry in PostHog. */
+export const REPORTS_SERVICE = "hexlode-api";
+
+/**
+ * What PostHog receives in place of an exception's message. Drivers and libraries put parameters
+ * and input in messages, so they stay out, as they do in the logs; the type and stack still show.
+ */
+export const WITHHELD_MESSAGE = "[message withheld]";
