@@ -60,11 +60,10 @@ export async function startProductionApp(
     await browser?.close();
   };
   try {
-    const started = spawn(
-      process.execPath,
-      [".output/server/index.mjs"],
-      { cwd: ROOT, env: { ...process.env, PORT: String(port), NODE_ENV: "production" } },
-    );
+    const started = spawn(process.execPath, [".output/server/index.mjs"], {
+      cwd: ROOT,
+      env: { ...process.env, PORT: String(port), NODE_ENV: "production" },
+    });
     server = started;
     // Even if a timed-out hook never reaches close(), the server ends with the test process.
     process.once("exit", () => started.kill());
