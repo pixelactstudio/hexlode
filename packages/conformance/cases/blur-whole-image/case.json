@@ -1,0 +1,24 @@
+{
+  "description": "Sharpen / Blur blurs the whole image at radius 1: pixels next to the red and blue edge mix, pixels far from it keep their colour, and the size is unchanged.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo.png",
+        "format": "png",
+        "width": 48,
+        "height": 32,
+        "pixels": [
+          { "x": 4, "y": 16, "rgba": [255, 0, 0, 255], "tolerance": 1 },
+          { "x": 44, "y": 16, "rgba": [0, 0, 255, 255], "tolerance": 1 },
+          { "x": 23, "y": 16, "rgba": [128, 0, 128, 255], "tolerance": 100 }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

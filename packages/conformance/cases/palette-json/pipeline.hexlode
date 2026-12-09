@@ -1,0 +1,16 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Palette as JSON",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "palette", "type": "palette", "settings": { "count": 6, "format": "json" }, "position": { "x": 240, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 480, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "files-palette", "source": "files", "sourcePort": "out", "target": "palette" },
+      { "id": "palette-output", "source": "palette", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}

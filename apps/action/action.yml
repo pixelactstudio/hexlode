@@ -1,0 +1,108 @@
+name: Hexlode
+description: >-
+  Run a Hexlode pipeline (.hexlode file or pipeline link) over images with the native hexlode
+  command, and deliver what it produces into a folder.
+author: Pixelact Studio
+branding:
+  icon: image
+  color: purple
+
+inputs:
+  pipeline:
+    description: A .hexlode file in the workspace, or a pipeline link (the full URL, or the part from `#`).
+    required: true
+  inputs:
+    description: >-
+      Image files, folders or glob patterns such as `images/**/*.png`, one per line. Folders are
+      read recursively. A pattern that matches nothing fails the step.
+    required: true
+  output:
+    description: The folder to deliver into. It is created when missing.
+    required: true
+  version:
+    description: >-
+      The hexlode CLI version to run, such as 0.2.0, or `latest` for the newest CLI release.
+      Defaults to the CLI release this version of the action was made with.
+    required: false
+    default: "0.1.0" # x-release-please-version
+  args:
+    description: >-
+      More arguments for `hexlode run`, separated by spaces, such as `--overwrite --jobs 4`.
+      Quoting is not supported; `--json` is always passed.
+    required: false
+    default: ""
+  repository:
+    description: The repository whose releases hold the CLI.
+    required: false
+    default: pixelactstudio/hexlode
+  token:
+    description: >-
+      A token for the GitHub API, used to find the `latest` release and to verify the build
+      provenance attestation of the archive.
+    required: false
+    default: ${{ github.token }}
+  verify-attestation:
+    description: >-
+      Verify the build provenance attestation of a downloaded archive with `gh attestation
+      verify`, on top of its SHA-256. `true` or `false`. Runners without `gh` check the SHA-256
+      only.
+    required: false
+    default: "true"
+
+outputs:
+  files:
+    description: The delivered files as a JSON array of paths, each starting with the output folder.
+    value: ${{ steps.run.outputs.files }}
+  failed:
+    description: Items that failed at a node, plus inputs and files that were refused.
+    value: ${{ steps.run.outputs.failed }}
+  exit-code:
+    description: The exit code of `hexlode run`. The step fails when it is not 0.
+    value: ${{ steps.run.outputs.exit-code }}
+  version:
+    description: The hexlode CLI version that ran.
+    value: ${{ steps.release.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Choose the hexlode release for this runner
+      id: release
+      shell: bash
+      env:
+        HEXLODE_VERSION: ${{ inputs.version }}
+        HEXLODE_REPOSITORY: ${{ inputs.repository }}
+        HEXLODE_TOKEN: ${{ inputs.token }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/resolve.sh"
+
+    # The cache holds only the archive. The next step checks it against the release's SHA-256
+    # on every run, so a tampered cache entry is never run.
+    - name: Restore the hexlode archive with actions/cache v6.1.0
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.release.outputs.cache-directory }}
+        key: ${{ steps.release.outputs.cache-key }}
+
+    - name: Check the hexlode archive's SHA-256, downloading it when needed, and unpack it
+      id: install
+      shell: bash
+      env:
+        HEXLODE_VERSION: ${{ steps.release.outputs.version }}
+        HEXLODE_TARGET: ${{ steps.release.outputs.target }}
+        HEXLODE_ARCHIVE: ${{ steps.release.outputs.archive }}
+        HEXLODE_CACHE_DIRECTORY: ${{ steps.release.outputs.cache-directory }}
+        HEXLODE_REPOSITORY: ${{ inputs.repository }}
+        HEXLODE_TOKEN: ${{ inputs.token }}
+        HEXLODE_VERIFY_ATTESTATION: ${{ inputs.verify-attestation }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/install.sh"
+
+    - name: Run the pipeline
+      id: run
+      shell: bash
+      env:
+        HEXLODE_DIRECTORY: ${{ steps.install.outputs.directory }}
+        HEXLODE_PIPELINE: ${{ inputs.pipeline }}
+        HEXLODE_INPUTS: ${{ inputs.inputs }}
+        HEXLODE_OUTPUT: ${{ inputs.output }}
+        HEXLODE_ARGS: ${{ inputs.args }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/run.sh"

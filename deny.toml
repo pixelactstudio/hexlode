@@ -1,0 +1,58 @@
+# cargo-deny: what the Rust workspace may depend on. CI runs `cargo deny check`.
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+# An advisory may be ignored only with its id and a reason, for example:
+# { id = "RUSTSEC-0000-0000", reason = "Not reachable: ..." }
+ignore = []
+
+[licenses]
+version = 2
+# Licences whose terms fit inside an Apache-2.0 distribution of the binaries.
+allow = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "MIT",
+  "MIT-0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "BSL-1.0",
+  # The Independent JPEG Group licence, used by jpeg-encoder.
+  "IJG",
+  "CC0-1.0",
+  "0BSD",
+  "Unlicense",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "MPL-2.0",
+  # webpki-roots, the Mozilla root certificates the CLI trusts when it downloads from a Hub.
+  "CDLA-Permissive-2.0",
+]
+confidence-threshold = 0.93
+
+# libfuzzer-sys carries LLVM's NCSA licence. rav1e depends on it only when built with
+# `cfg(fuzzing)`, which no build of this workspace sets.
+exceptions = [{ crate = "libfuzzer-sys", allow = ["NCSA"] }]
+
+[licenses.private]
+# Workspace crates are not published; their licence is the repository's.
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Path dependencies between workspace crates carry no version.
+allow-wildcard-paths = true
+highlight = "all"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

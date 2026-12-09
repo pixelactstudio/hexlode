@@ -1,0 +1,18 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Turn upright and crop square",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "rotate", "type": "rotate", "settings": { "auto": true, "rotate": 0, "flipHorizontal": false, "flipVertical": false }, "position": { "x": 240, "y": 0 } },
+      { "id": "crop", "type": "crop", "settings": { "aspect": "1:1", "position": "center" }, "position": { "x": 480, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 720, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "files-rotate", "source": "files", "sourcePort": "out", "target": "rotate" },
+      { "id": "rotate-crop", "source": "rotate", "sourcePort": "out", "target": "crop" },
+      { "id": "crop-output", "source": "crop", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}

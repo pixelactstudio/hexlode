@@ -1,0 +1,24 @@
+{
+  "description": "Text watermark turns a rotated photo upright before placing its text in the top left corner. Glyph pixels differ between the engines' fonts, so only pixels away from the text are checked.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "oriented.jpg", "name": "oriented.jpg" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "oriented.jpg",
+        "format": "jpeg",
+        "width": 32,
+        "height": 48,
+        "metadata": { "exif": true, "orientation": 1 },
+        "pixels": [
+          { "x": 28, "y": 18, "rgba": [255, 0, 0, 255], "tolerance": 40 },
+          { "x": 16, "y": 40, "rgba": [0, 0, 255, 255], "tolerance": 40 }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

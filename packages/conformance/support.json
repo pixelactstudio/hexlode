@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "nodes": {
+    "files": { "browser": true, "native": true },
+    "filter": { "browser": true, "native": true },
+    "inspect": { "browser": true, "native": true },
+    "resize": { "browser": true, "native": true },
+    "crop": { "browser": true, "native": true },
+    "rotate": { "browser": true, "native": true },
+    "strip-metadata": { "browser": true, "native": true },
+    "convert": { "browser": true, "native": true },
+    "compress-to-size": { "browser": true, "native": true },
+    "optimize-png": { "browser": true, "native": true },
+    "rename": { "browser": true, "native": true },
+    "output": { "browser": true, "native": true },
+    "compare": { "browser": true, "native": true },
+    "deduplicate": { "browser": true, "native": true },
+    "auto-trim": { "browser": true, "native": true },
+    "pad": {
+      "browser": true,
+      "native": true,
+      "reason": "The blurred fill scales with a bilinear filter where the browser uses jSquash's triangle filter, so it can differ by a few levels. Colour fills match."
+    },
+    "pixel-art": { "browser": true, "native": true },
+    "split": { "browser": true, "native": true },
+    "adjust": { "browser": true, "native": true },
+    "filters": { "browser": true, "native": true },
+    "sharpen-blur": { "browser": true, "native": true },
+    "background": { "browser": true, "native": true },
+    "text-watermark": {
+      "browser": true,
+      "native": true,
+      "reason": "Runs natively, but glyph shapes and widths differ: the native engine draws text with its bundled Poppins font, the browser with the system font. Cases do not check glyph pixels."
+    },
+    "image-watermark": {
+      "browser": true,
+      "native": true,
+      "reason": "A logo that needs scaling is scaled with fast_image_resize's Lanczos3 where the browser uses jSquash's, so its edges can differ by a few levels."
+    },
+    "border": { "browser": true, "native": true },
+    "set-copyright": { "browser": true, "native": true },
+    "best-format": { "browser": true, "native": true },
+    "responsive-set": { "browser": true, "native": true },
+    "favicon": { "browser": true, "native": true },
+    "placeholder": { "browser": true, "native": true },
+    "palette": { "browser": true, "native": true },
+    "contact-sheet": {
+      "browser": true,
+      "native": true,
+      "reason": "Runs natively, but glyph shapes and widths differ: the native engine draws text with its bundled Poppins font, the browser with the system font. Cases do not check glyph pixels."
+    },
+    "images-to-pdf": { "browser": true, "native": true }
+  }
+}

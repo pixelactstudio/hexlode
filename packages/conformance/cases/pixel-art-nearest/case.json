@@ -1,0 +1,25 @@
+{
+  "description": "Pixel-art upscale at 2x nearest copies every pixel into a 2 by 2 block, so the 48 by 32 PNG becomes 96 by 64 with the red and blue edge still between columns 47 and 48.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo.png",
+        "format": "png",
+        "width": 96,
+        "height": 64,
+        "pixels": [
+          { "x": 0, "y": 0, "rgba": [255, 0, 0, 255] },
+          { "x": 47, "y": 63, "rgba": [255, 0, 0, 255] },
+          { "x": 48, "y": 0, "rgba": [0, 0, 255, 255] },
+          { "x": 95, "y": 63, "rgba": [0, 0, 255, 255] }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

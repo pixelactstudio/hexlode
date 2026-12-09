@@ -1,0 +1,24 @@
+{
+  "description": "Filter sends PNG files on and leaves the JPEG on its unconnected else port; Strip metadata removes only the location and keeps the copyright; Rename adds the width; Output saves the PNG without decoding it.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [
+    { "fixture": "location.png", "name": "location.png" },
+    { "fixture": "photo.jpg", "name": "photo.jpg" }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "location-48w.png",
+        "format": "png",
+        "width": 48,
+        "height": 32,
+        "metadata": { "exif": true, "gps": false, "copyright": "(c) 2026 Ada Example" },
+        "pixels": [{ "x": 8, "y": 8, "rgba": [255, 0, 0, 255], "tolerance": 0 }]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Grey and inverted copies",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "adjust", "type": "adjust", "settings": { "brightness": 0, "contrast": 0, "saturation": -100, "exposure": 0 }, "position": { "x": 240, "y": 0 } },
+      { "id": "filters", "type": "filters", "settings": { "filter": "invert", "strength": 100, "shadows": "#1e1b4b", "highlights": "#fbbf24" }, "position": { "x": 240, "y": 160 } },
+      { "id": "grey", "type": "output", "settings": {}, "position": { "x": 480, "y": 0 } },
+      { "id": "inverted", "type": "output", "settings": {}, "position": { "x": 480, "y": 160 } }
+    ],
+    "connections": [
+      { "id": "files-adjust", "source": "files", "sourcePort": "out", "target": "adjust" },
+      { "id": "files-filters", "source": "files", "sourcePort": "out", "target": "filters" },
+      { "id": "adjust-grey", "source": "adjust", "sourcePort": "out", "target": "grey" },
+      { "id": "filters-inverted", "source": "filters", "sourcePort": "out", "target": "inverted" }
+    ]
+  }
+}

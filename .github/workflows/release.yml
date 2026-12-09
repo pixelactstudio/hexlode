@@ -1,0 +1,345 @@
+name: Release
+
+# Release Please keeps one release pull request open on main for every component with releasable
+# Conventional Commits, and merging it tags and releases those components. Every push to main also
+# publishes the main images and, once both are built, deploys them to production on Dokploy: the
+# API first, since it runs its migrations as it starts, then the web app. See DEPLOY.md.
+#   web          v<version>          image ghcr.io/<owner>/hexlode
+#   api          api-v<version>      image ghcr.io/<owner>/hexlode-api
+#   format       format-v<version>   npm @hexlode/format
+#   drop         drop-v<version>     npm @hexlode/drop
+#   hexlode-cli  hexlode-cli-v<...>  binaries and checksums on the GitHub release
+#   action       action-v<version>   moves the action-v<major> tag
+#
+# Every job runs only on main. A run dispatched on any other branch does nothing, so nothing a
+# branch holds can tag, publish or deploy. The production environment allows only main too
+# (DEPLOY.md).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release Please
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      web: ${{ steps.release.outputs['apps/web--release_created'] }}
+      web-version: ${{ steps.release.outputs['apps/web--version'] }}
+      api: ${{ steps.release.outputs['apps/api--release_created'] }}
+      api-version: ${{ steps.release.outputs['apps/api--version'] }}
+      format: ${{ steps.release.outputs['packages/format--release_created'] }}
+      drop: ${{ steps.release.outputs['packages/drop--release_created'] }}
+      cli: ${{ steps.release.outputs['crates/hexlode-cli--release_created'] }}
+      cli-tag: ${{ steps.release.outputs['crates/hexlode-cli--tag_name'] }}
+      cli-version: ${{ steps.release.outputs['crates/hexlode-cli--version'] }}
+      action: ${{ steps.release.outputs['apps/action--release_created'] }}
+      action-major: ${{ steps.release.outputs['apps/action--major'] }}
+    steps:
+      # A pull request opened with the workflow token starts no workflows, so CI would never run on
+      # the release pull request. RELEASE_PLEASE_TOKEN, a fine-grained token with contents and pull
+      # requests write access, makes it a normal pull request.
+      - name: Open or update the release pull request, or release what it merged
+        id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  web-image:
+    name: Web image
+    needs: release-please
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    uses: ./.github/workflows/image.yml
+    with:
+      app: web
+      image: hexlode
+      version: ${{ needs.release-please.outputs.web == 'true' && needs.release-please.outputs.web-version || '' }}
+    secrets:
+      POSTHOG_CLI_API_KEY: ${{ secrets.POSTHOG_CLI_API_KEY }}
+
+  api-image:
+    name: API image
+    needs: release-please
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    uses: ./.github/workflows/image.yml
+    with:
+      app: api
+      image: hexlode-api
+      version: ${{ needs.release-please.outputs.api == 'true' && needs.release-please.outputs.api-version || '' }}
+
+  # Calls each Dokploy application's deploy webhook, and skips a call until its secret is set. The
+  # API goes first: it migrates the database as it starts, before the web app that calls it.
+  deploy-production:
+    name: Deploy production
+    needs: [web-image, api-image]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - name: Call the API deploy webhook
+        env:
+          WEBHOOK_URL: ${{ secrets.DOKPLOY_API_WEBHOOK_URL }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "::notice::DOKPLOY_API_WEBHOOK_URL is not set, so the API was not deployed."
+            exit 0
+          fi
+          curl -fsS --retry 3 --retry-all-errors -X POST "$WEBHOOK_URL"
+          echo
+          echo "Dokploy is deploying the main API image to production." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Call the web deploy webhook
+        env:
+          WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "::notice::DOKPLOY_WEBHOOK_URL is not set, so the web app was not deployed."
+            exit 0
+          fi
+          curl -fsS --retry 3 --retry-all-errors -X POST "$WEBHOOK_URL"
+          echo
+          echo "Dokploy is deploying the main web image to production." >> "$GITHUB_STEP_SUMMARY"
+
+  npm:
+    name: Publish ${{ matrix.package }}
+    needs: release-please
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (needs.release-please.outputs.format == 'true' || needs.release-please.outputs.drop == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: "@hexlode/format"
+            directory: packages/format
+            component: format
+          - package: "@hexlode/drop"
+            directory: packages/drop
+            component: drop
+    steps:
+      - name: Decide whether ${{ matrix.package }} was released
+        id: released
+        env:
+          COMPONENT: ${{ matrix.component }}
+          FORMAT: ${{ needs.release-please.outputs.format }}
+          DROP: ${{ needs.release-please.outputs.drop }}
+        run: |
+          if { [ "$COMPONENT" = format ] && [ "$FORMAT" = true ]; } || { [ "$COMPONENT" = drop ] && [ "$DROP" = true ]; }; then
+            echo "value=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out repository with actions/checkout v7
+        if: steps.released.outputs.value == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        if: steps.released.outputs.value == 'true'
+        uses: ./.github/actions/setup
+
+      - name: Build ${{ matrix.package }} and the workspaces it depends on
+        if: steps.released.outputs.value == 'true'
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: pnpm --filter "$PACKAGE..." run --if-present build
+
+      # pnpm replaces workspace: and catalog: ranges with real versions as it packs. The provenance
+      # statement links the published version to this workflow run.
+      - name: Publish ${{ matrix.package }} to npm with provenance
+        if: steps.released.outputs.value == 'true'
+        working-directory: ${{ matrix.directory }}
+        env:
+          PACKAGE: ${{ matrix.package }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::NPM_TOKEN is not set, so $PACKAGE cannot be published."
+            exit 1
+          fi
+          version="$(jq -r .version package.json)"
+          if npm view "$PACKAGE@$version" version >/dev/null 2>&1; then
+            echo "::notice::$PACKAGE@$version is already on npm."
+            exit 0
+          fi
+          # The runner is discarded after the job, and the file is removed even if publishing fails.
+          trap 'rm -f "$HOME/.npmrc"' EXIT
+          printf '//registry.npmjs.org/:_authToken=%s\n' "$NODE_AUTH_TOKEN" > "$HOME/.npmrc"
+          pnpm publish --access public --provenance --no-git-checks
+          echo "Published $PACKAGE@$version to npm." >> "$GITHUB_STEP_SUMMARY"
+
+  # The CLI is built with a read-only token and no credentials in the checkout, since compiling
+  # runs build scripts and procedural macros from every dependency. cli-publish attests and uploads
+  # what it built without compiling anything.
+  cli:
+    name: CLI (${{ matrix.target }})
+    needs: release-please
+    if: github.ref == 'refs/heads/main' && needs.release-please.outputs.cli == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-24.04
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+          - target: aarch64-apple-darwin
+            runner: macos-14
+          - target: x86_64-pc-windows-msvc
+            runner: windows-2025
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out repository with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust for ${{ matrix.target }}
+        uses: ./.github/actions/setup-rust
+        with:
+          targets: ${{ matrix.target }}
+          cache: "false"
+
+      # Static musl binaries run on any Linux distribution.
+      - name: Install the musl C toolchain
+        if: contains(matrix.target, 'musl')
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends musl-tools
+          target_variable="${TARGET//-/_}"
+          echo "CC_${target_variable}=musl-gcc" >> "$GITHUB_ENV"
+
+      # --locked builds exactly the dependencies Cargo.lock pins.
+      - name: Build the release binary
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo build --release --locked --package hexlode-cli --target "$TARGET"
+
+      - name: Pack the binary with its checksum
+        env:
+          TARGET: ${{ matrix.target }}
+          VERSION: ${{ needs.release-please.outputs.cli-version }}
+        run: bash .github/scripts/package-cli.sh "$TARGET" "$VERSION" dist
+
+      - name: Upload the archive for the publish job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cli-${{ matrix.target }}
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+
+  # Attests and publishes the archives every build uploaded. It checks out no code and compiles
+  # nothing, so the tokens that write the release and sign the attestation meet only the archives.
+  cli-publish:
+    name: Publish the CLI
+    needs: [release-please, cli]
+    if: github.ref == 'refs/heads/main' && needs.release-please.outputs.cli == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    steps:
+      - name: Download the archives with actions/download-artifact v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: cli-*
+          path: dist
+          merge-multiple: true
+
+      - name: Check each archive against its checksum and collect SHA256SUMS
+        working-directory: dist
+        run: |
+          shopt -s nullglob
+          archives=(hexlode-*.tar.gz hexlode-*.zip)
+          if [ "${#archives[@]}" -ne 5 ]; then
+            echo "::error::Expected 5 archives, found ${#archives[@]}."
+            exit 1
+          fi
+          for archive in "${archives[@]}"; do
+            sha256sum --check "$archive.sha256"
+          done
+          cat ./*.sha256 | sort -k 2 > SHA256SUMS
+
+      - name: Attest the archives' build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/hexlode-*
+
+      - name: Attach the archives and SHA256SUMS to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.cli-tag }}
+        run: |
+          gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          {
+            echo "## $TAG checksums"
+            echo
+            echo '```'
+            cat dist/SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  action-tag:
+    name: Move the action's major tag
+    needs: release-please
+    if: github.ref == 'refs/heads/main' && needs.release-please.outputs.action == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Workflows pin `uses: <owner>/hexlode/apps/action@action-v<major>`, which follows the latest
+      # release of that major version.
+      - name: Point action-v<major> at this release
+        env:
+          MAJOR: ${{ needs.release-please.outputs.action-major }}
+        run: |
+          tag="action-v$MAJOR"
+          git tag --force "$tag" "$GITHUB_SHA"
+          git push --force origin "refs/tags/$tag"
+          echo "$tag now points at ${GITHUB_SHA::7}." >> "$GITHUB_STEP_SUMMARY"

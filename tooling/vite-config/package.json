@@ -1,0 +1,31 @@
+{
+  "name": "@hexlode/vite-config",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    "./browsers": "./src/browsers.ts",
+    "./env": "./src/env.ts",
+    "./test-browser": "./src/test-browser.ts",
+    "./test-node": "./src/test-node.ts",
+    "./test-projects": "./src/test-projects.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit --checkers 1",
+    "clean": "git clean -xdf .cache .turbo node_modules",
+    "test:unit": "vp test --project unit"
+  },
+  "dependencies": {
+    "@t3-oss/env-core": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "playwright": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hexlode/typescript-config": "workspace:*",
+    "@types/node": "catalog:"
+  }
+}

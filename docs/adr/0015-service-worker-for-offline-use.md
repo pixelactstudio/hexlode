@@ -2,26 +2,26 @@
 
 After one online visit, Hexlode opens and runs without a connection. One service worker at
 `/sw.js` does this, registered in production builds only. A Vite plugin
-(`src/features/offline/build-plugin.ts`) lists every file of the client build and of `public/` once
+(`apps/web/src/features/offline/build-plugin.ts`) lists every file of the client build and of `apps/web/public/` once
 the bundle is complete, leaves out source maps and share cards, and bundles the worker
-(`src/features/offline/service-worker.ts`) into one classic script with that list and a version
+(`apps/web/src/features/offline/service-worker.ts`) into one classic script with that list and a version
 written in. The version is a hash of every listed file's path and contents, so any changed file
 changes the worker's bytes and the browser installs the new worker on the next online visit.
 
 On install the worker downloads every listed file into `hexlode-app-<version>`, codecs the visitor
 has not used included, and the main pages into `hexlode-pages-<version>`: the home page, the quick
-tools, the Studio, the privacy page, the open page and the app shell. It then takes over at once
-and deletes the two caches of earlier versions. It never deletes another cache, such as the on-device model's.
+tools, the Studio, the privacy page and the app shell. It then takes over at once and deletes the
+page copies of earlier versions and the `hexlode-share` cache the removed share target left. It
+keeps the files of earlier builds while a tab that was open when it took over is still open, and
+answers those tabs' requests for build files it lacks from them, then deletes them on a later page
+load. It never deletes another cache.
 
 Page loads go to the network first, and the worker keeps a copy of each page that loads only this
 build's scripts. Offline it returns that copy, the same page with another query, or the app shell:
 `/app-shell`, a route with server rendering turned off, so the server renders the root route alone
 and the router renders the requested page in the browser. Build files come from the cache. The
-worker answers nothing else, so `/api/` (health and auth), `/models/`, server functions, the Sentry
-tunnel, PostHog and every other origin reach the network untouched.
-
-The same worker receives photos shared to the installed app on Android at `/share-target`, keeps
-them in `hexlode-share` until Strip metadata takes them, and deletes them then.
+worker answers nothing else, so `/api/` (health and auth), server functions, PostHog and every
+other origin reach the network untouched.
 
 ## Considered options
 
@@ -47,12 +47,7 @@ them in `hexlode-share` until Strip metadata takes them, and deletes them then.
   build offline.
 - A page served by a newer deploy than the active worker is not kept, because its scripts are not
   in the worker's cache. Offline, the earlier copy opens instead.
-- A tab left open across a deploy can fail to load a part of the app it has not loaded yet, as it
-  could without a worker, because the new worker deletes the old build's files.
-- If the worker is missing, as after the site's data was cleared, a share from Android reaches the
-  server. The server route answers with Strip metadata and reads none of the photos.
+- A tab left open across a deploy keeps loading the parts of the app it has not loaded yet, such as
+  a codec, from the earlier build's cache. Until every such tab closes, the browser holds two
+  builds' files.
 - The privacy page says what the copy holds and how to remove it.
-- ONNX Runtime's WebAssembly for Remove background (about 41 MB across its two builds) is not
-  downloaded on install, since it is only needed after the user agrees to the model download
-  ([ADR 0017](./0017-on-device-background-removal.md)). The worker keeps it the first time it is
-  used, in the same versioned cache, so background removal works offline from then on.

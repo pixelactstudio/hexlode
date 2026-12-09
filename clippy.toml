@@ -1,0 +1,5 @@
+# Words that look like code to `doc_markdown` but are names. `..` keeps Clippy's own list.
+doc-valid-idents = ["..", "WebP", "BlurHash", "WebAssembly", "PostHog", "TanStack", "OAuth"]
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+too-many-arguments-threshold = 8

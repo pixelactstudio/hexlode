@@ -1,0 +1,65 @@
+name: Set up Rust
+description: >-
+  Install the toolchain rust-toolchain.toml names, with extra components and targets, and restore
+  the Cargo cache.
+inputs:
+  components:
+    description: Space-separated rustup components to add, such as "rustfmt clippy".
+    default: ""
+  targets:
+    description: Space-separated targets to add, such as "wasm32-unknown-unknown".
+    default: ""
+  cache-key:
+    description: Separates the Cargo caches of jobs that build different things.
+    default: default
+  cache:
+    description: Restore and save the Cargo cache.
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Install the toolchain from rust-toolchain.toml
+      shell: bash
+      env:
+        COMPONENTS: ${{ inputs.components }}
+        TARGETS: ${{ inputs.targets }}
+      run: |
+        rustup toolchain install
+        read -r -a components <<<"$COMPONENTS"
+        read -r -a targets <<<"$TARGETS"
+        if [ "${#components[@]}" -gt 0 ]; then
+          rustup component add "${components[@]}"
+        fi
+        if [ "${#targets[@]}" -gt 0 ]; then
+          rustup target add "${targets[@]}"
+        fi
+        rustc --version
+        cargo --version
+
+    # The AV1 codecs behind AVIF (rav1e, rav1d) assemble their x86-64 kernels with NASM (ADR 0021).
+    - name: Install NASM
+      if: runner.arch == 'X64'
+      shell: bash
+      env:
+        RUNNER_OS_NAME: ${{ runner.os }}
+      run: |
+        case "$RUNNER_OS_NAME" in
+          Linux)
+            sudo apt-get update --quiet
+            sudo apt-get install --yes --no-install-recommends nasm
+            ;;
+          macOS)
+            brew install nasm
+            ;;
+          Windows)
+            choco install nasm --yes --no-progress
+            echo 'C:\Program Files\NASM' >> "$GITHUB_PATH"
+            ;;
+        esac
+
+    - name: Restore the Cargo cache with Swatinem/rust-cache v2.9.3
+      if: inputs.cache == 'true'
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        shared-key: ${{ inputs.cache-key }}
+        save-if: ${{ github.ref == 'refs/heads/main' }}

@@ -1,0 +1,26 @@
+{
+  "description": "Contact sheet with labels adds a row of text under each cell. Glyph pixels differ between the engines' fonts, so only the layout and the images are checked.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [
+    { "fixture": "photo.png", "name": "photo.png" },
+    { "fixture": "alpha.png", "name": "alpha.png" }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "proofs.png",
+        "format": "png",
+        "width": 152,
+        "height": 94,
+        "pixels": [
+          { "x": 20, "y": 40, "rgba": [255, 0, 0, 255], "tolerance": 2 },
+          { "x": 60, "y": 40, "rgba": [0, 0, 255, 255], "tolerance": 2 }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

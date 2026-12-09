@@ -1,0 +1,12 @@
+{
+  "extends": "@hexlode/typescript-config/library.json",
+  "compilerOptions": {
+    // The element runs in pages, the engine in a Web Worker. The worker entry adds the webworker
+    // library itself.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    // The engine's sources are checked as part of this program, under the settings they are
+    // written for.
+    "noUncheckedIndexedAccess": false
+  }
+}

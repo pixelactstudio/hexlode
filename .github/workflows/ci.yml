@@ -1,210 +1,621 @@
 name: CI
 
-# Every check runs on the pull request. `main` only receives squash merges of checked pull
-# requests, so a push there runs the Docker image workflow instead of repeating these.
+# Every check runs here: nobody runs them locally (ADR 0019). Pull requests into main, pushes to
+# main and runs dispatched on main take the full tier and run every job. Other branches run the jobs
+# whose area changed. Autofix runs the fixers with a read-only token, and a separate job that runs
+# none of the branch's code commits the fix back to the branch and starts a new run on that commit.
+# Branch protection requires the "CI OK" job.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main, dev]
+    paths-ignore:
+      - "**/*.md"
+      - docs/**
   workflow_dispatch:
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_name != 'main' }}
+
 env:
-  HUSKY: '0'
-  SKIP_ENV_VALIDATION: '1'
+  DO_NOT_TRACK: "1"
+  SKIP_ENV_VALIDATION: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
 
 jobs:
-  lint:
-    name: lint
-    runs-on: ubuntu-latest
+  plan:
+    name: Plan
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      gate-passed: ${{ steps.plan.outputs.gate-passed }}
+      tier: ${{ steps.plan.outputs.tier }}
+      base: ${{ steps.plan.outputs.base }}
+      node: ${{ steps.plan.outputs.node }}
+      rust: ${{ steps.plan.outputs.rust }}
+      conformance: ${{ steps.plan.outputs.conformance }}
+      e2e: ${{ steps.plan.outputs.e2e }}
+      image-web: ${{ steps.plan.outputs.image-web }}
+      image-api: ${{ steps.plan.outputs.image-api }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out repository with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          filter: blob:none
+          persist-credentials: false
 
-      - name: Format and lint
-        run: pnpm exec biome ci .
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Commit messages
-        if: github.event_name == 'pull_request'
+      - name: Choose the tier and the jobs
+        id: plan
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: pnpm exec commitlint --from "$BASE" --to "$HEAD" --verbose
+          EVENT_NAME: ${{ github.event_name }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          TARGET_BRANCH: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci-plan.sh
 
-      - name: The theme matches its source
-        run: |
-          pnpm theme:build
-          # The build stamps the time it ran; everything else must match.
-          if ! git diff --exit-code -I '^ \* Generated:' -- src/features/theme; then
-            echo "::error::The theme is out of date: run pnpm theme:build and commit the result."
-            exit 1
-          fi
+      - name: Record the tree this run tests
+        if: github.event_name != 'push' && github.ref_name != 'main'
+        env:
+          TREE: ${{ steps.plan.outputs.tree }}
+        run: printf '%s\n' "$TREE" > tested-tree.txt
 
-      - name: Workflows
-        uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
-
-      - name: Dockerfile
-        run: docker run --rm -i hadolint/hadolint:v2.14.0 hadolint --failure-threshold warning - < Dockerfile
-
-  unit:
-    name: unit (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - name: Upload the tested tree for the push gate of the same tier
+        if: github.event_name != 'push' && github.ref_name != 'main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test:unit
+          name: ${{ steps.plan.outputs.tested-tree-artifact }}
+          path: tested-tree.txt
+          retention-days: 14
+          overwrite: true
 
-  browser:
-    name: browser (${{ matrix.browser }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # Workers, OPFS and the codecs run in each engine through Vitest browser mode.
-        # WebKit skips the suites that need OPFS; vitest.config.ts says why.
-        browser: [chromium, firefox, webkit]
-    env:
-      VITEST_BROWSERS: ${{ matrix.browser }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps "$VITEST_BROWSERS"
-      - run: pnpm test:browser
-
-  coverage:
-    name: coverage
-    runs-on: ubuntu-latest
+  # Autofix runs the branch's generators, formatters and lint fixers, and with them every package
+  # they load, so it holds a read-only token and keeps no credentials in the checkout. It uploads
+  # the fix as a patch; autofix-push commits it.
+  autofix:
+    name: Autofix
+    needs: plan
+    # Branches of this repository only: a fork's branch cannot be pushed to, and main never is.
+    if: >-
+      needs.plan.outputs.gate-passed != 'true' && github.ref_name != 'main' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref != 'main') || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     permissions:
       contents: read
-      id-token: write
+    outputs:
+      stop: ${{ steps.autofix.outputs.stop }}
+      commit: ${{ steps.autofix.outputs.commit }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - name: Check out the branch with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Unit and browser tests with coverage
-        run: pnpm test:coverage
-
-      - name: Summary
-        if: ${{ !cancelled() }}
-        run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
-
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: ${{ !cancelled() }}
+      - name: Set up Node.js and pnpm without installing
+        uses: ./.github/actions/setup
         with:
-          name: coverage
-          path: coverage
-          retention-days: 14
+          install: "false"
 
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      - name: Set up Rust with rustfmt
+        uses: ./.github/actions/setup-rust
         with:
-          use_oidc: true
-          files: coverage/lcov.info
-          fail_ci_if_error: false
+          components: rustfmt
+          cache: "false"
 
-  build:
-    name: build
-    runs-on: ubuntu-latest
+      - name: Refresh the lockfiles, regenerate and format, and write any change as a patch
+        id: autofix
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BASE: ${{ needs.plan.outputs.base }}
+          PATCH: ${{ runner.temp }}/autofix/autofix.patch
+        run: bash .github/scripts/autofix.sh
+
+      - name: Upload the fix for the push job
+        if: steps.autofix.outputs.stop == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: autofix-patch
+          path: ${{ runner.temp }}/autofix/autofix.patch
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+
+  # Commits the fix autofix found and pushes it. It runs no code from the branch: it checks out the
+  # commit autofix fixed, applies the patch with git and pushes, so the write token never meets the
+  # branch's tools or dependencies.
+  autofix-push:
+    name: Autofix push
+    needs: autofix
+    if: needs.autofix.result == 'success' && needs.autofix.outputs.stop == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - name: Download the fix with actions/download-artifact v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+          name: autofix-patch
+          path: ${{ runner.temp }}/autofix
 
-      - name: The route tree matches the routes
+      - name: Check out the commit autofix fixed with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.autofix.outputs.commit }}
+
+      - name: Commit the fix, push it to the branch and start CI on it
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          PATCH: ${{ runner.temp }}/autofix/autofix.patch
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if ! git diff --exit-code -- src/routeTree.gen.ts; then
-            echo "::error::src/routeTree.gen.ts is out of date: run pnpm build or pnpm dev and commit it."
+          message="chore: apply formatters and refresh lockfiles"
+          max_bytes=$((64 * 1024 * 1024))
+          if [ "$BRANCH" = main ]; then
+            echo "::error::Autofix never pushes to main."
+            exit 1
+          fi
+          if [ "$(stat -c %s "$PATCH")" -gt "$max_bytes" ]; then
+            echo "::error::The fix is larger than 64 MiB, so autofix does not push it."
+            exit 1
+          fi
+          git apply --index --whitespace=nowarn "$PATCH"
+          # The workflow token may not push workflow files, and autofix never changes them.
+          if [ -n "$(git diff --cached --name-only -- .github/workflows)" ]; then
+            echo "::error::The fix changes files in .github/workflows, which autofix never pushes."
+            exit 1
+          fi
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            -c core.hooksPath=/dev/null commit --quiet --no-verify --message "$message"
+          if ! git push origin "HEAD:refs/heads/$BRANCH"; then
+            echo "::notice::$BRANCH moved while autofix ran, so the newer commit's run takes over."
+            exit 0
+          fi
+          # A push with the workflow token starts no workflow, so CI is started on the new commit.
+          gh workflow run ci.yml --ref "$BRANCH" --repo "$GITHUB_REPOSITORY"
+          {
+            echo "### Autofix"
+            echo
+            echo "Pushed \`$message\` as $(git rev-parse --short HEAD) and started CI on it. This run stops here."
+            echo
+            echo '```'
+            git show --stat --format= HEAD
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  checks:
+    name: Checks
+    needs: [plan, autofix]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.gate-passed != 'true' &&
+      needs.autofix.result != 'failure' && needs.autofix.outputs.stop != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Turbo's remote cache, given only to the jobs that run Turbo. Without the token it caches on the
+    # runner only. Only runs on main write the shared cache and sign what they upload; every other
+    # run, which may run a branch's code, only reads it and is given no signing key.
+    env:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ secrets.TURBO_TOKEN != '' && vars.TURBO_TEAM || '' }}
+      TURBO_CACHE: ${{ github.ref == 'refs/heads/main' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+      TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
+    steps:
+      - name: Check out repository with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Both scans read the committed tree, so they run before any step can change a file.
+      - name: Secret scan (gitleaks)
+        if: ${{ !cancelled() }}
+        env:
+          LOG_OPTS: ${{ needs.plan.outputs.base != '' && format('--log-opts={0}..HEAD', needs.plan.outputs.base) || '' }}
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo"
+          ghcr.io/gitleaks/gitleaks:v8.21.2@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46
+          detect --source=/repo ${LOG_OPTS:+"$LOG_OPTS"}
+          --gitleaks-ignore-path=/repo/.gitleaksignore --redact --verbose --no-banner
+
+      # The baseline scan checks the base commit out and back again, so it runs as the runner's
+      # user: files it writes as root would stop the install below from writing to the workspace.
+      - name: Static analysis of new findings (Semgrep)
+        if: ${{ !cancelled() && needs.plan.outputs.tier == 'full' }}
+        env:
+          BASELINE: ${{ needs.plan.outputs.base }}
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp
+          -v "$GITHUB_WORKSPACE:/src" -w /src
+          -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src
+          semgrep/semgrep:1.171.0@sha256:bdf7013b2c3634a487671158da77c554f531742326b543a9464d2adf6c433ac8
+          semgrep scan --config p/typescript --config p/owasp-top-ten
+          ${BASELINE:+--baseline-commit "$BASELINE"} --error --metrics off
+
+      - name: Set up the workspace
+        id: setup
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/setup
+
+      - name: Format
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm run format
+
+      - name: Lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm run lint
+
+      - name: Unused files, exports and dependencies (knip)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm run knip
+
+      - name: Workspace package.json rules (sherif)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm run lint:ws
+
+      - name: Type check
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        # --continue reports every workspace that fails, not only the first.
+        run: pnpm run check-types --continue
+
+      - name: Generated files match their sources
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: |
+          pnpm run generate
+          # The theme build stamps the time it ran; everything else must match.
+          # Turbo's task logs are not generated sources.
+          if ! git diff --exit-code -I '^ \* Generated:' ||
+            [ -n "$(git ls-files --others --exclude-standard -- . ':!:**/.turbo/**')" ]; then
+            echo "::error::Generated files are out of date. Autofix regenerates them on branches of this repository; on a fork, run the generate script and commit the result."
+            git status --short
             exit 1
           fi
 
-      - name: The server starts and serves the app
+      - name: Migrations match the database schema
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        env:
+          DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/ci
         run: |
-          PORT=3000 pnpm start > server.log 2>&1 &
-          bash scripts/smoke.sh http://localhost:3000 || { cat server.log; exit 1; }
+          pnpm run db:generate
+          if [ -n "$(git status --porcelain -- packages/database ':!:**/.turbo/**')" ]; then
+            echo "::error::The database schema changed without a migration. Commit the migration drizzle-kit generates for it."
+            git status --short
+            exit 1
+          fi
 
-      # The production build in Chromium: offline after one visit, shares and file launches.
-      - run: pnpm exec playwright install --with-deps chromium
-      - name: End-to-end tests
-        run: pnpm test:e2e
+      - name: Workflows (actionlint, with ShellCheck on every run script)
+        if: ${{ !cancelled() }}
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.7@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9 -color
 
-  docker:
-    name: docker image
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - name: Shell scripts (ShellCheck)
+        if: ${{ !cancelled() }}
+        run: bash scripts/shellcheck.sh
+
+      - name: Dockerfiles (hadolint)
+        if: ${{ !cancelled() }}
+        run: |
+          status=0
+          while IFS= read -r dockerfile; do
+            echo "Linting $dockerfile"
+            docker run --rm -i hadolint/hadolint:v2.14.0@sha256:27086352fd5e1907ea2b934eb1023f217c5ae087992eb59fde121dce9c9ff21e hadolint --failure-threshold warning - < "$dockerfile" || status=1
+          done < <(git ls-files -- '*Dockerfile')
+          exit "$status"
+
+      - name: Commit messages (commitlint)
+        if: ${{ !cancelled() && github.event_name != 'push' && needs.plan.outputs.base != '' }}
+        env:
+          BASE: ${{ needs.plan.outputs.base }}
+        run: bash .github/scripts/commitlint.sh "$BASE" HEAD
+
+      - name: New dependencies carry no high-severity advisory
+        if: ${{ !cancelled() && github.event_name != 'push' && needs.plan.outputs.base != '' }}
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
-          context: .
-          load: true
-          tags: hexlode:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          base-ref: ${{ needs.plan.outputs.base }}
+          head-ref: ${{ github.sha }}
+          fail-on-severity: high
+          comment-summary-in-pr: never
 
-      # The key is set only on the running container, so this proves the server reads it at runtime.
-      - name: The container starts, reads its environment and serves the app
+  tests:
+    name: Tests (${{ matrix.suite }})
+    needs: [plan, autofix]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.gate-passed != 'true' &&
+      needs.autofix.result != 'failure' && needs.autofix.outputs.stop != 'true' && needs.plan.outputs.node == 'true' }}
+    runs-on: ubuntu-24.04
+    # The integration suite first builds the native binding in release mode.
+    timeout-minutes: ${{ matrix.suite == 'integration' && 50 || 30 }}
+    # Turbo's remote cache, given only to the jobs that run Turbo. Without the token it caches on the
+    # runner only. Only runs on main write the shared cache and sign what they upload; every other
+    # run, which may run a branch's code, only reads it and is given no signing key.
+    env:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ secrets.TURBO_TOKEN != '' && vars.TURBO_TEAM || '' }}
+      TURBO_CACHE: ${{ github.ref == 'refs/heads/main' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+      TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [unit, browser, integration]
+    steps:
+      - name: Check out repository with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup
+        with:
+          playwright: ${{ matrix.suite == 'browser' }}
+
+      # The API's integration tests run pipelines through the native engine's Node binding.
+      - name: Set up Rust for the native binding
+        if: matrix.suite == 'integration'
+        uses: ./.github/actions/setup-rust
+        with:
+          cache-key: napi
+
+      # Optimised like the image's build, without its slow whole-program steps. The tests load the
+      # library from HEXLODE_NAPI_PATH and skip the native cases when it is unset.
+      - name: Build the native binding
+        if: matrix.suite == 'integration'
+        env:
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: |
-          docker run -d --name hexlode -p 3000:3000 -e VITE_POSTHOG_KEY=phc_runtime_check hexlode:ci
-          EXPECT_IN_PAGE=phc_runtime_check bash scripts/smoke.sh http://localhost:3000 || { docker logs hexlode; exit 1; }
+          cargo build --release --package hexlode-napi --locked
+          addon="$RUNNER_TEMP/hexlode-napi/hexlode.node"
+          mkdir -p "$(dirname "$addon")"
+          cp target/release/libhexlode_napi.so "$addon"
+          echo "HEXLODE_NAPI_PATH=$addon" >> "$GITHUB_ENV"
 
-      - name: The container reports healthy
+      - name: Run the ${{ matrix.suite }} tests
+        env:
+          SUITE: ${{ matrix.suite }}
+        # --continue reports every workspace that fails, not only the first.
+        run: pnpm run "test:$SUITE" --continue
+
+  rust:
+    name: Rust
+    needs: [plan, autofix]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.gate-passed != 'true' &&
+      needs.autofix.result != 'failure' && needs.autofix.outputs.stop != 'true' && needs.plan.outputs.rust == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out repository with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        id: setup
+        uses: ./.github/actions/setup-rust
+        with:
+          components: rustfmt clippy
+          targets: wasm32-unknown-unknown
+          cache-key: rust
+
+      - name: Format
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        # --keep-going checks every crate whose dependencies build, not only up to the first error.
+        run: cargo clippy --workspace --all-targets --locked --keep-going -- -D warnings
+
+      # The N-API binding links against symbols only Node provides, so its Node glue is tested from
+      # the API; its boundary checks and runner build without that glue and run here.
+      - name: Tests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: |
-          for _ in $(seq 1 30); do
-            status=$(docker inspect hexlode --format '{{.State.Health.Status}}')
-            [ "$status" = healthy ] && exit 0
-            sleep 2
-          done
-          echo "::error::The container's health check reports $status."
-          docker logs hexlode
-          exit 1
+          cargo test --workspace --locked --no-fail-fast --exclude hexlode-napi
+          cargo test --package hexlode-napi --no-default-features --locked --no-fail-fast
 
-      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-      # The published image also runs on ARM servers; this catches a broken ARM build before merge.
-      - name: The image builds for ARM
+      # Advisories land without a code change, so the nightly checks them instead of every run.
+      - name: Licenses, bans and sources (cargo deny)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check bans licenses sources
+
+      # The release profile unwinds for the codecs. The wasm32 standard library is built to abort,
+      # and a crate cannot unwind through it, so the node build overrides the profile. Hosts refuse a
+      # module whose memory declares no maximum, so the linker sets one of 512 MB.
+      - name: Build the node SDK examples for WebAssembly
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: >-
+          cargo build -p hexlode-node-sdk --examples --target wasm32-unknown-unknown --release --locked
+          --config 'profile.release.panic="abort"'
+          --config 'target.wasm32-unknown-unknown.rustflags=["-C", "link-arg=--max-memory=536870912"]'
+
+  conformance:
+    name: Conformance
+    needs: [plan, autofix]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.gate-passed != 'true' &&
+      needs.autofix.result != 'failure' && needs.autofix.outputs.stop != 'true' && needs.plan.outputs.conformance == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        id: setup
+        uses: ./.github/actions/setup
+        with:
+          playwright: "true"
+
+      - name: Set up Rust
+        id: setup-rust
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/setup-rust
+        with:
+          cache-key: conformance
+
+      - name: The browser engine passes the conformance cases
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm --filter @hexlode/conformance test
+
+      - name: The native engine passes the conformance cases
+        if: ${{ !cancelled() && steps.setup-rust.outcome == 'success' }}
+        run: cargo test -p hexlode-engine --test conformance --locked
+
+  e2e:
+    name: End-to-end tests
+    needs: [plan, autofix]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.gate-passed != 'true' &&
+      needs.autofix.result != 'failure' && needs.autofix.outputs.stop != 'true' && needs.plan.outputs.e2e == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    # Turbo's remote cache, given only to the jobs that run Turbo. Without the token it caches on the
+    # runner only. Only runs on main write the shared cache and sign what they upload; every other
+    # run, which may run a branch's code, only reads it and is given no signing key.
+    env:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ secrets.TURBO_TOKEN != '' && vars.TURBO_TEAM || '' }}
+      TURBO_CACHE: ${{ github.ref == 'refs/heads/main' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+      TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
+    steps:
+      - name: Check out repository with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup
+        with:
+          playwright: "true"
+
+      - name: Production build
+        run: pnpm run build
+
+      - name: End-to-end tests against the production build
+        run: pnpm run test:e2e
+
+      - name: Upload the Playwright results of failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-test-results
+          path: |
+            apps/*/test-results/
+            apps/*/playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  images:
+    name: Docker image (${{ matrix.app }})
+    needs: [plan, autofix]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.gate-passed != 'true' &&
+      needs.autofix.result != 'failure' && needs.autofix.outputs.stop != 'true' &&
+      (needs.plan.outputs.image-web == 'true' || needs.plan.outputs.image-api == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [web, api]
+    steps:
+      - name: Decide whether the ${{ matrix.app }} image changed
+        id: changes
+        env:
+          APP: ${{ matrix.app }}
+          WEB: ${{ needs.plan.outputs.image-web }}
+          API: ${{ needs.plan.outputs.image-api }}
+        run: |
+          if { [ "$APP" = web ] && [ "$WEB" = true ]; } || { [ "$APP" = api ] && [ "$API" = true ]; }; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing the $APP image is built from changed, so its build is skipped." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Check out repository with actions/checkout v7
+        if: steps.changes.outputs.build == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx v4
+        if: steps.changes.outputs.build == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the ${{ matrix.app }} image without pushing
+        if: steps.changes.outputs.build == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          platforms: linux/arm64
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          file: apps/${{ matrix.app }}/Dockerfile
+          load: true
+          push: false
+          provenance: false
+          tags: hexlode-${{ matrix.app }}:ci
+          cache-from: type=gha,scope=${{ matrix.app }}-amd64
+          build-args: |
+            HEXLODE_VERSION=ci
+
+      - name: Start the ${{ matrix.app }} image and check that it serves
+        if: steps.changes.outputs.build == 'true'
+        env:
+          APP: ${{ matrix.app }}
+        run: bash .github/scripts/smoke-image.sh "$APP" "hexlode-$APP:ci"
 
       - name: Image size
-        run: docker image ls hexlode:ci --format '| hexlode:ci | {{.Size}} |' | sed '1i | Image | Size |\n| --- | --- |' >> "$GITHUB_STEP_SUMMARY"
+        if: steps.changes.outputs.build == 'true'
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          size="$(docker image inspect --format '{{.Size}}' "hexlode-$APP:ci")"
+          echo "The $APP image is $((size / 1024 / 1024)) MB." >> "$GITHUB_STEP_SUMMARY"
+
+  ci-ok:
+    name: CI OK
+    needs: [plan, autofix, autofix-push, checks, tests, rust, conformance, e2e, images]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or had nothing to do
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          # Autofix found a fix and its push job committed it, or found the branch moved on.
+          STOPPED: ${{ needs.autofix.outputs.stop == 'true' && needs.autofix-push.result == 'success' }}
+        run: |
+          if [ "$STOPPED" = "true" ]; then
+            echo "Autofix superseded this commit; the run on the new commit decides." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          failed="$(jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | "\(.key): \(.value.result)"' <<<"$NEEDS")"
+          if [ -n "$failed" ]; then
+            echo "::error::These jobs did not pass:"
+            printf '%s\n' "$failed"
+            exit 1
+          fi
+          echo "Every job passed or had nothing to do."

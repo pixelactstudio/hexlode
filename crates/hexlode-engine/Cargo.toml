@@ -1,0 +1,30 @@
+[package]
+name = "hexlode-engine"
+description = "Runs Hexlode pipelines natively, with the browser engine's semantics."
+version.workspace = true
+edition.workspace = true
+# hexlode-codecs needs Rust 1.98 for avif-decode 3; hexlode-wasm-host needs 1.95 for wasmtime 48.
+rust-version = "1.98"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+ab_glyph.workspace = true
+base64.workspace = true
+fast_image_resize.workspace = true
+flate2.workspace = true
+hexlode-codecs.workspace = true
+hexlode-format.workspace = true
+hexlode-wasm-host.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+wat.workspace = true
+
+[lints]
+workspace = true

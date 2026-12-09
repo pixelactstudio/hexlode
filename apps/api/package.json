@@ -1,0 +1,41 @@
+{
+  "name": "@hexlode/api",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "bun --env-file=.env run --hot src/index.ts",
+    "start": "bun run src/index.ts",
+    "check-types": "tsc --noEmit --checkers 1",
+    "clean": "git clean -xdf .cache .turbo node_modules",
+    "test:unit": "vp test --project unit",
+    "test:integration": "vp test --project integration"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0",
+    "@hexlode/api-contract": "workspace:*",
+    "@hexlode/auth": "workspace:*",
+    "@hexlode/core": "workspace:*",
+    "@hexlode/database": "workspace:*",
+    "@hexlode/format": "workspace:*",
+    "@hexlode/server-reports": "workspace:*",
+    "@hono/zod-openapi": "catalog:",
+    "@t3-oss/env-core": "catalog:",
+    "client-zip": "catalog:",
+    "drizzle-orm": "catalog:",
+    "hono": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hexlode/testing": "workspace:*",
+    "@hexlode/typescript-config": "workspace:*",
+    "@hexlode/vite-config": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "pg": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

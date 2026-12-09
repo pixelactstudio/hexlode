@@ -1,0 +1,16 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Placeholder",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "placeholder", "type": "placeholder", "settings": { "method": "blurhash", "componentsX": 4, "componentsY": 3 }, "position": { "x": 240, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 480, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "files-placeholder", "source": "files", "sourcePort": "out", "target": "placeholder" },
+      { "id": "placeholder-output", "source": "placeholder", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}

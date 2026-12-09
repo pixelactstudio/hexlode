@@ -1,0 +1,14 @@
+{
+  "description": "Images to PDF writes one A4 page per image into a single PDF named in its settings.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [
+    { "fixture": "photo.jpg", "name": "photo.jpg" },
+    { "fixture": "alpha.png", "name": "alpha.png" }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [{ "node": "output", "path": "album.pdf", "format": "pdf", "pages": 2 }],
+    "failures": [],
+    "warnings": []
+  }
+}

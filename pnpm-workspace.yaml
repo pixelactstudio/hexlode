@@ -1,13 +1,98 @@
+packages:
+  - apps/*
+  - packages/*
+  - tooling/*
+
+catalog:
+  "@better-auth/api-key": 1.7.25
+  "@better-auth/passkey": 1.7.25
+  "@hono/zod-openapi": 1.4.0
+  "@t3-oss/env-core": ^0.13.11
+  "@tailwindcss/vite": ^4.3.3
+  "@tanstack/devtools-event-client": ^0.5.1
+  "@tanstack/devtools-vite": ^0.8.6
+  "@tanstack/react-devtools": ^0.10.14
+  "@tanstack/react-form": ^1.33.5
+  "@tanstack/react-query": ^5.105.2
+  "@tanstack/react-query-devtools": ^5.105.2
+  "@tanstack/react-router": ^1.170.46
+  "@tanstack/react-router-devtools": ^1.167.2
+  "@tanstack/react-router-ssr-query": ^1.167.3
+  "@tanstack/react-start": ^1.169.4
+  "@tanstack/react-store": ^0.11.2
+  "@tanstack/router-cli": ^1.167.46
+  "@tanstack/store": ^0.11.2
+  "@testcontainers/postgresql": 11.14.0
+  "@types/bun": ^1.3.13
+  "@types/node": ^24.13.3
+  "@types/pg": ^8.20.0
+  "@types/react": ^19.2.18
+  "@types/react-dom": ^19.2.4
+  "@vitejs/plugin-react": ^6.0.5
+  "@vitest/browser-playwright": 5.1.1
+  "@vitest/coverage-v8": 5.1.1
+  better-auth: 1.7.25
+  client-zip: ^2.5.0
+  drizzle-kit: ^0.31.10
+  drizzle-orm: ^0.45.2
+  hono: 4.12.25
+  pg: ^8.20.0
+  playwright: ^1.63.0
+  posthog-node: ^5.57.1
+  react: ^19.2.8
+  react-dom: ^19.2.8
+  tailwindcss: ^4.3.3
+  testcontainers: 11.14.0
+  tsx: ^4.21.0
+  typescript: 7.0.2
+  vite: "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+  vite-plus: 1.8.0
+  zod: ^4.6.7
+
 allowBuilds:
-  '@astryxdesign/cli': true
-  '@astryxdesign/core': true
-  '@sentry/cli': true
+  "@astryxdesign/cli": true
+  "@astryxdesign/core": true
   core-js: true
+  # An optional native speed-up for ssh2; ssh2 works without it.
+  cpu-features: false
   esbuild: true
+  # Its install script only checks the Node version.
   protobufjs: false
+  # Through testcontainers' Docker client; the tests reach Docker over its socket, not SSH.
+  ssh2: false
 
 overrides:
-  # GHSA-qhr7-859c-m2p7 and GHSA-6j4f-fj2g-mc7p, through @sentry/vite-plugin > glob > minimatch.
-  'brace-expansion@>=4 <5.0.11': ^5.0.12
+  # GHSA-hrxw-jjj6-2g2j and GHSA-qm7q-q8h9-jg8q, through posthog-js, which sanitises survey HTML in
+  # the browser.
+  "dompurify@<3.5.0": ^3.5.0
   # GHSA-68fv-2mgg-jv7q, through @tailwindcss/node and @vitest/coverage-v8 > magicast.
-  'source-map-js@>=1.0.0 <1.2.2': ^1.2.2
+  "source-map-js@>=1.0.0 <1.2.2": ^1.2.2
+  # Every package that asks for Vite gets the Vite+ build of it (ADR 0018). The `@*` range leaves
+  # `catalog:` references to the catalog, as Vite+ recommends for pnpm. The core has its own version
+  # line: read it with `npm view vite-plus@<version> dependencies.vite`.
+  "vite@*": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+
+peerDependencyRules:
+  allowedVersions:
+    vite: "*"
+
+linkWorkspacePackages: true
+# Bun's types stay out of the hidden hoisted folder. srvx, under the web app's server, imports
+# "bun" in its declarations, and TypeScript would find the API's @types/bun there, whose globals
+# replace the DOM's fetch in the web app's type check. Only the API uses them, as its own dependency.
+hoistPattern:
+  - "*"
+  - "!@types/bun"
+  - "!bun-types"
+
+minimumReleaseAge: 10080
+
+blockExoticSubdeps: true
+
+trustPolicy: no-downgrade
+
+# undici-types 6.21.0 (through @types/node 22, which @types/pg asks for) was published without the
+# provenance earlier releases carried, which the trust policy reads as a downgrade. It is a types-only
+# package from the Node.js undici team.
+trustPolicyExclude:
+  - undici-types@6.21.0

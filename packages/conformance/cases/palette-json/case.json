@@ -1,0 +1,18 @@
+{
+  "description": "Palette finds the two colours of the PNG, each covering half of it, and writes them as JSON named after the image.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo.palette.json",
+        "format": "json",
+        "contains": ["\"image\": \"photo.png\"", "\"hex\": \"#ff0000\"", "\"hex\": \"#0000ff\"", "\"share\": 0.5"]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

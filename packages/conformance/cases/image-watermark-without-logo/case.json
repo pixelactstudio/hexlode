@@ -1,0 +1,23 @@
+{
+  "description": "Image watermark without a logo warns once per item and passes the image on unchanged.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo.png",
+        "format": "png",
+        "width": 48,
+        "height": 32,
+        "pixels": [
+          { "x": 8, "y": 16, "rgba": [255, 0, 0, 255] },
+          { "x": 40, "y": 16, "rgba": [0, 0, 255, 255] }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": ["no_logo"]
+  }
+}

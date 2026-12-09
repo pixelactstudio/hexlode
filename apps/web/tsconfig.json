@@ -1,0 +1,12 @@
+{
+  "extends": "@hexlode/typescript-config/app.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node", "@tanstack/react-start"],
+
+    "noUncheckedIndexedAccess": false,
+    "noImplicitOverride": false,
+    "noImplicitReturns": false,
+    "verbatimModuleSyntax": false,
+    "erasableSyntaxOnly": false
+  }
+}

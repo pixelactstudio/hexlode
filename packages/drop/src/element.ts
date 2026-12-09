@@ -1,0 +1,622 @@
+/**
+ * `<hexlode-drop>`: a drop zone and file picker that runs a Hexlode pipeline on the visitor's
+ * device and becomes a form field holding the files the pipeline wrote. A plain `<form>` then
+ * uploads the processed files instead of the originals.
+ */
+import type { NamedPipeline } from "@hexlode/format";
+
+import {
+  DEFAULT_ACCEPT,
+  DEFAULT_LABEL,
+  ERROR_EVENT,
+  INLINE_PIPELINE_TYPE,
+  MAX_TOTAL_BYTES,
+  PROCESSED_EVENT,
+  PROCESSING_EVENT,
+} from "#/constants";
+import { DropError, toDropError } from "#/errors";
+import { loadPipeline, type PipelineSource } from "#/pipeline-source";
+import { STYLES } from "#/styles";
+import type { DropErrorDetail, DropFileSummary, DropProcessedDetail, DropProcessingDetail } from "#/types";
+import { describeBytes, matchesAccept, parseByteSize, parseMaxFiles } from "#/validators";
+import { DropWorkerClient } from "#/worker-client";
+
+const OBSERVED_ATTRIBUTES = [
+  "pipeline",
+  "name",
+  "accept",
+  "multiple",
+  "max-files",
+  "max-file-size",
+  "required",
+  "disabled",
+  "label",
+] as const;
+
+/** Properties a page may set before the element is defined, which upgrading would hide. */
+const UPGRADED_PROPERTIES = [
+  "pipeline",
+  "name",
+  "accept",
+  "multiple",
+  "maxFiles",
+  "maxFileSize",
+  "required",
+  "disabled",
+  "label",
+] as const;
+
+const BUSY_MESSAGE = "Wait until the images are processed.";
+const MISSING_MESSAGE = "Add an image.";
+
+/** Lets the module load where there is no DOM, as when a page is rendered on a server. */
+const ElementBase = typeof HTMLElement === "undefined" ? (Object as unknown as typeof HTMLElement) : HTMLElement;
+
+let styleSheet: CSSStyleSheet | undefined;
+
+/** One stylesheet shared by every instance, or a style element where browsers cannot adopt one. */
+function applyStyles(root: ShadowRoot) {
+  if ("adoptedStyleSheets" in root && typeof CSSStyleSheet === "function") {
+    try {
+      styleSheet ??= new CSSStyleSheet();
+      if (styleSheet.cssRules.length === 0) styleSheet.replaceSync(STYLES);
+      root.adoptedStyleSheets = [styleSheet];
+      return;
+    } catch {
+      // Falls through to a style element.
+    }
+  }
+  const style = document.createElement("style");
+  style.textContent = STYLES;
+  root.append(style);
+}
+
+function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attributes: Record<string, string>,
+  ...children: Node[]
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  node.append(...children);
+  return node;
+}
+
+function plural(count: number, one: string, many: string) {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+export class HexlodeDropElement extends ElementBase {
+  static readonly formAssociated = true;
+
+  static get observedAttributes() {
+    return [...OBSERVED_ATTRIBUTES];
+  }
+
+  readonly #internals: ElementInternals;
+  readonly #zone: HTMLDivElement;
+  readonly #input: HTMLInputElement;
+  readonly #button: HTMLButtonElement;
+  readonly #hint: HTMLParagraphElement;
+  readonly #list: HTMLUListElement;
+  readonly #status: HTMLParagraphElement;
+  readonly #error: HTMLParagraphElement;
+
+  #files: File[] = [];
+  #summary: DropFileSummary[] = [];
+  #busy = false;
+  #formDisabled = false;
+  /** Counts calls to `process` and `clear`, so a superseded run does not change the value. */
+  #generation = 0;
+  #pipeline: { key: string; promise: Promise<NamedPipeline> } | undefined;
+  /** The pipeline source last loaded on its own, whatever the outcome. */
+  #preparedKey: string | undefined;
+  #pipelineController: AbortController | undefined;
+  #client: DropWorkerClient | undefined;
+  #observer: MutationObserver | undefined;
+
+  constructor() {
+    super();
+    this.#internals = this.attachInternals();
+    this.#internals.role = "group";
+    const root = this.attachShadow({ mode: "open", delegatesFocus: true });
+    applyStyles(root);
+
+    this.#input = element("input", {
+      type: "file",
+      class: "input",
+      part: "input",
+      tabindex: "-1",
+      "aria-hidden": "true",
+    });
+    this.#button = element("button", {
+      type: "button",
+      class: "button",
+      part: "button",
+      "aria-describedby": "hint",
+    });
+    this.#hint = element("p", { id: "hint", class: "hint", part: "hint" });
+    this.#list = element("ul", { class: "list", part: "list", "aria-label": "Processed files" });
+    this.#status = element("p", { class: "status", part: "status", role: "status", "aria-live": "polite" });
+    this.#error = element("p", { class: "error", part: "error", role: "alert" });
+    this.#zone = element(
+      "div",
+      { class: "zone", part: "zone" },
+      this.#input,
+      this.#button,
+      this.#hint,
+      this.#list,
+      this.#status,
+      this.#error,
+    );
+    root.append(this.#zone);
+
+    this.#button.addEventListener("click", () => {
+      if (!this.#isDisabled()) this.#input.click();
+    });
+    this.#input.addEventListener("change", () => {
+      const files = [...(this.#input.files ?? [])];
+      this.#input.value = "";
+      if (files.length > 0) this.#processQuietly(files);
+    });
+    this.#zone.addEventListener("dragenter", (event) => this.#onDragOver(event));
+    this.#zone.addEventListener("dragover", (event) => this.#onDragOver(event));
+    this.#zone.addEventListener("dragleave", (event) => {
+      if (!(event.relatedTarget instanceof Node) || !this.#zone.contains(event.relatedTarget)) {
+        this.#setDragging(false);
+      }
+    });
+    this.#zone.addEventListener("drop", (event) => {
+      event.preventDefault();
+      this.#setDragging(false);
+      if (this.#isDisabled()) return;
+      const files = [...(event.dataTransfer?.files ?? [])];
+      if (files.length > 0) this.#processQuietly(files);
+    });
+    this.#render();
+  }
+
+  connectedCallback() {
+    for (const property of UPGRADED_PROPERTIES) this.#upgradeProperty(property);
+    this.#render();
+    this.#updateValidity();
+    // An inline pipeline can be added or changed after the element is connected.
+    this.#observer ??= new MutationObserver(() => {
+      if (this.#sourceKey(this.#pipelineSource()) !== this.#preparedKey) this.#preparePipeline();
+    });
+    this.#observer.observe(this, { childList: true, subtree: true, characterData: true });
+    // After the current script, so a page that sets `pipeline` right after adding the element is
+    // not told the pipeline is missing.
+    queueMicrotask(() => {
+      if (this.isConnected && this.#preparedKey === undefined) this.#preparePipeline();
+    });
+  }
+
+  disconnectedCallback() {
+    this.#observer?.disconnect();
+    this.#pipelineController?.abort();
+    this.#pipeline = undefined;
+    this.#preparedKey = undefined;
+    if (this.#busy) this.#generation += 1;
+    this.#client?.dispose();
+    this.#client = undefined;
+    this.#setBusy(false);
+  }
+
+  attributeChangedCallback(name: string, previous: string | null, value: string | null) {
+    if (previous === value) return;
+    if (name === "pipeline") {
+      if (this.isConnected) this.#preparePipeline();
+      return;
+    }
+    if (name === "name") this.#updateFormValue();
+    this.#render();
+    this.#updateValidity();
+  }
+
+  formDisabledCallback(disabled: boolean) {
+    this.#formDisabled = disabled;
+    this.#render();
+  }
+
+  formResetCallback() {
+    this.clear();
+  }
+
+  /** A pipeline link, or the URL of a `.hexlode` file. */
+  get pipeline() {
+    return this.getAttribute("pipeline");
+  }
+
+  set pipeline(value: string | null) {
+    this.#setAttribute("pipeline", value);
+  }
+
+  /** The form field name the processed files are submitted under. */
+  get name() {
+    return this.getAttribute("name") ?? "";
+  }
+
+  set name(value: string) {
+    this.setAttribute("name", value);
+  }
+
+  /** File types the picker offers and the element takes, as for a file input. */
+  get accept() {
+    return this.getAttribute("accept") ?? "";
+  }
+
+  set accept(value: string) {
+    this.setAttribute("accept", value);
+  }
+
+  get multiple() {
+    return this.hasAttribute("multiple");
+  }
+
+  set multiple(value: boolean) {
+    this.toggleAttribute("multiple", Boolean(value));
+  }
+
+  /** Files taken in one go: 1 without `multiple`. */
+  get maxFiles() {
+    return parseMaxFiles(this.getAttribute("max-files"), this.multiple);
+  }
+
+  set maxFiles(value: number) {
+    this.setAttribute("max-files", String(value));
+  }
+
+  /** Bytes per file. The attribute also takes `KB` and `MB`. */
+  get maxFileSize() {
+    return parseByteSize(this.getAttribute("max-file-size"));
+  }
+
+  set maxFileSize(value: number) {
+    this.setAttribute("max-file-size", String(value));
+  }
+
+  get required() {
+    return this.hasAttribute("required");
+  }
+
+  set required(value: boolean) {
+    this.toggleAttribute("required", Boolean(value));
+  }
+
+  get disabled() {
+    return this.hasAttribute("disabled");
+  }
+
+  set disabled(value: boolean) {
+    this.toggleAttribute("disabled", Boolean(value));
+  }
+
+  /** The picker button's text. */
+  get label() {
+    return this.getAttribute("label") ?? DEFAULT_LABEL;
+  }
+
+  set label(value: string) {
+    this.setAttribute("label", value);
+  }
+
+  /** The processed files: the element's value. */
+  get files(): readonly File[] {
+    return [...this.#files];
+  }
+
+  /** What each processed file is, in the order of `files`. */
+  get summary(): readonly DropFileSummary[] {
+    return [...this.#summary];
+  }
+
+  /** True while files are being processed. */
+  get processing() {
+    return this.#busy;
+  }
+
+  get form() {
+    return this.#internals.form;
+  }
+
+  get labels() {
+    return this.#internals.labels;
+  }
+
+  get type() {
+    return "hexlode-drop";
+  }
+
+  get validity() {
+    return this.#internals.validity;
+  }
+
+  get validationMessage() {
+    return this.#internals.validationMessage;
+  }
+
+  get willValidate() {
+    return this.#internals.willValidate;
+  }
+
+  checkValidity() {
+    return this.#internals.checkValidity();
+  }
+
+  reportValidity() {
+    return this.#internals.reportValidity();
+  }
+
+  /**
+   * Runs the pipeline on the files and makes what it wrote the element's value. Resolves with the
+   * processed files; rejects with a DropError, which is also dispatched as `hexlode-drop:error`.
+   * Refused files leave the value as it was.
+   */
+  async process(input: Iterable<File> | ArrayLike<File>): Promise<File[]> {
+    this.#generation += 1;
+    const generation = this.#generation;
+    // A new drop replaces the one still being processed.
+    if (this.#busy) this.#stopClient();
+    const files = Array.from(input);
+    try {
+      this.#check(files);
+      this.#setBusy(true);
+      this.#showError("");
+      this.#showStatus(`Processing ${plural(files.length, "image", "images")}…`);
+      this.#dispatch<DropProcessingDetail>(PROCESSING_EVENT, { count: files.length });
+      const named = await this.#pipelinePromise();
+      this.#assertCurrent(generation);
+      this.#client ??= new DropWorkerClient();
+      const written = await this.#client.run(named.pipeline, files, (done, total) => {
+        if (generation === this.#generation) this.#showStatus(`Processed ${done} of ${total}…`);
+      });
+      this.#assertCurrent(generation);
+      if (written.length === 0) {
+        throw new DropError("no_output", "The pipeline wrote no files for these images.");
+      }
+      const lastModified = Date.now();
+      const outputs = written.map((file) => new File([file.bytes], file.name, { type: file.type, lastModified }));
+      this.#summary = written.map((file): DropFileSummary => {
+        const source = file.source === undefined ? undefined : files[file.source];
+        return {
+          name: file.name,
+          type: file.type,
+          size: file.bytes.byteLength,
+          ...(file.width === undefined ? {} : { width: file.width }),
+          ...(file.height === undefined ? {} : { height: file.height }),
+          ...(source ? { source: { name: source.name, type: source.type, size: source.size } } : {}),
+        };
+      });
+      this.#files = outputs;
+      this.#setBusy(false);
+      this.#updateFormValue();
+      this.#renderList();
+      this.#showStatus(`${plural(outputs.length, "file", "files")} ready.`);
+      this.#dispatch<DropProcessedDetail>(PROCESSED_EVENT, { files: [...outputs], summary: [...this.#summary] });
+      this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+      this.dispatchEvent(new Event("change", { bubbles: true }));
+      return [...outputs];
+    } catch (reason) {
+      const error = toDropError(reason, "processing_failed", "The images could not be processed.");
+      if (generation === this.#generation) {
+        this.#setBusy(false);
+        this.#showStatus("");
+        this.#report(error);
+      }
+      throw error;
+    }
+  }
+
+  /** Empties the value and stops any processing. */
+  clear() {
+    this.#generation += 1;
+    if (this.#busy) this.#stopClient();
+    this.#files = [];
+    this.#summary = [];
+    this.#setBusy(false);
+    this.#updateFormValue();
+    this.#renderList();
+    this.#showStatus("");
+    this.#showError("");
+  }
+
+  /** Runs `process` for a drop or a pick; failures are reported through the error event. */
+  #processQuietly(files: File[]) {
+    void this.process(files).catch(() => undefined);
+  }
+
+  #assertCurrent(generation: number) {
+    if (generation !== this.#generation) throw new DropError("cancelled", "Processing was cancelled.");
+  }
+
+  #stopClient() {
+    this.#client?.dispose();
+    this.#client = undefined;
+  }
+
+  #check(files: File[]) {
+    if (this.#isDisabled()) throw new DropError("disabled", "The element is disabled.");
+    if (files.length === 0) throw new DropError("no_files", "Choose at least one image.");
+    const maxFiles = this.maxFiles;
+    if (files.length > maxFiles) {
+      throw new DropError(
+        "too_many_files",
+        maxFiles === 1 ? "Choose one image." : `Choose up to ${maxFiles} images at a time.`,
+      );
+    }
+    const maxBytes = this.maxFileSize;
+    const accept = this.accept || DEFAULT_ACCEPT;
+    let total = 0;
+    for (const file of files) {
+      if (!matchesAccept(file, accept)) {
+        throw new DropError("file_type", `${file.name}: This type of file is not accepted here.`);
+      }
+      if (file.size > maxBytes) {
+        throw new DropError("file_too_large", `${file.name}: Choose an image up to ${describeBytes(maxBytes)}.`);
+      }
+      total += file.size;
+    }
+    if (total > MAX_TOTAL_BYTES) {
+      throw new DropError("total_too_large", `Choose images that add up to ${describeBytes(MAX_TOTAL_BYTES)} at most.`);
+    }
+  }
+
+  #pipelineSource(): PipelineSource {
+    const attribute = this.getAttribute("pipeline");
+    if (attribute?.trim()) return { kind: "attribute", value: attribute, base: document.baseURI };
+    const script = [...this.children].find(
+      (child): child is HTMLScriptElement =>
+        child instanceof HTMLScriptElement && child.type.trim().toLowerCase() === INLINE_PIPELINE_TYPE,
+    );
+    if (script) return { kind: "inline", text: script.textContent ?? "" };
+    return { kind: "none" };
+  }
+
+  #sourceKey(source: PipelineSource) {
+    return JSON.stringify(source);
+  }
+
+  /** The pipeline, loaded once per source. A failed load is tried again on the next drop. */
+  #pipelinePromise() {
+    const source = this.#pipelineSource();
+    const key = this.#sourceKey(source);
+    if (this.#pipeline?.key === key) return this.#pipeline.promise;
+    this.#pipelineController?.abort();
+    const controller = new AbortController();
+    this.#pipelineController = controller;
+    const promise = loadPipeline(source, controller.signal);
+    const entry = { key, promise };
+    this.#pipeline = entry;
+    void promise.catch(() => {
+      if (this.#pipeline === entry) this.#pipeline = undefined;
+    });
+    return promise;
+  }
+
+  /** Loads the pipeline as soon as it is known, so a page learns of a bad one before any drop. */
+  #preparePipeline() {
+    this.#preparedKey = this.#sourceKey(this.#pipelineSource());
+    void this.#pipelinePromise().then(
+      () => {
+        if (!this.#busy) this.#showError("");
+      },
+      (reason: unknown) => {
+        const error = toDropError(reason, "pipeline_invalid", "The pipeline could not be read.");
+        if (error.code !== "cancelled" && this.isConnected) this.#report(error);
+      },
+    );
+  }
+
+  #report(error: DropError) {
+    if (error.code === "cancelled") return;
+    this.#showError(error.message);
+    this.#dispatch<DropErrorDetail>(ERROR_EVENT, error.detail);
+  }
+
+  #dispatch<T>(type: string, detail: T) {
+    this.dispatchEvent(new CustomEvent<T>(type, { detail, bubbles: true, composed: true }));
+  }
+
+  #onDragOver(event: DragEvent) {
+    if (this.#isDisabled()) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+    this.#setDragging(true);
+  }
+
+  #setDragging(dragging: boolean) {
+    this.#zone.toggleAttribute("data-dragging", dragging);
+    this.#setState("dragging", dragging);
+  }
+
+  #setBusy(busy: boolean) {
+    this.#busy = busy;
+    this.#zone.toggleAttribute("data-busy", busy);
+    this.#zone.setAttribute("aria-busy", String(busy));
+    this.#setState("processing", busy);
+    this.#updateValidity();
+  }
+
+  /** Custom states (`:state(processing)`, `:state(dragging)`), where the browser has them. */
+  #setState(state: string, on: boolean) {
+    try {
+      if (on) this.#internals.states.add(state);
+      else this.#internals.states.delete(state);
+    } catch {
+      // Browsers without custom states style the parts' data attributes instead.
+    }
+  }
+
+  #isDisabled() {
+    return this.disabled || this.#formDisabled;
+  }
+
+  #updateFormValue() {
+    if (this.#files.length === 0 || !this.name) {
+      this.#internals.setFormValue(null);
+      return;
+    }
+    const data = new FormData();
+    for (const file of this.#files) data.append(this.name, file);
+    this.#internals.setFormValue(data);
+  }
+
+  #updateValidity() {
+    if (this.#busy) {
+      this.#internals.setValidity({ customError: true }, BUSY_MESSAGE, this.#button);
+    } else if (this.required && this.#files.length === 0) {
+      this.#internals.setValidity({ valueMissing: true }, MISSING_MESSAGE, this.#button);
+    } else {
+      this.#internals.setValidity({});
+    }
+  }
+
+  #render() {
+    const disabled = this.#isDisabled();
+    const label = this.label;
+    this.#button.textContent = label;
+    this.#button.disabled = disabled;
+    this.#input.disabled = disabled;
+    this.#input.multiple = this.multiple;
+    this.#input.accept = this.accept || DEFAULT_ACCEPT;
+    this.#zone.toggleAttribute("data-disabled", disabled);
+    this.#internals.ariaLabel = label;
+    this.#internals.ariaDisabled = String(disabled);
+    const maxFiles = this.maxFiles;
+    const count = maxFiles === 1 ? "one image" : `up to ${maxFiles} images`;
+    this.#hint.textContent = `or drop ${count} here, ${describeBytes(this.maxFileSize)} each at most. They are processed on this device.`;
+  }
+
+  #renderList() {
+    const items = this.#summary.map((file) => {
+      const size = element("span", { class: "file-size" });
+      size.textContent = describeBytes(file.size);
+      const name = element("span", { class: "file-name" });
+      name.textContent = file.name;
+      return element("li", { class: "file", part: "file" }, name, size);
+    });
+    this.#list.replaceChildren(...items);
+  }
+
+  #showStatus(message: string) {
+    this.#status.textContent = message;
+  }
+
+  #showError(message: string) {
+    this.#error.textContent = message;
+  }
+
+  #setAttribute(name: string, value: string | null) {
+    if (value === null) this.removeAttribute(name);
+    else this.setAttribute(name, value);
+  }
+
+  /** A property set on the element before it was defined, reapplied through its setter. */
+  #upgradeProperty(property: (typeof UPGRADED_PROPERTIES)[number]) {
+    if (!Object.hasOwn(this, property)) return;
+    const value: unknown = Reflect.get(this, property);
+    Reflect.deleteProperty(this, property);
+    Reflect.set(this, property, value);
+  }
+}

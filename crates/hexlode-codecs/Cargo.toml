@@ -1,0 +1,70 @@
+[package]
+name = "hexlode-codecs"
+description = "Native image decoders, encoders and in-place metadata editing for Hexlode."
+version.workspace = true
+edition.workspace = true
+# The AVIF decoder (avif-decode 3) needs Rust 1.98; hexlode-format builds with 1.85.
+rust-version = "1.98"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["avif", "heic", "webp-lossy", "oxipng"]
+# AVIF decoding (rav1d) and encoding (rav1e). Needs NASM on x86_64 for the assembly kernels.
+avif = ["dep:avif-decode", "dep:avif-parse", "dep:ravif"]
+# HEIC and HEIF decoding with a pure-Rust HEVC decoder. See ADR 0021 for the patent note.
+heic = ["dep:zune-heic"]
+# Lossy and lossless WebP encoding with libwebp, built from source with the C compiler.
+# Without it, WebP encoding is lossless only, through a pure-Rust encoder.
+webp-lossy = ["dep:libwebp-sys"]
+# PNG optimisation with oxipng, which builds libdeflate from source with the C compiler.
+# Without it, PNG files are written by the `png` crate and `optimize_png` is unsupported.
+oxipng = ["dep:oxipng"]
+
+[dependencies]
+avif-decode = { version = "3.0.0", default-features = false, optional = true }
+avif-parse = { version = "2.1.0", optional = true }
+crc32fast = "1.5.6"
+gif = { version = "0.14.2", default-features = false, features = ["std"] }
+image-webp = "0.2.4"
+jixel = { version = "0.5.14", default-features = false, features = ["avx", "neon", "sse", "splines"] }
+jpeg-encoder = "0.7.1"
+jxl-oxide = { version = "0.12.6", default-features = false }
+libwebp-sys = { version = "0.14.5", optional = true }
+miniz_oxide = "0.9.1"
+oxipng = { version = "10.2.1", default-features = false, features = ["parallel"], optional = true }
+png = "0.18.1"
+qoi = "0.4.1"
+ravif = { version = "0.13.0", optional = true }
+serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2.0.21"
+tiff = "0.11.3"
+zune-bmp = "0.5.2"
+zune-core = "0.5.4"
+zune-heic = { version = "0.5.1", optional = true }
+zune-jpeg = "0.5.15"
+
+[dev-dependencies]
+proptest = "1.12.0"
+
+# The workspace forbids unsafe code. This crate calls libwebp through its C interface, so it copies
+# the workspace lints and denies unsafe code instead, allowing it only in `encode/webp_ffi.rs`.
+[lints.rust]
+unsafe_code = "deny"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+cast_possible_truncation = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+struct_excessive_bools = "allow"
+fn_params_excessive_bools = "allow"
+similar_names = "allow"
+many_single_char_names = "allow"
+too_many_lines = "allow"

@@ -1,0 +1,18 @@
+{
+  "description": "Deduplicate in exact mode passes the first of two identical images on by Unique and drops the copy, while a different image passes too.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [
+    { "fixture": "photo.png", "name": "a.png" },
+    { "fixture": "photo.png", "name": "b.png" },
+    { "fixture": "alpha.png", "name": "c.png" }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      { "node": "output", "path": "a.png", "format": "png", "width": 48, "height": 32 },
+      { "node": "output", "path": "c.png", "format": "png", "width": 48, "height": 32 }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

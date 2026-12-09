@@ -1,0 +1,11 @@
+{
+  "extends": "@hexlode/typescript-config/library.json",
+  "compilerOptions": {
+    // Codecs, compression streams and Blob are browser APIs, also in workers. Canvas and OPFS are
+    // reached only through interfaces a host implements.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    // Pixel loops index typed arrays in hundreds of places, always within bounds they compute.
+    "noUncheckedIndexedAccess": false
+  }
+}

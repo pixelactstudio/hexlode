@@ -1,5 +1,10 @@
 # On-device background removal with BiRefNet_lite, served by Hexlode
 
+> Superseded (2026-11-17): Remove background was taken out of Hexlode. Its cut-outs were not good
+> enough to keep, and its model, runtime, server route and consent flow cost more than they gave.
+> The node, quick tool, "Product photos on white" tool and `/models/` route are gone; pipeline
+> files that use the node no longer open.
+
 Remove background runs BiRefNet_lite (MIT) on the device, through ONNX Runtime Web (MIT), on
 WebGPU where the browser has a usable adapter and on WebAssembly otherwise. The model is the
 512 × 512 ONNX export `studioludens/birefnet-lite-512`, revision
@@ -12,11 +17,11 @@ the weights to browsers as long as the notice travels with them; the app ships i
 We chose it by running the candidates on composited photos with exact reference masks, one thread
 of WebAssembly in Node:
 
-| Model | Input | Size | Mean IoU | Worst IoU | Time per photo |
-|---|---|---|---|---|---|
-| BiRefNet_lite, fp16 | 512 | 94 MB | 0.955 | 0.854 | 12 to 17 s |
-| ISNet general use, fp32 | 1024 | 170 MB | 0.859 | 0.456 | 10 to 13 s |
-| U2-NetP | 320 | 4.4 MB | 0.841 | 0.425 | 1.4 s |
+| Model                   | Input | Size   | Mean IoU | Worst IoU | Time per photo |
+| ----------------------- | ----- | ------ | -------- | --------- | -------------- |
+| BiRefNet_lite, fp16     | 512   | 94 MB  | 0.955    | 0.854     | 12 to 17 s     |
+| ISNet general use, fp32 | 1024  | 170 MB | 0.859    | 0.456     | 10 to 13 s     |
+| U2-NetP                 | 320   | 4.4 MB | 0.841    | 0.425     | 1.4 s          |
 
 BiRefNet_lite also had the sharpest edges (the lowest mean error of the soft mask). ISNet and
 U2-NetP took the church spire behind the cat as part of the subject; BiRefNet did not. The machine
@@ -75,7 +80,7 @@ which Hexlode does not turn on); afterwards it uses what it measured.
   and previews are tested with `threshold.onnx`, a 305-byte model with the real model's input and
   output. The real model runs only in the opt-in `pnpm test:model` suite.
 - Changing the model means a new file name, size, hash and upstream in
-  `src/features/background-removal/constants.ts`, a new version of the Remove background node so
+  `apps/web/src/features/background-removal/constants.ts`, a new version of the Remove background node so
   step caches are invalidated, a new row of measurements here, and new minimums in the quality
   suite. Bumping ONNX Runtime means updating `RUNTIME_BYTES` (a test
-  checks it) and the notices in `src/features/background-removal/licences/`.
+  checks it) and the notices in `apps/web/src/features/background-removal/licences/`.

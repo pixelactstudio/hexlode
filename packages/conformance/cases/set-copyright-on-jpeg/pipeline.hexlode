@@ -1,0 +1,16 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Set copyright",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "set-copyright", "type": "set-copyright", "settings": { "artist": "Grace Example", "copyright": "(c) 2027 Grace Example" }, "position": { "x": 240, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 480, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "files-set-copyright", "source": "files", "sourcePort": "out", "target": "set-copyright" },
+      { "id": "set-copyright-output", "source": "set-copyright", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}

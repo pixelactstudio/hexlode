@@ -1,0 +1,27 @@
+{
+  "description": "Border at 3 percent of the shorter edge rounds 0.96 pixels to 1, so a 1 pixel white frame makes the 48 by 32 PNG 50 by 34.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo.png",
+        "format": "png",
+        "width": 50,
+        "height": 34,
+        "pixels": [
+          { "x": 0, "y": 0, "rgba": [255, 255, 255, 255] },
+          { "x": 49, "y": 33, "rgba": [255, 255, 255, 255] },
+          { "x": 1, "y": 1, "rgba": [255, 0, 0, 255] },
+          { "x": 48, "y": 32, "rgba": [0, 0, 255, 255] },
+          { "x": 24, "y": 1, "rgba": [255, 0, 0, 255] },
+          { "x": 25, "y": 1, "rgba": [0, 0, 255, 255] }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

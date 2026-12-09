@@ -1,0 +1,51 @@
+{
+  "name": "@hexlode/core",
+  "version": "0.4.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./engine": "./src/engine/index.ts",
+    "./images": "./src/images/index.ts",
+    "./codecs": "./src/images/codecs.ts",
+    "./custom-nodes": "./src/custom-nodes/index.ts",
+    "./image-input": "./src/image-input/index.ts",
+    "./file-items": "./src/file-items/index.ts",
+    "./nodes": "./src/nodes/index.ts",
+    "./testing": "./src/testing/index.ts",
+    "./testing/wasm-modules": "./src/testing/wasm-modules.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit --checkers 1",
+    "test:unit": "vp test --project unit",
+    "test:browser": "vp test --project browser",
+    "clean": "git clean -xdf .cache .turbo node_modules"
+  },
+  "dependencies": {
+    "@hexlode/format": "workspace:*",
+    "@jsquash/avif": "^2.1.1",
+    "@jsquash/jpeg": "^1.6.0",
+    "@jsquash/jxl": "^1.3.0",
+    "@jsquash/oxipng": "^2.3.0",
+    "@jsquash/png": "^3.1.1",
+    "@jsquash/qoi": "^1.1.0",
+    "@jsquash/resize": "^2.1.1",
+    "@jsquash/webp": "^1.5.0",
+    "client-zip": "catalog:",
+    "libheif-js": "1.23.5",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hexlode/typescript-config": "workspace:*",
+    "@hexlode/vite-config": "workspace:*",
+    "@types/node": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "playwright": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

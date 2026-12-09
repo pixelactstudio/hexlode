@@ -1,0 +1,27 @@
+{
+  "description": "Pad / Extend adds white above and below the 48 by 32 PNG to make it square, keeping the image in the centre: 8 rows of white on each side.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo.png",
+        "format": "png",
+        "width": 48,
+        "height": 48,
+        "pixels": [
+          { "x": 8, "y": 0, "rgba": [255, 255, 255, 255] },
+          { "x": 8, "y": 7, "rgba": [255, 255, 255, 255] },
+          { "x": 8, "y": 8, "rgba": [255, 0, 0, 255] },
+          { "x": 40, "y": 39, "rgba": [0, 0, 255, 255] },
+          { "x": 40, "y": 40, "rgba": [255, 255, 255, 255] },
+          { "x": 40, "y": 47, "rgba": [255, 255, 255, 255] }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

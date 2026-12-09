@@ -1,0 +1,41 @@
+[package]
+name = "hexlode-cli"
+description = "The hexlode command: runs, checks and lists Hexlode pipelines on local files, watches folders, and serves pipelines to agents over MCP."
+# Release Please bumps this version for each CLI release.
+version = "0.1.0"
+edition.workspace = true
+# hexlode-codecs, through hexlode-engine, needs Rust 1.98 for avif-decode 3.
+rust-version = "1.98"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hexlode_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hexlode"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+ctrlc.workspace = true
+globset.workspace = true
+hexlode-engine.workspace = true
+hexlode-format.workspace = true
+notify-debouncer-full.workspace = true
+rmcp.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+ureq.workspace = true
+
+[dev-dependencies]
+assert_cmd.workspace = true
+tempfile.workspace = true
+wat.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,449 @@
+import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { estimateRun, fileKey, type RunEvent, runPipeline, type SourceItem } from "@hexlode/core/engine";
+import { appDirectory, directoryAt, listNames } from "#/opfs/files";
+import { clearRuns } from "#/opfs/run-stores";
+import { createStepCacheIndex } from "#/opfs/step-cache";
+import { createEngineWorker } from "#/engine-worker";
+import { createWorkerPoolHost } from "#/pool-host";
+import type { Pipeline } from "@hexlode/format";
+import { loadImageItem } from "@hexlode/core/images";
+import { ALL_FORMAT_FIXTURES, chain, decodeFile, fixtureBytes, unzip } from "@hexlode/core/testing";
+import { productRegistry } from "@hexlode/core/nodes";
+import { loadCustomNodes } from "@hexlode/core/custom-nodes";
+import { customNodeModule } from "@hexlode/core/testing/wasm-modules";
+import { inspectModuleInWorker } from "#/custom-nodes";
+
+const createWorker = createEngineWorker;
+
+/** Counts the workers it starts. Each crashes on items named `crash.*`. */
+function crashingWorkers() {
+  const started = { count: 0 };
+  const create = () => {
+    started.count += 1;
+    return new Worker(new URL("./crashing-engine.worker.ts", import.meta.url), { type: "module" });
+  };
+  return { create, started };
+}
+
+/** Sources from fixtures; the ones at `crashAt` are named so the crashing worker dies on them. */
+async function crashSources(names: string[], crashAt: number[]) {
+  return (await sources(names)).map((source) =>
+    crashAt.includes(source.index)
+      ? { ...source, meta: { ...source.meta, name: `crash.${source.meta.format}` } }
+      : source,
+  );
+}
+
+/** A worker whose script cannot load, as when the dev server is down. */
+const createBrokenWorker =
+  (loadFailed: Promise<unknown>[] = []) =>
+  () => {
+    const worker = new Worker(new URL("/missing-engine.worker.js", location.href), {
+      type: "module",
+    });
+    loadFailed.push(new Promise((resolve) => worker.addEventListener("error", resolve)));
+    return worker;
+  };
+
+const LOAD_FAILED = "Hexlode could not start its image engine. Check your connection and reload the page.";
+
+function settlesWithin<T>(promise: Promise<T>, ms = 5_000) {
+  return Promise.race([
+    promise.then(
+      (value) => ({ settled: "resolved" as const, value }),
+      (reason: unknown) => ({ settled: "rejected" as const, reason }),
+    ),
+    new Promise<{ settled: "hung" }>((resolve) => setTimeout(() => resolve({ settled: "hung" }), ms)),
+  ]);
+}
+
+async function sources(names: string[]): Promise<SourceItem[]> {
+  return Promise.all(
+    names.map(async (name, index) => {
+      const bytes = await fixtureBytes(name);
+      const file = new File([bytes], name, { lastModified: 1_000 + index });
+      return { index, key: fileKey(file), meta: (await loadImageItem(bytes, name)).meta, file };
+    }),
+  );
+}
+
+async function run(
+  pipeline: Pipeline,
+  host: ReturnType<typeof createWorkerPoolHost>,
+  names: string[],
+  signal?: AbortSignal,
+  onEvent?: (event: RunEvent) => void,
+) {
+  const events: RunEvent[] = [];
+  const result = await runPipeline({
+    pipeline,
+    registry: productRegistry,
+    sources: await sources(names),
+    host,
+    signal,
+    onEvent: (event) => {
+      events.push(event);
+      onEvent?.(event);
+    },
+  });
+  const statuses = (nodeId: string) =>
+    events.flatMap((event) => (event.type === "node-item" && event.nodeId === nodeId ? [event.status] : []));
+  return { result, events, statuses };
+}
+
+/**
+ * Checks what Deduplicate passed on. A new run deletes the last run's files, so each delivery is
+ * read before the next run.
+ */
+const expectDeduplicated = async (result: Awaited<ReturnType<typeof run>>["result"]) => {
+  const entries = await unzip(result.deliveries[0].archive as Blob);
+  expect(entries.map(({ name }) => name)).toEqual(["photo.png", "photo.jpg"]);
+  expect(entries[0].bytes).toEqual(await fixtureBytes("photo.png"));
+  expect(entries[1].bytes).toEqual(await fixtureBytes("photo.jpg"));
+};
+
+const pipelineNode = (id: string, type: string, settings = {}) => ({
+  id,
+  type,
+  settings,
+  position: { x: 0, y: 0 },
+});
+
+const webpPipeline = (quality: number) =>
+  chain(
+    ["rotate", { auto: true }],
+    ["resize", { mode: "percent", percent: 50 }],
+    ["strip-metadata", { mode: "copyright" }],
+    ["convert", { format: "webp", webp: { quality } }],
+  );
+
+describe("worker pool", () => {
+  beforeEach(async () => {
+    const root = await appDirectory();
+    for (const name of await listNames(root)) await root.removeEntry(name, { recursive: true });
+  });
+
+  it("passes the items Deduplicate keeps on from storage, and reuses them on the next run", async () => {
+    const root = await appDirectory();
+    const index = await createStepCacheIndex(root, 1024 ** 3);
+    const host = createWorkerPoolHost({ size: 2, createWorker, index });
+    const pipeline = chain(["deduplicate", { mode: "exact" }]);
+    // photo.png and photo.qoi have the same pixels; photo.jpg is lossy, so it differs.
+    const names = ["photo.png", "photo.jpg", "photo.qoi"];
+    const first = await run(pipeline, host, names);
+    expect(first.result.status).toBe("complete");
+    expect(first.statuses("deduplicate-1")).toEqual(["processed"]);
+    await expectDeduplicated(first.result);
+    const second = await run(pipeline, host, names);
+    expect(second.statuses("deduplicate-1")).toEqual(["cached"]);
+    await expectDeduplicated(second.result);
+    host.dispose();
+  });
+
+  it("delivers documents and data that nodes make in workers", async () => {
+    const host = createWorkerPoolHost({ size: 2, createWorker, index: null });
+    const pipeline: Pipeline = {
+      nodes: [
+        pipelineNode("files", "files"),
+        pipelineNode("pdf", "images-to-pdf", { name: "album" }),
+        pipelineNode("palette", "palette", { count: 2 }),
+        pipelineNode("icons", "favicon"),
+        pipelineNode("out-pdf", "output"),
+        pipelineNode("out-palette", "output"),
+        pipelineNode("out-icons", "output"),
+      ],
+      connections: [
+        ["files", "pdf"],
+        ["files", "palette"],
+        ["files", "icons"],
+        ["pdf", "out-pdf"],
+        ["palette", "out-palette"],
+        ["icons", "out-icons"],
+      ].map(([source, target]) => ({
+        id: `${source}-${target}`,
+        source,
+        sourcePort: "out",
+        target,
+      })),
+    };
+    const { result } = await run(pipeline, host, ["photo.jpg", "photo.png"]);
+    host.dispose();
+    expect(result.status).toBe("complete");
+    const delivered = async (nodeId: string) => {
+      const delivery = result.deliveries.find((entry) => entry.nodeId === nodeId);
+      return unzip(delivery?.archive as Blob);
+    };
+    const [pdf] = await delivered("out-pdf");
+    expect(pdf.name).toBe("album.pdf");
+    const pdfText = new TextDecoder("latin1").decode(pdf.bytes);
+    expect(pdfText.startsWith("%PDF-1.4")).toBe(true);
+    expect(pdfText.match(/\/Type \/Page(?!s)/g)).toHaveLength(2);
+    const palettes = await delivered("out-palette");
+    // Workers finish in any order, so Output numbers whichever arrives second.
+    expect(palettes.map(({ name }) => name).toSorted()).toEqual(["photo.palette-2.json", "photo.palette.json"]);
+    const values = palettes.map(({ bytes }) => JSON.parse(new TextDecoder().decode(bytes)));
+    const png = values.find((value) => value.image === "photo.png");
+    expect(png.colours.map(({ hex }: { hex: string }) => hex)).toEqual(["#0000ff", "#ff0000"]);
+    const icons = (await delivered("out-icons")).map(({ name }) => name);
+    expect(icons).toContain("photo/favicon.ico");
+    expect(icons).toContain("photo/site.webmanifest");
+    // Both images are named photo, so Output numbers the second set's files.
+    expect(icons.filter((name) => name.startsWith("photo/icon-512"))).toHaveLength(2);
+    expect(icons).toHaveLength(18);
+  });
+
+  it("runs items in workers and delivers a ZIP backed by OPFS", async () => {
+    const host = createWorkerPoolHost({ size: 2, createWorker, index: null });
+    const { result } = await run(chain(["convert", { format: "png" }]), host, ALL_FORMAT_FIXTURES);
+    host.dispose();
+    expect(result.status).toBe("complete");
+    const archive = result.deliveries[0].archive as Blob;
+    const entries = await unzip(archive);
+    expect(entries.map(({ name }) => name).toSorted()).toEqual(
+      [
+        "photo.png",
+        "photo-2.png",
+        "photo-3.png",
+        "photo-4.png",
+        "photo-5.png",
+        "photo-6.png",
+        "photo-7.png",
+      ].toSorted(),
+    );
+    for (const entry of entries) {
+      expect(await decodeFile(entry.bytes)).toMatchObject({ format: "png", width: 48, height: 32 });
+    }
+    // Workers finish in any order; each file still names the source it came from.
+    const { files } = result.deliveries[0];
+    expect(files.map((file) => file.source).toSorted()).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(files.map((file) => file.size)).toEqual(entries.map((entry) => entry.bytes.byteLength));
+  });
+
+  it("runs only the changed node and the nodes after it on the next run", async () => {
+    const root = await appDirectory();
+    const index = await createStepCacheIndex(root, 1024 ** 3);
+    const host = createWorkerPoolHost({ size: 2, createWorker, index });
+    const first = await run(webpPipeline(80), host, ["photo.jpg", "oriented.jpg"]);
+    expect(first.statuses("resize-2")).toEqual(["processed", "processed"]);
+    const estimate = estimateRun({
+      pipeline: webpPipeline(40),
+      registry: productRegistry,
+      sources: await sources(["photo.jpg", "oriented.jpg"]),
+      workers: 2,
+      lookup: index.entry,
+    });
+    expect(estimate).toMatchObject({ cached: 6, encodes: 2 });
+    const second = await run(webpPipeline(40), host, ["photo.jpg", "oriented.jpg"]);
+    host.dispose();
+    expect(second.statuses("rotate-1")).toEqual(["cached", "cached"]);
+    expect(second.statuses("resize-2")).toEqual(["cached", "cached"]);
+    expect(second.statuses("strip-metadata-3")).toEqual(["cached", "cached"]);
+    expect(second.statuses("convert-4")).toEqual(["processed", "processed"]);
+    const entries = await unzip(second.result.deliveries[0].archive as Blob);
+    const upright = entries.find(({ name }) => name === "oriented.webp") as { bytes: Uint8Array };
+    expect(await decodeFile(upright.bytes)).toMatchObject({ format: "webp", width: 16, height: 24 });
+  });
+
+  it("cancels a run and keeps the items already finished", async () => {
+    const controller = new AbortController();
+    const host = createWorkerPoolHost({ size: 1, createWorker, index: null });
+    const { result } = await run(
+      chain(["convert", { format: "avif" }]),
+      host,
+      ALL_FORMAT_FIXTURES,
+      controller.signal,
+      (event) => {
+        if (event.type === "item-finished") controller.abort();
+      },
+    );
+    host.dispose();
+    expect(result.status).toBe("cancelled");
+    expect(result.deliveries[0].files.length).toBeGreaterThanOrEqual(1);
+    expect(result.deliveries[0].files.length).toBeLessThan(ALL_FORMAT_FIXTURES.length);
+  });
+
+  it("starts workers again for a run after a cancelled one", async () => {
+    const controller = new AbortController();
+    const host = createWorkerPoolHost({ size: 1, createWorker, index: null });
+    const pipeline = chain(["convert", { format: "png" }]);
+    const cancelled = await run(pipeline, host, ALL_FORMAT_FIXTURES, controller.signal, (event) => {
+      if (event.type === "item-finished") controller.abort();
+    });
+    const next = await settlesWithin(run(pipeline, host, ["photo.jpg", "oriented.jpg"]));
+    host.dispose();
+    expect(cancelled.result.status).toBe("cancelled");
+    expect(next.settled).toBe("resolved");
+    if (next.settled !== "resolved") return;
+    expect(next.value.result.status).toBe("complete");
+    const entries = await unzip(next.value.result.deliveries[0].archive as Blob);
+    expect(entries.map(({ name }) => name)).toEqual(["photo.png", "oriented.png"]);
+    expect(await decodeFile(entries[0].bytes)).toMatchObject({ format: "png", width: 48 });
+  });
+
+  it("fails only the item whose worker crashed, and runs the rest on a new worker", async () => {
+    const workers = crashingWorkers();
+    const host = createWorkerPoolHost({ size: 1, createWorker: workers.create, index: null });
+    const events: RunEvent[] = [];
+    const result = await runPipeline({
+      pipeline: chain(["convert", { format: "png" }]),
+      registry: productRegistry,
+      sources: await crashSources(["photo.png", "photo.jpg", "oriented.jpg"], [0]),
+      host,
+      onEvent: (event) => events.push(event),
+    });
+    host.dispose();
+    expect(result.status).toBe("complete");
+    expect(workers.started.count).toBe(2);
+    const failed = events.filter((event) => event.type === "node-item" && event.status === "failed");
+    expect(failed).toMatchObject([{ source: 0, error: "The image engine stopped while working on this file." }]);
+    const entries = await unzip(result.deliveries[0].archive as Blob);
+    expect(entries.map(({ name }) => name)).toEqual(["photo.png", "oriented.png"]);
+    for (const entry of entries) {
+      expect(await decodeFile(entry.bytes)).toMatchObject({ format: "png", width: 48 });
+    }
+  });
+
+  it("keeps items on other workers going when one worker crashes", async () => {
+    const workers = crashingWorkers();
+    const host = createWorkerPoolHost({ size: 2, createWorker: workers.create, index: null });
+    const result = await runPipeline({
+      pipeline: chain(["convert", { format: "avif" }]),
+      registry: productRegistry,
+      sources: await crashSources(["photo.png", "photo.jpg"], [0]),
+      host,
+    });
+    host.dispose();
+    expect(result.status).toBe("complete");
+    const entries = await unzip(result.deliveries[0].archive as Blob);
+    expect(entries.map(({ name }) => name)).toEqual(["photo.avif"]);
+    expect(await decodeFile(entries[0].bytes)).toMatchObject({ format: "avif", width: 48 });
+  });
+
+  it("fails work with the reason when a worker cannot set up the run", async () => {
+    const host = createWorkerPoolHost({ size: 1, createWorker, index: null });
+    await host.begin({
+      runId: "unknown-node",
+      pipeline: chain(["no-such-node"]),
+      plan: undefined as never,
+    });
+    const [source] = await sources(["photo.jpg"]);
+    const outcome = await settlesWithin(host.runSource(source, () => {}, new AbortController().signal));
+    host.dispose();
+    expect(outcome).toMatchObject({
+      settled: "rejected",
+      reason: new Error("Unknown node type: no-such-node"),
+    });
+  });
+
+  it("keeps the files of a run still going in another tab", async () => {
+    const pipeline = chain(["convert", { format: "png" }]);
+    const [source] = await sources(["photo.jpg"]);
+    const otherTab = createWorkerPoolHost({ size: 1, createWorker, index: null });
+    await otherTab.begin({ runId: "other-tab", pipeline, plan: undefined as never });
+    await otherTab.runSource(source, () => {}, new AbortController().signal);
+    const thisTab = createWorkerPoolHost({ size: 1, createWorker, index: null });
+    await thisTab.begin({ runId: "this-tab", pipeline, plan: undefined as never });
+    await clearRuns(await appDirectory());
+    const outcome = await settlesWithin(otherTab.deliver("out"));
+    otherTab.dispose();
+    thisTab.dispose();
+    expect(outcome.settled).toBe("resolved");
+    if (outcome.settled !== "resolved") return;
+    const [entry] = await unzip(outcome.value.archive as Blob);
+    expect(await decodeFile(entry.bytes)).toMatchObject({ format: "png", width: 48, height: 32 });
+  });
+
+  it("clears a run once the tab that ran it moves on or closes", async () => {
+    const pipeline = chain(["convert", { format: "png" }]);
+    const root = await appDirectory();
+    const runs = async () => listNames((await directoryAt(root, ["runs"])) as FileSystemDirectoryHandle);
+    const host = createWorkerPoolHost({ size: 1, createWorker, index: null });
+    await host.begin({ runId: "first", pipeline, plan: undefined as never });
+    await directoryAt(root, ["runs", "first"]);
+    await host.begin({ runId: "second", pipeline, plan: undefined as never });
+    await directoryAt(root, ["runs", "second"]);
+    await clearRuns(root);
+    expect(await runs()).toEqual(["second"]);
+    host.dispose();
+    await clearRuns(root);
+    expect(await runs()).toEqual([]);
+  });
+
+  it("rejects work sent to a worker whose script failed to load", async () => {
+    const loadFailed: Promise<unknown>[] = [];
+    const host = createWorkerPoolHost({
+      size: 1,
+      createWorker: createBrokenWorker(loadFailed),
+      index: null,
+    });
+    await host.begin({
+      runId: "broken",
+      pipeline: chain(["convert", { format: "png" }]),
+      plan: undefined as never,
+    });
+    await Promise.all(loadFailed);
+    const [source] = await sources(["photo.jpg"]);
+    const outcome = await settlesWithin(host.runSource(source, () => {}, new AbortController().signal));
+    host.dispose();
+    expect(outcome).toMatchObject({ settled: "rejected", reason: new Error(LOAD_FAILED) });
+  });
+
+  it("fails a run with a readable error when the engine cannot load, and again on retry", async () => {
+    const host = createWorkerPoolHost({ size: 2, createWorker: createBrokenWorker(), index: null });
+    const pipeline = chain(["convert", { format: "png" }]);
+    const first = await settlesWithin(run(pipeline, host, ["photo.jpg", "oriented.jpg"]));
+    const retry = await settlesWithin(run(pipeline, host, ["photo.jpg", "oriented.jpg"]));
+    host.dispose();
+    expect([first.settled, retry.settled]).toEqual(["resolved", "resolved"]);
+    for (const outcome of [first, retry]) {
+      if (outcome.settled !== "resolved") continue;
+      expect(outcome.value.result).toMatchObject({ status: "failed", error: LOAD_FAILED });
+    }
+  });
+
+  it("starts fresh workers on the next run once the engine loads again", async () => {
+    let serverUp = false;
+    const broken = createBrokenWorker();
+    const host = createWorkerPoolHost({
+      size: 1,
+      createWorker: () => (serverUp ? createWorker() : broken()),
+      index: null,
+    });
+    const pipeline = chain(["convert", { format: "png" }]);
+    const down = await run(pipeline, host, ["photo.jpg"]);
+    serverUp = true;
+    const up = await run(pipeline, host, ["photo.jpg"]);
+    host.dispose();
+    expect(down.result.status).toBe("failed");
+    expect(up.result.status).toBe("complete");
+  });
+
+  it("runs a custom node in workers the engine workers start", async () => {
+    const bytes = customNodeModule({ label: "pool" });
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const sha256 = Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    const customNodes = await loadCustomNodes(
+      { customNodes: [{ id: "invert", sha256 }] },
+      { source: { load: async () => bytes }, inspect: (module) => inspectModuleInWorker(module) },
+    );
+    const host = createWorkerPoolHost({ size: 2, createWorker, index: null });
+    const events: RunEvent[] = [];
+    const result = await runPipeline({
+      pipeline: chain([`custom:${sha256}`]),
+      registry: productRegistry,
+      customNodes,
+      sources: await sources(["photo.png"]),
+      host,
+      onEvent: (event) => events.push(event),
+    });
+    host.dispose();
+    expect(result.status).toBe("complete");
+    expect(events).not.toContainEqual(expect.objectContaining({ status: "failed" }));
+    const [entry] = await unzip(result.deliveries[0].archive as Blob);
+    const output = await decodeFile(entry.bytes);
+    const input = await decodeFile(await fixtureBytes("photo.png"));
+    expect(output).toMatchObject({ format: "png", width: input.width, height: input.height });
+    const expected = input.pixels.data.map((value, index) => (index % 4 === 3 ? value : 255 - value));
+    expect([...output.pixels.data]).toEqual([...expected]);
+  });
+});

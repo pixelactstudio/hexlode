@@ -1,0 +1,23 @@
+{
+  "description": "Best format with WebP as its only candidate and the original not kept writes the image as WebP.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo.webp",
+        "format": "webp",
+        "width": 48,
+        "height": 32,
+        "pixels": [
+          { "x": 8, "y": 16, "rgba": [255, 0, 0, 255], "tolerance": 40 },
+          { "x": 40, "y": 16, "rgba": [0, 0, 255, 255], "tolerance": 40 }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

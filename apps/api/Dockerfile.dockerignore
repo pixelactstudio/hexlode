@@ -1,0 +1,24 @@
+# The API image builds from the repository root, so these paths are relative to it.
+.git
+.github
+.idea
+.vscode
+.claude
+.agents
+# The native addon builds from crates/; build output never enters the context.
+**/target
+docs
+**/node_modules
+**/.turbo
+**/.cache
+**/.output
+**/.nitro
+**/.tanstack
+**/coverage
+**/dist
+**/test-results
+**/playwright-report
+**/*.log
+**/.env
+**/.env.*
+!**/.env.example

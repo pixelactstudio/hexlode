@@ -1,0 +1,3 @@
+{
+  "extends": "@hexlode/typescript-config/library.json"
+}

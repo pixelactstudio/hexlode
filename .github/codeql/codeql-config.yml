@@ -1,7 +1,10 @@
 name: hexlode
 paths-ignore:
-  - '**/__tests__/**'
-  - tests
-  - src/routeTree.gen.ts
-  - src/features/theme/hexlode.js
-  - drizzle
+  - "**/__tests__/**"
+  - "**/tests/**"
+  - "**/node_modules/**"
+  - "**/target/**"
+  - apps/web/src/routeTree.gen.ts
+  - apps/web/src/features/theme/hexlode.js
+  - packages/database/drizzle
+  - packages/conformance/fixtures

@@ -1,13 +1,51 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "bootstrap-sha": "ebb070782763dfdb34fdc99240bfdabf034f97ad",
+  "bump-minor-pre-major": true,
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
   "packages": {
-    ".": {
+    "apps/web": {
       "release-type": "node",
-      "package-name": "hexlode",
+      "package-name": "@hexlode/web",
+      "component": "web",
       "include-component-in-tag": false,
+      "changelog-path": "CHANGELOG.md"
+    },
+    "apps/api": {
+      "release-type": "node",
+      "package-name": "@hexlode/api",
+      "component": "api",
       "initial-version": "0.1.0",
-      "bump-minor-pre-major": true,
+      "changelog-path": "CHANGELOG.md"
+    },
+    "packages/format": {
+      "release-type": "node",
+      "package-name": "@hexlode/format",
+      "component": "format",
+      "initial-version": "0.1.0",
+      "changelog-path": "CHANGELOG.md"
+    },
+    "packages/drop": {
+      "release-type": "node",
+      "package-name": "@hexlode/drop",
+      "component": "drop",
+      "initial-version": "0.1.0",
+      "changelog-path": "CHANGELOG.md"
+    },
+    "crates/hexlode-cli": {
+      "release-type": "rust",
+      "package-name": "hexlode-cli",
+      "component": "hexlode-cli",
+      "initial-version": "0.1.0",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "generic", "path": "/apps/action/action.yml" }]
+    },
+    "apps/action": {
+      "release-type": "simple",
+      "package-name": "hexlode-action",
+      "component": "action",
+      "initial-version": "1.0.0",
       "changelog-path": "CHANGELOG.md"
     }
   }

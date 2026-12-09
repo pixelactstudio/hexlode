@@ -1,0 +1,16 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Text watermark",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "text-watermark", "type": "text-watermark", "settings": { "text": "Hexlode", "position": "top-left", "size": 10, "opacity": 60, "colour": "#ffffff", "bold": true, "margin": 3, "tile": false }, "position": { "x": 240, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 480, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "files-text-watermark", "source": "files", "sourcePort": "out", "target": "text-watermark" },
+      { "id": "text-watermark-output", "source": "text-watermark", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "@hexlode/testing",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./assertions": "./src/assertions.ts",
+    "./database": "./src/database.ts",
+    "./env": "./env.ts",
+    "./global-setup": "./src/global-setup.ts",
+    "./process-env-setup": "./src/process-env-setup.ts",
+    "./worker-database-setup": "./src/worker-database-setup.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit --checkers 1",
+    "clean": "git clean -xdf .cache .turbo node_modules",
+    "test:unit": "vp test --project unit"
+  },
+  "dependencies": {
+    "@testcontainers/postgresql": "catalog:",
+    "drizzle-orm": "catalog:",
+    "pg": "catalog:",
+    "testcontainers": "catalog:"
+  },
+  "devDependencies": {
+    "@hexlode/typescript-config": "workspace:*",
+    "@hexlode/vite-config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

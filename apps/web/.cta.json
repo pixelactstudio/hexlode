@@ -1,0 +1,16 @@
+{
+  "projectName": "hexlode",
+  "mode": "file-router",
+  "typescript": true,
+  "packageManager": "npm",
+  "includeExamples": false,
+  "tailwind": true,
+  "projectPreset": "default",
+  "git": true,
+  "install": true,
+  "intent": true,
+  "routerOnly": false,
+  "version": 1,
+  "framework": "react",
+  "chosenAddOns": ["nitro", "tanstack-query", "posthog", "store", "t3env", "mcp", "form", "compiler"]
+}

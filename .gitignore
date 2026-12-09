@@ -2,12 +2,15 @@ node_modules
 .DS_Store
 .idea
 coverage
+.vitest
 dist
 dist-ssr
 *.local
 .env*
 !.env.example
 *.tsbuildinfo
+.cache
+.turbo
 .nitro
 .tanstack
 .wrangler
@@ -16,3 +19,6 @@ dist-ssr
 __unconfig*
 todos.json
 mcp-todos.json
+
+# Cargo build output
+/target
