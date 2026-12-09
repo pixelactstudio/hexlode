@@ -48,13 +48,21 @@ it in one pull request.
 - Biome, Husky and lint-staged are gone. Formatting changed from single quotes, no semicolons and
   100 columns to double quotes, semicolons and 120 columns. The first CI run reformats every file,
   and CI's autofix job commits that.
-- Vite+ 0.2.9 bundles Vitest 4.1, so the web app's tests moved back from Vitest 5 to Vitest 4.
+- Vite+ 0.2.9 bundled Vitest 4.1, so the web app's tests first moved back from Vitest 5 to Vitest 4.
+  Vite+ 1.8.0 bundles Vitest 5.1, Oxlint 1.94, Oxfmt 0.79 and tsdown 0.23, and clears two advisories
+  against 0.2.9 (GHSA-5qr3-w62x-jmwx and GHSA-587h-7wmj-h5pm). The tests run with Vitest 5's
+  defaults, without the Vitest 4 compatibility settings `vp migrate` would add, so mock call
+  history is cleared before each test. `@vitest/browser-playwright` and `@vitest/coverage-v8` stay
+  at the exact Vitest version Vite+ bundles.
 - The dormant Drizzle and Better Auth code in the web app is deleted (ADR 0006); the database and
   accounts return as packages for the API.
 - The web Docker image builds from the repository root with `turbo prune @hexlode/web --docker`,
   keeping the distroless runtime of ADR 0008. A platform that builds the image itself points at
   `apps/web/Dockerfile` with the root as its context.
-- Vite+ is before 1.0, so its minor releases may break and wait for approval like majors. Leaving
+- A Vite+ minor release can bring a major release of a tool it bundles (1.0 brought Vitest 5), so
+  every Vite+ update waits for approval like a major. The `vite` alias points at
+  `@voidzero-dev/vite-plus-core`, which has its own version line (8.3.8001 for Vite+ 1.8.0); read
+  it with `npm view vite-plus@<version> dependencies.vite` and move both together. Leaving
   it means restoring Vite, Vitest and a linter as separate packages and rewriting the
   `vite-plus/test` imports, which is mechanical.
 - Two task runners appear in the scripts: Turbo for anything per workspace, `vp` for the scripts
