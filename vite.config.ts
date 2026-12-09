@@ -235,6 +235,8 @@ export default defineConfig({
       "vitest/no-conditional-expect": "off",
       "vitest/require-mock-type-parameters": "off",
       "vitest/require-to-throw-message": "off",
+      // Vitest's expect takes an optional message as its second argument.
+      "vitest/valid-expect": ["error", { maxArgs: 2 }],
       "hexlode-env/no-import-meta-env": "error",
       "no-restricted-imports": ["error", { patterns: vitestImportPatterns }],
     },
