@@ -7,6 +7,14 @@
     "noImplicitOverride": false,
     "noImplicitReturns": false,
     "verbatimModuleSyntax": false,
-    "erasableSyntaxOnly": false
+    "erasableSyntaxOnly": false,
+
+    // These replace app.json's paths, so its two aliases come first. "bun" points at an opaque
+    // stand-in: srvx's declarations import it, and Bun's real types would replace the DOM's fetch.
+    "paths": {
+      "#/*": ["${configDir}/src/*"],
+      "@/*": ["${configDir}/src/*"],
+      "bun": ["${configDir}/types/bun.d.ts"]
+    }
   }
 }
