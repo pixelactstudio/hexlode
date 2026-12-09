@@ -2,8 +2,9 @@ name: Release
 
 # Release Please keeps one release pull request open on main for every component with releasable
 # Conventional Commits, and merging it tags and releases those components. Every push to main also
-# publishes the main images and deploys staging. See DEPLOY.md.
-#   web          v<version>          image ghcr.io/<owner>/hexlode, deploys production
+# publishes the main images and, once both are built, deploys them to production on Dokploy: the
+# API first, since it runs its migrations as it starts, then the web app. See DEPLOY.md.
+#   web          v<version>          image ghcr.io/<owner>/hexlode
 #   api          api-v<version>      image ghcr.io/<owner>/hexlode-api
 #   format       format-v<version>   npm @hexlode/format
 #   drop         drop-v<version>     npm @hexlode/drop
@@ -11,8 +12,8 @@ name: Release
 #   action       action-v<version>   moves the action-v<major> tag
 #
 # Every job runs only on main. A run dispatched on any other branch does nothing, so nothing a
-# branch holds can tag, publish or deploy. The staging and production environments allow only main
-# too (DEPLOY.md).
+# branch holds can tag, publish or deploy. The production environment allows only main too
+# (DEPLOY.md).
 on:
   push:
     branches: [main]
@@ -73,7 +74,7 @@ jobs:
       image: hexlode
       version: ${{ needs.release-please.outputs.web == 'true' && needs.release-please.outputs.web-version || '' }}
     secrets:
-      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      POSTHOG_CLI_API_KEY: ${{ secrets.POSTHOG_CLI_API_KEY }}
 
   api-image:
     name: API image
@@ -89,89 +90,39 @@ jobs:
       image: hexlode-api
       version: ${{ needs.release-please.outputs.api == 'true' && needs.release-please.outputs.api-version || '' }}
 
-  # Each deploy calls its Dokploy application's webhook, and is skipped until that secret is set.
-  deploy-staging:
-    name: Deploy staging
-    needs: web-image
+  # Calls each Dokploy application's deploy webhook, and skips a call until its secret is set. The
+  # API goes first: it migrates the database as it starts, before the web app that calls it.
+  deploy-production:
+    name: Deploy production
+    needs: [web-image, api-image]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    environment: staging
-    env:
-      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-      SENTRY_ORG: ${{ vars.SENTRY_ORG }}
-      SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+    environment: production
     steps:
-      - name: Call the staging deploy webhook
-        id: deploy
+      - name: Call the API deploy webhook
         env:
-          WEBHOOK_URL: ${{ secrets.DOKPLOY_STAGING_WEBHOOK_URL }}
+          WEBHOOK_URL: ${{ secrets.DOKPLOY_API_WEBHOOK_URL }}
         run: |
           if [ -z "$WEBHOOK_URL" ]; then
-            echo "::notice::DOKPLOY_STAGING_WEBHOOK_URL is not set, so staging was not deployed."
+            echo "::notice::DOKPLOY_API_WEBHOOK_URL is not set, so the API was not deployed."
             exit 0
           fi
           curl -fsS --retry 3 --retry-all-errors -X POST "$WEBHOOK_URL"
           echo
-          echo "Dokploy is deploying the main image to staging." >> "$GITHUB_STEP_SUMMARY"
-          echo "called=true" >> "$GITHUB_OUTPUT"
+          echo "Dokploy is deploying the main API image to production." >> "$GITHUB_STEP_SUMMARY"
 
-      # Records the deploy on the release the image reports, so Sentry's Releases page shows when
-      # each one reached staging. Skipped without the token.
-      - name: Check out repository with actions/checkout v7
-        if: steps.deploy.outputs.called == 'true' && env.SENTRY_AUTH_TOKEN != ''
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Record the deploy in Sentry
-        if: steps.deploy.outputs.called == 'true' && env.SENTRY_AUTH_TOKEN != ''
-        uses: getsentry/action-release@ff07929a6537bac57790c3451cf4d364aca38528 # v3.7.0
-        with:
-          release: ${{ needs.web-image.outputs.release-name }}
-          environment: staging
-          # Linking commits needs Sentry's GitHub integration. Switch to `auto` once it is installed.
-          set_commits: skip
-          disable_telemetry: true
-
-  deploy-production:
-    name: Deploy production
-    needs: [release-please, web-image]
-    if: github.ref == 'refs/heads/main' && needs.release-please.outputs.web == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment: production
-    env:
-      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-      SENTRY_ORG: ${{ vars.SENTRY_ORG }}
-      SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
-    steps:
-      - name: Call the production deploy webhook
-        id: deploy
+      - name: Call the web deploy webhook
         env:
           WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
         run: |
           if [ -z "$WEBHOOK_URL" ]; then
-            echo "::notice::DOKPLOY_WEBHOOK_URL is not set, so production was not deployed."
+            echo "::notice::DOKPLOY_WEBHOOK_URL is not set, so the web app was not deployed."
             exit 0
           fi
           curl -fsS --retry 3 --retry-all-errors -X POST "$WEBHOOK_URL"
           echo
-          echo "Dokploy is deploying the release to production." >> "$GITHUB_STEP_SUMMARY"
-          echo "called=true" >> "$GITHUB_OUTPUT"
-
-      - name: Check out repository with actions/checkout v7
-        if: steps.deploy.outputs.called == 'true' && env.SENTRY_AUTH_TOKEN != ''
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Record the deploy in Sentry
-        if: steps.deploy.outputs.called == 'true' && env.SENTRY_AUTH_TOKEN != ''
-        uses: getsentry/action-release@ff07929a6537bac57790c3451cf4d364aca38528 # v3.7.0
-        with:
-          release: ${{ needs.web-image.outputs.release-name }}
-          environment: production
-          set_commits: skip
-          disable_telemetry: true
+          echo "Dokploy is deploying the main web image to production." >> "$GITHUB_STEP_SUMMARY"
 
   npm:
     name: Publish ${{ matrix.package }}
