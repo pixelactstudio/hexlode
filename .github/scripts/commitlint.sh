@@ -9,7 +9,7 @@ usage="Usage: commitlint.sh <from> <to>"
 from="${1:?$usage}"
 to="${2:?$usage}"
 # renovate: datasource=npm depName=@commitlint/cli
-commitlint_version="21.2.1"
+commitlint_version="21.2.4"
 repository_root="$(git rev-parse --show-toplevel)"
 tool_directory="${RUNNER_TEMP:-/tmp}/commitlint"
 

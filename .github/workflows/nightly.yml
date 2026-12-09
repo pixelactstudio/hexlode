@@ -26,15 +26,6 @@ env:
   DO_NOT_TRACK: "1"
   SKIP_ENV_VALIDATION: "1"
   TURBO_TELEMETRY_DISABLED: "1"
-  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-  TURBO_TEAM: ${{ secrets.TURBO_TOKEN != '' && vars.TURBO_TEAM || '' }}
-  # Only runs on main write the shared remote cache; every other run, which may run a branch's
-  # code, only reads it.
-  TURBO_CACHE: ${{ github.ref == 'refs/heads/main' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
-  # Runs on main sign what they upload and refuse what is not signed with the key, which no other
-  # run is given. Without the secret, nothing is signed.
-  TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
-  TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
 
 jobs:
   plan:
@@ -88,6 +79,15 @@ jobs:
     if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    # Turbo's remote cache, given only to the jobs that run Turbo. Without the token it caches on the
+    # runner only. Only runs on main write the shared cache and sign what they upload; every other
+    # run, which may run a branch's code, only reads it and is given no signing key.
+    env:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ secrets.TURBO_TOKEN != '' && vars.TURBO_TEAM || '' }}
+      TURBO_CACHE: ${{ github.ref == 'refs/heads/main' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+      TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
     services:
       postgres:
         image: postgres:17-alpine
@@ -201,6 +201,15 @@ jobs:
     if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # Turbo's remote cache, given only to the jobs that run Turbo. Without the token it caches on the
+    # runner only. Only runs on main write the shared cache and sign what they upload; every other
+    # run, which may run a branch's code, only reads it and is given no signing key.
+    env:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ secrets.TURBO_TOKEN != '' && vars.TURBO_TEAM || '' }}
+      TURBO_CACHE: ${{ github.ref == 'refs/heads/main' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+      TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
     steps:
       - name: Check out the tested commit with full history with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -230,7 +239,8 @@ jobs:
       - name: Scan every file (Semgrep)
         if: ${{ !cancelled() }}
         run: >-
-          docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp
+          -v "$GITHUB_WORKSPACE:/src" -w /src
           -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src
           semgrep/semgrep:1.171.0@sha256:bdf7013b2c3634a487671158da77c554f531742326b543a9464d2adf6c433ac8
           semgrep scan --config p/typescript --config p/owasp-top-ten --error --metrics off
@@ -277,6 +287,15 @@ jobs:
     if: needs.plan.outputs.scale == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    # Turbo's remote cache, given only to the jobs that run Turbo. Without the token it caches on the
+    # runner only. Only runs on main write the shared cache and sign what they upload; every other
+    # run, which may run a branch's code, only reads it and is given no signing key.
+    env:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ secrets.TURBO_TOKEN != '' && vars.TURBO_TEAM || '' }}
+      TURBO_CACHE: ${{ github.ref == 'refs/heads/main' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+      TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
     steps:
       - name: Check out the tested commit with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

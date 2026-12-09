@@ -66,6 +66,8 @@ overrides:
   "brace-expansion@>=4 <5.0.11": ^5.0.12
   # GHSA-68fv-2mgg-jv7q, through @tailwindcss/node and @vitest/coverage-v8 > magicast.
   "source-map-js@>=1.0.0 <1.2.2": ^1.2.2
+  # GHSA-85c8-ppgw-ccpr and GHSA-5gmw-xhrv-c9v3, through vite-plus > oxfmt.
+  "tinypool@<2.1.2": ^2.1.2
   # Every package that asks for Vite gets the Vite+ build of it (ADR 0018).
   vite: "npm:@voidzero-dev/vite-plus-core@0.2.9"
 

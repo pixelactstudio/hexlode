@@ -237,7 +237,7 @@ pub(crate) fn file_of(
         return Ok(item.clone());
     }
     let format = item.meta.format;
-    let kept = kept_format(format, &pixels_of(image, context)?);
+    let kept = kept_format(format, &*pixels_of(image, context)?);
     if kept != format {
         warn_kept_format(context, kept);
     }

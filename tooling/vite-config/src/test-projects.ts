@@ -1,6 +1,6 @@
 import type { TestProjectInlineConfiguration } from "vite-plus";
 
-import { browserInstances, browserProvider } from "./test-browser";
+import { browserInstances, browserProvider } from "./test-browser.ts";
 
 type ProjectTestOptions = NonNullable<TestProjectInlineConfiguration["test"]>;
 type BrowserOptions = NonNullable<ProjectTestOptions["browser"]>;

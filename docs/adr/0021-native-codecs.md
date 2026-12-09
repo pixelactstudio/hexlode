@@ -78,7 +78,7 @@ HEIC. Nothing is re-encoded to change metadata.
   Linux, Xcode's Clang on macOS, MSVC on Windows. Static Linux builds for musl need a musl C
   toolchain (for example `musl-gcc` or a `cargo zigbuild` toolchain) so the C objects link. On
   x86_64, rav1e and rav1d build their assembly kernels with NASM, which must be on `PATH`; arm64
-  uses the compiler's own assembler. The crate needs Rust 1.94, which jixel requires.
+  uses the compiler's own assembler. The crate needs Rust 1.98, which avif-decode 3 requires.
 - **macOS.** zune-heic compiles a VideoToolbox path on Apple targets, so the binary links that
   framework. The crate turns the path off at run time, so pixels match the other platforms.
 - **Licences.** jpeg-encoder carries the IJG licence because its code derives from libjpeg, so

@@ -373,7 +373,7 @@ impl Setting {
             || number
                 .values
                 .as_ref()
-                .is_none_or(|values| values.iter().any(|&candidate| candidate == value));
+                .is_none_or(|values| values.contains(&value));
         if !listed {
             return Err("a setting must be one of the listed values");
         }

@@ -3,8 +3,8 @@ name = "hexlode-codecs"
 description = "Native image decoders, encoders and in-place metadata editing for Hexlode."
 version.workspace = true
 edition.workspace = true
-# The JPEG XL encoder needs Rust 1.94; the rest of the workspace builds with 1.85.
-rust-version = "1.94"
+# The AVIF decoder (avif-decode 3) needs Rust 1.98; hexlode-format builds with 1.85.
+rust-version = "1.98"
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

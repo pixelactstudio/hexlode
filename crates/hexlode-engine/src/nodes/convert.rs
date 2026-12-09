@@ -33,7 +33,7 @@ impl Node for Convert {
         let original = self.settings.format == ConvertFormat::Original;
         let format = match self.settings.format.format() {
             Some(format) => format,
-            None => kept_format(own, &pixels_of(image, context)?),
+            None => kept_format(own, &*pixels_of(image, context)?),
         };
         let encoder = self.settings.encoder_for(format).ok_or_else(|| {
             NodeError::new(

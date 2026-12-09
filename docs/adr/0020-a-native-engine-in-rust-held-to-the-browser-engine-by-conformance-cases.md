@@ -52,5 +52,6 @@ the browser registry the same way.
   failing nodes and only the native runner compares failure codes.
 - Rust tests follow Cargo's layout instead of the repository's `__tests__/` folders: unit tests in
   a `#[cfg(test)]` module at the end of each file, integration tests in each crate's `tests/`.
-- The engine, the CLI and the Node-API binding need Rust 1.95 because the WebAssembly host for
-  custom nodes (wasmtime 48) does; `hexlode-format` alone builds with 1.85.
+- The engine, the CLI and the Node-API binding need Rust 1.98 because the codecs' AVIF decoder
+  (avif-decode 3) does, and the WebAssembly host for custom nodes (wasmtime 48) needs 1.95;
+  `hexlode-format` alone builds with 1.85.

@@ -26,16 +26,6 @@ env:
   DO_NOT_TRACK: "1"
   SKIP_ENV_VALIDATION: "1"
   TURBO_TELEMETRY_DISABLED: "1"
-  # Turbo's remote cache is optional: without the token it caches on the runner only.
-  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-  TURBO_TEAM: ${{ secrets.TURBO_TOKEN != '' && vars.TURBO_TEAM || '' }}
-  # Only runs on main write the shared remote cache; every other run, which may run a branch's
-  # code, only reads it.
-  TURBO_CACHE: ${{ github.ref == 'refs/heads/main' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
-  # Runs on main sign what they upload and refuse what is not signed with the key, which no other
-  # run is given. Without the secret, nothing is signed.
-  TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
-  TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
 
 jobs:
   plan:
@@ -219,6 +209,15 @@ jobs:
       needs.autofix.result != 'failure' && needs.autofix.outputs.stop != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # Turbo's remote cache, given only to the jobs that run Turbo. Without the token it caches on the
+    # runner only. Only runs on main write the shared cache and sign what they upload; every other
+    # run, which may run a branch's code, only reads it and is given no signing key.
+    env:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ secrets.TURBO_TOKEN != '' && vars.TURBO_TEAM || '' }}
+      TURBO_CACHE: ${{ github.ref == 'refs/heads/main' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+      TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
     steps:
       - name: Check out repository with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -237,12 +236,15 @@ jobs:
           detect --source=/repo ${LOG_OPTS:+"$LOG_OPTS"}
           --gitleaks-ignore-path=/repo/.gitleaksignore --redact --verbose --no-banner
 
+      # The baseline scan checks the base commit out and back again, so it runs as the runner's
+      # user: files it writes as root would stop the install below from writing to the workspace.
       - name: Static analysis of new findings (Semgrep)
         if: ${{ !cancelled() && needs.plan.outputs.tier == 'full' }}
         env:
           BASELINE: ${{ needs.plan.outputs.base }}
         run: >-
-          docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp
+          -v "$GITHUB_WORKSPACE:/src" -w /src
           -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src
           semgrep/semgrep:1.171.0@sha256:bdf7013b2c3634a487671158da77c554f531742326b543a9464d2adf6c433ac8
           semgrep scan --config p/typescript --config p/owasp-top-ten
@@ -340,6 +342,15 @@ jobs:
     runs-on: ubuntu-24.04
     # The integration suite first builds the native binding in release mode.
     timeout-minutes: ${{ matrix.suite == 'integration' && 50 || 30 }}
+    # Turbo's remote cache, given only to the jobs that run Turbo. Without the token it caches on the
+    # runner only. Only runs on main write the shared cache and sign what they upload; every other
+    # run, which may run a branch's code, only reads it and is given no signing key.
+    env:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ secrets.TURBO_TOKEN != '' && vars.TURBO_TEAM || '' }}
+      TURBO_CACHE: ${{ github.ref == 'refs/heads/main' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+      TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -479,6 +490,15 @@ jobs:
       needs.autofix.result != 'failure' && needs.autofix.outputs.stop != 'true' && needs.plan.outputs.e2e == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    # Turbo's remote cache, given only to the jobs that run Turbo. Without the token it caches on the
+    # runner only. Only runs on main write the shared cache and sign what they upload; every other
+    # run, which may run a branch's code, only reads it and is given no signing key.
+    env:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ secrets.TURBO_TOKEN != '' && vars.TURBO_TEAM || '' }}
+      TURBO_CACHE: ${{ github.ref == 'refs/heads/main' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+      TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
     steps:
       - name: Check out repository with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

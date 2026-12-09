@@ -4,8 +4,8 @@ description = "The hexlode command: runs, checks and lists Hexlode pipelines on 
 # Release Please bumps this version for each CLI release.
 version = "0.1.0"
 edition.workspace = true
-# hexlode-wasm-host, through hexlode-engine, needs Rust 1.95 for wasmtime 48.
-rust-version = "1.95"
+# hexlode-codecs, through hexlode-engine, needs Rust 1.98 for avif-decode 3.
+rust-version = "1.98"
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

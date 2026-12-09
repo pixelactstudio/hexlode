@@ -1,6 +1,6 @@
 import { defineConfig } from "vite-plus";
 
-import { integrationProject, unitProject, type IntegrationProjectOptions } from "./test-projects";
+import { integrationProject, unitProject, type IntegrationProjectOptions } from "./test-projects.ts";
 
 export interface NodeTestOptions {
   /** Adds the integration project, with the setup files of the services it needs. */

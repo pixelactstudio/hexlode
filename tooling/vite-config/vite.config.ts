@@ -1,1 +1,1 @@
-export { default } from "./src/test-node";
+export { default } from "./src/test-node.ts";

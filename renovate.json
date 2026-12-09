@@ -42,30 +42,37 @@
     },
     {
       "matchPackageNames": ["@tanstack/**"],
+      "minimumReleaseAge": "7 days",
       "groupName": "TanStack"
     },
     {
       "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"],
+      "minimumReleaseAge": "7 days",
       "groupName": "React"
     },
     {
       "matchPackageNames": ["better-auth", "@better-auth/**"],
+      "minimumReleaseAge": "7 days",
       "groupName": "Better Auth"
     },
     {
       "matchPackageNames": ["drizzle-orm", "drizzle-kit", "drizzle-zod"],
+      "minimumReleaseAge": "7 days",
       "groupName": "Drizzle"
     },
     {
       "matchPackageNames": ["hono", "@hono/**"],
+      "minimumReleaseAge": "7 days",
       "groupName": "Hono"
     },
     {
       "matchPackageNames": ["testcontainers", "@testcontainers/**"],
+      "minimumReleaseAge": "7 days",
       "groupName": "Testcontainers"
     },
     {
       "matchPackageNames": ["@jsquash/**"],
+      "minimumReleaseAge": "7 days",
       "groupName": "jSquash codecs"
     },
     {
@@ -95,6 +102,7 @@
     {
       "description": "Vite+ moves the whole toolchain (Vitest, Oxlint, Oxfmt, the Vite core), so every update waits for approval; this rule comes after the update-type rules so none of them splits it",
       "matchPackageNames": ["vite", "vite-plus", "@voidzero-dev/**", "vitest", "@vitest/**", "@vitejs/**"],
+      "minimumReleaseAge": "7 days",
       "groupName": "Vite+",
       "dependencyDashboardApproval": true,
       "automerge": false
@@ -102,6 +110,7 @@
     {
       "description": "turbo moves in one PR wherever it is pinned; this rule comes last so no update-type group splits it",
       "matchPackageNames": ["turbo"],
+      "minimumReleaseAge": "7 days",
       "groupName": "turbo"
     }
   ],

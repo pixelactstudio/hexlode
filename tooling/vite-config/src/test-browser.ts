@@ -1,7 +1,7 @@
 import { playwright } from "vite-plus/test/browser-playwright";
 
-import { isChromiumOnly, parseTestBrowsers, type TestBrowser } from "./browsers";
-import { env } from "./env";
+import { isChromiumOnly, parseTestBrowsers, type TestBrowser } from "./browsers.ts";
+import { env } from "./env.ts";
 
 /** The browsers browser-mode tests run in, from `VITEST_BROWSERS`. */
 export const TEST_BROWSERS = parseTestBrowsers(env.VITEST_BROWSERS);

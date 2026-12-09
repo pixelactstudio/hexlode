@@ -108,7 +108,7 @@ struct TextBox {
 
 fn text_box(laid: &Laid, size: u32) -> TextBox {
     let [left, top, right, bottom] = laid.bounds.unwrap_or([0, 0, 0, 0]);
-    let padding = i64::from(size).div_ceil(20) + 1;
+    let padding = i64::from(size.div_ceil(20)) + 1;
     let width = (right - left).max(0) + padding * 2;
     let height = (bottom - top).max(0) + padding * 2;
     TextBox {
