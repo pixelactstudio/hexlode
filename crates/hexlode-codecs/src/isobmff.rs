@@ -97,7 +97,7 @@ pub(crate) fn find<'a>(children: &'a [BoxRange], kind: [u8; 4]) -> Option<&'a Bo
 
 /// The item `pitm` names as the primary image.
 pub(crate) fn primary_item_id(bytes: &[u8], children: &[BoxRange]) -> Option<u32> {
-    let pitm = find(children, b"pitm")?;
+    let pitm = find(children, *b"pitm")?;
     if u8_at(bytes, pitm.start)? == 0 {
         be16(bytes, pitm.start + 4).map(u32::from)
     } else {
@@ -118,7 +118,7 @@ pub(crate) fn read_sized(bytes: &[u8], at: usize, size: u8) -> Option<u64> {
 
 /// An item's properties from `iprp`, in the order `ipma` lists them.
 pub(crate) fn item_properties(bytes: &[u8], children: &[BoxRange], item_id: u32) -> Vec<BoxRange> {
-    let Some(iprp) = find(children, b"iprp") else {
+    let Some(iprp) = find(children, *b"iprp") else {
         return Vec::new();
     };
     let boxes = child_boxes(bytes, iprp.start, iprp.end);

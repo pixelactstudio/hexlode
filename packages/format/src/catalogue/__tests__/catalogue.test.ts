@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { BUILT_IN_NODES, customNodeEntry, isCustomNodeType, NODE_CATALOGUE } from "#/catalogue/index";
-import { ALL_IMAGE_TYPES } from "#/item-types";
+import { ALL_IMAGE_TYPES, typesOf } from "#/item-types";
 
 const SHA = "0123456789abcdef".repeat(4);
 
@@ -43,7 +43,7 @@ describe("node catalogue", () => {
     expect(() => entry?.parseSettings("radius")).toThrow();
     expect(entry?.ports({}).map((port) => port.id)).toEqual(["out"]);
     expect(entry?.accepts({})).toEqual(ALL_IMAGE_TYPES);
-    const png = new Set(["image/png"]);
+    const png = typesOf("image", ["png"]);
     expect(entry?.produces({}, png, "out")).toEqual(png);
   });
 });

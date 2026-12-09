@@ -15,20 +15,18 @@ vi.mock("#/features/runs/engine-runtime", async (importOriginal) => {
     ...original,
     createPreviewWorker: () => {
       if (!previews.refuse) return original.createPreviewWorker();
-      const worker = {
-        onmessage: null as ((event: MessageEvent) => void) | null,
-        onerror: null,
+      const worker = new EventTarget();
+      return Object.assign(worker, {
         postMessage(message: { type: string; requestId: number; name: string }) {
           if (message.type === "sample") previews.samples.push(message.name);
           const data =
             message.type === "sample"
               ? { type: "sample", requestId: message.requestId, error: "Not a sample." }
               : { type: "render", requestId: message.requestId, nodes: [] };
-          queueMicrotask(() => worker.onmessage?.({ data } as MessageEvent));
+          queueMicrotask(() => worker.dispatchEvent(new MessageEvent("message", { data })));
         },
         terminate() {},
-      };
-      return worker as unknown as Worker;
+      }) as unknown as Worker;
     },
   };
 });
