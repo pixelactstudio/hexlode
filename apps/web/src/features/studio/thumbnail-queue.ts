@@ -45,9 +45,11 @@ export function createThumbnailQueue<T>(
     }
   };
 
+  /** Removes and returns the waiting image to draw next. */
+  const take = () => (first === "newest" ? queue.pop() : queue.shift());
+
   const next = () => {
     if (busy || disposed) return;
-    const take = () => (first === "newest" ? queue.pop() : queue.shift());
     let wanted = take();
     while (wanted && (!listeners.get(wanted.key)?.size || drawn.has(wanted.key))) {
       wanted = take();

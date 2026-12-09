@@ -55,6 +55,16 @@ export type HubListQuery = Partial<Pick<HubPipelineListQuery, "q" | "sort" | "cu
 /** The custom node list query the client sends; the API fills in the defaults. */
 export type HubNodeQuery = Partial<Pick<HubNodeListQuery, "q" | "scope" | "cursor" | "limit">>;
 
+/** The Hub path of the pipeline with `slug`. */
+function pipelinePath(slug: string) {
+  return `${HUB_PIPELINES_PATH}/${encodeURIComponent(slug)}`;
+}
+
+/** The Hub path of the custom node with `sha256`. */
+function nodePath(sha256: string) {
+  return `${HUB_NODES_PATH}/${encodeURIComponent(sha256)}`;
+}
+
 function urlOf(baseUrl: string, path: string, query: ApiRequestOptions["query"] = {}) {
   const url = new URL(path, baseUrl);
   for (const [key, value] of Object.entries(query)) {
@@ -135,9 +145,6 @@ export function createApiClient({
     if (!parsed.success) throw invalidResponseError();
     return parsed.data;
   }
-
-  const pipelinePath = (slug: string) => `${HUB_PIPELINES_PATH}/${encodeURIComponent(slug)}`;
-  const nodePath = (sha256: string) => `${HUB_NODES_PATH}/${encodeURIComponent(sha256)}`;
 
   return {
     baseUrl,

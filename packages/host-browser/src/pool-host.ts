@@ -167,6 +167,9 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
     if (signal.aborted) return;
     const entry = await acquire();
     const taskId = createId();
+    // Each dispatch needs its own listener: addEventListener ignores a function already listening,
+    // so a shared one would be removed by the first dispatch to finish while others still run.
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- the identity must be per dispatch.
     const onAbort = () => terminateAll();
     signal.addEventListener("abort", onAbort, { once: true });
     try {

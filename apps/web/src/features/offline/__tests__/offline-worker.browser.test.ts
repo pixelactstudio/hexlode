@@ -59,6 +59,36 @@ async function respond(worker: ReturnType<typeof createOfflineWorker>, request: 
   return result;
 }
 
+/** Build v0 installed and active, with a tab open that loaded it. */
+async function earlierBuildOpen() {
+  const earlier: PrecacheManifest = { version: "v0", urls: ["/assets/codec-0.js"], pages: [] };
+  const net = network({ ...FILES, "/assets/codec-0.js": "codec 0" });
+  const v0 = createOfflineWorker(earlier, { caches, fetch: net.fetch, origin: ORIGIN });
+  await v0.install();
+  await v0.activate();
+  // The deploy replaced build v0, so the server no longer has its files.
+  const files: Record<string, string> = { ...FILES };
+  const tabs = [{ id: "tab-on-v0" }];
+  const worker = createOfflineWorker(MANIFEST, {
+    caches,
+    fetch: network(files).fetch,
+    origin: ORIGIN,
+    clients: async () => tabs,
+  });
+  await worker.install();
+  await worker.activate();
+  return { worker, tabs };
+}
+
+/** Installed the current build, then lost the network. */
+async function installedOffline() {
+  const net = network(FILES);
+  const worker = createOfflineWorker(MANIFEST, { caches, fetch: net.fetch, origin: ORIGIN });
+  await worker.install();
+  net.state.online = false;
+  return worker;
+}
+
 afterEach(async () => {
   for (const name of await caches.keys()) {
     if (name.startsWith(TEST_PREFIX) || name.startsWith("other-")) await caches.delete(name);
@@ -91,27 +121,6 @@ describe("activating", () => {
 });
 
 describe("taking over from an earlier build", () => {
-  /** Build v0 installed and active, with a tab open that loaded it. */
-  async function earlierBuildOpen() {
-    const earlier: PrecacheManifest = { version: "v0", urls: ["/assets/codec-0.js"], pages: [] };
-    const net = network({ ...FILES, "/assets/codec-0.js": "codec 0" });
-    const v0 = createOfflineWorker(earlier, { caches, fetch: net.fetch, origin: ORIGIN });
-    await v0.install();
-    await v0.activate();
-    // The deploy replaced build v0, so the server no longer has its files.
-    const files: Record<string, string> = { ...FILES };
-    const tabs = [{ id: "tab-on-v0" }];
-    const worker = createOfflineWorker(MANIFEST, {
-      caches,
-      fetch: network(files).fetch,
-      origin: ORIGIN,
-      clients: async () => tabs,
-    });
-    await worker.install();
-    await worker.activate();
-    return { worker, tabs };
-  }
-
   it("still gives a tab on the earlier build the parts it loads later", async () => {
     const { worker } = await earlierBuildOpen();
     expect((await caches.keys()).toSorted()).toEqual(["hexlode-app-v0", "hexlode-app-v1", "hexlode-pages-v1"]);
@@ -130,14 +139,6 @@ describe("taking over from an earlier build", () => {
 });
 
 describe("offline", () => {
-  async function installedOffline() {
-    const net = network(FILES);
-    const worker = createOfflineWorker(MANIFEST, { caches, fetch: net.fetch, origin: ORIGIN });
-    await worker.install();
-    net.state.online = false;
-    return worker;
-  }
-
   it("opens a page downloaded on install, before it was ever visited", async () => {
     const worker = await installedOffline();
     const response = await respond(worker, navigation("/compress"));

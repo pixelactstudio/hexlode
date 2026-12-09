@@ -184,6 +184,8 @@ function framed(border: number[] | ((x: number, y: number) => number[])) {
 
 describe("Auto-trim", () => {
   const WHITE = [255, 255, 255, 255];
+  /** A paper-white border that varies between 250 and 255. */
+  const paper = (x: number, y: number) => ((x + y) % 2 === 0 ? [250, 250, 250, 255] : WHITE);
 
   it("removes a plain-colour border", async () => {
     const input = await pngInput("framed.png", framed(WHITE));
@@ -202,8 +204,6 @@ describe("Auto-trim", () => {
   });
 
   it("treats colours within the tolerance as border and keeps padding", async () => {
-    // A paper-white border that varies between 250 and 255.
-    const paper = (x: number, y: number) => ((x + y) % 2 === 0 ? [250, 250, 250, 255] : WHITE);
     const input = await pngInput("framed.png", framed(paper));
     const strict = await run(chain(["auto-trim", { tolerance: 0 }]), [input]);
     expect(await decodeFile(strict.files()[0].bytes)).toMatchObject({ width: 20, height: 10 });
@@ -441,18 +441,25 @@ const quadrants = {
 
 const blackInput = () => pngInput("black.png", solidPixels(200, 100, [0, 0, 0, 255]));
 
-describe("Text watermark", () => {
-  async function watermarked(settings: Record<string, unknown>) {
-    const { files } = await run(chain(["text-watermark", settings]), [await blackInput()]);
-    return decodeFile(files()[0].bytes);
-  }
+/** Runs Text watermark with `settings` on a black image and decodes the result. */
+async function textWatermarked(settings: Record<string, unknown>) {
+  const { files } = await run(chain(["text-watermark", settings]), [await blackInput()]);
+  return decodeFile(files()[0].bytes);
+}
 
+/** Runs Image watermark with `settings` on a black image: the decoded result and the warnings. */
+async function imageWatermarked(settings: Record<string, unknown>) {
+  const result = await run(chain(["image-watermark", settings]), [await blackInput()]);
+  return { image: await decodeFile(result.files()[0].bytes), warnings: result.warnings() };
+}
+
+describe("Text watermark", () => {
   it("places text at the chosen position and leaves the rest alone", async () => {
-    const image = await watermarked({ text: "HEXLODE", colour: "#ffffff", opacity: 100, size: 20 });
+    const image = await textWatermarked({ text: "HEXLODE", colour: "#ffffff", opacity: 100, size: 20 });
     expect(image).toMatchObject({ format: "png", width: 200, height: 100 });
     expect(brightPixels(image, quadrants.bottomRight)).toBeGreaterThan(20);
     expect(brightPixels(image, quadrants.topLeft, 0)).toBe(0);
-    const left = await watermarked({
+    const left = await textWatermarked({
       text: "HEXLODE",
       position: "top-left",
       opacity: 100,
@@ -463,7 +470,7 @@ describe("Text watermark", () => {
   });
 
   it("blends the text by its opacity", async () => {
-    const image = await watermarked({ text: "HEXLODE", colour: "#ffffff", opacity: 50, size: 30 });
+    const image = await textWatermarked({ text: "HEXLODE", colour: "#ffffff", opacity: 50, size: 30 });
     let brightest = 0;
     for (let index = 0; index < image.pixels.data.length; index += 4) {
       brightest = Math.max(brightest, image.pixels.data[index]);
@@ -473,7 +480,7 @@ describe("Text watermark", () => {
   });
 
   it("repeats the text across the image as a tile", async () => {
-    const image = await watermarked({ text: "HEXLODE", opacity: 100, tile: true, size: 12 });
+    const image = await textWatermarked({ text: "HEXLODE", opacity: 100, tile: true, size: 12 });
     for (const area of Object.values(quadrants)) {
       expect(brightPixels(image, area)).toBeGreaterThan(10);
     }
@@ -494,13 +501,8 @@ describe("Image watermark", () => {
     return { name: "logo.png", data: bytesToBase64(bytes), width: 10, height: 10 };
   }
 
-  async function watermarked(settings: Record<string, unknown>) {
-    const result = await run(chain(["image-watermark", settings]), [await blackInput()]);
-    return { image: await decodeFile(result.files()[0].bytes), warnings: result.warnings() };
-  }
-
   it("places the logo scaled to a share of the image width", async () => {
-    const { image } = await watermarked({
+    const { image } = await imageWatermarked({
       logo: await greenLogo(),
       position: "top-left",
       scale: 10,
@@ -515,7 +517,7 @@ describe("Image watermark", () => {
   });
 
   it("keeps a margin from the edge at the chosen position", async () => {
-    const { image } = await watermarked({
+    const { image } = await imageWatermarked({
       logo: await greenLogo(),
       position: "bottom-right",
       scale: 10,
@@ -530,7 +532,7 @@ describe("Image watermark", () => {
   });
 
   it("blends the logo by its opacity", async () => {
-    const { image } = await watermarked({
+    const { image } = await imageWatermarked({
       logo: await greenLogo(),
       position: "top-left",
       scale: 10,

@@ -20,6 +20,17 @@ function fakeRoot() {
   };
 }
 
+/** Runs the inline colour mode script with `stored` in storage and returns the mode it applied. */
+function runColourModeScript(stored: string | null) {
+  const root = fakeRoot();
+  const storage = memoryStorage();
+  if (stored !== null) storage.setItem(COLOUR_MODE_KEY, stored);
+  new Function("localStorage", "document", COLOUR_MODE_SCRIPT)(storage, {
+    documentElement: root,
+  });
+  return root.attributes.get(COLOUR_MODE_ATTRIBUTE);
+}
+
 describe("colour mode", () => {
   it("is dark until the user picks another mode", () => {
     expect(createColourModeStore(memoryStorage(), fakeRoot()).get()).toBe("dark");
@@ -69,18 +80,9 @@ describe("colour mode", () => {
   });
 
   it("applies the stored mode before the page paints", () => {
-    const run = (stored: string | null) => {
-      const root = fakeRoot();
-      const storage = memoryStorage();
-      if (stored !== null) storage.setItem(COLOUR_MODE_KEY, stored);
-      new Function("localStorage", "document", COLOUR_MODE_SCRIPT)(storage, {
-        documentElement: root,
-      });
-      return root.attributes.get(COLOUR_MODE_ATTRIBUTE);
-    };
-    expect(run("light")).toBe("light");
-    expect(run("system")).toBe("system");
-    expect(run(null)).toBe("dark");
-    expect(run("sepia")).toBe("dark");
+    expect(runColourModeScript("light")).toBe("light");
+    expect(runColourModeScript("system")).toBe("system");
+    expect(runColourModeScript(null)).toBe("dark");
+    expect(runColourModeScript("sepia")).toBe("dark");
   });
 });
