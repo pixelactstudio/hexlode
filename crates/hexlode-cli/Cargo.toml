@@ -2,7 +2,7 @@
 name = "hexlode-cli"
 description = "The hexlode command: runs, checks and lists Hexlode pipelines on local files, watches folders, and serves pipelines to agents over MCP."
 # Release Please bumps this version for each CLI release.
-version = "0.1.0"
+version = "0.1.1"
 edition.workspace = true
 # hexlode-codecs, through hexlode-engine, needs Rust 1.98 for avif-decode 3.
 rust-version = "1.98"
