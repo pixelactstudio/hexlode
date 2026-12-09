@@ -380,21 +380,42 @@ mod tests {
     #[test]
     fn custom_node_modules_and_a_hub_can_be_given() {
         let cli = Cli::try_parse_from([
-            "hexlode", "run", "p.hexlode", "a.jpg", "-o", "out", "--custom-node", "glow.wasm",
-            "--custom-node", "blur.wasm", "--hub", "https://api.hexlode.app",
+            "hexlode",
+            "run",
+            "p.hexlode",
+            "a.jpg",
+            "-o",
+            "out",
+            "--custom-node",
+            "glow.wasm",
+            "--custom-node",
+            "blur.wasm",
+            "--hub",
+            "https://api.hexlode.app",
         ])
         .unwrap();
         let Command::Run(args) = &cli.command else {
             panic!("expected run");
         };
-        assert_eq!(args.custom.custom_nodes, [PathBuf::from("glow.wasm"), PathBuf::from("blur.wasm")]);
+        assert_eq!(
+            args.custom.custom_nodes,
+            [PathBuf::from("glow.wasm"), PathBuf::from("blur.wasm")]
+        );
         assert_eq!(args.custom.hub.as_deref(), Some("https://api.hexlode.app"));
-        let cli = Cli::try_parse_from(["hexlode", "validate", "p.hexlode", "--custom-node", "a.wasm"]).unwrap();
+        let cli = Cli::try_parse_from([
+            "hexlode",
+            "validate",
+            "p.hexlode",
+            "--custom-node",
+            "a.wasm",
+        ])
+        .unwrap();
         let Command::Validate(args) = &cli.command else {
             panic!("expected validate");
         };
         assert_eq!(args.custom.custom_nodes, [PathBuf::from("a.wasm")]);
-        let cli = Cli::try_parse_from(["hexlode", "mcp", "--hub", "http://localhost:3001"]).unwrap();
+        let cli =
+            Cli::try_parse_from(["hexlode", "mcp", "--hub", "http://localhost:3001"]).unwrap();
         let Command::Mcp(args) = &cli.command else {
             panic!("expected mcp");
         };

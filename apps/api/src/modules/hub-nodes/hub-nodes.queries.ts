@@ -82,7 +82,10 @@ export async function storedModuleBytesOf(database: Database, ownerId: string): 
 /** Which of these hashes the Hub holds, archived or not, without reading their modules. */
 export async function findNodeHashes(database: Database, hashes: readonly string[]): Promise<Set<string>> {
   if (hashes.length === 0) return new Set();
-  const rows = await database.select({ sha256: hubNode.sha256 }).from(hubNode).where(inArray(hubNode.sha256, [...hashes]));
+  const rows = await database
+    .select({ sha256: hubNode.sha256 })
+    .from(hubNode)
+    .where(inArray(hubNode.sha256, [...hashes]));
   return new Set(rows.map((row) => row.sha256));
 }
 

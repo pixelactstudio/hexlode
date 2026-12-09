@@ -220,7 +220,10 @@ fn validate_native_fails_on_custom_nodes_without_their_module() {
         .unwrap();
     assert_eq!(output.status.code(), Some(3));
     let message = String::from_utf8(output.stderr).unwrap();
-    assert!(message.contains(&format!("custom node blur ({CUSTOM_HASH})")), "{message}");
+    assert!(
+        message.contains(&format!("custom node blur ({CUSTOM_HASH})")),
+        "{message}"
+    );
     assert!(message.contains("--custom-node"), "{message}");
 }
 
@@ -352,7 +355,10 @@ fn run_refuses_custom_nodes_without_their_module_before_writing() {
         .unwrap();
     assert_eq!(output.status.code(), Some(3));
     let message = String::from_utf8(output.stderr).unwrap();
-    assert!(message.contains(&format!("custom node blur ({CUSTOM_HASH})")), "{message}");
+    assert!(
+        message.contains(&format!("custom node blur ({CUSTOM_HASH})")),
+        "{message}"
+    );
     assert!(!out.exists());
 }
 

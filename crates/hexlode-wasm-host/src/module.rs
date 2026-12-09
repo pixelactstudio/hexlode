@@ -260,7 +260,9 @@ fn check_exports(module: &Module, limits: &Limits) -> Result<(), HostError> {
                     limit: limits.max_memory_bytes,
                 });
             }
-            let maximum = memory.maximum().and_then(|pages| pages.checked_mul(PAGE_BYTES));
+            let maximum = memory
+                .maximum()
+                .and_then(|pages| pages.checked_mul(PAGE_BYTES));
             if maximum.is_none_or(|maximum| maximum > ceiling) {
                 return Err(HostError::UnboundedMemory {
                     limit: MAX_MEMORY_BYTES,

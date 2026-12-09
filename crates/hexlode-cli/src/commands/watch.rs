@@ -741,7 +741,12 @@ pub fn command(args: &WatchArgs) -> Result<Exit, Failure> {
     }
     // Custom nodes are loaded once, before watching starts, and serve every run of the session.
     let hub = Hub::from_option(args.custom.hub.as_deref())?;
-    let registry = prepare(&pipeline, &args.custom.custom_nodes, hub.as_ref(), COMMAND_LINE_HINT)?;
+    let registry = prepare(
+        &pipeline,
+        &args.custom.custom_nodes,
+        hub.as_ref(),
+        COMMAND_LINE_HINT,
+    )?;
     let engine = Engine::new(registry);
     let (root, output, excluded) = folders(args)?;
     let inputs = InputRules::new(&args.globs, None, usize::MAX)?;

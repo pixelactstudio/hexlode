@@ -282,9 +282,7 @@ fn mcp_lists_checks_runs_and_inspects_inside_the_allowed_folder() {
 
 /// Files, then the custom node with this SHA-256, then Output.
 fn custom_pipeline(sha256: &str) -> String {
-    let node = |id: &str, node_type: &str| {
-        json!({ "id": id, "type": node_type, "settings": {}, "position": { "x": 0, "y": 0 } })
-    };
+    let node = |id: &str, node_type: &str| json!({ "id": id, "type": node_type, "settings": {}, "position": { "x": 0, "y": 0 } });
     json!({
         "format": "hexlode-pipeline",
         "version": 2,
@@ -305,7 +303,10 @@ fn custom_pipeline(sha256: &str) -> String {
 fn mcp_runs_custom_nodes_from_modules_inside_the_allowed_folder() {
     let allowed = TempDir::new().unwrap();
     let outside = TempDir::new().unwrap();
-    let module = wat::parse_str(include_str!("../../hexlode-engine/tests/fixtures/invert.wat")).unwrap();
+    let module = wat::parse_str(include_str!(
+        "../../hexlode-engine/tests/fixtures/invert.wat"
+    ))
+    .unwrap();
     let sha256 = sha256_hex(&module);
     let inside = allowed.path().join("invert.wasm");
     fs::write(&inside, &module).unwrap();
@@ -325,9 +326,18 @@ fn mcp_runs_custom_nodes_from_modules_inside_the_allowed_folder() {
     client.send(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }));
 
     let validation = client.call("validate_pipeline", json!({ "pipeline": pipeline }));
-    assert_eq!(validation["structuredContent"]["missingCustomNodes"][0]["sha256"], sha256.as_str());
-    let validation = client.call("validate_pipeline", json!({ "pipeline": pipeline, "customNodes": [text(&inside)] }));
-    assert_eq!(validation["structuredContent"]["missingCustomNodes"], json!([]));
+    assert_eq!(
+        validation["structuredContent"]["missingCustomNodes"][0]["sha256"],
+        sha256.as_str()
+    );
+    let validation = client.call(
+        "validate_pipeline",
+        json!({ "pipeline": pipeline, "customNodes": [text(&inside)] }),
+    );
+    assert_eq!(
+        validation["structuredContent"]["missingCustomNodes"],
+        json!([])
+    );
 
     // The server was started without --hub, so a module not given is missing.
     let out = allowed.path().join("out");
@@ -336,7 +346,10 @@ fn mcp_runs_custom_nodes_from_modules_inside_the_allowed_folder() {
         json!({ "pipeline": pipeline, "inputs": [text(&photo)], "output": text(&out) }),
     );
     assert_eq!(missing["isError"], true);
-    assert_eq!(missing["structuredContent"]["error"]["code"], "custom_node_missing");
+    assert_eq!(
+        missing["structuredContent"]["error"]["code"],
+        "custom_node_missing"
+    );
     let escape = client.call(
         "run_pipeline",
         json!({
@@ -346,7 +359,10 @@ fn mcp_runs_custom_nodes_from_modules_inside_the_allowed_folder() {
             "customNodes": [text(&outside.path().join("invert.wasm"))],
         }),
     );
-    assert_eq!(escape["structuredContent"]["error"]["code"], "path_not_allowed");
+    assert_eq!(
+        escape["structuredContent"]["error"]["code"],
+        "path_not_allowed"
+    );
     assert!(!out.exists());
 
     let run = client.call(
@@ -354,9 +370,16 @@ fn mcp_runs_custom_nodes_from_modules_inside_the_allowed_folder() {
         json!({ "pipeline": pipeline, "inputs": [text(&photo)], "output": text(&out), "customNodes": [text(&inside)] }),
     );
     assert_eq!(run["isError"], false, "{run}");
-    let delivered = PathBuf::from(run["structuredContent"]["delivered"][0]["path"].as_str().unwrap());
+    let delivered = PathBuf::from(
+        run["structuredContent"]["delivered"][0]["path"]
+            .as_str()
+            .unwrap(),
+    );
     let decoded = inspect_file(&fs::read(&delivered).unwrap(), &ItemLimits::default()).unwrap();
-    assert_eq!((decoded.format, decoded.width, decoded.height), (ItemFormat::Png, 48, 32));
+    assert_eq!(
+        (decoded.format, decoded.width, decoded.height),
+        (ItemFormat::Png, 48, 32)
+    );
     // Red on the left half becomes cyan.
     let left = decoded.pixels.pixel(4, 16).unwrap();
     assert!(left[0] <= 2 && left[1] >= 253 && left[2] >= 253, "{left:?}");

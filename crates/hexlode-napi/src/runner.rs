@@ -76,31 +76,39 @@ pub fn native_node_types() -> Vec<String> {
 
 /// The built-in nodes and the custom nodes the pipeline uses, loaded from the modules given.
 /// Modules the pipeline does not use are not compiled.
-fn registry_for(pipeline: &ValidPipeline, modules: Vec<ModuleFile>) -> Result<Registry, BoundaryError> {
+fn registry_for(
+    pipeline: &ValidPipeline,
+    modules: Vec<ModuleFile>,
+) -> Result<Registry, BoundaryError> {
     let used = used_custom_nodes(pipeline);
     if used.is_empty() {
         return Ok(Registry::builtin());
     }
-    let host = shared_host().map_err(|error| BoundaryError::new(codes::INTERNAL, error.to_string()))?;
+    let host =
+        shared_host().map_err(|error| BoundaryError::new(codes::INTERNAL, error.to_string()))?;
     let mut custom = CustomNodes::new(host);
     for module in modules {
         let Some(node) = used.iter().find(|node| node.sha256 == module.sha256) else {
             continue;
         };
-        custom.load(&module.sha256, &module.bytes).map_err(|error| {
-            BoundaryError::new(
-                codes::INVALID_CUSTOM_NODE,
-                format!(
-                    "{}: The custom node {} ({}) cannot run: {error}.",
-                    error.code(),
-                    node.id,
-                    node.sha256
-                ),
-            )
-        })?;
+        custom
+            .load(&module.sha256, &module.bytes)
+            .map_err(|error| {
+                BoundaryError::new(
+                    codes::INVALID_CUSTOM_NODE,
+                    format!(
+                        "{}: The custom node {} ({}) cannot run: {error}.",
+                        error.code(),
+                        node.id,
+                        node.sha256
+                    ),
+                )
+            })?;
     }
     custom.check(pipeline).map_err(|refusal| match refusal {
-        CustomNodeRefusal::Missing(_) => BoundaryError::new(codes::CUSTOM_NODE_MISSING, refusal.to_string()),
+        CustomNodeRefusal::Missing(_) => {
+            BoundaryError::new(codes::CUSTOM_NODE_MISSING, refusal.to_string())
+        }
         CustomNodeRefusal::Settings { .. } => BoundaryError::new(
             codes::INVALID_PIPELINE,
             format!("{refusal} ({})", refusal.code()),
@@ -174,8 +182,16 @@ pub fn run(
     options: &CheckedOptions,
 ) -> Result<RunOutcome, BoundaryError> {
     check_pipeline_size(pipeline_json.len())?;
-    check_files(files.iter().map(|file| (file.name.as_str(), file.bytes.len())))?;
-    check_modules(modules.iter().map(|module| (module.sha256.as_str(), module.bytes.len())))?;
+    check_files(
+        files
+            .iter()
+            .map(|file| (file.name.as_str(), file.bytes.len())),
+    )?;
+    check_modules(
+        modules
+            .iter()
+            .map(|module| (module.sha256.as_str(), module.bytes.len())),
+    )?;
     let pipeline = PipelineFile::import(pipeline_json).map_err(|error| invalid_pipeline(&error))?;
     let missing: Vec<String> = Registry::builtin()
         .missing(&pipeline)
@@ -224,7 +240,9 @@ pub fn run(
     let report = engine
         .run(&pipeline, &sources, &store, &run_options, &ignore_events)
         .map_err(|error| match error {
-            RunError::MissingCustomNodes(_) => BoundaryError::new(codes::CUSTOM_NODE_MISSING, error.to_string()),
+            RunError::MissingCustomNodes(_) => {
+                BoundaryError::new(codes::CUSTOM_NODE_MISSING, error.to_string())
+            }
             other => BoundaryError::new(codes::INTERNAL, other.to_string()),
         })?;
     drop(sources);
@@ -342,7 +360,10 @@ mod tests {
     fn resize_then_convert_delivers_decodable_files_of_the_new_size_and_format() {
         let outcome = run(
             &resize_then_convert(),
-            vec![file("photo.jpg", PHOTO_JPG), file("trip/photo.png", PHOTO_PNG)],
+            vec![
+                file("photo.jpg", PHOTO_JPG),
+                file("trip/photo.png", PHOTO_PNG),
+            ],
             Vec::new(),
             &options(),
         )
@@ -375,8 +396,18 @@ mod tests {
             ]),
             &json!([link("a", "files", "first"), link("b", "files", "second")]),
         );
-        let outcome = run(&text, vec![file("photo.png", PHOTO_PNG)], Vec::new(), &options()).unwrap();
-        let mut paths: Vec<&str> = outcome.outputs.iter().map(|output| output.path.as_str()).collect();
+        let outcome = run(
+            &text,
+            vec![file("photo.png", PHOTO_PNG)],
+            Vec::new(),
+            &options(),
+        )
+        .unwrap();
+        let mut paths: Vec<&str> = outcome
+            .outputs
+            .iter()
+            .map(|output| output.path.as_str())
+            .collect();
         paths.sort_unstable();
         assert_eq!(paths, ["first/photo.png", "second/photo.png"]);
         assert!(outcome.outputs.iter().all(|output| output.format == "png"));
@@ -422,16 +453,34 @@ mod tests {
         let text = custom_pipeline(&invert.sha256, json!({}));
         // Another module does not stand in for the one the pipeline needs.
         let other = module(b"\0asm\x01\0\0\0".to_vec());
-        let error = run(&text, vec![file("not-an-image.png", b"hello")], vec![other], &options()).unwrap_err();
+        let error = run(
+            &text,
+            vec![file("not-an-image.png", b"hello")],
+            vec![other],
+            &options(),
+        )
+        .unwrap_err();
         assert_eq!(error.code, codes::CUSTOM_NODE_MISSING);
-        assert!(error.message.contains(&format!("{HUB_ID} ({})", invert.sha256)), "{}", error.message);
+        assert!(
+            error
+                .message
+                .contains(&format!("{HUB_ID} ({})", invert.sha256)),
+            "{}",
+            error.message
+        );
     }
 
     #[test]
     fn custom_nodes_run_from_the_modules_given() {
         let invert = module(invert());
         let text = custom_pipeline(&invert.sha256, json!({ "mix": 100 }));
-        let outcome = run(&text, vec![file("photo.png", PHOTO_PNG)], vec![invert], &options()).unwrap();
+        let outcome = run(
+            &text,
+            vec![file("photo.png", PHOTO_PNG)],
+            vec![invert],
+            &options(),
+        )
+        .unwrap();
         assert_eq!(outcome.status, "complete");
         assert!(outcome.failures.is_empty(), "{:?}", outcome.failures);
         assert_eq!(outcome.outputs.len(), 1);
@@ -441,8 +490,14 @@ mod tests {
         assert_eq!((decoded.width, decoded.height), (48, 32));
         let left = decoded.pixels.pixel(4, 16).unwrap();
         let right = decoded.pixels.pixel(44, 16).unwrap();
-        assert!(left[0] <= 2 && left[1] >= 253 && left[2] >= 253 && left[3] == 255, "{left:?}");
-        assert!(right[0] >= 253 && right[1] >= 253 && right[2] <= 2, "{right:?}");
+        assert!(
+            left[0] <= 2 && left[1] >= 253 && left[2] >= 253 && left[3] == 255,
+            "{left:?}"
+        );
+        assert!(
+            right[0] >= 253 && right[1] >= 253 && right[2] <= 2,
+            "{right:?}"
+        );
     }
 
     #[test]
@@ -455,10 +510,19 @@ mod tests {
             sha256: sha256.clone(),
             bytes: b"\0asm\x01\0\0\0".to_vec(),
         };
-        let error = run(&custom_pipeline(&sha256, json!({})), vec![file("a.png", PHOTO_PNG)], vec![wrong], &options())
-            .unwrap_err();
+        let error = run(
+            &custom_pipeline(&sha256, json!({})),
+            vec![file("a.png", PHOTO_PNG)],
+            vec![wrong],
+            &options(),
+        )
+        .unwrap_err();
         assert_eq!(error.code, codes::INVALID_CUSTOM_NODE);
-        assert!(error.message.starts_with("hash_mismatch: "), "{}", error.message);
+        assert!(
+            error.message.starts_with("hash_mismatch: "),
+            "{}",
+            error.message
+        );
 
         // Bytes that are not WebAssembly.
         let broken = module(b"not WebAssembly".to_vec());
@@ -470,13 +534,26 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(error.code, codes::INVALID_CUSTOM_NODE);
-        assert!(error.message.starts_with("invalid_module: "), "{}", error.message);
+        assert!(
+            error.message.starts_with("invalid_module: "),
+            "{}",
+            error.message
+        );
 
         // Settings the manifest refuses: `mix` runs from 0 to 100.
-        let error = run(&custom_pipeline(&sha256, json!({ "mix": 101 })), vec![file("a.png", PHOTO_PNG)], vec![invert], &options())
-            .unwrap_err();
+        let error = run(
+            &custom_pipeline(&sha256, json!({ "mix": 101 })),
+            vec![file("a.png", PHOTO_PNG)],
+            vec![invert],
+            &options(),
+        )
+        .unwrap_err();
         assert_eq!(error.code, codes::INVALID_PIPELINE);
-        assert!(error.message.ends_with("(bad_settings)"), "{}", error.message);
+        assert!(
+            error.message.ends_with("(bad_settings)"),
+            "{}",
+            error.message
+        );
     }
 
     #[test]
@@ -501,8 +578,13 @@ mod tests {
 
     #[test]
     fn damaged_pipelines_are_refused_with_the_format_code() {
-        let error = run("{\"format\":\"hexlode-pipeline\"", vec![file("a.png", PHOTO_PNG)], Vec::new(), &options())
-            .unwrap_err();
+        let error = run(
+            "{\"format\":\"hexlode-pipeline\"",
+            vec![file("a.png", PHOTO_PNG)],
+            Vec::new(),
+            &options(),
+        )
+        .unwrap_err();
         assert_eq!(error.code, codes::INVALID_PIPELINE);
         assert!(
             error.message.contains("not_pipeline_file"),
@@ -531,19 +613,38 @@ mod tests {
             max_pixels: 1_535,
             ..options()
         };
-        let error = run(&resize_then_convert(), vec![file("a.png", PHOTO_PNG)], Vec::new(), &small).unwrap_err();
+        let error = run(
+            &resize_then_convert(),
+            vec![file("a.png", PHOTO_PNG)],
+            Vec::new(),
+            &small,
+        )
+        .unwrap_err();
         assert_eq!(error.code, codes::IMAGE_TOO_LARGE);
         let exact = CheckedOptions {
             max_pixels: 1_536,
             ..options()
         };
-        assert!(run(&resize_then_convert(), vec![file("a.png", PHOTO_PNG)], Vec::new(), &exact).is_ok());
+        assert!(
+            run(
+                &resize_then_convert(),
+                vec![file("a.png", PHOTO_PNG)],
+                Vec::new(),
+                &exact
+            )
+            .is_ok()
+        );
     }
 
     #[test]
     fn unsafe_names_are_refused_even_when_called_directly() {
-        let error = run(&resize_then_convert(), vec![file("../a.png", PHOTO_PNG)], Vec::new(), &options())
-            .unwrap_err();
+        let error = run(
+            &resize_then_convert(),
+            vec![file("../a.png", PHOTO_PNG)],
+            Vec::new(),
+            &options(),
+        )
+        .unwrap_err();
         assert_eq!(error.code, codes::INVALID_FILE_NAME);
     }
 
@@ -555,7 +656,13 @@ mod tests {
         }
         // Custom nodes are listed once, as `custom`: they run when their module is given.
         assert_eq!(types.last().map(String::as_str), Some("custom"));
-        assert_eq!(types.iter().filter(|known| known.starts_with("custom")).count(), 1);
+        assert_eq!(
+            types
+                .iter()
+                .filter(|known| known.starts_with("custom"))
+                .count(),
+            1
+        );
         // Every other type listed is one the built-in registry implements.
         let registry = Registry::builtin();
         for node_type in &types[..types.len() - 1] {

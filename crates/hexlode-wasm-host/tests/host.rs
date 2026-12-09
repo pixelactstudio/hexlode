@@ -601,7 +601,10 @@ fn a_memory_without_a_maximum_of_at_most_512_mb_is_rejected_when_it_loads() {
         memory: r#"(memory (export "memory") 8)"#.to_owned(),
         ..Parts::default()
     };
-    assert_eq!(load_error(&parts, &limits), HostError::OutOfMemory { limit: 4 * PAGE });
+    assert_eq!(
+        load_error(&parts, &limits),
+        HostError::OutOfMemory { limit: 4 * PAGE }
+    );
 }
 
 #[test]

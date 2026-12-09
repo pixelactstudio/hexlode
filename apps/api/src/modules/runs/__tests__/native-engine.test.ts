@@ -21,10 +21,12 @@ describe("nativeRefusalOf", () => {
   });
 
   it("keeps the host's code at the start of a custom node refusal's message", () => {
-    expect(nativeRefusalOf(new Error("invalid_custom_node: hash_mismatch: The custom node a (b) cannot run."))).toEqual({
-      code: "invalid_custom_node",
-      message: "hash_mismatch: The custom node a (b) cannot run.",
-    });
+    expect(nativeRefusalOf(new Error("invalid_custom_node: hash_mismatch: The custom node a (b) cannot run."))).toEqual(
+      {
+        code: "invalid_custom_node",
+        message: "hash_mismatch: The custom node a (b) cannot run.",
+      },
+    );
   });
 
   it("answers null for unknown codes and for anything that is not a refusal", () => {

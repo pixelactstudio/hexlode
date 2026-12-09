@@ -224,7 +224,10 @@ pub fn check_files<'a>(
 }
 
 fn is_sha256(text: &str) -> bool {
-    text.len() == 64 && text.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+    text.len() == 64
+        && text
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 /// Checks the custom node modules before their bytes are copied: their count, and each one's
@@ -434,22 +437,38 @@ mod tests {
         let sha = "ab".repeat(32);
         let other = "cd".repeat(32);
         assert_eq!(check_modules(std::iter::empty()), Ok(()));
-        assert_eq!(check_modules([(sha.as_str(), 10), (other.as_str(), MAX_MODULE_FILE_BYTES)].into_iter()), Ok(()));
+        assert_eq!(
+            check_modules(
+                [(sha.as_str(), 10), (other.as_str(), MAX_MODULE_FILE_BYTES)].into_iter()
+            ),
+            Ok(())
+        );
 
-        let hashes: Vec<String> = (0..=MAX_MODULES).map(|index| format!("{index:064x}")).collect();
+        let hashes: Vec<String> = (0..=MAX_MODULES)
+            .map(|index| format!("{index:064x}"))
+            .collect();
         let many: Vec<(&str, usize)> = hashes.iter().map(|hash| (hash.as_str(), 1)).collect();
-        assert_eq!(check_modules(many.into_iter()).unwrap_err().code, codes::INVALID_CUSTOM_NODES);
+        assert_eq!(
+            check_modules(many.into_iter()).unwrap_err().code,
+            codes::INVALID_CUSTOM_NODES
+        );
 
         let upper = "AB".repeat(32);
         let short = "ab".repeat(31);
         for bad in [upper.as_str(), short.as_str(), "", "../etc/passwd"] {
             let error = check_modules([(sha.as_str(), 1), (bad, 1)].into_iter()).unwrap_err();
             assert_eq!(error.code, codes::INVALID_CUSTOM_NODES, "{bad}");
-            assert!(error.message.starts_with("Custom node module 1 "), "{}", error.message);
+            assert!(
+                error.message.starts_with("Custom node module 1 "),
+                "{}",
+                error.message
+            );
         }
-        let repeated = check_modules([(sha.as_str(), 1), (sha.as_str(), 2)].into_iter()).unwrap_err();
+        let repeated =
+            check_modules([(sha.as_str(), 1), (sha.as_str(), 2)].into_iter()).unwrap_err();
         assert!(repeated.message.contains("repeats"), "{}", repeated.message);
-        let large = check_modules([(sha.as_str(), MAX_MODULE_FILE_BYTES + 1)].into_iter()).unwrap_err();
+        let large =
+            check_modules([(sha.as_str(), MAX_MODULE_FILE_BYTES + 1)].into_iter()).unwrap_err();
         assert_eq!(large.code, codes::INVALID_CUSTOM_NODES);
     }
 
