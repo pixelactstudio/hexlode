@@ -50,6 +50,7 @@ import {
 } from "@hexlode/host-browser";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
+// oxlint-disable-next-line unicorn/require-post-message-target-origin -- A worker posts to its page, which takes no target origin.
 const post = (message: PreviewResponse) => scope.postMessage(message);
 const cache = createMemoryStepCache({ budgetBytes: PREVIEW_CACHE_BUDGET_BYTES });
 const thumbnails = new Map<string, Blob>();
@@ -325,7 +326,7 @@ async function pumpView() {
 
 let sampleQueue = Promise.resolve();
 
-scope.onmessage = (event: MessageEvent<unknown>) => {
+scope.addEventListener("message", (event: MessageEvent<unknown>) => {
   if (!fromOwnerPage(event, scope)) return;
   const parsed = previewRequestSchema.safeParse(event.data);
   if (!parsed.success) return;
@@ -376,4 +377,4 @@ scope.onmessage = (event: MessageEvent<unknown>) => {
       });
     }
   });
-};
+});

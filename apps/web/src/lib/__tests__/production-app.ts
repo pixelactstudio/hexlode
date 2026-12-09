@@ -29,8 +29,8 @@ export interface ProductionApp {
   base: string;
   context: BrowserContext;
   /** Opens a page in the app's browser context. */
-  open(path: string): Promise<Page>;
-  close(): Promise<void>;
+  open: (path: string) => Promise<Page>;
+  close: () => Promise<void>;
 }
 
 export interface ProductionAppOptions {

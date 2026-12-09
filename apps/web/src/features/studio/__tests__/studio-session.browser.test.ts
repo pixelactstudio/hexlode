@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { chain, decodeFile, fixtureBytes, unzip } from "@hexlode/core/testing";
 import { productRegistry } from "@hexlode/core/nodes";
+import type * as EngineRuntimeModule from "#/features/runs/engine-runtime";
 import { PREVIEW_DEBOUNCE_MS } from "#/features/studio/constants";
 import { createStudioSession, type StudioSession } from "#/features/studio/studio-session";
 
@@ -9,7 +10,7 @@ import { createStudioSession, type StudioSession } from "#/features/studio/studi
 const previews = vi.hoisted(() => ({ refuse: false, samples: [] as string[] }));
 
 vi.mock("#/features/runs/engine-runtime", async (importOriginal) => {
-  const original = await importOriginal<typeof import("#/features/runs/engine-runtime")>();
+  const original = await importOriginal<typeof EngineRuntimeModule>();
   return {
     ...original,
     createPreviewWorker: () => {

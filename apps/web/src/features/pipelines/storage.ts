@@ -11,9 +11,9 @@ import { savedPipelinesSchema } from "#/features/pipelines/validators";
 import { createId } from "@hexlode/core/engine";
 
 export interface KeyValueStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+  removeItem: (key: string) => void;
 }
 
 /** The browser has no room left in local storage for the saved pipelines. */

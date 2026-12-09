@@ -11,18 +11,18 @@ export interface ModuleCache {
 
 function settle<T>(request: IDBRequest<T>) {
   return new Promise<T>((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB failed."));
+    request.addEventListener("success", () => resolve(request.result));
+    request.addEventListener("error", () => reject(request.error ?? new Error("IndexedDB failed.")));
   });
 }
 
 function openDatabase(factory: IDBFactory) {
   const request = factory.open(MODULE_CACHE_DATABASE, MODULE_CACHE_VERSION);
-  request.onupgradeneeded = () => {
+  request.addEventListener("upgradeneeded", () => {
     if (!request.result.objectStoreNames.contains(MODULE_CACHE_STORE)) {
       request.result.createObjectStore(MODULE_CACHE_STORE);
     }
-  };
+  });
   return settle(request);
 }
 
@@ -56,9 +56,9 @@ export function createIndexedDbModuleCache(factory: IDBFactory | null = globalTh
         const transaction = db.transaction(MODULE_CACHE_STORE, "readwrite");
         transaction.objectStore(MODULE_CACHE_STORE).put(bytes, sha256);
         await new Promise<void>((resolve, reject) => {
-          transaction.oncomplete = () => resolve();
-          transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB failed."));
-          transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB aborted."));
+          transaction.addEventListener("complete", () => resolve());
+          transaction.addEventListener("error", () => reject(transaction.error ?? new Error("IndexedDB failed.")));
+          transaction.addEventListener("abort", () => reject(transaction.error ?? new Error("IndexedDB aborted.")));
         });
       } catch {
         // A full or blocked store only means the module is downloaded again next time.

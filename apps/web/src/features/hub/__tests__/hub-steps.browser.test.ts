@@ -42,7 +42,7 @@ describe("the steps of a Hub pipeline", () => {
   });
 
   it("shows a manifest’s name and description as text, never as markup", async () => {
-    const hostile = '<img src="x" onerror="window.__hubXss = true">Glow';
+    const hostile = '<img src="x" onerror="window.hexlodeHubXss = true">Glow';
     const api = mockApi([
       {
         method: "GET",
@@ -54,6 +54,6 @@ describe("the steps of a Hub pipeline", () => {
     await vi.waitFor(() => expect(container.textContent).toContain(hostile), WAIT);
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
-    expect((window as { __hubXss?: boolean }).__hubXss).toBeUndefined();
+    expect((window as { hexlodeHubXss?: boolean }).hexlodeHubXss).toBeUndefined();
   });
 });

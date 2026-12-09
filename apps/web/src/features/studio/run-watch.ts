@@ -28,8 +28,8 @@ export interface NodeActivity {
 }
 
 interface RunSource {
-  getState(): { running: boolean; stats: RunSnapshot };
-  subscribe(listener: () => void): () => void;
+  getState: () => { running: boolean; stats: RunSnapshot };
+  subscribe: (listener: () => void) => () => void;
 }
 
 const QUIET: ConnectionFlow = { active: false, rate: 0, items: 0 };

@@ -216,6 +216,7 @@ function ImageStage({
       : state.split;
 
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- The application role marks a surface whose pointer gestures the page handles; the toolbar zooms and fits from the keyboard.
     <div
       ref={setViewport}
       role="application"

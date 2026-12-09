@@ -7,8 +7,8 @@ import type { AutopilotRule } from "#/features/autopilot/types";
 function deleteDatabase() {
   return new Promise<void>((resolve, reject) => {
     const request = indexedDB.deleteDatabase(AUTOPILOT_DB);
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error ?? new Error("Not deleted"));
+    request.addEventListener("success", () => resolve());
+    request.addEventListener("error", () => reject(request.error ?? new Error("Not deleted")));
   });
 }
 

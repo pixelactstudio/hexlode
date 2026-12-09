@@ -52,7 +52,7 @@ async function bundleWorker(entry: string, manifest: PrecacheManifest) {
     logLevel: "warn",
     publicDir: false,
     resolve: { tsconfigPaths: true },
-    define: { __HEXLODE_PRECACHE__: JSON.stringify(manifest) },
+    define: { HEXLODE_PRECACHE_MANIFEST: JSON.stringify(manifest) },
     build: {
       write: false,
       minify: true,

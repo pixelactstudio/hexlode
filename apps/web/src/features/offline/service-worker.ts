@@ -7,11 +7,11 @@
 import type { PrecacheManifest } from "#/features/offline/worker";
 import { createOfflineWorker } from "#/features/offline/worker";
 
-declare const __HEXLODE_PRECACHE__: PrecacheManifest;
+declare const HEXLODE_PRECACHE_MANIFEST: PrecacheManifest;
 
 const scope = self as unknown as ServiceWorkerGlobalScope;
 
-const offline = createOfflineWorker(__HEXLODE_PRECACHE__, {
+const offline = createOfflineWorker(HEXLODE_PRECACHE_MANIFEST, {
   caches: scope.caches,
   fetch: (input, init) => scope.fetch(input, init),
   origin: scope.location.origin,

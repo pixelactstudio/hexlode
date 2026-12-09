@@ -10,6 +10,7 @@ import { type ThumbnailRequest, type ThumbnailResponse, thumbnailRequestSchema }
 import { displayBlob, fromOwnerPage } from "@hexlode/host-browser";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
+// oxlint-disable-next-line unicorn/require-post-message-target-origin -- A worker posts to its page, which takes no target origin.
 const post = (message: ThumbnailResponse) => scope.postMessage(message);
 let queue = Promise.resolve();
 
@@ -23,9 +24,9 @@ async function draw({ id, file, name, edge }: ThumbnailRequest) {
   }
 }
 
-scope.onmessage = (event: MessageEvent<unknown>) => {
+scope.addEventListener("message", (event: MessageEvent<unknown>) => {
   if (!fromOwnerPage(event, scope)) return;
   const parsed = thumbnailRequestSchema.safeParse(event.data);
   if (!parsed.success) return;
   queue = queue.then(() => draw(parsed.data));
-};
+});

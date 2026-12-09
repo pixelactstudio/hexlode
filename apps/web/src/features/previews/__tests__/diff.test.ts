@@ -27,7 +27,7 @@ describe("pixel diff", () => {
         2,
       ),
     );
-    expect([...diff.pixels.data]).toEqual(new Array(8).fill(0));
+    expect([...diff.pixels.data]).toEqual(Array.from({ length: 8 }, () => 0));
     expect(diff).toMatchObject({ changed: 0, total: 2, max: 0 });
   });
 

@@ -11,9 +11,9 @@ import { stripUrlFragments } from "#/features/usage/scrub";
 import type { PublicConfig } from "#/features/usage/types";
 
 export interface PostHogLike {
-  init(key: string, options: Record<string, unknown>): unknown;
-  capture(event: string, properties: Record<string, unknown>): unknown;
-  register(properties: Record<string, unknown>): unknown;
+  init: (key: string, options: Record<string, unknown>) => unknown;
+  capture: (event: string, properties: Record<string, unknown>) => unknown;
+  register: (properties: Record<string, unknown>) => unknown;
 }
 
 export const POSTHOG_OPTIONS = {

@@ -17,7 +17,7 @@ export function useRunState(controller: RunController) {
 }
 
 /** A controller that lives as long as the component. */
-export function useController<T extends { dispose(): void }>(create: () => T) {
+export function useController<T extends { dispose: () => void }>(create: () => T) {
   const [value] = useState(create);
   useEffect(() => () => value.dispose(), [value]);
   return value;

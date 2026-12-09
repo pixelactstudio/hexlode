@@ -141,7 +141,7 @@ export const hexlodeTheme = defineTheme({
     //                       destructive button bg. Dark mode uses an alpha
     //                       overlay rather than a solid T20 tinted bg so
     //                       the surface composes onto whatever sits behind
-    //                       it (body, card, popover) rather than reading
+    //                       the body, a card or a popover, rather than reading
     //                       as a hard colored panel.
     //
     //   24% alpha = '3D' suffix. Hue values match --color-icon-{X} dark
