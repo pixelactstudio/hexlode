@@ -79,6 +79,13 @@ peerDependencyRules:
     vite: "*"
 
 linkWorkspacePackages: true
+# Bun's types stay out of the hidden hoisted folder. srvx, under the web app's server, imports
+# "bun" in its declarations, and TypeScript would find the API's @types/bun there, whose globals
+# replace the DOM's fetch in the web app's type check. Only the API uses them, as its own dependency.
+hoistPattern:
+  - "*"
+  - "!@types/bun"
+  - "!bun-types"
 
 minimumReleaseAge: 10080
 
