@@ -1,8 +1,8 @@
 import { ELSE_PORT, filterEntry, type FilterRule } from "@hexlode/format";
-import type { ImageFormat, ItemMeta } from "#/engine/types";
-import { asImage, codecsOf, pixelsOf } from "#/images/image-item";
-import { displaySize, hasTransparency } from "#/images/pixel-ops";
-import { defineNode } from "#/nodes/define-node";
+import type { ImageFormat, ItemMeta } from "../../engine/types";
+import { asImage, codecsOf, pixelsOf } from "../../images/image-item";
+import { displaySize, hasTransparency } from "../../images/pixel-ops";
+import { defineNode } from "../define-node";
 
 function matchesFromMeta(rule: FilterRule, meta: ItemMeta): boolean | null {
   const size = displaySize(meta);

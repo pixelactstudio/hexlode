@@ -2,12 +2,12 @@
  * Predicts the work of a run before it starts: how many items decode and encode, which skip, what
  * the step cache already holds, and roughly how long it takes on this device.
  */
-import { createFlowPlan } from "#/engine/flow";
+import { createFlowPlan } from "./flow";
 import { itemType } from "@hexlode/format";
-import { entryKey, outputKey } from "#/engine/keys";
-import type { StepCacheEntry } from "#/engine/step-cache";
-import type { ImageFormat, ItemMeta, NodeRegistry, Pipeline } from "#/engine/types";
-import { DECODE_MS_PER_MEGAPIXEL, megapixels } from "#/engine/cost";
+import { entryKey, outputKey } from "./keys";
+import type { StepCacheEntry } from "./step-cache";
+import type { ImageFormat, ItemMeta, NodeRegistry, Pipeline } from "./types";
+import { DECODE_MS_PER_MEGAPIXEL, megapixels } from "./cost";
 
 export interface EstimateOptions {
   pipeline: Pipeline;

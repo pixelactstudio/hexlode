@@ -1,13 +1,13 @@
 import { contactSheetEntry, type ContactSheetSettings } from "@hexlode/format";
-import { stemOf } from "#/file-items/file-item";
-import { lumaOf, type Rgba, rgbaOf } from "#/images/colour";
-import { canvas, drawOver } from "#/images/compose";
-import { asImage, codecsOf, DEFAULT_ENCODE, encodeImage, uprightPixelsOf } from "#/images/image-item";
-import { crop } from "#/images/pixel-ops";
-import { textOf, type TextRenderer } from "#/images/text";
-import type { Codecs, ImageItem, Pixels } from "#/images/types";
-import { MAX_SHEET_EDGE, MAX_SHEET_PIXELS } from "#/nodes/constants";
-import { defineNode } from "#/nodes/define-node";
+import { stemOf } from "../../file-items/file-item";
+import { lumaOf, type Rgba, rgbaOf } from "../../images/colour";
+import { canvas, drawOver } from "../../images/compose";
+import { asImage, codecsOf, DEFAULT_ENCODE, encodeImage, uprightPixelsOf } from "../../images/image-item";
+import { crop } from "../../images/pixel-ops";
+import { textOf, type TextRenderer } from "../../images/text";
+import type { Codecs, ImageItem, Pixels } from "../../images/types";
+import { MAX_SHEET_EDGE, MAX_SHEET_PIXELS } from "../constants";
+import { defineNode } from "../define-node";
 
 function layout(settings: ContactSheetSettings) {
   const fontSize = Math.max(9, Math.round(settings.cell * 0.08));

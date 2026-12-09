@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
-import { jsquashCodecs } from "#/images/codecs";
-import type { Codecs } from "#/images/types";
-import { COMPRESS_SEARCH_STEPS } from "#/nodes/constants";
+import { jsquashCodecs } from "../../images/codecs";
+import type { Codecs } from "../../images/types";
+import { COMPRESS_SEARCH_STEPS } from "../constants";
 import {
   ALL_FORMAT_FIXTURES,
   BLUE,
@@ -14,7 +14,7 @@ import {
   RED,
   run,
   zipEntries,
-} from "#/testing/harness";
+} from "../../testing/harness";
 
 /** The compressed image data of a JPEG, from its start-of-scan marker on. */
 function jpegScan(bytes: Uint8Array) {

@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { OUTPUT_PORT } from "#/catalogue/constants";
-import { defineEntry } from "#/catalogue/define";
-import { ALL_IMAGE_TYPES, itemType, keptTypes, union } from "#/item-types";
+import { OUTPUT_PORT } from "./constants";
+import { defineEntry } from "./define";
+import { ALL_IMAGE_TYPES, itemType, keptTypes, union } from "../item-types";
 
 const quality = (value: number) => z.number().int().min(1).max(100).default(value);
 const subsampling = z.enum(["420", "444"]).default("420");

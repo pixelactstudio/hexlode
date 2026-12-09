@@ -1,12 +1,12 @@
-import type { EncodableFormat, ImageFormat, ItemKindHandler, ItemMeta, NodeContext, NodeWarning } from "#/engine/types";
-import { HEADER_READ_BYTES } from "#/image-input/constants";
-import { IMAGE_EXTENSIONS, ImageValidationError, inspectImageHeader } from "#/image-input/validators";
-import { readMetadata, writeMetadata } from "#/images/metadata/containers";
-import { parseExif, setExifOrientation } from "#/images/metadata/exif";
-import { isEmptyMetadata } from "#/images/metadata/strip";
-import type { ImageMetadata, MetadataPart } from "#/images/metadata/types";
-import { applyOrientation, hasTransparency } from "#/images/pixel-ops";
-import type { Codecs, EncodeOptions, ImageItem, ImagePayload, Pixels } from "#/images/types";
+import type { EncodableFormat, ImageFormat, ItemKindHandler, ItemMeta, NodeContext, NodeWarning } from "../engine/types";
+import { HEADER_READ_BYTES } from "../image-input/constants";
+import { IMAGE_EXTENSIONS, ImageValidationError, inspectImageHeader } from "../image-input/validators";
+import { readMetadata, writeMetadata } from "./metadata/containers";
+import { parseExif, setExifOrientation } from "./metadata/exif";
+import { isEmptyMetadata } from "./metadata/strip";
+import type { ImageMetadata, MetadataPart } from "./metadata/types";
+import { applyOrientation, hasTransparency } from "./pixel-ops";
+import type { Codecs, EncodeOptions, ImageItem, ImagePayload, Pixels } from "./types";
 
 export const FORMAT_NAMES: Record<ImageFormat, string> = {
   jpeg: "JPEG",

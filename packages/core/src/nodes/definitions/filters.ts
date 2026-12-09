@@ -1,9 +1,9 @@
-import { rgbaOf } from "#/images/colour";
-import { asImage, codecsOf, pixelsOf, withPixels } from "#/images/image-item";
-import { applyFilter } from "#/images/tone";
+import { rgbaOf } from "../../images/colour";
+import { asImage, codecsOf, pixelsOf, withPixels } from "../../images/image-item";
+import { applyFilter } from "../../images/tone";
 import { filtersEntry } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "#/engine/cost";
-import { defineNode } from "#/nodes/define-node";
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost";
+import { defineNode } from "../define-node";
 
 export const filtersNode = defineNode(filtersEntry, {
   simulate: (settings, meta) => [{ port: "out", meta: settings.strength === 0 ? meta : { ...meta, size: undefined } }],

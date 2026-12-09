@@ -2,13 +2,13 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { CustomNodeManifest } from "@hexlode/format";
 
-import type { CustomNodeCall, CustomNodeService, LoadedCustomNode } from "#/custom-nodes/types";
-import type { SourceItem } from "#/engine/flow";
-import { createInlineHost } from "#/engine/inline-host";
-import { runPipeline } from "#/engine/runner";
-import type { AnyNodeDefinition, EngineServices, Item, RunEvent } from "#/engine/types";
-import type { ImageItem } from "#/images/types";
-import { customNodeDefinition, customNodeType, withCustomNodes } from "#/nodes/custom-node";
+import type { CustomNodeCall, CustomNodeService, LoadedCustomNode } from "../../custom-nodes/types";
+import type { SourceItem } from "../../engine/flow";
+import { createInlineHost } from "../../engine/inline-host";
+import { runPipeline } from "../../engine/runner";
+import type { AnyNodeDefinition, EngineServices, Item, RunEvent } from "../../engine/types";
+import type { ImageItem } from "../../images/types";
+import { customNodeDefinition, customNodeType, withCustomNodes } from "../custom-node";
 
 import { createTestRegistry, defineTestNode, pipelineOf, sourceNode } from "../../engine/__tests__/test-nodes";
 

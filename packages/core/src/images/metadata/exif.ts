@@ -3,7 +3,7 @@
  * IFD as they were and drops the thumbnail IFD, the maker note and the interoperability IFD,
  * whose internal offsets cannot be relocated safely.
  */
-import type { ExifSummary } from "#/images/metadata/types";
+import type { ExifSummary } from "./types";
 
 const TYPE_SIZES: Record<number, number> = {
   1: 1,

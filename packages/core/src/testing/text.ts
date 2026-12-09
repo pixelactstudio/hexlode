@@ -3,8 +3,8 @@
  * the text's colour. It stands in for the host's font engine, which draws real glyphs, so node
  * tests check placement, tiling and blending without depending on the fonts a machine has.
  */
-import type { TextOptions, TextRenderer } from "#/images/text";
-import type { Pixels } from "#/images/types";
+import type { TextOptions, TextRenderer } from "../images/text";
+import type { Pixels } from "../images/types";
 
 function renderBlocks(text: string, options: TextOptions): Pixels {
   const size = Math.max(1, Math.round(options.size));

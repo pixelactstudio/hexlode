@@ -1,5 +1,5 @@
-import { type ExifEntry, readExifBlock, TAGS, writeExifBlock } from "#/images/metadata/exif";
-import type { ImageMetadata, StripMode } from "#/images/metadata/types";
+import { type ExifEntry, readExifBlock, TAGS, writeExifBlock } from "./exif";
+import type { ImageMetadata, StripMode } from "./types";
 
 export interface StripOptions {
   mode: StripMode;

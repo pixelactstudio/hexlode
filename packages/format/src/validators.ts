@@ -15,7 +15,7 @@ import {
   MAX_TOOL_DESCRIPTION_LENGTH,
   MAX_TOOL_TITLE_LENGTH,
   SHA256_HEX,
-} from "#/constants";
+} from "./constants";
 
 export const pipelineNodeSchema = z.object({
   id: z.string().min(1).max(MAX_NODE_ID_LENGTH),

@@ -1,6 +1,6 @@
-import { MAX_DECODE_BYTES, MAX_IMAGE_DIMENSION, MAX_INPUT_BYTES, MAX_INPUT_MEGABYTES } from "#/image-input/constants";
-import type { ImageInfo, ImageValidationErrorCode, SupportedImageFormat } from "#/image-input/types";
-import { brandsOf, itemProperties, metaChildren, primaryItemId } from "#/images/isobmff";
+import { MAX_DECODE_BYTES, MAX_IMAGE_DIMENSION, MAX_INPUT_BYTES, MAX_INPUT_MEGABYTES } from "./constants";
+import type { ImageInfo, ImageValidationErrorCode, SupportedImageFormat } from "./types";
+import { brandsOf, itemProperties, metaChildren, primaryItemId } from "../images/isobmff";
 
 type Dimensions = Pick<ImageInfo, "width" | "height">;
 

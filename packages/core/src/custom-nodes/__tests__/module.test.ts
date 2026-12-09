@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
 
-import { customNodeModule, INVERT_MANIFEST, moduleOutput } from "#/testing/wasm-modules";
+import { customNodeModule, INVERT_MANIFEST, moduleOutput } from "../../testing/wasm-modules";
 
 import { MAX_CUSTOM_NODE_MODULE_BYTES, WASM_MAGIC } from "../constants";
 import { CustomNodeError } from "../errors";

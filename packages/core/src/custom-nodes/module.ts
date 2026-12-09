@@ -19,15 +19,15 @@ import {
   MAX_CUSTOM_NODE_MODULE_BYTES,
   REQUIRED_FUNCTIONS,
   WASM_MAGIC,
-} from "#/custom-nodes/constants";
-import { CustomNodeError, guestFailure } from "#/custom-nodes/errors";
+} from "./constants";
+import { CustomNodeError, guestFailure } from "./errors";
 import {
   EXPORT_KIND_FUNCTION,
   EXPORT_KIND_MEMORY,
   functionSignature,
   readModuleLayout,
   sameSignature,
-} from "#/custom-nodes/wasm-binary";
+} from "./wasm-binary";
 
 /** A module that passed every check, with the manifest it reports. */
 export interface InspectedModule {

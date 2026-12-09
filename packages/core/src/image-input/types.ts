@@ -1,4 +1,4 @@
-import type { ImageFormat } from "#/engine/types";
+import type { ImageFormat } from "../engine/types";
 
 export type SupportedImageFormat = ImageFormat;
 

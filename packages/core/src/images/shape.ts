@@ -1,7 +1,7 @@
 /**
  * Changes to an image's outline: trimming borders, cutting tiles and scaling pixel art.
  */
-import type { Pixels } from "#/images/types";
+import type { Pixels } from "./types";
 
 export interface Area {
   x: number;

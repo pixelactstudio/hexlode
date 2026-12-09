@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { HEX_COLOUR } from "#/constants";
+import { HEX_COLOUR } from "../constants";
 
 /** A `#rrggbb` or `#rrggbbaa` colour setting, kept in lowercase. */
 export const colour = (value: string) =>

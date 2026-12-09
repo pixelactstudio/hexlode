@@ -48,9 +48,10 @@ CI.
 ## Code
 
 - Each workspace imports its own `src/` with the `#/` prefix, mapped in its `package.json`
-  `imports`, except `apps/api`, `packages/api-contract`, `packages/auth`, `packages/database` and
-  `packages/testing`, which import their own files by relative path (ADR 0022). Other workspaces
-  are imported by package name.
+  `imports`, except the ones the API runs in Bun: `apps/api`, `packages/api-contract`,
+  `packages/auth`, `packages/core`, `packages/database`, `packages/format` and `packages/testing`,
+  which import their own files by relative path (ADR 0022). Other workspaces are imported by
+  package name.
 - Leave out what cannot be finished, and say so: no TODOs, stubs that pretend to work or
   commented-out code.
 - Validate every input at the boundary (zod in TypeScript, serde plus explicit checks in Rust) and

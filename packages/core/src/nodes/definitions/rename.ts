@@ -1,8 +1,8 @@
-import type { ImageFormat, ItemMeta } from "#/engine/types";
-import { IMAGE_EXTENSIONS } from "#/image-input/validators";
-import { displaySize } from "#/images/pixel-ops";
+import type { ImageFormat, ItemMeta } from "../../engine/types";
+import { IMAGE_EXTENSIONS } from "../../image-input/validators";
+import { displaySize } from "../../images/pixel-ops";
 import { renameEntry, type RenameSettings } from "@hexlode/format";
-import { defineNode } from "#/nodes/define-node";
+import { defineNode } from "../define-node";
 
 /** Renders the new name. An image's extension follows its format; other items keep theirs. */
 export function renderName(meta: ItemMeta, settings: RenameSettings) {

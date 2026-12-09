@@ -1,11 +1,11 @@
-import { inspectImageHeader } from "#/image-input/validators";
-import { drawOver } from "#/images/compose";
-import { asImage, codecsOf, uprightMeta, uprightPixelsOf, withUprightPixels } from "#/images/image-item";
-import type { Codecs, Pixels } from "#/images/types";
+import { inspectImageHeader } from "../../image-input/validators";
+import { drawOver } from "../../images/compose";
+import { asImage, codecsOf, uprightMeta, uprightPixelsOf, withUprightPixels } from "../../images/image-item";
+import type { Codecs, Pixels } from "../../images/types";
 import { base64ToBytes, imageWatermarkEntry, type Logo } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "#/engine/cost";
-import { defineNode } from "#/nodes/define-node";
-import { placeAt } from "#/nodes/definitions/crop";
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost";
+import { defineNode } from "../define-node";
+import { placeAt } from "./crop";
 
 /** The last logo this worker decoded, so a batch decodes it once. */
 let decoded: { data: string; pixels: Promise<Pixels> } | undefined;

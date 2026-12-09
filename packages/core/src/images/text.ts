@@ -3,9 +3,9 @@
  * such as a canvas in a browser, so the host injects a renderer through the engine services.
  * Placing and blending the glyphs uses our own compositing, like every other node.
  */
-import type { NodeContext } from "#/engine/types";
-import type { Rgba } from "#/images/colour";
-import type { Pixels } from "#/images/types";
+import type { NodeContext } from "../engine/types";
+import type { Rgba } from "./colour";
+import type { Pixels } from "./types";
 
 export type FontFamily = "sans-serif" | "serif" | "monospace";
 

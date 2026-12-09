@@ -1,9 +1,9 @@
-import type { ImageFormat, ItemMeta } from "#/engine/types";
-import { asImage, FORMAT_NAMES } from "#/images/image-item";
-import { parseExif } from "#/images/metadata/exif";
-import { displaySize } from "#/images/pixel-ops";
+import type { ImageFormat, ItemMeta } from "../../engine/types";
+import { asImage, FORMAT_NAMES } from "../../images/image-item";
+import { parseExif } from "../../images/metadata/exif";
+import { displaySize } from "../../images/pixel-ops";
 import { compareEntry, inspectEntry } from "@hexlode/format";
-import { defineNode } from "#/nodes/define-node";
+import { defineNode } from "../define-node";
 
 function formatName(meta: { format: string }) {
   return FORMAT_NAMES[meta.format as ImageFormat] ?? meta.format;

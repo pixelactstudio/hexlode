@@ -1,8 +1,8 @@
-import { asImage, codecsOf, pixelsOf, withPixels } from "#/images/image-item";
-import { scalePixelArt } from "#/images/shape";
+import { asImage, codecsOf, pixelsOf, withPixels } from "../../images/image-item";
+import { scalePixelArt } from "../../images/shape";
 import { MAX_RESIZE_DIMENSION, pixelArtEntry } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "#/engine/cost";
-import { defineNode } from "#/nodes/define-node";
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost";
+import { defineNode } from "../define-node";
 
 export const pixelArtNode = defineNode(pixelArtEntry, {
   simulate: (settings, meta) => [

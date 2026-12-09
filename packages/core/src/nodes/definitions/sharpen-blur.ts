@@ -1,4 +1,4 @@
-import { gaussianBlur, sharpen } from "#/images/blur";
+import { gaussianBlur, sharpen } from "../../images/blur";
 import {
   asImage,
   codecsOf,
@@ -7,12 +7,12 @@ import {
   uprightPixelsOf,
   withPixels,
   withUprightPixels,
-} from "#/images/image-item";
-import { crop } from "#/images/pixel-ops";
-import type { Pixels } from "#/images/types";
+} from "../../images/image-item";
+import { crop } from "../../images/pixel-ops";
+import type { Pixels } from "../../images/types";
 import { sharpenBlurEntry, type SharpenBlurSettings } from "@hexlode/format";
-import { pixelCost } from "#/engine/cost";
-import { defineNode } from "#/nodes/define-node";
+import { pixelCost } from "../../engine/cost";
+import { defineNode } from "../define-node";
 
 /** Box blurs cost the same at any radius: six passes over every pixel. */
 const BLUR_MS_PER_MEGAPIXEL = 40;

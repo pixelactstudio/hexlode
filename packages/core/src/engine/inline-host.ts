@@ -5,12 +5,12 @@ import {
   type FlowPlan,
   flowSource,
   type KindHandlers,
-} from "#/engine/flow";
-import { createMemoryOutputStore } from "#/engine/memory-output-store";
-import type { RunHost } from "#/engine/runner";
-import type { StepCache } from "#/engine/step-cache";
-import { createMemorySpillStore, type OutputStore } from "#/engine/stores";
-import type { EngineServices, NodeRegistry } from "#/engine/types";
+} from "./flow";
+import { createMemoryOutputStore } from "./memory-output-store";
+import type { RunHost } from "./runner";
+import type { StepCache } from "./step-cache";
+import { createMemorySpillStore, type OutputStore } from "./stores";
+import type { EngineServices, NodeRegistry } from "./types";
 
 export interface InlineHostOptions {
   registry: NodeRegistry;

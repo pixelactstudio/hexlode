@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { DEFAULT_TARGET_KILOBYTES, LOSSY_IMAGE_TYPES, OUTPUT_PORT } from "#/catalogue/constants";
-import { defineEntry } from "#/catalogue/define";
-import { ALL_IMAGE_TYPES, intersect, itemType, union } from "#/item-types";
-import type { ItemType } from "#/types";
+import { DEFAULT_TARGET_KILOBYTES, LOSSY_IMAGE_TYPES, OUTPUT_PORT } from "./constants";
+import { defineEntry } from "./define";
+import { ALL_IMAGE_TYPES, intersect, itemType, union } from "../item-types";
+import type { ItemType } from "../types";
 
 const HEIC = new Set<ItemType>(["image:heic"]);
 /** With Original, the lossy formats keep theirs. HEIC is lossy too, and becomes JPEG. */

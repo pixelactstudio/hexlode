@@ -67,7 +67,9 @@ database and accounts code is no longer dormant, and it moved out of the web app
   never carry bodies, query strings, credentials or error messages.
 - **Workspaces import each other by package name and their own files by relative path.** The `#/*`
   alias is not used inside these packages, so they load the same way in Bun, drizzle-kit and Vitest
-  without alias settings in each, and the Docker image can run the sources unbundled.
+  without alias settings in each, and the Docker image can run the sources unbundled. This covers
+  every workspace the API loads at runtime, `@hexlode/format` and `@hexlode/core` included: Bun,
+  like Node 24, refuses package imports that start with `#/`, which only bundlers resolve.
 
 ## Consequences
 

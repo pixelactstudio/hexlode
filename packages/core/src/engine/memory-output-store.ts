@@ -1,6 +1,6 @@
 import { downloadZip } from "client-zip";
-import { createNameResolver } from "#/engine/delivery-names";
-import type { OutputStore } from "#/engine/stores";
+import { createNameResolver } from "./delivery-names";
+import type { OutputStore } from "./stores";
 
 /** Keeps delivered files in memory. Used in tests and for single-image quick tool previews. */
 export function createMemoryOutputStore(): OutputStore & {

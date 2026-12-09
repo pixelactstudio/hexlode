@@ -3,9 +3,9 @@
  * part in the node pair matrix so kind rules are checked, but they are not in the product.
  */
 import { z } from "zod";
-import type { AnyNodeDefinition, ItemType } from "#/engine/types";
+import type { AnyNodeDefinition, ItemType } from "../../engine/types";
 import { ALL_IMAGE_TYPES, defineEntry, OUTPUT_PORT } from "@hexlode/format";
-import { defineNode } from "#/nodes/define-node";
+import { defineNode } from "../define-node";
 
 const JSON_TYPES = new Set<ItemType>(["data:json"]);
 const PDF_TYPES = new Set<ItemType>(["document:pdf"]);

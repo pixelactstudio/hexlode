@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { ALL_IMAGE_TYPES } from "#/item-types";
-import { OUTPUT_PORT } from "#/catalogue/constants";
-import { defineEntry } from "#/catalogue/define";
+import { ALL_IMAGE_TYPES } from "../item-types";
+import { OUTPUT_PORT } from "./constants";
+import { defineEntry } from "./define";
 
 export const ASPECT_PRESETS = ["1:1", "4:5", "5:4", "3:4", "4:3", "2:3", "3:2", "9:16", "16:9"] as const;
 export const CROP_POSITIONS = [

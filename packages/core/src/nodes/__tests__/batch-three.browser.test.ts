@@ -3,8 +3,8 @@
  * decoded images, parsed JSON and text, and the structure of ICO and PDF files.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { jsquashCodecs } from "#/images/codecs";
-import type { Codecs } from "#/images/types";
+import { jsquashCodecs } from "../../images/codecs";
+import type { Codecs } from "../../images/types";
 import { base64ToBytes } from "@hexlode/format";
 import {
   BLUE,
@@ -18,7 +18,7 @@ import {
   RED,
   run,
   solidPixels,
-} from "#/testing/harness";
+} from "../../testing/harness";
 
 /** The compressed image data of a JPEG, from its start-of-scan marker on. */
 function jpegScan(bytes: Uint8Array) {

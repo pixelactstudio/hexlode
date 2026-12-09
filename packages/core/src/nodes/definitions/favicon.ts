@@ -1,14 +1,14 @@
 import { faviconEntry, type FaviconSettings } from "@hexlode/format";
-import type { Item, ItemMeta } from "#/engine/types";
-import { fileItem, jsonItem, stemOf, textItem } from "#/file-items/file-item";
-import { packIco } from "#/file-items/ico";
-import { type Rgba, rgbaOf } from "#/images/colour";
-import { canvas, drawOver } from "#/images/compose";
-import { asImage, codecsOf, uprightPixelsOf } from "#/images/image-item";
-import { crop } from "#/images/pixel-ops";
-import type { Codecs, EncodeOptions, ImageItem, Pixels } from "#/images/types";
-import { ENCODE_MS_PER_MEGAPIXEL } from "#/engine/cost";
-import { defineNode } from "#/nodes/define-node";
+import type { Item, ItemMeta } from "../../engine/types";
+import { fileItem, jsonItem, stemOf, textItem } from "../../file-items/file-item";
+import { packIco } from "../../file-items/ico";
+import { type Rgba, rgbaOf } from "../../images/colour";
+import { canvas, drawOver } from "../../images/compose";
+import { asImage, codecsOf, uprightPixelsOf } from "../../images/image-item";
+import { crop } from "../../images/pixel-ops";
+import type { Codecs, EncodeOptions, ImageItem, Pixels } from "../../images/types";
+import { ENCODE_MS_PER_MEGAPIXEL } from "../../engine/cost";
+import { defineNode } from "../define-node";
 
 const ICO_SIZES = [16, 32, 48];
 /** Maskable icons keep their content inside the middle 80% circle, so pad by over a fifth. */

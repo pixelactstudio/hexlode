@@ -1,9 +1,9 @@
 import { outputEntry } from "@hexlode/format";
-import type { ImageFormat } from "#/engine/types";
-import { fileBytes, isFileItem } from "#/file-items/file-item";
-import { asImage, codecsOf, fileOf, keptFormat } from "#/images/image-item";
-import { encodeCost } from "#/engine/cost";
-import { defineNode } from "#/nodes/define-node";
+import type { ImageFormat } from "../../engine/types";
+import { fileBytes, isFileItem } from "../../file-items/file-item";
+import { asImage, codecsOf, fileOf, keptFormat } from "../../images/image-item";
+import { encodeCost } from "../../engine/cost";
+import { defineNode } from "../define-node";
 
 export const outputNode = defineNode(outputEntry, {
   simulate: (_settings, meta) => [{ port: "out", meta }],

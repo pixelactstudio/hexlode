@@ -1,4 +1,4 @@
-import type { ItemFormat, ItemKind, ItemType, ItemTypeSet } from "#/types";
+import type { ItemFormat, ItemKind, ItemType, ItemTypeSet } from "./types";
 
 export const IMAGE_FORMATS = ["jpeg", "png", "webp", "avif", "jxl", "qoi", "heic"] as const;
 /** The image formats Hexlode writes. HEIC is decoded but never encoded. */

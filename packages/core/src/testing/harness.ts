@@ -1,18 +1,18 @@
-import { createInlineHost } from "#/engine/inline-host";
-import { fileKey } from "#/engine/keys";
-import type { SourceItem } from "#/engine/flow";
-import type { createMemoryOutputStore } from "#/engine/memory-output-store";
-import { runPipeline } from "#/engine/runner";
-import type { StepCache } from "#/engine/step-cache";
-import type { EngineServices, Pipeline, RunEvent } from "#/engine/types";
-import { fileKind } from "#/file-items/file-item";
-import { inspectImageHeader } from "#/image-input/validators";
-import { jsquashCodecs } from "#/images/codecs";
-import { imageKind, loadImageItem } from "#/images/image-item";
-import { readMetadata } from "#/images/metadata/containers";
-import { parseExif } from "#/images/metadata/exif";
-import { productRegistry } from "#/nodes/registry";
-import { blockTextRenderer } from "#/testing/text";
+import { createInlineHost } from "../engine/inline-host";
+import { fileKey } from "../engine/keys";
+import type { SourceItem } from "../engine/flow";
+import type { createMemoryOutputStore } from "../engine/memory-output-store";
+import { runPipeline } from "../engine/runner";
+import type { StepCache } from "../engine/step-cache";
+import type { EngineServices, Pipeline, RunEvent } from "../engine/types";
+import { fileKind } from "../file-items/file-item";
+import { inspectImageHeader } from "../image-input/validators";
+import { jsquashCodecs } from "../images/codecs";
+import { imageKind, loadImageItem } from "../images/image-item";
+import { readMetadata } from "../images/metadata/containers";
+import { parseExif } from "../images/metadata/exif";
+import { productRegistry } from "../nodes/registry";
+import { blockTextRenderer } from "./text";
 
 export async function fixtureBytes(name: string) {
   const response = await fetch(new URL(`../images/__tests__/fixtures/${name}`, import.meta.url));

@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { OUTPUT_PORT } from "#/catalogue/constants";
-import { defineEntry } from "#/catalogue/define";
-import { colour } from "#/catalogue/settings";
-import { ALL_IMAGE_TYPES, itemType } from "#/item-types";
+import { OUTPUT_PORT } from "./constants";
+import { defineEntry } from "./define";
+import { colour } from "./settings";
+import { ALL_IMAGE_TYPES, itemType } from "../item-types";
 
 const schema = z.object({
   columns: z.number().int().min(1).max(20).default(4),

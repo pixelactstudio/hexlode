@@ -1,5 +1,5 @@
 import { filesEntry } from "@hexlode/format";
-import { defineNode } from "#/nodes/define-node";
+import { defineNode } from "../define-node";
 
 export const filesNode = defineNode(filesEntry, {
   async run() {

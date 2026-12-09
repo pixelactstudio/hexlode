@@ -1,4 +1,4 @@
-import type { Codecs, Pixels } from "#/images/types";
+import type { Codecs, Pixels } from "./types";
 
 /** Scales pixels down so the longest edge is at most `edge`. Never enlarges. */
 export async function scaleDown(pixels: Pixels, edge: number, codecs: Codecs) {

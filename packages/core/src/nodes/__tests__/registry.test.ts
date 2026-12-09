@@ -1,7 +1,7 @@
 import { BUILT_IN_NODES, NODE_CATALOGUE } from "@hexlode/format";
 import { describe, expect, it } from "vite-plus/test";
 
-import { PRODUCT_NODES, productRegistry } from "#/nodes/registry";
+import { PRODUCT_NODES, productRegistry } from "../registry";
 
 describe("node registry", () => {
   it("runs every node of the format catalogue, in catalogue order", () => {

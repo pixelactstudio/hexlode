@@ -10,9 +10,6 @@
     "directory": "packages/format"
   },
   "sideEffects": false,
-  "imports": {
-    "#/*": "./src/*.ts"
-  },
   "exports": {
     ".": "./src/index.ts",
     "./package.json": "./package.json"

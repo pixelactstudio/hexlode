@@ -1,4 +1,4 @@
-import type { Pipeline, PipelineNode } from "#/types";
+import type { Pipeline, PipelineNode } from "../types";
 
 export const node = (id: string, type: string, settings: Record<string, unknown> = {}): PipelineNode => ({
   id,

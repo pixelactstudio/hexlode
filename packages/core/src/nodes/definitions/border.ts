@@ -1,10 +1,10 @@
-import type { ItemMeta } from "#/engine/types";
-import { rgbaOf } from "#/images/colour";
-import { canvas, drawOver, roundCorners } from "#/images/compose";
-import { asImage, codecsOf, pixelsOf, withPixels } from "#/images/image-item";
+import type { ItemMeta } from "../../engine/types";
+import { rgbaOf } from "../../images/colour";
+import { canvas, drawOver, roundCorners } from "../../images/compose";
+import { asImage, codecsOf, pixelsOf, withPixels } from "../../images/image-item";
 import { borderEntry, type BorderSettings } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "#/engine/cost";
-import { defineNode } from "#/nodes/define-node";
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost";
+import { defineNode } from "../define-node";
 
 /** Border width and corner radius in pixels for an image of this size. */
 function borderPixels(settings: BorderSettings, meta: Pick<ItemMeta, "width" | "height">) {

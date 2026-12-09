@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { NODE_CATALOGUE } from "#/catalogue/index";
-import { PIPELINE_FILE_VERSION } from "#/constants";
+import { NODE_CATALOGUE } from "../catalogue/index";
+import { PIPELINE_FILE_VERSION } from "../constants";
 import {
   exportPipelineFile,
   importPipelineFile,
@@ -9,8 +9,8 @@ import {
   pipelineFileName,
   validatePipeline,
   validateTool,
-} from "#/pipeline-file";
-import type { NamedPipeline, Pipeline } from "#/types";
+} from "../pipeline-file";
+import type { NamedPipeline, Pipeline } from "../types";
 
 import { chain, node, OTHER_SHA, SHA, WEB_READY } from "./sample";
 

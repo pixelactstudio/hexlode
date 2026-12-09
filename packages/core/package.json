@@ -5,9 +5,6 @@
   "license": "Apache-2.0",
   "type": "module",
   "sideEffects": false,
-  "imports": {
-    "#/*": "./src/*.ts"
-  },
   "exports": {
     ".": "./src/index.ts",
     "./engine": "./src/engine/index.ts",

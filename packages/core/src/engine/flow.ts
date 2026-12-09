@@ -3,11 +3,11 @@
  * carries it depth first through every branch, so pixels stay in the thread that decoded them.
  * Runs inline in tests and inside workers in the app.
  */
-import { settingsOf } from "#/engine/compatibility";
+import { settingsOf } from "./compatibility";
 import { itemType, topologicalOrder } from "@hexlode/format";
-import { entryKey, nodeKey, outputKey } from "#/engine/keys";
-import type { StepCache, StepCacheEntry } from "#/engine/step-cache";
-import type { SpilledEntry, SpillStore } from "#/engine/stores";
+import { entryKey, nodeKey, outputKey } from "./keys";
+import type { StepCache, StepCacheEntry } from "./step-cache";
+import type { SpilledEntry, SpillStore } from "./stores";
 import type {
   AnyNodeDefinition,
   Connection,
@@ -24,7 +24,7 @@ import type {
   Pipeline,
   PipelineNode,
   RunEvent,
-} from "#/engine/types";
+} from "./types";
 
 export interface SourceItem {
   index: number;

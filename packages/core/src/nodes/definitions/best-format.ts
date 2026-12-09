@@ -1,9 +1,9 @@
 import { bestFormatEntry, uniqueFormats } from "@hexlode/format";
-import type { ImageFormat, NodeWarning } from "#/engine/types";
-import { asImage, codecsOf, encodeImage, encodeWithQuality, FORMAT_NAMES, replaceExtension } from "#/images/image-item";
-import type { ImageItem } from "#/images/types";
-import { encodeCost, predictedSize } from "#/engine/cost";
-import { defineNode } from "#/nodes/define-node";
+import type { ImageFormat, NodeWarning } from "../../engine/types";
+import { asImage, codecsOf, encodeImage, encodeWithQuality, FORMAT_NAMES, replaceExtension } from "../../images/image-item";
+import type { ImageItem } from "../../images/types";
+import { encodeCost, predictedSize } from "../../engine/cost";
+import { defineNode } from "../define-node";
 
 export const bestFormatNode = defineNode(bestFormatEntry, {
   simulate: (settings, meta) => {

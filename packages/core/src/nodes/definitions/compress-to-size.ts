@@ -1,5 +1,5 @@
 import { compressToSizeEntry } from "@hexlode/format";
-import type { EncodableFormat, ImageFormat, NodeWarning } from "#/engine/types";
+import type { EncodableFormat, ImageFormat, NodeWarning } from "../../engine/types";
 import {
   asImage,
   codecsOf,
@@ -8,11 +8,11 @@ import {
   keptFormatWarning,
   pixelsOf,
   replaceExtension,
-} from "#/images/image-item";
-import type { EncodeOptions, ImageItem } from "#/images/types";
-import { COMPRESS_MAX_QUALITY, COMPRESS_MIN_QUALITY, COMPRESS_SEARCH_STEPS } from "#/nodes/constants";
-import { encodeCost, predictedSize } from "#/engine/cost";
-import { defineNode } from "#/nodes/define-node";
+} from "../../images/image-item";
+import type { EncodeOptions, ImageItem } from "../../images/types";
+import { COMPRESS_MAX_QUALITY, COMPRESS_MIN_QUALITY, COMPRESS_SEARCH_STEPS } from "../constants";
+import { encodeCost, predictedSize } from "../../engine/cost";
+import { defineNode } from "../define-node";
 
 interface Attempt {
   item: ImageItem;

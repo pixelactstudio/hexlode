@@ -1,5 +1,5 @@
-import { typesOf } from "#/item-types";
-import type { ItemType, Port } from "#/types";
+import { typesOf } from "../item-types";
+import type { ItemType, Port } from "../types";
 
 /** Formats whose encoders take a quality setting. */
 export const LOSSY_FORMATS = ["jpeg", "webp", "avif", "jxl"] as const;

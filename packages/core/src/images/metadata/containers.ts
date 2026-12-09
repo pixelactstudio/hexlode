@@ -1,11 +1,11 @@
-import type { ImageFormat } from "#/engine/types";
-import { withUprightOrientation } from "#/images/metadata/exif";
-import { readHeifMetadata, writeHeifMetadata } from "#/images/metadata/heif";
-import { readJpegMetadata, writeJpegMetadata } from "#/images/metadata/jpeg";
-import { readJxlMetadata, writeJxlMetadata } from "#/images/metadata/jxl";
-import { readPngMetadata, writePngMetadata } from "#/images/metadata/png";
-import type { ImageMetadata, MetadataPart } from "#/images/metadata/types";
-import { readWebpMetadata, writeWebpMetadata } from "#/images/metadata/webp";
+import type { ImageFormat } from "../../engine/types";
+import { withUprightOrientation } from "./exif";
+import { readHeifMetadata, writeHeifMetadata } from "./heif";
+import { readJpegMetadata, writeJpegMetadata } from "./jpeg";
+import { readJxlMetadata, writeJxlMetadata } from "./jxl";
+import { readPngMetadata, writePngMetadata } from "./png";
+import type { ImageMetadata, MetadataPart } from "./types";
+import { readWebpMetadata, writeWebpMetadata } from "./webp";
 
 export async function readMetadata(format: ImageFormat, bytes: Uint8Array): Promise<ImageMetadata> {
   switch (format) {

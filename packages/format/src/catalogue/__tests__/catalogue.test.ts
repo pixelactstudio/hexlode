@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { BUILT_IN_NODES, customNodeEntry, isCustomNodeType, NODE_CATALOGUE } from "#/catalogue/index";
-import { ALL_IMAGE_TYPES, typesOf } from "#/item-types";
+import { BUILT_IN_NODES, customNodeEntry, isCustomNodeType, NODE_CATALOGUE } from "../index";
+import { ALL_IMAGE_TYPES, typesOf } from "../../item-types";
 
 const SHA = "0123456789abcdef".repeat(4);
 

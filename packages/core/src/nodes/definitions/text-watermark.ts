@@ -1,12 +1,12 @@
-import { rgbaOf } from "#/images/colour";
-import { drawOver } from "#/images/compose";
-import { asImage, codecsOf, uprightMeta, uprightPixelsOf, withUprightPixels } from "#/images/image-item";
-import { textOf, type TextRenderer } from "#/images/text";
-import type { Pixels } from "#/images/types";
+import { rgbaOf } from "../../images/colour";
+import { drawOver } from "../../images/compose";
+import { asImage, codecsOf, uprightMeta, uprightPixelsOf, withUprightPixels } from "../../images/image-item";
+import { textOf, type TextRenderer } from "../../images/text";
+import type { Pixels } from "../../images/types";
 import { textWatermarkEntry, type TextWatermarkSettings } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "#/engine/cost";
-import { defineNode } from "#/nodes/define-node";
-import { placeAt } from "#/nodes/definitions/crop";
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost";
+import { defineNode } from "../define-node";
+import { placeAt } from "./crop";
 
 /** Tiled text repeats with this much space between copies, in font sizes. */
 const TILE_GAP = 1.5;

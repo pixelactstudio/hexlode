@@ -3,9 +3,9 @@
  * scripts/generate-fixtures.mjs.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { inspectImageHeader } from "#/image-input/validators";
-import { DecodeError, jsquashCodecs } from "#/images/codecs";
-import { BLUE, fixtureBytes, near, pixelAt, RED } from "#/testing/harness";
+import { inspectImageHeader } from "../../image-input/validators";
+import { DecodeError, jsquashCodecs } from "../codecs";
+import { BLUE, fixtureBytes, near, pixelAt, RED } from "../../testing/harness";
 
 const GREEN = [0, 255, 0, 255];
 const WHITE = [255, 255, 255, 255];

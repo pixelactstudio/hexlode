@@ -3,8 +3,8 @@
  * checks format, dimensions and pixels.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { createMemoryStepCache } from "#/engine/memory-step-cache";
-import { jsquashCodecs } from "#/images/codecs";
+import { createMemoryStepCache } from "../../engine/memory-step-cache";
+import { jsquashCodecs } from "../../images/codecs";
 import { bytesToBase64 } from "@hexlode/format";
 import {
   BLUE,
@@ -18,7 +18,7 @@ import {
   RED,
   run,
   solidPixels,
-} from "#/testing/harness";
+} from "../../testing/harness";
 
 describe("Background", () => {
   it("replaces transparency with a colour and keeps opaque pixels", async () => {

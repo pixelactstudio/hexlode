@@ -1,4 +1,4 @@
-import type { DataFormat, DocumentFormat, Item } from "#/engine/types";
+import type { DataFormat, DocumentFormat, Item } from "../engine/types";
 
 /** Data and document items carry their finished file. Nothing after them re-encodes it. */
 export interface FilePayload {

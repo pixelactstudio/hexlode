@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { BUILT_IN_NODES } from "#/catalogue/index";
-import { JSON_SCHEMA_BASE_URL, nodeSettingsJsonSchemas, pipelineJsonSchema } from "#/json-schema";
+import { BUILT_IN_NODES } from "../catalogue/index";
+import { JSON_SCHEMA_BASE_URL, nodeSettingsJsonSchemas, pipelineJsonSchema } from "../json-schema";
 
 describe("JSON Schema", () => {
   it("describes the pipeline file, with tool and requires optional", () => {

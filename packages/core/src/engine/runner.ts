@@ -4,12 +4,12 @@
  * stream through with bounded concurrency, combining nodes run once everything upstream is done,
  * and each Output node delivers as soon as nothing more can reach it.
  */
-import { createFlowPlan, type FlowPlan, type SourceItem } from "#/engine/flow";
-import { runQueue } from "#/engine/queue";
-import type { Delivery, NodeRegistry, Pipeline, RunEvent, RunStatus } from "#/engine/types";
-import { createId } from "#/engine/create-id";
-import type { LoadedCustomNode } from "#/custom-nodes/types";
-import { withCustomNodes } from "#/nodes/custom-node";
+import { createFlowPlan, type FlowPlan, type SourceItem } from "./flow";
+import { runQueue } from "./queue";
+import type { Delivery, NodeRegistry, Pipeline, RunEvent, RunStatus } from "./types";
+import { createId } from "./create-id";
+import type { LoadedCustomNode } from "../custom-nodes/types";
+import { withCustomNodes } from "../nodes/custom-node";
 
 export interface RunHost {
   /** How many source items may be in flight at once. */

@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { OUTPUT_PORT } from "#/catalogue/constants";
-import { defineEntry } from "#/catalogue/define";
-import { ALL_IMAGE_TYPES, typesOf, union } from "#/item-types";
+import { OUTPUT_PORT } from "./constants";
+import { defineEntry } from "./define";
+import { ALL_IMAGE_TYPES, typesOf, union } from "../item-types";
 
 export const CANDIDATE_FORMATS = ["webp", "avif", "jpeg", "jxl", "png"] as const;
 

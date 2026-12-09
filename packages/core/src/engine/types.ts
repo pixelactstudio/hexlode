@@ -4,7 +4,7 @@
 
 import type { ItemFormat, ItemKind, NodeCatalogueEntry } from "@hexlode/format";
 
-import type { CustomNodeService } from "#/custom-nodes/types";
+import type { CustomNodeService } from "../custom-nodes/types";
 
 export type {
   Connection,

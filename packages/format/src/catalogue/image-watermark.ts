@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { ALL_IMAGE_TYPES } from "#/item-types";
-import { MAX_LOGO_BYTES, OUTPUT_PORT } from "#/catalogue/constants";
-import { CROP_POSITIONS } from "#/catalogue/crop";
-import { defineEntry } from "#/catalogue/define";
+import { ALL_IMAGE_TYPES } from "../item-types";
+import { MAX_LOGO_BYTES, OUTPUT_PORT } from "./constants";
+import { CROP_POSITIONS } from "./crop";
+import { defineEntry } from "./define";
 
 /** A logo chosen in the Studio: PNG or WebP bytes in base64. SVG logos are drawn to PNG. */
 export const logoSchema = z.object({

@@ -1,9 +1,9 @@
-import type { ItemMeta } from "#/engine/types";
-import { asImage, codecsOf, pixelsOf, withPixels } from "#/images/image-item";
-import { crop } from "#/images/pixel-ops";
+import type { ItemMeta } from "../../engine/types";
+import { asImage, codecsOf, pixelsOf, withPixels } from "../../images/image-item";
+import { crop } from "../../images/pixel-ops";
 import { resizeEntry, type ResizeSettings } from "@hexlode/format";
-import { pixelCost, RESIZE_MS_PER_MEGAPIXEL } from "#/engine/cost";
-import { defineNode } from "#/nodes/define-node";
+import { pixelCost, RESIZE_MS_PER_MEGAPIXEL } from "../../engine/cost";
+import { defineNode } from "../define-node";
 
 export interface ResizePlan {
   /** Size to scale to. */

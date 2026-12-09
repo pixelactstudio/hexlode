@@ -1,9 +1,9 @@
-import type { ItemMeta } from "#/engine/types";
-import { asImage, codecsOf, nameWithSuffix, uprightPixelsOf, withUprightPixels } from "#/images/image-item";
-import { crop, displaySize } from "#/images/pixel-ops";
+import type { ItemMeta } from "../../engine/types";
+import { asImage, codecsOf, nameWithSuffix, uprightPixelsOf, withUprightPixels } from "../../images/image-item";
+import { crop, displaySize } from "../../images/pixel-ops";
 import { splitEntry, type SplitSettings } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "#/engine/cost";
-import { defineNode } from "#/nodes/define-node";
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost";
+import { defineNode } from "../define-node";
 
 /** Where each tile starts along one side and how long it is, spreading leftover pixels evenly. */
 function spans(length: number, parts: number) {

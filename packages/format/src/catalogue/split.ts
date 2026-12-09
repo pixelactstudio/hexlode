@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { ALL_IMAGE_TYPES } from "#/item-types";
-import { OUTPUT_PORT } from "#/catalogue/constants";
-import { defineEntry } from "#/catalogue/define";
+import { ALL_IMAGE_TYPES } from "../item-types";
+import { OUTPUT_PORT } from "./constants";
+import { defineEntry } from "./define";
 
 const count = z.number().int().min(1).max(20);
 

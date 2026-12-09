@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { ALL_IMAGE_TYPES } from "#/item-types";
-import { OUTPUT_PORT } from "#/catalogue/constants";
-import { defineEntry } from "#/catalogue/define";
-import { colour } from "#/catalogue/settings";
+import { ALL_IMAGE_TYPES } from "../item-types";
+import { OUTPUT_PORT } from "./constants";
+import { defineEntry } from "./define";
+import { colour } from "./settings";
 
 export const backgroundEntry = defineEntry({
   type: "background",

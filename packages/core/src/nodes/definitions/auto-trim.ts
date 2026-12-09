@@ -1,9 +1,9 @@
-import { asImage, codecsOf, pixelsOf, withPixels } from "#/images/image-item";
-import { crop } from "#/images/pixel-ops";
-import { padArea, trimBounds } from "#/images/shape";
+import { asImage, codecsOf, pixelsOf, withPixels } from "../../images/image-item";
+import { crop } from "../../images/pixel-ops";
+import { padArea, trimBounds } from "../../images/shape";
 import { autoTrimEntry } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "#/engine/cost";
-import { defineNode } from "#/nodes/define-node";
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost";
+import { defineNode } from "../define-node";
 
 export const autoTrimNode = defineNode(autoTrimEntry, {
   cost: (_settings, meta) => pixelCost(meta, PIXEL_OP_MS_PER_MEGAPIXEL),

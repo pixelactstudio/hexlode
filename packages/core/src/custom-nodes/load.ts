@@ -1,8 +1,8 @@
 import type { PipelineRequirements } from "@hexlode/format";
 
-import { CustomNodeError } from "#/custom-nodes/errors";
-import { type InspectedModule, inspectModule } from "#/custom-nodes/module";
-import type { CustomNodeSource, LoadedCustomNode } from "#/custom-nodes/types";
+import { CustomNodeError } from "./errors";
+import { type InspectedModule, inspectModule } from "./module";
+import type { CustomNodeSource, LoadedCustomNode } from "./types";
 
 export interface LoadCustomNodesOptions {
   source: CustomNodeSource;

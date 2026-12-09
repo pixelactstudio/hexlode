@@ -1,7 +1,7 @@
 /** Settings rules every built-in node follows, so saved pipelines and analytics stay stable. */
 import { describe, expect, it } from "vite-plus/test";
 
-import { BUILT_IN_NODES } from "#/catalogue/index";
+import { BUILT_IN_NODES } from "../index";
 
 const byType = new Map(BUILT_IN_NODES.map((node) => [node.type, node]));
 const COLOUR_SETTINGS = [

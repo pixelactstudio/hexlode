@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { createInlineHost } from "#/engine/inline-host";
-import { createMemoryStepCache } from "#/engine/memory-step-cache";
-import type { SourceItem } from "#/engine/flow";
-import { runPipeline } from "#/engine/runner";
-import type { AnyNodeDefinition, ItemType, RunEvent } from "#/engine/types";
+import { createInlineHost } from "../inline-host";
+import { createMemoryStepCache } from "../memory-step-cache";
+import type { SourceItem } from "../flow";
+import { runPipeline } from "../runner";
+import type { AnyNodeDefinition, ItemType, RunEvent } from "../types";
 import { createTestRegistry, defineTestNode, pipelineOf, sourceNode, testItem, type TestPayload } from "./test-nodes";
 
 function sources(...items: [name: string, format?: string][]): SourceItem[] {

@@ -1,10 +1,10 @@
-import { fileItem, stemOf } from "#/file-items/file-item";
-import { createPdfWriter, deflate, jpegComponents, type PdfImage } from "#/file-items/pdf";
-import { flatten } from "#/images/compose";
-import { asImage, codecsOf, uprightPixelsOf } from "#/images/image-item";
-import type { Codecs, ImageItem, Pixels } from "#/images/types";
+import { fileItem, stemOf } from "../../file-items/file-item";
+import { createPdfWriter, deflate, jpegComponents, type PdfImage } from "../../file-items/pdf";
+import { flatten } from "../../images/compose";
+import { asImage, codecsOf, uprightPixelsOf } from "../../images/image-item";
+import type { Codecs, ImageItem, Pixels } from "../../images/types";
 import { imagesToPdfEntry, type ImagesToPdfSettings } from "@hexlode/format";
-import { defineNode } from "#/nodes/define-node";
+import { defineNode } from "../define-node";
 
 const PAPER = {
   a4: { width: 595.28, height: 841.89 },

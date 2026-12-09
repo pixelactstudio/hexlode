@@ -5,8 +5,8 @@
  */
 import { MAX_CUSTOM_NODE_SETTINGS_BYTES } from "@hexlode/format";
 
-import { OUTPUT_HEADER_BYTES } from "#/custom-nodes/constants";
-import { CustomNodeError } from "#/custom-nodes/errors";
+import { OUTPUT_HEADER_BYTES } from "./constants";
+import { CustomNodeError } from "./errors";
 import {
   callGuest,
   checkMemory,
@@ -14,8 +14,8 @@ import {
   instantiateGuest,
   readGuestBytes,
   unpackPointer,
-} from "#/custom-nodes/module";
-import { MAX_DECODE_BYTES, MAX_IMAGE_DIMENSION } from "#/image-input/constants";
+} from "./module";
+import { MAX_DECODE_BYTES, MAX_IMAGE_DIMENSION } from "../image-input/constants";
 
 /** Pixels as a custom node sees them: RGBA8, row by row, without padding. */
 export interface RgbaImage<Buffer extends ArrayBufferLike = ArrayBufferLike> {

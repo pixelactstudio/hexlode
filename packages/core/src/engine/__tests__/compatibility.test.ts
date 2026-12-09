@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { checkConnection, filesAccepts } from "#/engine/compatibility";
+import { checkConnection, filesAccepts } from "../compatibility";
 import { createTestRegistry, dataOnlyNode, pipelineOf, pngOnlyNode, sourceNode, toWebpNode } from "./test-nodes";
 
 const registry = createTestRegistry([sourceNode, pngOnlyNode, toWebpNode, dataOnlyNode]);

@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import type { NodeCatalogueEntry } from "#/types";
+import type { NodeCatalogueEntry } from "../types";
 
 type EntrySpec<S extends Record<string, unknown>> = Omit<
   NodeCatalogueEntry<S>,

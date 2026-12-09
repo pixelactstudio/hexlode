@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-import { ALL_IMAGE_TYPES } from "#/item-types";
-import { OUTPUT_PORT } from "#/catalogue/constants";
-import { aspectFields } from "#/catalogue/crop";
-import { defineEntry } from "#/catalogue/define";
-import { colour } from "#/catalogue/settings";
+import { ALL_IMAGE_TYPES } from "../item-types";
+import { OUTPUT_PORT } from "./constants";
+import { aspectFields } from "./crop";
+import { defineEntry } from "./define";
+import { colour } from "./settings";
 
 const schema = z.object({
   ...aspectFields,

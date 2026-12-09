@@ -1,8 +1,8 @@
 /**
  * jSquash codecs. Each codec's WebAssembly downloads the first time a format is used.
  */
-import type { ImageFormat } from "#/engine/types";
-import type { Codecs, EncodeOptions, Pixels } from "#/images/types";
+import type { ImageFormat } from "../engine/types";
+import type { Codecs, EncodeOptions, Pixels } from "./types";
 
 function toImageData(pixels: Pixels): ImageData {
   if (typeof ImageData !== "undefined" && pixels instanceof ImageData) return pixels;
@@ -38,7 +38,7 @@ async function decode(format: ImageFormat, data: Uint8Array): Promise<Pixels> {
 }
 
 async function decodeWith(format: ImageFormat, data: Uint8Array): Promise<Pixels> {
-  if (format === "heic") return (await import("#/images/heic")).decodeHeic(data);
+  if (format === "heic") return (await import("./heic")).decodeHeic(data);
   const input = buffer(data);
   let image: ImageData | null;
   switch (format) {

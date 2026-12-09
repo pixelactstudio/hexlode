@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { bytesToBase64Url } from "#/base64";
-import { PIPELINE_LINK_PATH } from "#/constants";
-import { PipelineLinkTooLong, pipelineLinkPayload, pipelineLinkUrl, readPipelineLink } from "#/pipeline-link";
-import type { NamedPipeline } from "#/types";
+import { bytesToBase64Url } from "../base64";
+import { PIPELINE_LINK_PATH } from "../constants";
+import { PipelineLinkTooLong, pipelineLinkPayload, pipelineLinkUrl, readPipelineLink } from "../pipeline-link";
+import type { NamedPipeline } from "../types";
 
 import { chain, SHA, WEB_READY } from "./sample";
 

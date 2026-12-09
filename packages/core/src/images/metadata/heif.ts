@@ -6,9 +6,9 @@
  * The colour profile is a property of the primary image, next to its codec settings. It is read
  * so other formats keep the colours, and left in place when the file is rewritten.
  */
-import { ascii, viewOf } from "#/images/metadata/bytes";
-import type { ImageMetadata, MetadataPart } from "#/images/metadata/types";
-import { childBoxes, itemProperties, metaChildren, primaryItemId, readSized } from "#/images/isobmff";
+import { ascii, viewOf } from "./bytes";
+import type { ImageMetadata, MetadataPart } from "./types";
+import { childBoxes, itemProperties, metaChildren, primaryItemId, readSized } from "../isobmff";
 
 interface MetadataItem {
   part: "exif" | "xmp";

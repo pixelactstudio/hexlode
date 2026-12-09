@@ -1,9 +1,9 @@
-import { asImage, codecsOf, pixelsOf, withPixels } from "#/images/image-item";
-import { setExifOrientation } from "#/images/metadata/exif";
-import { applyOrientation, crop, displaySize } from "#/images/pixel-ops";
+import { asImage, codecsOf, pixelsOf, withPixels } from "../../images/image-item";
+import { setExifOrientation } from "../../images/metadata/exif";
+import { applyOrientation, crop, displaySize } from "../../images/pixel-ops";
 import { cropEntry, type CropPosition, type CropSettings } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "#/engine/cost";
-import { defineNode } from "#/nodes/define-node";
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost";
+import { defineNode } from "../define-node";
 
 /** The width to height ratio of an aspect setting, preset or custom. */
 export function ratioOf(settings: Pick<CropSettings, "aspect" | "customWidth" | "customHeight">) {

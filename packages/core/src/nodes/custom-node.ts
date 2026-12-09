@@ -13,10 +13,10 @@ import {
   validateCustomNodeSettings,
 } from "@hexlode/format";
 
-import { CUSTOM_NODE_MS_PER_MEGAPIXEL } from "#/custom-nodes/constants";
-import { pixelCost } from "#/engine/cost";
-import type { AnyNodeDefinition, NodeRegistry } from "#/engine/types";
-import { asImage, codecsOf, uprightPixelsOf, withUprightPixels } from "#/images/image-item";
+import { CUSTOM_NODE_MS_PER_MEGAPIXEL } from "../custom-nodes/constants";
+import { pixelCost } from "../engine/cost";
+import type { AnyNodeDefinition, NodeRegistry } from "../engine/types";
+import { asImage, codecsOf, uprightPixelsOf, withUprightPixels } from "../images/image-item";
 
 /** What the engine needs to know about a custom node: its module's hash and manifest. */
 export interface CustomNodeDescription {

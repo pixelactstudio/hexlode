@@ -6,7 +6,7 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { nodeSettingsJsonSchemas, pipelineJsonSchema } from "#/json-schema";
+import { nodeSettingsJsonSchemas, pipelineJsonSchema } from "../src/json-schema";
 
 const root = join(import.meta.dirname, "..", "schema");
 const text = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
-import { describeEstimate, estimateRun } from "#/engine/estimate";
-import type { ItemMeta } from "#/engine/types";
-import { chain } from "#/testing/harness";
-import { productRegistry } from "#/nodes/registry";
+import { describeEstimate, estimateRun } from "../estimate";
+import type { ItemMeta } from "../types";
+import { chain } from "../../testing/harness";
+import { productRegistry } from "../../nodes/registry";
 
 const TWELVE_MP: ItemMeta = {
   kind: "image",

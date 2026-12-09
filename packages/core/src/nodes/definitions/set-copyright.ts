@@ -1,9 +1,9 @@
-import type { ImageFormat } from "#/engine/types";
-import { asImage, dropWarning, withMetadata } from "#/images/image-item";
-import { writeMetadata } from "#/images/metadata/containers";
-import { setExifText } from "#/images/metadata/exif";
+import type { ImageFormat } from "../../engine/types";
+import { asImage, dropWarning, withMetadata } from "../../images/image-item";
+import { writeMetadata } from "../../images/metadata/containers";
+import { setExifText } from "../../images/metadata/exif";
 import { setCopyrightEntry } from "@hexlode/format";
-import { defineNode } from "#/nodes/define-node";
+import { defineNode } from "../define-node";
 
 export const setCopyrightNode = defineNode(setCopyrightEntry, {
   simulate: (_settings, meta) => [{ port: "out", meta }],

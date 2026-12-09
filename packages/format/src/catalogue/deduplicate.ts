@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { ALL_IMAGE_TYPES } from "#/item-types";
-import { defineEntry } from "#/catalogue/define";
-import type { Port } from "#/types";
+import { ALL_IMAGE_TYPES } from "../item-types";
+import { defineEntry } from "./define";
+import type { Port } from "../types";
 
 export const DUPLICATES_PORT = "duplicates";
 
