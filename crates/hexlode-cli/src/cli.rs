@@ -55,8 +55,8 @@ pub struct CustomNodeArgs {
     pub custom_nodes: Vec<PathBuf>,
 
     /// A Hub to download the custom nodes no --custom-node gives, such as
-    /// https://api.hexlode.app: https only, or http on this machine. Each module must hash to the
-    /// SHA-256 the pipeline lists, and is cached by it.
+    /// `https://api.hexlode.app`: https only, or http on this machine. Each module must hash to
+    /// the SHA-256 the pipeline lists, and is cached by it.
     #[arg(long, value_name = "URL", env = "HEXLODE_HUB_URL")]
     pub hub: Option<String>,
 }
@@ -249,9 +249,9 @@ pub struct McpArgs {
     #[arg(long, value_name = "SECONDS", default_value_t = 600, value_parser = clap::value_parser!(u64).range(1..=86_400))]
     pub timeout: u64,
 
-    /// A Hub the tools may download custom nodes from, such as https://api.hexlode.app: https
-    /// only, or http on this machine. Without it the server downloads nothing, and custom nodes
-    /// come only from the `customNodes` files a call names.
+    /// A Hub the tools may download custom nodes from, such as `https://api.hexlode.app`:
+    /// https only, or http on this machine. Without it the server downloads nothing, and custom
+    /// nodes come only from the `customNodes` files a call names.
     #[arg(long, value_name = "URL")]
     pub hub: Option<String>,
 }

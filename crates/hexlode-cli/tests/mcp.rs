@@ -107,7 +107,9 @@ impl Client {
     fn request(&mut self, method: &str, params: Value) -> Value {
         let id = self.next_id;
         self.next_id += 1;
-        self.send(&json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }));
+        let mut request = json!({ "jsonrpc": "2.0", "id": id, "method": method });
+        request["params"] = params;
+        self.send(&request);
         let deadline = Instant::now() + WAIT;
         loop {
             let left = deadline.saturating_duration_since(Instant::now());
@@ -123,10 +125,9 @@ impl Client {
 
     /// Calls a tool and returns its result.
     fn call(&mut self, tool: &str, arguments: Value) -> Value {
-        let response = self.request(
-            "tools/call",
-            json!({ "name": tool, "arguments": arguments }),
-        );
+        let mut params = json!({ "name": tool });
+        params["arguments"] = arguments;
+        let response = self.request("tools/call", params);
         assert!(response.get("error").is_none(), "{response}");
         response["result"].clone()
     }
@@ -398,7 +399,7 @@ fn mcp_refuses_allowed_folders_that_do_not_exist() {
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
-    assert!(output.stdout.is_empty());
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "");
     assert!(
         String::from_utf8(output.stderr)
             .unwrap()
