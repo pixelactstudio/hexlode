@@ -20,8 +20,8 @@ Page loads go to the network first, and the worker keeps a copy of each page tha
 build's scripts. Offline it returns that copy, the same page with another query, or the app shell:
 `/app-shell`, a route with server rendering turned off, so the server renders the root route alone
 and the router renders the requested page in the browser. Build files come from the cache. The
-worker answers nothing else, so `/api/` (health and auth), server functions, the Sentry
-tunnel, PostHog and every other origin reach the network untouched.
+worker answers nothing else, so `/api/` (health and auth), server functions, PostHog and every
+other origin reach the network untouched.
 
 ## Considered options
 

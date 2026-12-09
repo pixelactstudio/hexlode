@@ -39,10 +39,10 @@ Active phase: **Version 4**. Phases 1 to 6 and version 3 are built and pass thei
 
 5. Replace `node:test` with Vitest, with browser mode on Playwright Chromium for worker, OPFS and
    codec tests.
-6. Set up PostHog and Sentry as described in Analytics below, and add the privacy page.
+6. Set up PostHog as described in Analytics below, and add the privacy page.
 7. Add a Dockerfile and deploy on Dokploy. CI publishes the image to GHCR, and the server reads
-   the public `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST` and `VITE_SENTRY_DSN` from its environment
-   at runtime ([ADR 0008](./docs/adr/0008-one-image-configured-at-runtime.md)).
+   the public `VITE_POSTHOG_KEY` and `VITE_POSTHOG_HOST` from its environment at runtime
+   ([ADR 0008](./docs/adr/0008-one-image-configured-at-runtime.md)).
 
 ### Engine
 
@@ -67,7 +67,7 @@ Active phase: **Version 4**. Phases 1 to 6 and version 3 are built and pass thei
 16. Search and sharing: page titles and descriptions written for the searches in
     `apps/web/src/features/seo/constants.ts`, canonical links, Open Graph and X cards with a share card
     per page, structured data, `/robots.txt`, `/sitemap.xml` and `/manifest.webmanifest`.
-    Staging and development ask not to be indexed. See ADR 0010.
+    Every deployment but production asks not to be indexed. See ADR 0010.
 
 ### Node batch 1
 
@@ -463,15 +463,19 @@ removed.
   `person_profiles: 'never'`. It captures pageviews, page leaves, clicks, heatmaps and web vitals
   with element text and attributes masked; session replay is off. The app also sends its own events
   from one analytics module ([ADR 0005](./docs/adr/0005-cookieless-explicit-analytics.md)).
-- Sentry starts as its TanStack Start guide shows: `apps/web/src/client.tsx` in the browser,
-  `apps/web/instrument.server.mjs` on the server, `apps/web/src/server.ts` and the global middlewares in
-  `apps/web/src/start.ts`. It sends errors, logs and a fifth of traces, with `sendDefaultPii: false` and no
-  replay, through a same-origin tunnel route. File names are removed from messages, exceptions,
-  breadcrumbs and logs before sending. Source maps upload at build time when `SENTRY_AUTH_TOKEN`,
-  `SENTRY_ORG` and `SENTRY_PROJECT` are set.
+- PostHog is also the only error tracking and logs service
+  ([ADR 0030](./docs/adr/0030-posthog-for-error-tracking-and-logs.md)). In the browser, posthog-js
+  captures uncaught errors and rejections, and console warnings and errors as logs, with file names,
+  paths and URL fragments removed first. The web server reports request and server function errors
+  from the global middleware in `apps/web/src/start.ts` and sends its console output to PostHog
+  Logs, from `apps/web/src/server.ts`, with the same key and host. The API reports 5xx errors from
+  its error handler and ships its structured logs, with `POSTHOG_KEY` and `POSTHOG_HOST`. Both
+  servers use `@hexlode/server-reports`: posthog-node for exceptions and a bounded OTLP/HTTP log
+  sender. The web image uploads browser source maps with the PostHog CLI when
+  `POSTHOG_CLI_API_KEY` and `POSTHOG_CLI_PROJECT_ID` are set, and never serves a map.
 - The browser reads the public settings from a `hexlode-config` meta tag the root route writes, so
-  both start before hydration. Their libraries load on their own, so a content blocker cannot stop
-  the app.
+  PostHog, error tracking included, starts before hydration. posthog-js loads on its own, so a
+  content blocker cannot stop the app.
 - The PostHog project must have cookieless mode enabled and "Discard client IP data" turned on;
   without the first, PostHog ignores cookieless events. The client must not clear `$ip`: PostHog
   hashes it into the daily anonymous ID and drops cookieless events without it.
@@ -483,12 +487,12 @@ Hexlode is two Docker images. The web app (`ghcr.io/pixelactstudio/hexlode`) ser
 build and works alone. The API (`ghcr.io/pixelactstudio/hexlode-api`) runs on Bun, needs
 PostgreSQL 17, applies its migrations when it starts and answers `/health`. The `Release` workflow
 publishes both for x86 and ARM: `main` on every merge to `main`, and `latest` with the version tags
-when that app is released. The web image's `main` deploys the staging application and its release
-deploys production; each deploy calls that application's Dokploy webhook on the maintainer's VPS.
-The API has no deploy webhook and is redeployed in Dokploy after an API release. Staging sets
-`HEXLODE_ENVIRONMENT=staging`, so Sentry files its reports under `staging` and PostHog's test
-account filter keeps its events out of production dashboards. Dokploy pulls the image, sets its environment and
-handles the domain and HTTPS ([ADR 0008](./docs/adr/0008-one-image-configured-at-runtime.md)).
+when that app is released. Production is the only deployment and runs both `main` images: once
+both are built on a push to `main`, the workflow calls the API's Dokploy webhook, then the web
+app's, on the maintainer's VPS. Production sets `HEXLODE_ENVIRONMENT=production`, and PostHog's
+test account filter keeps local runs out of its dashboards. Dokploy pulls the images, sets their
+environment and handles the domains and HTTPS
+([ADR 0008](./docs/adr/0008-one-image-configured-at-runtime.md)).
 `/api/health` answers the container health check that Dokploy's zero-downtime updates wait for.
 The API reaches its Postgres service on the same VPS through `DATABASE_URL`, and the web app finds
 the API through `VITE_API_URL`. `compose.yaml` runs the web app, the API and Postgres on one machine

@@ -10,7 +10,7 @@ the generated theme files.
 Head tags, the sitemap, robots.txt and the web manifest come from the same page list, through
 TypeScript server routes (`apps/web/src/routes/robots[.]txt.ts` and its neighbours). Canonical links and
 card URLs always use the production address, and every other deployment asks crawlers to stay
-away, so staging never competes with the real site.
+away, so a local or self-hosted copy never competes with the real site.
 
 ## Considered options
 
