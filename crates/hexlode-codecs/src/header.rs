@@ -226,16 +226,16 @@ fn has_alpha_plane(bytes: &[u8]) -> bool {
     let Some(children) = meta_children(bytes) else {
         return false;
     };
-    let Some(iprp) = isobmff::find(&children, b"iprp") else {
+    let Some(iprp) = isobmff::find(&children, *b"iprp") else {
         return false;
     };
-    let Some(ipco) = isobmff::find(&child_boxes(bytes, iprp.start, iprp.end), b"ipco").copied()
+    let Some(ipco) = isobmff::find(&child_boxes(bytes, iprp.start, iprp.end), *b"ipco").copied()
     else {
         return false;
     };
     child_boxes(bytes, ipco.start, ipco.end)
         .iter()
-        .filter(|property| property.is(b"auxC"))
+        .filter(|property| property.is(*b"auxC"))
         .any(|property| {
             let payload = property.payload(bytes);
             let urn = payload.get(4..).unwrap_or_default();
@@ -288,14 +288,14 @@ fn apply_property(
     size: Option<(u32, u32)>,
 ) -> Option<(u32, u32)> {
     let length = property.end.saturating_sub(property.start);
-    if property.is(b"ispe") && length >= 12 {
+    if property.is(*b"ispe") && length >= 12 {
         return Some((
             be32(bytes, property.start + 4)?,
             be32(bytes, property.start + 8)?,
         ));
     }
     let current = size?;
-    if property.is(b"clap") && length >= 16 {
+    if property.is(*b"clap") && length >= 16 {
         let fraction = |at: usize| -> Option<u32> {
             let numerator = be32(bytes, property.start + at)?;
             let denominator = be32(bytes, property.start + at + 4)?.max(1);
@@ -303,7 +303,7 @@ fn apply_property(
         };
         return Some((fraction(0)?, fraction(8)?));
     }
-    if property.is(b"irot") && u8_at(bytes, property.start).is_some_and(|turns| turns % 2 == 1) {
+    if property.is(*b"irot") && u8_at(bytes, property.start).is_some_and(|turns| turns % 2 == 1) {
         return Some((current.1, current.0));
     }
     Some(current)

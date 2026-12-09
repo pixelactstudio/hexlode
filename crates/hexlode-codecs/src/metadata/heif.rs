@@ -53,7 +53,7 @@ fn metadata_item_types(bytes: &[u8], iinf: &BoxRange) -> HashMap<u32, Part> {
     };
     let entries_start = iinf.start + 4 + if version == 0 { 2 } else { 4 };
     for infe in child_boxes(bytes, entries_start, iinf.end) {
-        if !infe.is(b"infe") {
+        if !infe.is(*b"infe") {
             continue;
         }
         let Some(version) = u8_at(bytes, infe.start).filter(|&version| version >= 2) else {
@@ -95,12 +95,12 @@ fn metadata_items(bytes: &[u8], format: Format) -> Result<Vec<Item>, CodecError>
         return Ok(Vec::new());
     };
     let (Some(iinf), Some(iloc)) = (
-        isobmff::find(&children, b"iinf"),
-        isobmff::find(&children, b"iloc"),
+        isobmff::find(&children, *b"iinf"),
+        isobmff::find(&children, *b"iloc"),
     ) else {
         return Ok(Vec::new());
     };
-    let idat = isobmff::find(&children, b"idat");
+    let idat = isobmff::find(&children, *b"idat");
     let types = metadata_item_types(bytes, iinf);
 
     let short = || cut_short(format);
@@ -215,7 +215,7 @@ fn colour_profile(bytes: &[u8]) -> Option<Vec<u8>> {
     item_properties(bytes, &children, primary)
         .into_iter()
         .find(|property| {
-            property.is(b"colr")
+            property.is(*b"colr")
                 && matches!(
                     bytes.get(property.start..property.start + 4),
                     Some(b"prof" | b"rICC")

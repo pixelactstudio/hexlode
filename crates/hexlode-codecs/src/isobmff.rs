@@ -12,8 +12,8 @@ pub(crate) struct BoxRange {
 }
 
 impl BoxRange {
-    pub fn is(&self, kind: &[u8; 4]) -> bool {
-        &self.kind == kind
+    pub fn is(&self, kind: [u8; 4]) -> bool {
+        self.kind == kind
     }
 
     pub fn payload<'a>(&self, bytes: &'a [u8]) -> &'a [u8] {
@@ -87,11 +87,11 @@ pub(crate) fn brands(bytes: &[u8]) -> Vec<[u8; 4]> {
 pub(crate) fn meta_children(bytes: &[u8]) -> Option<Vec<BoxRange>> {
     let meta = child_boxes(bytes, 0, bytes.len())
         .into_iter()
-        .find(|found| found.is(b"meta"))?;
+        .find(|found| found.is(*b"meta"))?;
     Some(child_boxes(bytes, meta.start.saturating_add(4), meta.end))
 }
 
-pub(crate) fn find<'a>(children: &'a [BoxRange], kind: &[u8; 4]) -> Option<&'a BoxRange> {
+pub(crate) fn find<'a>(children: &'a [BoxRange], kind: [u8; 4]) -> Option<&'a BoxRange> {
     children.iter().find(|child| child.is(kind))
 }
 
@@ -122,12 +122,12 @@ pub(crate) fn item_properties(bytes: &[u8], children: &[BoxRange], item_id: u32)
         return Vec::new();
     };
     let boxes = child_boxes(bytes, iprp.start, iprp.end);
-    let Some(ipco) = find(&boxes, b"ipco") else {
+    let Some(ipco) = find(&boxes, *b"ipco") else {
         return Vec::new();
     };
     let properties = child_boxes(bytes, ipco.start, ipco.end);
     let mut found = Vec::new();
-    for ipma in boxes.iter().filter(|candidate| candidate.is(b"ipma")) {
+    for ipma in boxes.iter().filter(|candidate| candidate.is(*b"ipma")) {
         read_ipma(bytes, ipma, item_id, &properties, &mut found);
     }
     found

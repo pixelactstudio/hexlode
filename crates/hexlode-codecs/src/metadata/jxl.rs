@@ -97,10 +97,10 @@ fn codestream(bytes: &[u8]) -> Result<Vec<u8>, CodecError> {
     Ok(parts)
 }
 
-fn push_box(output: &mut Vec<u8>, kind: &[u8; 4], parts: &[&[u8]]) {
+fn push_box(output: &mut Vec<u8>, kind: [u8; 4], parts: &[&[u8]]) {
     let length: usize = parts.iter().map(|part| part.len()).sum::<usize>() + 8;
     output.extend_from_slice(&(length as u32).to_be_bytes());
-    output.extend_from_slice(kind);
+    output.extend_from_slice(&kind);
     for part in parts {
         output.extend_from_slice(part);
     }
@@ -130,20 +130,20 @@ pub(crate) fn write(bytes: &[u8], metadata: &Metadata) -> Result<Written, CodecE
     output.extend_from_slice(&JXL_CONTAINER_SIGNATURE);
     push_box(
         &mut output,
-        b"ftyp",
+        *b"ftyp",
         &[b"jxl ".as_slice(), [0u8; 4].as_slice(), b"jxl ".as_slice()],
     );
     if let Some(exif) = &metadata.exif {
         push_box(
             &mut output,
-            b"Exif",
+            *b"Exif",
             &[[0u8; 4].as_slice(), exif.as_slice()],
         );
     }
     if let Some(xmp) = &metadata.xmp {
-        push_box(&mut output, b"xml ", &[xmp.as_slice()]);
+        push_box(&mut output, *b"xml ", &[xmp.as_slice()]);
     }
-    push_box(&mut output, b"jxlc", &[stream.as_slice()]);
+    push_box(&mut output, *b"jxlc", &[stream.as_slice()]);
     Ok(Written {
         bytes: output,
         dropped,

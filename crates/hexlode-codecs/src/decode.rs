@@ -46,11 +46,15 @@ fn to_rgba(
     }
     let pixels = match channels {
         3 => samples
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .flat_map(|pixel| [pixel[0], pixel[1], pixel[2], 255])
             .collect(),
         2 => samples
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .flat_map(|pixel| [pixel[0], pixel[0], pixel[0], pixel[1]])
             .collect(),
         1 => samples
@@ -74,7 +78,7 @@ fn narrow(value: u16) -> u8 {
 /// Undoes premultiplied alpha, for files that store their colours multiplied by it.
 #[cfg(any(feature = "heic", test))]
 fn unpremultiply(pixels: &mut [u8]) {
-    for pixel in pixels.chunks_exact_mut(4) {
+    for pixel in pixels.as_chunks_mut::<4>().0 {
         let alpha = u32::from(pixel[3]);
         if alpha == 0 || alpha == 255 {
             continue;

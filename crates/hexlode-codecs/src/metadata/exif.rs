@@ -293,19 +293,25 @@ fn numbers(entry: Option<&Entry>, little_endian: bool) -> Vec<f64> {
     match entry.kind {
         TYPE_SHORT => entry
             .value
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .take(count)
             .filter_map(|value| u16_in(value, 0, little_endian).map(f64::from))
             .collect(),
         TYPE_LONG => entry
             .value
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .take(count)
             .filter_map(|value| u32_in(value, 0, little_endian).map(f64::from))
             .collect(),
         TYPE_RATIONAL => entry
             .value
-            .chunks_exact(8)
+            .as_chunks::<8>()
+            .0
+            .iter()
             .take(count)
             .filter_map(|value| {
                 let numerator = u32_in(value, 0, little_endian)?;
@@ -600,6 +606,6 @@ mod tests {
         block.extend_from_slice(&[0x69, 0x87, 3, 0, 1, 0, 0, 0, 0x20, 0, 0, 0]);
         block.extend_from_slice(&[0, 0, 0, 0]);
         let parsed = read_block(&block).expect("block");
-        assert!(parsed.exif.is_empty());
+        assert_eq!(parsed.exif, [] as [Entry; 0]);
     }
 }

@@ -431,11 +431,11 @@ fn be32(value: usize) -> [u8; 4] {
     u32::try_from(value).expect("small file").to_be_bytes()
 }
 
-fn boxed(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
-    [be32(8 + body.len()).as_slice(), kind, body].concat()
+fn boxed(kind: [u8; 4], body: &[u8]) -> Vec<u8> {
+    [be32(8 + body.len()).as_slice(), &kind, body].concat()
 }
 
-fn full_box(kind: &[u8; 4], version: u8, body: &[u8]) -> Vec<u8> {
+fn full_box(kind: [u8; 4], version: u8, body: &[u8]) -> Vec<u8> {
     boxed(kind, &[[version, 0, 0, 0].as_slice(), body].concat())
 }
 
@@ -443,13 +443,13 @@ fn full_box(kind: &[u8; 4], version: u8, body: &[u8]) -> Vec<u8> {
 fn avif_head() -> (Vec<u8>, Vec<u8>, Vec<u8>) {
     let infe = |id: u16, kind: &[u8; 4], extra: &[u8]| {
         full_box(
-            b"infe",
+            *b"infe",
             2,
             &[be16(id).as_slice(), &be16(0), kind, &[0u8], extra].concat(),
         )
     };
     let iinf = full_box(
-        b"iinf",
+        *b"iinf",
         0,
         &[
             be16(2).as_slice(),
@@ -458,8 +458,8 @@ fn avif_head() -> (Vec<u8>, Vec<u8>, Vec<u8>) {
         ]
         .concat(),
     );
-    let ftyp = boxed(b"ftyp", b"avif\0\0\0\0avifmif1");
-    let hdlr = full_box(b"hdlr", 0, b"\0\0\0\0pict\0\0\0\0\0\0\0\0\0\0\0\0\0");
+    let ftyp = boxed(*b"ftyp", b"avif\0\0\0\0avifmif1");
+    let hdlr = full_box(*b"hdlr", 0, b"\0\0\0\0pict\0\0\0\0\0\0\0\0\0\0\0\0\0");
     (ftyp, hdlr, iinf)
 }
 
@@ -513,26 +513,26 @@ fn avif_with_metadata(layout: Layout, exif: &[u8], xmp: &[u8]) -> Vec<u8> {
         }
         let version = u8::from(layout != Layout::Whole);
         let iloc = full_box(
-            b"iloc",
+            *b"iloc",
             version,
             &[[0x44u8, 0x00].as_slice(), &be16(2), &entries].concat(),
         );
         let idat = if layout == Layout::Idat {
-            boxed(b"idat", &data)
+            boxed(*b"idat", &data)
         } else {
             Vec::new()
         };
         [
             ftyp.as_slice(),
-            &full_box(b"meta", 0, &[hdlr.as_slice(), &iinf, &iloc, &idat].concat()),
+            &full_box(*b"meta", 0, &[hdlr.as_slice(), &iinf, &iloc, &idat].concat()),
         ]
         .concat()
     };
     let head = build(0);
     let mdat = if matches!(layout, Layout::Whole | Layout::Split) {
-        boxed(b"mdat", &data)
+        boxed(*b"mdat", &data)
     } else {
-        boxed(b"mdat", &[])
+        boxed(*b"mdat", &[])
     };
     [build(head.len() + 8).as_slice(), &mdat].concat()
 }
