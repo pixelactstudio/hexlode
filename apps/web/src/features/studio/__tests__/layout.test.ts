@@ -122,7 +122,9 @@ describe("pipeline layout", () => {
   it("places every node of every template on the grid", () => {
     for (const template of TEMPLATES) {
       const positions = layoutPipeline(template.pipeline);
-      expect(Object.keys(positions).toSorted()).toEqual(template.pipeline.nodes.map((candidate) => candidate.id).toSorted());
+      expect(Object.keys(positions).toSorted()).toEqual(
+        template.pipeline.nodes.map((candidate) => candidate.id).toSorted(),
+      );
       for (const { x, y } of Object.values(positions)) {
         expect(x % 20).toBe(0);
         expect(y % 20).toBe(0);

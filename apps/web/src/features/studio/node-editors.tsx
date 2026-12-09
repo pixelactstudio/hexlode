@@ -742,7 +742,9 @@ function WidthsField({ settings, onChange, isDisabled }: EditorProps) {
         if (parsed) onChange({ widths: parsed });
       }}
       status={
-        parseWidths(text) ? undefined : { type: "error", message: `Use 1 to 12 widths from 16 to ${MAX_RESIZE_DIMENSION}.` }
+        parseWidths(text)
+          ? undefined
+          : { type: "error", message: `Use 1 to 12 widths from 16 to ${MAX_RESIZE_DIMENSION}.` }
       }
       isDisabled={isDisabled}
     />

@@ -200,7 +200,15 @@ describe("worker pool", () => {
     const archive = result.deliveries[0].archive as Blob;
     const entries = await unzip(archive);
     expect(entries.map(({ name }) => name).toSorted()).toEqual(
-      ["photo.png", "photo-2.png", "photo-3.png", "photo-4.png", "photo-5.png", "photo-6.png", "photo-7.png"].toSorted(),
+      [
+        "photo.png",
+        "photo-2.png",
+        "photo-3.png",
+        "photo-4.png",
+        "photo-5.png",
+        "photo-6.png",
+        "photo-7.png",
+      ].toSorted(),
     );
     for (const entry of entries) {
       expect(await decodeFile(entry.bytes)).toMatchObject({ format: "png", width: 48, height: 32 });

@@ -252,7 +252,7 @@ Version 4 is delivered by area. Items marked **in progress** are decided but not
    ([ADR 0022](./docs/adr/0022-the-api-hono-on-bun-better-auth-and-drizzle.md)). It serves `/v1`,
    `/api/auth/*`, `/health` and `/openapi.json`. Bun runs it in production; its tests run in
    Vitest on Node. Every error is `{ error: { code, message,
-details? } }`, and every response body is parsed through a public schema. Limits live in
+   details? } }`, and every response body is parsed through a public schema. Limits live in
    `packages/api-contract/src/constants.ts` and `apps/api/src/constants.ts`.
 10. Accounts: GitHub and Google sign-in and passkeys. No email and password.
 11. API keys (`/v1/keys`): list, create and revoke, at most 20 per user, from the Account page.

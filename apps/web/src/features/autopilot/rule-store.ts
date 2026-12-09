@@ -25,8 +25,12 @@ function settle<T>(request: IDBRequest<T>) {
 function done(transaction: IDBTransaction) {
   return new Promise<void>((resolve, reject) => {
     transaction.addEventListener("complete", () => resolve());
-    transaction.addEventListener("error", () => reject(transaction.error ?? new Error("IndexedDB refused the change.")));
-    transaction.addEventListener("abort", () => reject(transaction.error ?? new Error("IndexedDB dropped the change.")));
+    transaction.addEventListener("error", () =>
+      reject(transaction.error ?? new Error("IndexedDB refused the change.")),
+    );
+    transaction.addEventListener("abort", () =>
+      reject(transaction.error ?? new Error("IndexedDB dropped the change.")),
+    );
   });
 }
 

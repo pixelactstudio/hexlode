@@ -1,4 +1,12 @@
-import { directoryAt, listNames, readFile, recordReader, removeEntry, UNFINISHED_SUFFIX, writeFile } from "#/opfs/files";
+import {
+  directoryAt,
+  listNames,
+  readFile,
+  recordReader,
+  removeEntry,
+  UNFINISHED_SUFFIX,
+  writeFile,
+} from "#/opfs/files";
 import { decodeBlob, decodeHeader, encodeRecord, isComplete, recordBytes } from "#/opfs/record-file";
 import type { StepCache, StepCacheEntry } from "@hexlode/core/engine";
 

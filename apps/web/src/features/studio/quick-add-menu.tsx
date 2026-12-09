@@ -71,7 +71,9 @@ export function QuickAddMenu({
   const definitions = registry
     .list()
     .map((definition, index) => ({ definition, index }))
-    .toSorted((a, b) => categoryOrder(a.definition.category) - categoryOrder(b.definition.category) || a.index - b.index)
+    .toSorted(
+      (a, b) => categoryOrder(a.definition.category) - categoryOrder(b.definition.category) || a.index - b.index,
+    )
     .map(({ definition }) => definition);
   const choices = nodeChoices(definitions, { query, hasFiles, checks });
   const usable = choices.filter((choice) => choice.check?.status !== "refused");

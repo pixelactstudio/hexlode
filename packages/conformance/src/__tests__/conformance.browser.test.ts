@@ -55,8 +55,11 @@ describe("conformance cases in the browser engine", () => {
 
   for (const { loaded, missing } of planned) {
     // A skipped case keeps the node types it waits for in its name, so the report says why.
-    it.skipIf(missing.length > 0)(`${loaded.name}${missing.length === 0 ? "" : ` (needs ${missing.join(", ")})`}`, async () => {
-      expect(await runCase(loaded)).toEqual([]);
-    });
+    it.skipIf(missing.length > 0)(
+      `${loaded.name}${missing.length === 0 ? "" : ` (needs ${missing.join(", ")})`}`,
+      async () => {
+        expect(await runCase(loaded)).toEqual([]);
+      },
+    );
   }
 });

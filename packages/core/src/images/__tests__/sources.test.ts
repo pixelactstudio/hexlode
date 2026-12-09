@@ -85,14 +85,7 @@ describe("prepareSources", () => {
     const frameHeader = [
       0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0x30, 0x00, 0x40, 0x03, 0x01, 0x11, 0x00, 0x02, 0x11, 0x00, 0x03, 0x11, 0x00,
     ];
-    const bytes = Uint8Array.from([
-      0xff,
-      0xd8,
-      ...padding,
-      ...frameHeader,
-      0xff,
-      0xd9,
-    ]);
+    const bytes = Uint8Array.from([0xff, 0xd8, ...padding, ...frameHeader, 0xff, 0xd9]);
     expect(bytes.length).toBeGreaterThan(HEADER_READ_BYTES);
     const photo = new File([bytes], "big-preview.jpg", { type: "image/jpeg" });
     const { sources, refused } = await prepareSources(
