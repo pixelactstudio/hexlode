@@ -101,7 +101,8 @@ jobs:
         if: matrix.arch == 'amd64'
         env:
           APP: ${{ inputs.app }}
-        run: bash .github/scripts/smoke-image.sh "$APP" "hexlode-$APP:scan"
+          VERSION: ${{ steps.release-name.outputs.value }}
+        run: bash .github/scripts/smoke-image.sh "$APP" "hexlode-$APP:scan" "$VERSION"
 
       - name: No critical vulnerabilities with a fix
         if: matrix.arch == 'amd64'

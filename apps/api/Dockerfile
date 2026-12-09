@@ -42,8 +42,10 @@ RUN --mount=type=cache,id=hexlode-cargo-registry,target=/usr/local/cargo/registr
     && cp target/release/libhexlode_napi.so /build/hexlode.node
 
 FROM oven/bun:1.4.4-slim AS runner
-ARG APP_REVISION=dev
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=8787 APP_REVISION=$APP_REVISION
+# The release name, which image.yml passes to both images as HEXLODE_VERSION. The API reports it as
+# APP_REVISION on /health and on its PostHog exceptions and logs.
+ARG HEXLODE_VERSION=dev
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=8787 APP_REVISION=$HEXLODE_VERSION
 WORKDIR /app
 # Root owns the code; the server runs as the image's unprivileged `bun` user and cannot change it.
 COPY --from=installer /app .
