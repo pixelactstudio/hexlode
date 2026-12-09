@@ -35,7 +35,9 @@ answers `GET /health`.
 
 Production is one Dokploy project with three services: PostgreSQL, the API and the web app. Every
 push to `main` builds both images and deploys them to production once both are built, the API
-first, since it migrates the database as it starts.
+first, since it migrates the database as it starts. Both hosts are proxied A records in the
+`damnlabs.com` Cloudflare zone, pointing at the Dokploy server (SSL mode **Full**, **Always Use
+HTTPS** off so Let's Encrypt's HTTP challenge reaches Traefik).
 
 | Service    | Dokploy service                      | Image                                       | Address                            |
 | ---------- | ------------------------------------ | ------------------------------------------- | ---------------------------------- |
@@ -57,6 +59,7 @@ as password). Then choose that registry in each application's **Advanced** tab.
 
 In the Dokploy project: **Create Service → Database → PostgreSQL**, version 17. Leave it without an
 external port, so only the project's services reach it, and copy its **Internal Connection URL**.
+On its **Backups** tab, back it up daily to an S3-compatible destination and keep the last 14.
 
 ### 3. The API
 
@@ -71,21 +74,40 @@ On the **Environment** tab, set what `apps/api/.env.example` describes. Producti
 | `BETTER_AUTH_URL`    | `https://hexlode-api.damnlabs.com`                                                                     |
 | `BETTER_AUTH_SECRET` | At least 32 random characters, for example from `openssl rand -base64 32`.                             |
 | `WEB_ORIGINS`        | `https://hexlode.damnlabs.com`                                                                         |
-| `CLIENT_IP_HEADER`   | `x-forwarded-for`. Dokploy's Traefik drops the header a visitor sends and appends the address it saw. |
+| `CLIENT_IP_HEADER`   | `cf-connecting-ip`, the visitor's address as Cloudflare sets it. See below.                            |
 | `POSTHOG_KEY`        | The PostHog project key. Turns on error tracking and logs for the API.                                 |
 | `POSTHOG_HOST`       | The PostHog ingestion host, such as `https://eu.i.posthog.com`. Defaults to the US host.               |
 
 Sign-in with GitHub and Google and Say it (`ANTHROPIC_API_KEY`) are each off until their variables
 are set. Server runs (`POST /v1/runs`) are off unless `HEXLODE_RUNS_ENABLED=true`; the image carries
 the native engine and sets `HEXLODE_NAPI_PATH` itself
-([ADR 0024](./docs/adr/0024-server-runs-are-opt-in.md)). `CLIENT_IP_TRUSTED_PROXIES` stays at its
-default of 1, for Traefik alone; add one for each further proxy that appends to the header, such as
-a CDN in front of Traefik. Without `CLIENT_IP_HEADER`, every visitor shares Traefik's address and
-one rate limit. Keep `NODE_ENV=production`, which the image sets, so Better Auth's own sign-in limits
-stay on.
+([ADR 0024](./docs/adr/0024-server-runs-are-opt-in.md)). Keep `NODE_ENV=production`, which the
+image sets, so Better Auth's own sign-in limits stay on.
 
-On the **Domains** tab, add `hexlode-api.damnlabs.com` with path `/`, container port `8787`, and
-HTTPS on with a Let's Encrypt certificate.
+The API limits requests by the caller's address. Cloudflare sits in front of Traefik, and Traefik
+trusts no forwarded headers, so it replaces `X-Forwarded-For` with the Cloudflare edge's address:
+every visitor would share one limit. Cloudflare's `CF-Connecting-IP` carries the visitor's address
+instead, and it can be trusted only if nobody can reach Traefik around Cloudflare. So the API's
+domain only admits Cloudflare's ranges, through a Traefik middleware in
+`/etc/dokploy/traefik/dynamic/hexlode-cloudflare-only.yml` (Dokploy: **Settings → Traefik File
+System**):
+
+```yaml
+http:
+  middlewares:
+    hexlode-cloudflare-only:
+      ipAllowList:
+        sourceRange:
+          # Every range from https://www.cloudflare.com/ips-v4 and /ips-v6, one per line.
+          - "173.245.48.0/20"
+```
+
+Refresh the list when Cloudflare changes its ranges. Without Cloudflare in front, use
+`x-forwarded-for` with `CLIENT_IP_TRUSTED_PROXIES=1` instead (Traefik appends the address it saw),
+and drop the middleware.
+
+On the **Domains** tab, add `hexlode-api.damnlabs.com` with path `/`, container port `8787`, HTTPS
+on with a Let's Encrypt certificate, and the middleware `hexlode-cloudflare-only@file`.
 
 ### 4. The web app
 
@@ -121,9 +143,13 @@ container starts, and passes its health check, before the old one stops:
   "Parallelism": 1,
   "Delay": 10000000000,
   "FailureAction": "rollback",
+  "Monitor": 30000000000,
   "Order": "start-first"
 }
 ```
+
+Production also sets **Rollback Config** to `{"Parallelism": 1, "Order": "start-first"}`, a 1 GiB
+memory limit and a 30 second stop grace period, so the servers can send their last logs.
 
 Both images already have a health check. Only if you want to change its timing, set **Health
 Check** (times are in nanoseconds). The web image is distroless, with no shell or `curl`, so its
