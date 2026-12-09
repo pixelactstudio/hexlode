@@ -62,7 +62,7 @@ export async function startProductionApp(
   try {
     const started = spawn(
       process.execPath,
-      ["--import", "./.output/server/instrument.server.mjs", ".output/server/index.mjs"],
+      [".output/server/index.mjs"],
       { cwd: ROOT, env: { ...process.env, PORT: String(port), NODE_ENV: "production" } },
     );
     server = started;
