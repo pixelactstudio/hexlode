@@ -1,18 +1,18 @@
-import { createInlineHost } from "../engine/inline-host";
-import { fileKey } from "../engine/keys";
-import type { SourceItem } from "../engine/flow";
-import type { createMemoryOutputStore } from "../engine/memory-output-store";
-import { runPipeline } from "../engine/runner";
-import type { StepCache } from "../engine/step-cache";
-import type { EngineServices, Pipeline, RunEvent } from "../engine/types";
-import { fileKind } from "../file-items/file-item";
-import { inspectImageHeader } from "../image-input/validators";
-import { jsquashCodecs } from "../images/codecs";
-import { imageKind, loadImageItem } from "../images/image-item";
-import { readMetadata } from "../images/metadata/containers";
-import { parseExif } from "../images/metadata/exif";
-import { productRegistry } from "../nodes/registry";
-import { blockTextRenderer } from "./text";
+import { createInlineHost } from "../engine/inline-host.ts";
+import { fileKey } from "../engine/keys.ts";
+import type { SourceItem } from "../engine/flow.ts";
+import type { createMemoryOutputStore } from "../engine/memory-output-store.ts";
+import { runPipeline } from "../engine/runner.ts";
+import type { StepCache } from "../engine/step-cache.ts";
+import type { EngineServices, Pipeline, RunEvent } from "../engine/types.ts";
+import { fileKind } from "../file-items/file-item.ts";
+import { inspectImageHeader } from "../image-input/validators.ts";
+import { jsquashCodecs } from "../images/codecs.ts";
+import { imageKind, loadImageItem } from "../images/image-item.ts";
+import { readMetadata } from "../images/metadata/containers.ts";
+import { parseExif } from "../images/metadata/exif.ts";
+import { productRegistry } from "../nodes/registry.ts";
+import { blockTextRenderer } from "./text.ts";
 
 export async function fixtureBytes(name: string) {
   const response = await fetch(new URL(`../images/__tests__/fixtures/${name}`, import.meta.url));

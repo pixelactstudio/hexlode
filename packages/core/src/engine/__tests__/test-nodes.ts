@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 
-import type { AnyNodeDefinition, Item, ItemMeta, ItemType, ItemTypeSet, NodeRegistry } from "../types";
+import type { AnyNodeDefinition, Item, ItemMeta, ItemType, ItemTypeSet, NodeRegistry } from "../types.ts";
 
 export const IMAGE_TYPES: ItemTypeSet = new Set<ItemType>([
   "image:jpeg",

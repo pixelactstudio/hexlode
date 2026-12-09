@@ -3,16 +3,16 @@
  * page. Browsers never send the part after `#` to a server, so the link is the only copy of the
  * pipeline. The part after `#` is `<link version>.<base64url of the deflated pipeline file>`.
  */
-import { base64UrlToBytes, bytesToBase64Url } from "./base64";
-import { NODE_CATALOGUE } from "./catalogue/index";
+import { base64UrlToBytes, bytesToBase64Url } from "./base64.ts";
+import { NODE_CATALOGUE } from "./catalogue/index.ts";
 import {
   MAX_PIPELINE_LINK_BYTES,
   MAX_PIPELINE_LINK_PAYLOAD,
   PIPELINE_LINK_PATH,
   PIPELINE_LINK_VERSION,
-} from "./constants";
-import { importPipelineFile, PipelineFileError, pipelineFileData } from "./pipeline-file";
-import type { NamedPipeline, NodeCatalogue } from "./types";
+} from "./constants.ts";
+import { importPipelineFile, PipelineFileError, pipelineFileData } from "./pipeline-file.ts";
+import type { NamedPipeline, NodeCatalogue } from "./types.ts";
 
 /** The pipeline is too large for a link, usually because of a watermark logo. */
 export class PipelineLinkTooLong extends Error {

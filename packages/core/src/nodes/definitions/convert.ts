@@ -1,5 +1,5 @@
 import { convertEntry, type ConvertSettings } from "@hexlode/format";
-import type { EncodableFormat, ImageFormat } from "../../engine/types";
+import type { EncodableFormat, ImageFormat } from "../../engine/types.ts";
 import {
   asImage,
   codecsOf,
@@ -8,10 +8,10 @@ import {
   keptFormatWarning,
   pixelsOf,
   replaceExtension,
-} from "../../images/image-item";
-import type { EncodeOptions } from "../../images/types";
-import { encodeCost, predictedSize } from "../../engine/cost";
-import { defineNode } from "../define-node";
+} from "../../images/image-item.ts";
+import type { EncodeOptions } from "../../images/types.ts";
+import { encodeCost, predictedSize } from "../../engine/cost.ts";
+import { defineNode } from "../define-node.ts";
 
 export function encodeOptionsFor(settings: ConvertSettings, format: EncodableFormat): EncodeOptions {
   if (format === "qoi") return { format, options: {} };

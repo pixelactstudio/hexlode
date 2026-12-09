@@ -1,4 +1,4 @@
-import type { Delivery, Item, ItemMeta, OutputSink } from "./types";
+import type { Delivery, Item, ItemMeta, OutputSink } from "./types.ts";
 
 /** Holds items waiting at a node that combines items, until every upstream item has arrived. */
 export interface SpillStore {

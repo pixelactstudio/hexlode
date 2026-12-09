@@ -18,7 +18,7 @@ import {
   MAX_CUSTOM_NODE_TEXT_LENGTH,
   MAX_CUSTOM_NODE_VERSION_LENGTH,
   MAX_SETTING_KEY_LENGTH,
-} from "./constants";
+} from "./constants.ts";
 
 const settingKeySchema = z.string().min(1).max(MAX_SETTING_KEY_LENGTH).regex(CUSTOM_NODE_SETTING_KEY);
 

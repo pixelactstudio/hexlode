@@ -1,9 +1,9 @@
 import { paletteEntry } from "@hexlode/format";
-import { jsonItem, nameWithEnding, stemOf, textItem } from "../../file-items/file-item";
-import { asImage, codecsOf, pixelsOf } from "../../images/image-item";
-import { extractPalette, type PaletteColour } from "../../images/palette";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost";
-import { defineNode } from "../define-node";
+import { jsonItem, nameWithEnding, stemOf, textItem } from "../../file-items/file-item.ts";
+import { asImage, codecsOf, pixelsOf } from "../../images/image-item.ts";
+import { extractPalette, type PaletteColour } from "../../images/palette.ts";
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost.ts";
+import { defineNode } from "../define-node.ts";
 
 /** A CSS name from a file name: lowercase letters, digits and dashes. */
 function cssName(name: string) {

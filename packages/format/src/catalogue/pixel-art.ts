@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { ALL_IMAGE_TYPES } from "../item-types";
-import { OUTPUT_PORT } from "./constants";
-import { defineEntry } from "./define";
+import { ALL_IMAGE_TYPES } from "../item-types.ts";
+import { OUTPUT_PORT } from "./constants.ts";
+import { defineEntry } from "./define.ts";
 
 export const pixelArtEntry = defineEntry({
   type: "pixel-art",

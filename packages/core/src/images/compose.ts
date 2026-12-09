@@ -2,8 +2,8 @@
  * Building images from parts: blank canvases, placing one image over another, and replacing
  * transparency. Plain TypeScript on RGBA pixels, so it runs the same in every worker.
  */
-import type { Rgba } from "./colour";
-import type { Pixels } from "./types";
+import type { Rgba } from "./colour.ts";
+import type { Pixels } from "./types.ts";
 
 export function canvas(width: number, height: number, colour: Rgba = [0, 0, 0, 0]): Pixels {
   const data = new Uint8ClampedArray(width * height * 4);

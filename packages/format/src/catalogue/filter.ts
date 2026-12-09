@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { defineEntry } from "./define";
-import { ALL_IMAGE_TYPES, FORMAT_LABELS, IMAGE_FORMATS, intersect, typesOf } from "../item-types";
-import type { ItemType, ItemTypeSet, Port } from "../types";
+import { defineEntry } from "./define.ts";
+import { ALL_IMAGE_TYPES, FORMAT_LABELS, IMAGE_FORMATS, intersect, typesOf } from "../item-types.ts";
+import type { ItemType, ItemTypeSet, Port } from "../types.ts";
 
 const id = z.string().min(1).max(40);
 const compare = z.enum(["less", "more"]);

@@ -5,15 +5,15 @@ import type {
   ItemMeta,
   NodeContext,
   NodeWarning,
-} from "../engine/types";
-import { HEADER_READ_BYTES } from "../image-input/constants";
-import { IMAGE_EXTENSIONS, ImageValidationError, inspectImageHeader } from "../image-input/validators";
-import { readMetadata, writeMetadata } from "./metadata/containers";
-import { parseExif, setExifOrientation } from "./metadata/exif";
-import { isEmptyMetadata } from "./metadata/strip";
-import type { ImageMetadata, MetadataPart } from "./metadata/types";
-import { applyOrientation, hasTransparency } from "./pixel-ops";
-import type { Codecs, EncodeOptions, ImageItem, ImagePayload, Pixels } from "./types";
+} from "../engine/types.ts";
+import { HEADER_READ_BYTES } from "../image-input/constants.ts";
+import { IMAGE_EXTENSIONS, ImageValidationError, inspectImageHeader } from "../image-input/validators.ts";
+import { readMetadata, writeMetadata } from "./metadata/containers.ts";
+import { parseExif, setExifOrientation } from "./metadata/exif.ts";
+import { isEmptyMetadata } from "./metadata/strip.ts";
+import type { ImageMetadata, MetadataPart } from "./metadata/types.ts";
+import { applyOrientation, hasTransparency } from "./pixel-ops.ts";
+import type { Codecs, EncodeOptions, ImageItem, ImagePayload, Pixels } from "./types.ts";
 
 export const FORMAT_NAMES: Record<ImageFormat, string> = {
   jpeg: "JPEG",

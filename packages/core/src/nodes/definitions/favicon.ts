@@ -1,14 +1,14 @@
 import { faviconEntry, type FaviconSettings } from "@hexlode/format";
-import type { Item, ItemMeta } from "../../engine/types";
-import { fileItem, jsonItem, stemOf, textItem } from "../../file-items/file-item";
-import { packIco } from "../../file-items/ico";
-import { type Rgba, rgbaOf } from "../../images/colour";
-import { canvas, drawOver } from "../../images/compose";
-import { asImage, codecsOf, uprightPixelsOf } from "../../images/image-item";
-import { crop } from "../../images/pixel-ops";
-import type { Codecs, EncodeOptions, ImageItem, Pixels } from "../../images/types";
-import { ENCODE_MS_PER_MEGAPIXEL } from "../../engine/cost";
-import { defineNode } from "../define-node";
+import type { Item, ItemMeta } from "../../engine/types.ts";
+import { fileItem, jsonItem, stemOf, textItem } from "../../file-items/file-item.ts";
+import { packIco } from "../../file-items/ico.ts";
+import { type Rgba, rgbaOf } from "../../images/colour.ts";
+import { canvas, drawOver } from "../../images/compose.ts";
+import { asImage, codecsOf, uprightPixelsOf } from "../../images/image-item.ts";
+import { crop } from "../../images/pixel-ops.ts";
+import type { Codecs, EncodeOptions, ImageItem, Pixels } from "../../images/types.ts";
+import { ENCODE_MS_PER_MEGAPIXEL } from "../../engine/cost.ts";
+import { defineNode } from "../define-node.ts";
 
 const ICO_SIZES = [16, 32, 48];
 /** Maskable icons keep their content inside the middle 80% circle, so pad by over a fifth. */

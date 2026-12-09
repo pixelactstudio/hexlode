@@ -1,13 +1,13 @@
 import { contactSheetEntry, type ContactSheetSettings } from "@hexlode/format";
-import { stemOf } from "../../file-items/file-item";
-import { lumaOf, type Rgba, rgbaOf } from "../../images/colour";
-import { canvas, drawOver } from "../../images/compose";
-import { asImage, codecsOf, DEFAULT_ENCODE, encodeImage, uprightPixelsOf } from "../../images/image-item";
-import { crop } from "../../images/pixel-ops";
-import { textOf, type TextRenderer } from "../../images/text";
-import type { Codecs, ImageItem, Pixels } from "../../images/types";
-import { MAX_SHEET_EDGE, MAX_SHEET_PIXELS } from "../constants";
-import { defineNode } from "../define-node";
+import { stemOf } from "../../file-items/file-item.ts";
+import { lumaOf, type Rgba, rgbaOf } from "../../images/colour.ts";
+import { canvas, drawOver } from "../../images/compose.ts";
+import { asImage, codecsOf, DEFAULT_ENCODE, encodeImage, uprightPixelsOf } from "../../images/image-item.ts";
+import { crop } from "../../images/pixel-ops.ts";
+import { textOf, type TextRenderer } from "../../images/text.ts";
+import type { Codecs, ImageItem, Pixels } from "../../images/types.ts";
+import { MAX_SHEET_EDGE, MAX_SHEET_PIXELS } from "../constants.ts";
+import { defineNode } from "../define-node.ts";
 
 function layout(settings: ContactSheetSettings) {
   const fontSize = Math.max(9, Math.round(settings.cell * 0.08));

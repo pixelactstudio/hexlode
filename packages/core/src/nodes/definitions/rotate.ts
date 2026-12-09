@@ -1,9 +1,9 @@
-import { asImage, codecsOf, pixelsOf, withPixels } from "../../images/image-item";
-import { setExifOrientation } from "../../images/metadata/exif";
-import { applyOrientation, flip, rotate } from "../../images/pixel-ops";
+import { asImage, codecsOf, pixelsOf, withPixels } from "../../images/image-item.ts";
+import { setExifOrientation } from "../../images/metadata/exif.ts";
+import { applyOrientation, flip, rotate } from "../../images/pixel-ops.ts";
 import { rotateEntry, type RotateSettings } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost";
-import { defineNode } from "../define-node";
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost.ts";
+import { defineNode } from "../define-node.ts";
 
 function isQuarterTurn(settings: RotateSettings, orientation: number) {
   const turnedByTag = settings.auto && orientation >= 5;

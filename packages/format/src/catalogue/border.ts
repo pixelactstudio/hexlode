@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { ALL_IMAGE_TYPES } from "../item-types";
-import { OUTPUT_PORT } from "./constants";
-import { defineEntry } from "./define";
-import { colour } from "./settings";
+import { ALL_IMAGE_TYPES } from "../item-types.ts";
+import { OUTPUT_PORT } from "./constants.ts";
+import { defineEntry } from "./define.ts";
+import { colour } from "./settings.ts";
 
 const schema = z.object({
   /** Border and radius in percent of the shorter edge, or in pixels. */

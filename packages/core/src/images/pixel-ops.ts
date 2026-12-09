@@ -1,4 +1,4 @@
-import type { Pixels } from "./types";
+import type { Pixels } from "./types.ts";
 
 function blank(width: number, height: number): Pixels {
   return { data: new Uint8ClampedArray(width * height * 4), width, height };

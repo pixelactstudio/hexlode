@@ -2,9 +2,9 @@
  * Fingerprints for finding duplicate images: a hash of the exact pixels, and a difference hash
  * (dHash) that stays almost the same when an image is re-encoded, resized or lightly edited.
  */
-import { lumaOf } from "./colour";
-import { flatten } from "./compose";
-import type { Codecs, Pixels } from "./types";
+import { lumaOf } from "./colour.ts";
+import { flatten } from "./compose.ts";
+import type { Codecs, Pixels } from "./types.ts";
 
 const WHITE = [255, 255, 255, 255] as [number, number, number, number];
 

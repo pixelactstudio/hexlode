@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { base64ToBytes, base64UrlToBytes, bytesToBase64, bytesToBase64Url } from "../base64";
+import { base64ToBytes, base64UrlToBytes, bytesToBase64, bytesToBase64Url } from "../base64.ts";
 
 const every = Uint8Array.from({ length: 256 }, (_, index) => index);
 

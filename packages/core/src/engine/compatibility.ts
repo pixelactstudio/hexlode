@@ -8,7 +8,7 @@ import {
   topologicalOrder,
   union,
 } from "@hexlode/format";
-import type { AnyNodeDefinition, Connection, ItemTypeSet, NodeRegistry, Pipeline, PipelineNode } from "./types";
+import type { AnyNodeDefinition, Connection, ItemTypeSet, NodeRegistry, Pipeline, PipelineNode } from "./types.ts";
 
 export type ConnectionCheck =
   | { status: "ok" }

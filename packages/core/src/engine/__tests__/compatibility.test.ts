@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { checkConnection, filesAccepts } from "../compatibility";
-import { createTestRegistry, dataOnlyNode, pipelineOf, pngOnlyNode, sourceNode, toWebpNode } from "./test-nodes";
+import { checkConnection, filesAccepts } from "../compatibility.ts";
+import { createTestRegistry, dataOnlyNode, pipelineOf, pngOnlyNode, sourceNode, toWebpNode } from "./test-nodes.ts";
 
 const registry = createTestRegistry([sourceNode, pngOnlyNode, toWebpNode, dataOnlyNode]);
 

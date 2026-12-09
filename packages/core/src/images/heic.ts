@@ -10,7 +10,7 @@
 import type createLibheif from "libheif-js/libheif-wasm/libheif.js";
 import wasmUrl from "libheif-js/libheif-wasm/libheif.wasm?url";
 
-import type { Pixels } from "./types";
+import type { Pixels } from "./types.ts";
 
 type Libheif = ReturnType<typeof createLibheif>;
 

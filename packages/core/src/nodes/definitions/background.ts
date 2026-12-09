@@ -1,10 +1,10 @@
-import { rgbaOf } from "../../images/colour";
-import { flatten } from "../../images/compose";
-import { asImage, codecsOf, pixelsOf, withPixels } from "../../images/image-item";
-import { hasTransparency } from "../../images/pixel-ops";
+import { rgbaOf } from "../../images/colour.ts";
+import { flatten } from "../../images/compose.ts";
+import { asImage, codecsOf, pixelsOf, withPixels } from "../../images/image-item.ts";
+import { hasTransparency } from "../../images/pixel-ops.ts";
 import { backgroundEntry } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost";
-import { defineNode } from "../define-node";
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost.ts";
+import { defineNode } from "../define-node.ts";
 
 export const backgroundNode = defineNode(backgroundEntry, {
   simulate: (_settings, meta) => [{ port: "out", meta }],

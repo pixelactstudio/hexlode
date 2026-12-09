@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ENGINE_BUILD, nodeKey } from "../keys";
+import { ENGINE_BUILD, nodeKey } from "../keys.ts";
 
 describe("step cache keys", () => {
   it("change with the build, so an update never returns results of older code", () => {

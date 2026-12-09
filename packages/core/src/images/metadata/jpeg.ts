@@ -1,5 +1,5 @@
-import { asciiBytes, concatBytes, startsWithAscii, viewOf } from "./bytes";
-import type { ImageMetadata, MetadataPart } from "./types";
+import { asciiBytes, concatBytes, startsWithAscii, viewOf } from "./bytes.ts";
+import type { ImageMetadata, MetadataPart } from "./types.ts";
 
 const EXIF_ID = "Exif\0\0";
 const XMP_ID = "http://ns.adobe.com/xap/1.0/\0";

@@ -3,8 +3,8 @@
  * each exported function and the limits of each memory. Only runs on modules that already compiled,
  * so the binary is well formed; anything this reader does not understand is refused.
  */
-import type { FunctionSignature, WasmValueType } from "./constants";
-import { CustomNodeError } from "./errors";
+import type { FunctionSignature, WasmValueType } from "./constants.ts";
+import { CustomNodeError } from "./errors.ts";
 
 export const EXPORT_KIND_FUNCTION = 0;
 export const EXPORT_KIND_MEMORY = 2;

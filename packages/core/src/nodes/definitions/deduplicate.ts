@@ -1,8 +1,8 @@
-import { differenceHash, exactHash, hashDistance } from "../../images/fingerprint";
-import { asImage, codecsOf, pixelsOf } from "../../images/image-item";
+import { differenceHash, exactHash, hashDistance } from "../../images/fingerprint.ts";
+import { asImage, codecsOf, pixelsOf } from "../../images/image-item.ts";
 import { deduplicateEntry, DUPLICATES_PORT } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost";
-import { defineNode } from "../define-node";
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost.ts";
+import { defineNode } from "../define-node.ts";
 
 interface Group {
   fingerprint: string | Uint32Array;

@@ -1,9 +1,9 @@
-import { asImage, codecsOf, dropWarning, pixelsOf } from "../../images/image-item";
-import { writeMetadata } from "../../images/metadata/containers";
-import { isEmptyMetadata } from "../../images/metadata/strip";
+import { asImage, codecsOf, dropWarning, pixelsOf } from "../../images/image-item.ts";
+import { writeMetadata } from "../../images/metadata/containers.ts";
+import { isEmptyMetadata } from "../../images/metadata/strip.ts";
 import { optimizePngEntry } from "@hexlode/format";
-import { encodeCost } from "../../engine/cost";
-import { defineNode } from "../define-node";
+import { encodeCost } from "../../engine/cost.ts";
+import { defineNode } from "../define-node.ts";
 
 export const optimizePngNode = defineNode(optimizePngEntry, {
   simulate: (_settings, meta) => [{ port: "out", meta }],

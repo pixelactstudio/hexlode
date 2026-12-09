@@ -3,9 +3,9 @@
  * with no DOM-only API; a host injects codecs, text drawing and storage. The codecs live at
  * `@hexlode/core/codecs`, so importing the engine does not load them.
  */
-export * from "./custom-nodes/index";
-export * from "./engine/index";
-export * from "./file-items/index";
-export * from "./image-input/index";
-export * from "./images/index";
-export * from "./nodes/index";
+export * from "./custom-nodes/index.ts";
+export * from "./engine/index.ts";
+export * from "./file-items/index.ts";
+export * from "./image-input/index.ts";
+export * from "./images/index.ts";
+export * from "./nodes/index.ts";

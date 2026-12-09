@@ -1,4 +1,4 @@
-import type { ItemMeta } from "./types";
+import type { ItemMeta } from "./types.ts";
 
 export interface StepCacheOutput {
   port: string;

@@ -68,8 +68,10 @@ database and accounts code is no longer dormant, and it moved out of the web app
 - **Workspaces import each other by package name and their own files by relative path.** The `#/*`
   alias is not used inside these packages, so they load the same way in Bun, drizzle-kit and Vitest
   without alias settings in each, and the Docker image can run the sources unbundled. This covers
-  every workspace the API loads at runtime, `@hexlode/format` and `@hexlode/core` included: Bun,
-  like Node 24, refuses package imports that start with `#/`, which only bundlers resolve.
+  every workspace the API loads at runtime, `@hexlode/format` and `@hexlode/core` included: Bun
+  refuses package imports that start with `#/`. Those two also write the `.ts` extension, because
+  Node loads them unbundled too, in the worker thread that checks custom node modules, and Node
+  resolves a relative import only by its full file name.
 
 ## Consequences
 

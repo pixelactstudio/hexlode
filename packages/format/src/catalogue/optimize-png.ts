@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { OUTPUT_PORT, PNG_TYPES } from "./constants";
-import { defineEntry } from "./define";
+import { OUTPUT_PORT, PNG_TYPES } from "./constants.ts";
+import { defineEntry } from "./define.ts";
 
 export const optimizePngEntry = defineEntry({
   type: "optimize-png",

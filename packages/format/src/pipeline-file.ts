@@ -2,11 +2,11 @@
  * The .hexlode pipeline file: versioned JSON. Every published version stays readable; import
  * migrates older versions one step at a time.
  */
-import { isCustomNodeType, NODE_CATALOGUE } from "./catalogue/index";
-import { CUSTOM_NODE_TYPE_PREFIX, PIPELINE_FILE_FORMAT, PIPELINE_FILE_VERSION } from "./constants";
-import { topologicalOrder } from "./graph";
-import type { NamedPipeline, NodeCatalogue, Pipeline, PipelineRequirements, PipelineTool } from "./types";
-import { pipelineFileSchema } from "./validators";
+import { isCustomNodeType, NODE_CATALOGUE } from "./catalogue/index.ts";
+import { CUSTOM_NODE_TYPE_PREFIX, PIPELINE_FILE_FORMAT, PIPELINE_FILE_VERSION } from "./constants.ts";
+import { topologicalOrder } from "./graph.ts";
+import type { NamedPipeline, NodeCatalogue, Pipeline, PipelineRequirements, PipelineTool } from "./types.ts";
+import { pipelineFileSchema } from "./validators.ts";
 
 /** Why a pipeline file or link was refused, for code that reacts to a kind of refusal. */
 export type PipelineFileErrorCode =

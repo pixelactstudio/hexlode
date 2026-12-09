@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { ICO_TYPES, JSON_TYPES, PNG_TYPES, TEXT_TYPES } from "./constants";
-import { defineEntry } from "./define";
-import { colour } from "./settings";
-import { ALL_IMAGE_TYPES, union } from "../item-types";
+import { ICO_TYPES, JSON_TYPES, PNG_TYPES, TEXT_TYPES } from "./constants.ts";
+import { defineEntry } from "./define.ts";
+import { colour } from "./settings.ts";
+import { ALL_IMAGE_TYPES, union } from "../item-types.ts";
 
 const schema = z.object({
   /** Non-square images fit inside the square, or fill it and lose their sides. */

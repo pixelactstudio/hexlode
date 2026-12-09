@@ -1,4 +1,4 @@
-import type { EncodableFormat, ImageFormat, ItemMeta, NodeCost } from "./types";
+import type { EncodableFormat, ImageFormat, ItemMeta, NodeCost } from "./types.ts";
 
 /**
  * Milliseconds per megapixel on one core of a typical laptop. Rough numbers for estimates; the

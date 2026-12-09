@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { NODE_CATALOGUE } from "../catalogue/index";
-import { PIPELINE_FILE_VERSION } from "../constants";
+import { NODE_CATALOGUE } from "../catalogue/index.ts";
+import { PIPELINE_FILE_VERSION } from "../constants.ts";
 import {
   exportPipelineFile,
   importPipelineFile,
@@ -9,10 +9,10 @@ import {
   pipelineFileName,
   validatePipeline,
   validateTool,
-} from "../pipeline-file";
-import type { NamedPipeline, Pipeline } from "../types";
+} from "../pipeline-file.ts";
+import type { NamedPipeline, Pipeline } from "../types.ts";
 
-import { chain, node, OTHER_SHA, SHA, WEB_READY } from "./sample";
+import { chain, node, OTHER_SHA, SHA, WEB_READY } from "./sample.ts";
 
 const file = (fields: Record<string, unknown>) =>
   JSON.stringify({

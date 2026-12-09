@@ -5,7 +5,7 @@ import {
   customNodeManifestSchema,
   type CustomNodeSettings,
   validateCustomNodeSettings,
-} from "../custom-node-manifest";
+} from "../custom-node-manifest.ts";
 
 const SETTINGS: CustomNodeSettings = {
   type: "object",

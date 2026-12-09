@@ -1,5 +1,5 @@
 import { bestFormatEntry, uniqueFormats } from "@hexlode/format";
-import type { ImageFormat, NodeWarning } from "../../engine/types";
+import type { ImageFormat, NodeWarning } from "../../engine/types.ts";
 import {
   asImage,
   codecsOf,
@@ -7,10 +7,10 @@ import {
   encodeWithQuality,
   FORMAT_NAMES,
   replaceExtension,
-} from "../../images/image-item";
-import type { ImageItem } from "../../images/types";
-import { encodeCost, predictedSize } from "../../engine/cost";
-import { defineNode } from "../define-node";
+} from "../../images/image-item.ts";
+import type { ImageItem } from "../../images/types.ts";
+import { encodeCost, predictedSize } from "../../engine/cost.ts";
+import { defineNode } from "../define-node.ts";
 
 export const bestFormatNode = defineNode(bestFormatEntry, {
   simulate: (settings, meta) => {

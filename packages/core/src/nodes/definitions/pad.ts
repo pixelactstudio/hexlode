@@ -1,13 +1,13 @@
-import { gaussianBlur } from "../../images/blur";
-import { rgbaOf } from "../../images/colour";
-import { canvas, drawOver } from "../../images/compose";
-import { asImage, codecsOf, uprightMeta, uprightPixelsOf, withUprightPixels } from "../../images/image-item";
-import { crop, displaySize } from "../../images/pixel-ops";
-import type { Codecs, Pixels } from "../../images/types";
+import { gaussianBlur } from "../../images/blur.ts";
+import { rgbaOf } from "../../images/colour.ts";
+import { canvas, drawOver } from "../../images/compose.ts";
+import { asImage, codecsOf, uprightMeta, uprightPixelsOf, withUprightPixels } from "../../images/image-item.ts";
+import { crop, displaySize } from "../../images/pixel-ops.ts";
+import type { Codecs, Pixels } from "../../images/types.ts";
 import { padEntry, type PadSettings } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost";
-import { defineNode } from "../define-node";
-import { placeAt, ratioOf } from "./crop";
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost.ts";
+import { defineNode } from "../define-node.ts";
+import { placeAt, ratioOf } from "./crop.ts";
 
 /** The blurred fill is built this small, then scaled up, which also softens it. */
 const BLUR_FILL_EDGE = 96;

@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { ALL_IMAGE_TYPES } from "../item-types";
-import { JSON_TYPES, OUTPUT_PORT } from "./constants";
-import { defineEntry } from "./define";
+import { ALL_IMAGE_TYPES } from "../item-types.ts";
+import { JSON_TYPES, OUTPUT_PORT } from "./constants.ts";
+import { defineEntry } from "./define.ts";
 
 const component = z.number().int().min(1).max(9);
 

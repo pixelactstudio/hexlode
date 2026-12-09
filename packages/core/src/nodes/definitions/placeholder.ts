@@ -1,14 +1,14 @@
-import { jsonItem, nameWithEnding } from "../../file-items/file-item";
-import { encodeBlurhash } from "../../images/blurhash";
-import { hexOf } from "../../images/colour";
-import { flatten } from "../../images/compose";
-import { asImage, codecsOf, uprightPixelsOf } from "../../images/image-item";
-import { displaySize } from "../../images/pixel-ops";
-import { scaleDown } from "../../images/thumbnail";
-import type { EncodeOptions, Pixels } from "../../images/types";
+import { jsonItem, nameWithEnding } from "../../file-items/file-item.ts";
+import { encodeBlurhash } from "../../images/blurhash.ts";
+import { hexOf } from "../../images/colour.ts";
+import { flatten } from "../../images/compose.ts";
+import { asImage, codecsOf, uprightPixelsOf } from "../../images/image-item.ts";
+import { displaySize } from "../../images/pixel-ops.ts";
+import { scaleDown } from "../../images/thumbnail.ts";
+import type { EncodeOptions, Pixels } from "../../images/types.ts";
 import { bytesToBase64, placeholderEntry } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost";
-import { defineNode } from "../define-node";
+import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost.ts";
+import { defineNode } from "../define-node.ts";
 
 /** BlurHash keeps only coarse shapes, so it is computed from a copy this small. */
 const BLURHASH_EDGE = 64;

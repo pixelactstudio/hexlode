@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { ALL_ITEM_TYPES } from "../item-types";
-import { OUTPUT_PORT } from "./constants";
-import { defineEntry } from "./define";
+import { ALL_ITEM_TYPES } from "../item-types.ts";
+import { OUTPUT_PORT } from "./constants.ts";
+import { defineEntry } from "./define.ts";
 
 export const RENAME_TOKENS = ["{name}", "{width}", "{height}", "{format}"] as const;
 

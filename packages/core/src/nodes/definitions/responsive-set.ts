@@ -1,6 +1,6 @@
 import { responsiveSetEntry, type ResponsiveSettings } from "@hexlode/format";
-import type { ImageFormat } from "../../engine/types";
-import { nameWithEnding, textItem } from "../../file-items/file-item";
+import type { ImageFormat } from "../../engine/types.ts";
+import { nameWithEnding, textItem } from "../../file-items/file-item.ts";
 import {
   asImage,
   codecsOf,
@@ -11,11 +11,11 @@ import {
   nameWithSuffix,
   uprightPixelsOf,
   withUprightPixels,
-} from "../../images/image-item";
-import { displaySize } from "../../images/pixel-ops";
-import type { Pixels } from "../../images/types";
-import { encodeCost, RESIZE_MS_PER_MEGAPIXEL } from "../../engine/cost";
-import { defineNode } from "../define-node";
+} from "../../images/image-item.ts";
+import { displaySize } from "../../images/pixel-ops.ts";
+import type { Pixels } from "../../images/types.ts";
+import { encodeCost, RESIZE_MS_PER_MEGAPIXEL } from "../../engine/cost.ts";
+import { defineNode } from "../define-node.ts";
 
 /** Requested widths up to the image's own; when any were larger, the image's own width too. */
 function planWidths(settings: ResponsiveSettings, width: number) {

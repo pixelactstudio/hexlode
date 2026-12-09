@@ -1,8 +1,8 @@
 /**
  * Colour and tone changes that map each pixel on its own: Adjust and Filters. Alpha is kept.
  */
-import { lumaOf, type Rgba } from "./colour";
-import type { Pixels } from "./types";
+import { lumaOf, type Rgba } from "./colour.ts";
+import type { Pixels } from "./types.ts";
 
 export interface ToneAdjustments {
   /** −100 to 100: shifts every level by up to 128. */

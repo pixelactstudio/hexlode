@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
-import { ImageValidationError, inspectImageHeader } from "../validators";
+import { ImageValidationError, inspectImageHeader } from "../validators.ts";
 
 function pngHeader(width: number, height: number) {
   const bytes = new Uint8Array(33);

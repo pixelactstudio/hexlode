@@ -1,6 +1,6 @@
-import { DEFAULT_STEP_CACHE_BUDGET_BYTES } from "./constants";
-import { payloadBytes } from "./payload";
-import type { StepCache, StepCacheEntry } from "./step-cache";
+import { DEFAULT_STEP_CACHE_BUDGET_BYTES } from "./constants.ts";
+import { payloadBytes } from "./payload.ts";
+import type { StepCache, StepCacheEntry } from "./step-cache.ts";
 
 interface StoredEntry {
   entry: StepCacheEntry;

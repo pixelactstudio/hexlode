@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
 
-import { customNodeModule, INVERT_MANIFEST, moduleOutput } from "../../testing/wasm-modules";
+import { customNodeModule, INVERT_MANIFEST, moduleOutput } from "../../testing/wasm-modules.ts";
 
-import { MAX_CUSTOM_NODE_MODULE_BYTES, WASM_MAGIC } from "../constants";
-import { CustomNodeError } from "../errors";
-import { loadCustomNodes } from "../load";
-import { checkModule, inspectModule } from "../module";
-import { processWithModule, type RgbaImage } from "../process";
+import { MAX_CUSTOM_NODE_MODULE_BYTES, WASM_MAGIC } from "../constants.ts";
+import { CustomNodeError } from "../errors.ts";
+import { loadCustomNodes } from "../load.ts";
+import { checkModule, inspectModule } from "../module.ts";
+import { processWithModule, type RgbaImage } from "../process.ts";
 
 const sha256Of = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 

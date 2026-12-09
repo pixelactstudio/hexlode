@@ -4,7 +4,7 @@
  * pixels changed, because Hexlode does not write HEIC.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { BLUE, chain, decodeFile, fixtureBytes, near, pixelAt, RED, run } from "../../testing/harness";
+import { BLUE, chain, decodeFile, fixtureBytes, near, pixelAt, RED, run } from "../../testing/harness.ts";
 
 const ascii = (bytes: Uint8Array, start: number, length: number) =>
   String.fromCharCode(...bytes.subarray(start, start + length));

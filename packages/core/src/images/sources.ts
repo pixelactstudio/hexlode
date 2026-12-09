@@ -3,14 +3,14 @@
  * images or that no branch accepts, and keys each file by its identity for the step cache.
  */
 import { describeTypes, itemType } from "@hexlode/format";
-import { fileKey } from "../engine/keys";
-import type { SourceItem } from "../engine/flow";
-import type { ItemTypeSet } from "../engine/types";
-import { HEADER_READ_BYTES } from "../image-input/constants";
-import { ImageValidationError, inspectImageHeader } from "../image-input/validators";
-import { FORMAT_NAMES } from "./image-item";
-import { readMetadata } from "./metadata/containers";
-import { parseExif } from "./metadata/exif";
+import { fileKey } from "../engine/keys.ts";
+import type { SourceItem } from "../engine/flow.ts";
+import type { ItemTypeSet } from "../engine/types.ts";
+import { HEADER_READ_BYTES } from "../image-input/constants.ts";
+import { ImageValidationError, inspectImageHeader } from "../image-input/validators.ts";
+import { FORMAT_NAMES } from "./image-item.ts";
+import { readMetadata } from "./metadata/containers.ts";
+import { parseExif } from "./metadata/exif.ts";
 
 export interface InputFile {
   file: File;

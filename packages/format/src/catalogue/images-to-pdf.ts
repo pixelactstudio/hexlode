@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { ALL_IMAGE_TYPES } from "../item-types";
-import { OUTPUT_PORT, PDF_TYPES } from "./constants";
-import { defineEntry } from "./define";
+import { ALL_IMAGE_TYPES } from "../item-types.ts";
+import { OUTPUT_PORT, PDF_TYPES } from "./constants.ts";
+import { defineEntry } from "./define.ts";
 
 const schema = z.object({
   /** Paper sizes, or each page the size of its image. */

@@ -4,8 +4,8 @@
  */
 import { z } from "zod";
 
-import { BUILT_IN_NODES } from "./catalogue/index";
-import { pipelineFileSchema } from "./validators";
+import { BUILT_IN_NODES } from "./catalogue/index.ts";
+import { pipelineFileSchema } from "./validators.ts";
 
 export const JSON_SCHEMA_BASE_URL = "https://hexlode.damnlabs.com/schema";
 

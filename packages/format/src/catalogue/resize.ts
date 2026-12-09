@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { ALL_IMAGE_TYPES } from "../item-types";
-import { DEFAULT_LONGEST_EDGE, MAX_RESIZE_DIMENSION, OUTPUT_PORT } from "./constants";
-import { defineEntry } from "./define";
+import { ALL_IMAGE_TYPES } from "../item-types.ts";
+import { DEFAULT_LONGEST_EDGE, MAX_RESIZE_DIMENSION, OUTPUT_PORT } from "./constants.ts";
+import { defineEntry } from "./define.ts";
 
 const dimension = (value: number) => z.number().int().min(1).max(MAX_RESIZE_DIMENSION).default(value);
 

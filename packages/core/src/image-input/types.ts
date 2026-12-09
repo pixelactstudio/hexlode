@@ -1,4 +1,4 @@
-import type { ImageFormat } from "../engine/types";
+import type { ImageFormat } from "../engine/types.ts";
 
 export type SupportedImageFormat = ImageFormat;
 

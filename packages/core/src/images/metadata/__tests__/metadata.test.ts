@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
-import { inspectImageHeader } from "../../../image-input/validators";
-import { readMetadata, writeMetadata } from "../containers";
-import { parseExif, setExifOrientation } from "../exif";
-import { stripMetadata } from "../strip";
+import { inspectImageHeader } from "../../../image-input/validators.ts";
+import { readMetadata, writeMetadata } from "../containers.ts";
+import { parseExif, setExifOrientation } from "../exif.ts";
+import { stripMetadata } from "../strip.ts";
 
 function fixture(name: string) {
   return new Uint8Array(readFileSync(new URL(`../../__tests__/fixtures/${name}`, import.meta.url)));

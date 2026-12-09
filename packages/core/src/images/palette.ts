@@ -2,8 +2,8 @@
  * The main colours of an image by median cut: start with one box holding every colour, split
  * the box with the widest channel range at its median, and average each box at the end.
  */
-import { hexOf } from "./colour";
-import type { Pixels } from "./types";
+import { hexOf } from "./colour.ts";
+import type { Pixels } from "./types.ts";
 
 /** At most this many pixels are read, spread evenly over the image. */
 const SAMPLE_PIXELS = 16_384;

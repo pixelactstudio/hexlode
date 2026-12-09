@@ -1,10 +1,10 @@
-import type { ImageFormat } from "../../engine/types";
-import { asImage, dropWarning, withMetadata } from "../../images/image-item";
-import { writeMetadata } from "../../images/metadata/containers";
-import { parseExif } from "../../images/metadata/exif";
-import { stripMetadata } from "../../images/metadata/strip";
+import type { ImageFormat } from "../../engine/types.ts";
+import { asImage, dropWarning, withMetadata } from "../../images/image-item.ts";
+import { writeMetadata } from "../../images/metadata/containers.ts";
+import { parseExif } from "../../images/metadata/exif.ts";
+import { stripMetadata } from "../../images/metadata/strip.ts";
 import { stripMetadataEntry } from "@hexlode/format";
-import { defineNode } from "../define-node";
+import { defineNode } from "../define-node.ts";
 
 export const stripMetadataNode = defineNode(stripMetadataEntry, {
   simulate: (_settings, meta) => [{ port: "out", meta }],

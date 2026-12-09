@@ -1,2 +1,2 @@
-export * from "./harness";
-export * from "./text";
+export * from "./harness.ts";
+export * from "./text.ts";

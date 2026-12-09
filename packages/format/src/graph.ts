@@ -1,4 +1,4 @@
-import type { Pipeline } from "./types";
+import type { Pipeline } from "./types.ts";
 
 /** Node ids in an order where every node follows the nodes that feed it. Throws on a loop. */
 export function topologicalOrder(pipeline: Pipeline) {

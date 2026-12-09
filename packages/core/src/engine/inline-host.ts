@@ -1,9 +1,9 @@
-import { createFlowPlan, flowCombining, type FlowDeps, type FlowPlan, flowSource, type KindHandlers } from "./flow";
-import { createMemoryOutputStore } from "./memory-output-store";
-import type { RunHost } from "./runner";
-import type { StepCache } from "./step-cache";
-import { createMemorySpillStore, type OutputStore } from "./stores";
-import type { EngineServices, NodeRegistry } from "./types";
+import { createFlowPlan, flowCombining, type FlowDeps, type FlowPlan, flowSource, type KindHandlers } from "./flow.ts";
+import { createMemoryOutputStore } from "./memory-output-store.ts";
+import type { RunHost } from "./runner.ts";
+import type { StepCache } from "./step-cache.ts";
+import { createMemorySpillStore, type OutputStore } from "./stores.ts";
+import type { EngineServices, NodeRegistry } from "./types.ts";
 
 export interface InlineHostOptions {
   registry: NodeRegistry;

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { bytesToBase64Url } from "../base64";
-import { PIPELINE_LINK_PATH } from "../constants";
-import { PipelineLinkTooLong, pipelineLinkPayload, pipelineLinkUrl, readPipelineLink } from "../pipeline-link";
-import type { NamedPipeline } from "../types";
+import { bytesToBase64Url } from "../base64.ts";
+import { PIPELINE_LINK_PATH } from "../constants.ts";
+import { PipelineLinkTooLong, pipelineLinkPayload, pipelineLinkUrl, readPipelineLink } from "../pipeline-link.ts";
+import type { NamedPipeline } from "../types.ts";
 
-import { chain, SHA, WEB_READY } from "./sample";
+import { chain, SHA, WEB_READY } from "./sample.ts";
 
 const ORIGIN = "https://hexlode.damnlabs.com";
 

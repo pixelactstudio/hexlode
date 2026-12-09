@@ -1,5 +1,5 @@
-import { ascii, asciiBytes, concatBytes, crc32, deflate, inflate, u32be, viewOf } from "./bytes";
-import type { ImageMetadata } from "./types";
+import { ascii, asciiBytes, concatBytes, crc32, deflate, inflate, u32be, viewOf } from "./bytes.ts";
+import type { ImageMetadata } from "./types.ts";
 
 const XMP_KEYWORD = "XML:com.adobe.xmp";
 const METADATA_CHUNKS = new Set(["eXIf", "iCCP", "iTXt", "tEXt", "zTXt", "tIME", "sRGB"]);

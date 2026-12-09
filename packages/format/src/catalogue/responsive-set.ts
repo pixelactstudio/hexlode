@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { MAX_RESIZE_DIMENSION, TEXT_TYPES } from "./constants";
-import { defineEntry } from "./define";
-import { ALL_IMAGE_TYPES, itemType, keptTypes, union } from "../item-types";
-import type { ItemTypeSet } from "../types";
+import { MAX_RESIZE_DIMENSION, TEXT_TYPES } from "./constants.ts";
+import { defineEntry } from "./define.ts";
+import { ALL_IMAGE_TYPES, itemType, keptTypes, union } from "../item-types.ts";
+import type { ItemTypeSet } from "../types.ts";
 
 const schema = z.object({
   widths: z.array(z.number().int().min(16).max(MAX_RESIZE_DIMENSION)).min(1).max(12).default([480, 960, 1440, 1920]),

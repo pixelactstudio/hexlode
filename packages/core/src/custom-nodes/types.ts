@@ -1,6 +1,6 @@
 import type { CustomNodeManifest, CustomNodeRequirement } from "@hexlode/format";
 
-import type { RgbaImage } from "./process";
+import type { RgbaImage } from "./process.ts";
 
 /** One call of a custom node, as the engine asks a host to run it. */
 export interface CustomNodeCall {

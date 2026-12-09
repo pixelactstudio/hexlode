@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { ALL_IMAGE_TYPES } from "../item-types";
-import { defineEntry } from "./define";
-import type { Port } from "../types";
+import { ALL_IMAGE_TYPES } from "../item-types.ts";
+import { defineEntry } from "./define.ts";
+import type { Port } from "../types.ts";
 
 export const DUPLICATES_PORT = "duplicates";
 
