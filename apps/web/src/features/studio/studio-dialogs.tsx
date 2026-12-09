@@ -23,8 +23,15 @@ import { engineRuntime } from "#/features/runs/engine-runtime";
 import { MAX_STEP_CACHE_GIGABYTES, MIN_STEP_CACHE_GIGABYTES } from "#/features/settings/constants";
 import { readSettings, writeSettings } from "#/features/settings/settings";
 import { PipelineSteps } from "#/features/studio/pipeline-steps";
+import { useNow } from "#/features/studio/use-now";
 import { track } from "#/features/usage/usage";
 import { formatAge, formatBytes } from "#/lib/format";
+
+/** How long ago a recovered draft was changed, kept up to date while it is shown. */
+function RecoveryAge({ updatedAt }: { updatedAt: number }) {
+  const now = useNow();
+  return <Text type="supporting">Unsaved changes from another tab, {formatAge(now - updatedAt)}</Text>;
+}
 
 export function TemplatePicker({
   isOpen,
@@ -68,9 +75,7 @@ export function TemplatePicker({
                 <Icon icon={History} size="md" color="secondary" />
                 <VStack gap={0.5}>
                   <Text type="body">Continue “{recovery.name}”</Text>
-                  <Text type="supporting">
-                    Unsaved changes from another tab, {formatAge(Date.now() - recovery.updatedAt)}
-                  </Text>
+                  <RecoveryAge updatedAt={recovery.updatedAt} />
                 </VStack>
               </HStack>
               <HStack gap={1}>
@@ -197,9 +202,12 @@ export function SaveDialog({
   onSave: (name: string) => void;
 }) {
   const [value, setValue] = useState(name);
-  useEffect(() => {
+  // Opening the dialog, or a new name while it is open, starts from the pipeline's name.
+  const [shown, setShown] = useState({ isOpen, name });
+  if (shown.isOpen !== isOpen || shown.name !== name) {
+    setShown({ isOpen, name });
     if (isOpen) setValue(name);
-  }, [isOpen, name]);
+  }
   const trimmed = value.trim();
   return (
     <Dialog isOpen={isOpen} onOpenChange={onOpenChange} purpose="form" width={440}>
@@ -269,9 +277,14 @@ export function OpenDialog({
 export function SettingsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const [budget, setBudget] = useState(() => readSettings().stepCacheGigabytes);
   const [used, setUsed] = useState<number | null>(null);
+  // Opening the dialog shows the saved limit again.
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setBudget(readSettings().stepCacheGigabytes);
+  }
   useEffect(() => {
     if (!isOpen) return;
-    setBudget(readSettings().stepCacheGigabytes);
     void engineRuntime().then(({ index }) => setUsed(index?.usedBytes() ?? 0));
   }, [isOpen]);
   return (

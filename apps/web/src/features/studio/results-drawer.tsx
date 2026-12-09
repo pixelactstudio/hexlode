@@ -79,18 +79,28 @@ const STATUS = {
   refused: { dot: "error", label: "Refused" },
 } as const;
 
+/** A drawn thumbnail and the file it shows. */
+interface DrawnResult {
+  delivery: Delivery;
+  place: number;
+  name: string;
+  url: string | null;
+}
+
+/** The result's thumbnail: undefined while it is drawn, null when there is none. */
 function useResultThumbnail(delivery: Delivery | undefined, result: OutputResult) {
-  const [url, setUrl] = useState<string | null | undefined>(undefined);
+  const [drawn, setDrawn] = useState<DrawnResult | null>(null);
   const { place, name } = result;
   useEffect(() => {
-    if (!delivery || place === undefined) {
-      setUrl(null);
-      return;
-    }
-    setUrl(undefined);
-    return resultThumbnails().want(thumbnailKey(delivery, place), { delivery, place }, name, setUrl);
+    if (!delivery || place === undefined) return;
+    return resultThumbnails().want(thumbnailKey(delivery, place), { delivery, place }, name, (url) =>
+      setDrawn({ delivery, place, name, url }),
+    );
   }, [delivery, place, name]);
-  return url;
+  if (!delivery || place === undefined) return null;
+  // A thumbnail drawn for another file is not this one's: it is still being drawn.
+  if (!drawn || drawn.delivery !== delivery || drawn.place !== place || drawn.name !== name) return undefined;
+  return drawn.url;
 }
 
 function SizeLine({ result }: { result: OutputResult }) {

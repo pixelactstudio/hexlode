@@ -102,7 +102,8 @@ const CANVAS_TOKENS = [
 
 /**
  * Where a new node goes: at a point on the canvas, or connected after an output of another node.
- * `point` is where the pointer was, in client pixels, for the picker to open there.
+ * `point` is where the pointer was, in pixels from the canvas's top left corner, for the picker
+ * to open there.
  */
 export interface AddNodeRequest {
   position: { x: number; y: number };
@@ -366,6 +367,12 @@ export function StudioCanvas({
     return { x: snap(position.x), y: snap(position.y - 30) };
   };
 
+  /** A client point in pixels from the canvas's top left corner, where the picker opens. */
+  const onCanvas = (point: { x: number; y: number }) => {
+    const bounds = wrapper.current?.getBoundingClientRect();
+    return { x: point.x - (bounds?.left ?? 0), y: point.y - (bounds?.top ?? 0) };
+  };
+
   // A connection dragged from an output and let go on empty canvas opens the picker there.
   const onConnectEnd = (event: globalThis.MouseEvent | TouchEvent, state: FinalConnectionState) => {
     if (running || state.isValid || state.toNode || !state.fromNode) return;
@@ -381,7 +388,7 @@ export function StudioCanvas({
       position: placeAt(point),
       after: state.fromNode.id,
       sourcePort: state.fromHandle.id ?? undefined,
-      point,
+      point: onCanvas(point),
     });
   };
 
@@ -572,7 +579,7 @@ export function StudioCanvas({
     onAddNode({
       position: placeAt(point),
       after: selectedNodeIds.length === 1 ? selectedNodeIds[0] : undefined,
-      point,
+      point: onCanvas(point),
     });
   };
 
@@ -643,7 +650,7 @@ export function StudioCanvas({
           label: "Add node here…",
           icon: Plus,
           isDisabled: running,
-          onClick: () => onAddNode({ position: menuTarget.position, point: menuTarget.point }),
+          onClick: () => onAddNode({ position: menuTarget.position, point: onCanvas(menuTarget.point) }),
         },
         { type: "divider" },
         { label: "Undo", icon: Undo2, isDisabled: !studio.canUndo, onClick: () => store.undo() },
@@ -672,7 +679,7 @@ export function StudioCanvas({
         label: "Add node after…",
         icon: Plus,
         isDisabled: running,
-        onClick: () => onAddNode({ position: beside(node.id), after: node.id, point: menuTarget.point }),
+        onClick: () => onAddNode({ position: beside(node.id), after: node.id, point: onCanvas(menuTarget.point) }),
       },
       ...(node.type === "output"
         ? []
@@ -721,14 +728,8 @@ export function StudioCanvas({
   // The open picker: where it opens on the canvas, and what its source output can feed.
   const picker = (() => {
     if (!nodeRequest) return null;
-    const bounds = wrapper.current?.getBoundingClientRect();
-    const canvas = { width: bounds?.width ?? size.width, height: bounds?.height ?? size.height };
-    const at = nodeRequest.point
-      ? {
-          x: nodeRequest.point.x - (bounds?.left ?? 0),
-          y: nodeRequest.point.y - (bounds?.top ?? 0),
-        }
-      : { x: (canvas.width - QUICK_ADD_WIDTH) / 2, y: canvas.height * 0.18 };
+    const canvas = size;
+    const at = nodeRequest.point ?? { x: (canvas.width - QUICK_ADD_WIDTH) / 2, y: canvas.height * 0.18 };
     const source = nodeRequest.after ? studio.pipeline.nodes.find((node) => node.id === nodeRequest.after) : undefined;
     if (!source) return { at, canvas };
     const { ports } = nodeFacts(registry, source);

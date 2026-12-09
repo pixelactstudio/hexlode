@@ -7,7 +7,7 @@ import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   HUB_PIPELINE_DESCRIPTION_MAX_LENGTH,
@@ -183,9 +183,11 @@ export function PublishToHubDialog({
   const api = useApi();
   // A fresh form each time the dialog opens.
   const [openCount, setOpenCount] = useState(0);
-  useEffect(() => {
-    if (isOpen) setOpenCount((value) => value + 1);
-  }, [isOpen]);
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setOpenCount(openCount + 1);
+  }
   if (!api) return null;
   return (
     <Dialog isOpen={isOpen} onOpenChange={onOpenChange} purpose="form" width={480}>

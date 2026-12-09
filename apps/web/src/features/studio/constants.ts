@@ -80,3 +80,5 @@ export const RESULTS_DRAWER_HEIGHT = 330;
 export const FLOW_QUIET_MS = 1200;
 /** How often a run checks for connections gone quiet. */
 export const FLOW_TICK_MS = 250;
+/** How often ages shown in the Studio, such as a recovered draft's, are brought up to date. */
+export const CLOCK_TICK_MS = 15_000;

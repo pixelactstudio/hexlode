@@ -58,12 +58,12 @@ function useNodeView(
   const nodeId = request?.nodeId;
   const mode = request?.mode;
   const against = request?.against;
+  const wanted = Boolean(nodeId && mode && against && renderKey);
+  // Nothing to show: drop the last view, so it does not come back with the next request.
+  if (!wanted && shown !== null) setShown(null);
 
   useEffect(() => {
-    if (!nodeId || !mode || !against || !renderKey) {
-      setShown(null);
-      return;
-    }
+    if (!nodeId || !mode || !against || !renderKey) return;
     let cancelled = false;
     void session
       .view(nodeId, mode, against)

@@ -3,7 +3,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { Pin } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import type { NodeRegistry } from "@hexlode/core/engine";
 import { MAX_PIN_LABEL_LENGTH, MAX_PINNED_SETTINGS, type PipelineNode, type PipelineTool } from "@hexlode/format";
@@ -25,7 +25,11 @@ function PinLabel({
   isDisabled: boolean;
 }) {
   const [draft, setDraft] = useState(label);
-  useEffect(() => setDraft(label), [label]);
+  const [saved, setSaved] = useState(label);
+  if (label !== saved) {
+    setSaved(label);
+    setDraft(label);
+  }
   const commit = () => {
     if (draft.trim() !== label) onCommit(draft);
   };

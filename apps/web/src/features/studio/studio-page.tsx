@@ -72,6 +72,7 @@ import { ViewerPanel } from "#/features/studio/viewer-panel";
 import { analyticsNodeType, pipelineShape } from "#/features/usage/pipeline-shape";
 import { track } from "#/features/usage/usage";
 import { usePageView } from "#/features/usage/use-page-view";
+import { useHydrated } from "#/lib/browser-value";
 import { downloadBlob } from "#/lib/download";
 import { formatCount } from "#/lib/format";
 
@@ -126,18 +127,20 @@ function viewCentre(flow: Pick<ReactFlowInstance, "getViewport">, nodeCount: num
     : { x: offset, y: offset };
 }
 
+/** Whether the Studio can open a pipeline: every node in it is known and its connections fit. */
+function usable(pipeline: Parameters<typeof validatePipeline>[0]) {
+  try {
+    validatePipeline(pipeline, fileCatalogue);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The saved pipeline or the draft to open, or null to offer the templates. */
 function initialPipeline(savedPipelineId: string | undefined) {
   const draft = draftStore().read();
   const saved = savedPipelineId ? pipelineStore().get(savedPipelineId) : undefined;
-  const usable = (pipeline: Parameters<typeof validatePipeline>[0]) => {
-    try {
-      validatePipeline(pipeline, fileCatalogue);
-      return true;
-    } catch {
-      return false;
-    }
-  };
   if (saved) {
     if (draft?.savedId === saved.id && usable(draft.pipeline)) {
       const changed = JSON.stringify(draft.pipeline) !== JSON.stringify(saved.pipeline);
@@ -149,6 +152,14 @@ function initialPipeline(savedPipelineId: string | undefined) {
     return { named: draft, savedId: null, dirty: draft.dirty ?? true };
   }
   return null;
+}
+
+/**
+ * Whether the store already holds the pipeline at the address. The first save points the address
+ * at it: it is kept, with its undo history and selection.
+ */
+function keepsPipeline(store: StudioSession["store"], savedPipelineId: string | undefined) {
+  return savedPipelineId !== undefined && store.getState().savedId === savedPipelineId;
 }
 
 function Studio({ session, savedPipelineId }: { session: StudioSession; savedPipelineId?: string }) {
@@ -180,17 +191,23 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
   const [helpOpen, setHelpOpen] = useState(false);
   const [libraryCollapsed, setLibraryCollapsed] = useState(false);
 
+  // An address with nothing to open offers the templates, and any unsaved changes from another
+  // tab. The effect below opens what there is.
+  const [addressSeen, setAddressSeen] = useState<{ id: string | undefined } | null>(null);
+  if (addressSeen === null || addressSeen.id !== savedPipelineId) {
+    setAddressSeen({ id: savedPipelineId });
+    if (!keepsPipeline(store, savedPipelineId) && !initialPipeline(savedPipelineId)) {
+      setRecovery(draftStore().recoverable());
+      setDialog("templates");
+    }
+  }
+
   useEffect(() => {
-    // The first save points the address at the pipeline this store already holds: keep it, with
-    // its undo history and selection.
-    if (savedPipelineId !== undefined && store.getState().savedId === savedPipelineId) return;
+    if (keepsPipeline(store, savedPipelineId)) return;
     const initial = initialPipeline(savedPipelineId);
     if (initial) {
       store.load(initial.named, initial.savedId, { dirty: initial.dirty });
       requestAnimationFrame(() => void flow.fitView(FIT_VIEW));
-    } else {
-      setRecovery(draftStore().recoverable());
-      setDialog("templates");
     }
     session.refresh();
   }, [savedPipelineId, session, store, flow]);
@@ -775,8 +792,7 @@ function StudioClient({ savedPipelineId }: { savedPipelineId?: string }) {
 
 export function StudioPage({ savedPipelineId }: { savedPipelineId?: string }) {
   usePageView({ page: "studio" });
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useHydrated();
   return (
     <span className="flex min-h-0 flex-1 flex-col">
       {mounted ? (

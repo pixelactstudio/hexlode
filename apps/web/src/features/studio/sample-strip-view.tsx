@@ -36,13 +36,15 @@ function isForCanvas(event: KeyboardEvent) {
 }
 
 function StripImage({ source, isSample, onPick }: { source: SourceItem; isSample: boolean; onPick: () => void }) {
-  const [url, setUrl] = useState<string | null | undefined>(undefined);
+  const [drawn, setDrawn] = useState<{ file: Blob; key: string; name: string; url: string | null } | null>(null);
   const { file, key, meta } = source;
   useEffect(() => {
     if (!(file instanceof Blob)) return;
-    setUrl(undefined);
-    return stripThumbnails().want(key, file, meta.name, setUrl);
+    const name = meta.name;
+    return stripThumbnails().want(key, file, name, (url) => setDrawn({ file, key, name, url }));
   }, [file, key, meta.name]);
+  // Undefined while this image's thumbnail is drawn, null when it cannot be.
+  const url = drawn && drawn.file === file && drawn.key === key && drawn.name === meta.name ? drawn.url : undefined;
   return (
     <span
       className={[

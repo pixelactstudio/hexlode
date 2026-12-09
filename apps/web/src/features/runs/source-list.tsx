@@ -7,7 +7,7 @@ import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Text } from "@astryxdesign/core/Text";
 import { Thumbnail } from "@astryxdesign/core/Thumbnail";
 import { X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import type { SourceItem } from "@hexlode/core/engine";
 import { FORMAT_NAMES } from "@hexlode/core/images";
@@ -43,44 +43,70 @@ function formatName(format: string | undefined) {
   return FORMAT_NAMES[format as keyof typeof FORMAT_NAMES] ?? format ?? "";
 }
 
+type ObjectUrls = ReadonlyMap<string, string | null>;
+
+const NO_URLS: ObjectUrls = new Map();
+
 /**
- * Object URLs for the files shown, released when they leave the list: the file itself when the
- * browser can show it, otherwise a drawn preview once it is ready. `null` means it cannot be drawn.
+ * Object URLs for a list of files: the file itself when the browser can show it, otherwise a drawn
+ * preview once it is ready. `null` means it cannot be drawn. `show` replaces the list and returns
+ * the function that releases its URLs.
  */
-function useObjectUrls(sources: SourceItem[]) {
-  const [urls, setUrls] = useState<Map<string, string | null>>(() => new Map());
-  useEffect(() => {
-    let current = true;
-    const created: string[] = [];
-    const next = new Map<string, string | null>();
-    for (const source of sources) {
-      if (source.file instanceof File && BROWSER_FORMATS.has(String(source.meta.format))) {
-        const url = URL.createObjectURL(source.file);
-        created.push(url);
-        next.set(source.key, url);
-      }
-    }
-    setUrls(next);
-    for (const source of sources) {
-      const { file, key, meta } = source;
-      if (!(file instanceof Blob) || next.has(key)) continue;
-      drawnPreview(key, file, meta.name).then(
-        (image) => {
-          if (!current) return;
-          const url = URL.createObjectURL(image);
+function createObjectUrls() {
+  let urls: ObjectUrls = NO_URLS;
+  const listeners = new Set<() => void>();
+  const publish = (next: ObjectUrls) => {
+    urls = next;
+    for (const listener of listeners) listener();
+  };
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    get: () => urls,
+    show(sources: SourceItem[]) {
+      let current = true;
+      const created: string[] = [];
+      const next = new Map<string, string | null>();
+      for (const source of sources) {
+        if (source.file instanceof File && BROWSER_FORMATS.has(String(source.meta.format))) {
+          const url = URL.createObjectURL(source.file);
           created.push(url);
-          setUrls((previous) => new Map(previous).set(key, url));
-        },
-        () => {
-          if (current) setUrls((previous) => new Map(previous).set(key, null));
-        },
-      );
-    }
-    return () => {
-      current = false;
-      for (const url of created) URL.revokeObjectURL(url);
-    };
-  }, [sources]);
+          next.set(source.key, url);
+        }
+      }
+      publish(next);
+      for (const source of sources) {
+        const { file, key, meta } = source;
+        if (!(file instanceof Blob) || next.has(key)) continue;
+        drawnPreview(key, file, meta.name).then(
+          (image) => {
+            if (!current) return;
+            const url = URL.createObjectURL(image);
+            created.push(url);
+            publish(new Map(urls).set(key, url));
+          },
+          () => {
+            if (current) publish(new Map(urls).set(key, null));
+          },
+        );
+      }
+      return () => {
+        current = false;
+        for (const url of created) URL.revokeObjectURL(url);
+      };
+    },
+  };
+}
+
+/** Object URLs for the files shown, released when they leave the list. */
+function useObjectUrls(sources: SourceItem[]) {
+  const [objectUrls] = useState(createObjectUrls);
+  const urls = useSyncExternalStore(objectUrls.subscribe, objectUrls.get, () => NO_URLS);
+  useEffect(() => objectUrls.show(sources), [objectUrls, sources]);
   return urls;
 }
 

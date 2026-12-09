@@ -31,6 +31,7 @@ import { NodeSettings } from "#/features/studio/node-settings";
 import { PipelineSteps } from "#/features/studio/pipeline-steps";
 import { ToolColumns, ToolPageFrame } from "#/features/tools/tool-page";
 import { usePageView } from "#/features/usage/use-page-view";
+import { useHydrated } from "#/lib/browser-value";
 
 /** Built-in nodes, and custom nodes as unloaded ones: their modules load when a run starts. */
 const fileCatalogue = withCustomNodeTypes(productRegistry);
@@ -121,7 +122,12 @@ export function PipelineToolBody({
   onPipelineChange?: (pipeline: Pipeline) => void;
 }) {
   const [current, setCurrent] = useState(pipeline);
-  useEffect(() => setCurrent(pipeline), [pipeline]);
+  // A new pipeline from the parent replaces the page's changes.
+  const [given, setGiven] = useState(pipeline);
+  if (pipeline !== given) {
+    setGiven(pipeline);
+    setCurrent(pipeline);
+  }
   useEffect(() => onPipelineChange?.(current), [current, onPipelineChange]);
   const outputs = outputsOf(current);
   const outputId = outputs[0]?.id ?? "output";
@@ -245,8 +251,7 @@ export function PipelineToolPage({ pipelineId }: { pipelineId: string }) {
   const hasApi = useIsApiConfigured();
   const [publishing, setPublishing] = useState(false);
   const store = pipelineStore();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useHydrated();
   const saved = useSyncExternalStore(
     store.subscribe,
     () => store.get(pipelineId),

@@ -10,7 +10,7 @@ import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Switch } from "@astryxdesign/core/Switch";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { CANDIDATE_FORMATS, type Logo, MAX_LOGO_BYTES, MAX_RESIZE_DIMENSION } from "@hexlode/format";
 import { AspectFields, Field } from "#/features/quick-tools/settings-panels";
@@ -730,7 +730,11 @@ function parseWidths(value: string) {
 function WidthsField({ settings, onChange, isDisabled }: EditorProps) {
   const widths = settings.widths as number[];
   const [text, setText] = useState(widths.join(", "));
-  useEffect(() => setText(widths.join(", ")), [widths]);
+  const [shown, setShown] = useState(widths);
+  if (widths !== shown) {
+    setShown(widths);
+    setText(widths.join(", "));
+  }
   return (
     <TextInput
       label="Widths"

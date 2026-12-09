@@ -27,6 +27,7 @@ import { pipelineStore } from "#/features/pipelines/storage";
 import type { SavedPipeline } from "#/features/pipelines/types";
 import { EngineGate } from "#/features/runs/engine-unavailable";
 import { usePageView } from "#/features/usage/use-page-view";
+import { useBrowserValue } from "#/lib/browser-value";
 import { formatAge, formatCount } from "#/lib/format";
 
 const NO_PIPELINES: SavedPipeline[] = [];
@@ -252,8 +253,8 @@ function AutopilotClient() {
 /** `/autopilot`: rules that run a saved pipeline on new files in a folder while the tab is open. */
 export function AutopilotPage() {
   usePageView({ page: "autopilot" });
-  const [supported, setSupported] = useState<boolean | null>(null);
-  useEffect(() => setSupported(canPickFolder()), []);
+  // Unknown (null) on the server and while hydrating; the browser's answer after that.
+  const supported = useBrowserValue<boolean | null>(canPickFolder, null);
   return (
     <PageColumn gap={6}>
       <VStack gap={2}>

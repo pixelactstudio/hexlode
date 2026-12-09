@@ -3,7 +3,7 @@ import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { HEX_COLOUR } from "@hexlode/format";
 import { Field, PositionGrid } from "#/features/quick-tools/settings-panels";
@@ -54,7 +54,11 @@ export function ColourField({
   disabledMessage?: string;
 }) {
   const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
+  const [shown, setShown] = useState(value);
+  if (value !== shown) {
+    setShown(value);
+    setText(value);
+  }
   const isValid = HEX_COLOUR.test(text);
   return (
     <Field label={label}>

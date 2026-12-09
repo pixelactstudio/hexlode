@@ -2,10 +2,11 @@ import { Center } from "@astryxdesign/core/Center";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Icon } from "@astryxdesign/core/Icon";
 import { Lock, MonitorX } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect } from "react";
 
 import { engineProblem } from "#/features/runs/engine-runtime";
 import { track } from "#/features/usage/usage";
+import { useBrowserValue } from "#/lib/browser-value";
 
 const MESSAGES = {
   insecure: {
@@ -28,12 +29,10 @@ const MESSAGES = {
  * the check.
  */
 export function EngineGate({ children }: { children: ReactNode }) {
-  const [problem, setProblem] = useState<ReturnType<typeof engineProblem>>(null);
+  const problem = useBrowserValue(engineProblem, null);
   useEffect(() => {
-    const found = engineProblem();
-    setProblem(found);
-    if (found) track("engine_unavailable", { reason: found });
-  }, []);
+    if (problem) track("engine_unavailable", { reason: problem });
+  }, [problem]);
   if (problem === null) return children;
   const message = MESSAGES[problem];
   return (
