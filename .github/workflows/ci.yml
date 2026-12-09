@@ -587,6 +587,18 @@ jobs:
           APP: ${{ matrix.app }}
         run: bash .github/scripts/smoke-image.sh "$APP" "hexlode-$APP:ci"
 
+      # The same gate as the release build in image.yml, so a pull request finds what would stop
+      # the image from being published.
+      - name: No critical vulnerabilities with a fix
+        if: steps.changes.outputs.build == 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: hexlode-${{ matrix.app }}:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+
       - name: Image size
         if: steps.changes.outputs.build == 'true'
         env:
