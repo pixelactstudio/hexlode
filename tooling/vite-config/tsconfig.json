@@ -1,8 +1,3 @@
 {
-  "extends": "@hexlode/typescript-config/library.json",
-  "compilerOptions": {
-    // Node loads these files as they are, with type stripping, so relative imports name the `.ts` file.
-    "allowImportingTsExtensions": true,
-    "noEmit": true
-  }
+  "extends": "@hexlode/typescript-config/library.json"
 }

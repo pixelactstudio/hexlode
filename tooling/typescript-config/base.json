@@ -9,6 +9,9 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "resolveJsonModule": true,
+    // Lets relative imports name the `.ts` file, which Node needs for the files it loads as they
+    // are, such as the shared test config every workspace's vite.config.ts imports.
+    "rewriteRelativeImportExtensions": true,
 
     "declaration": false,
     "declarationMap": false,

@@ -273,7 +273,8 @@ jobs:
 
       - name: Type check
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: pnpm run check-types
+        # --continue reports every workspace that fails, not only the first.
+        run: pnpm run check-types --continue
 
       - name: Generated files match their sources
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
@@ -390,7 +391,8 @@ jobs:
       - name: Run the ${{ matrix.suite }} tests
         env:
           SUITE: ${{ matrix.suite }}
-        run: pnpm run "test:$SUITE"
+        # --continue reports every workspace that fails, not only the first.
+        run: pnpm run "test:$SUITE" --continue
 
   rust:
     name: Rust
@@ -420,15 +422,16 @@ jobs:
 
       - name: Clippy
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        # --keep-going checks every crate whose dependencies build, not only up to the first error.
+        run: cargo clippy --workspace --all-targets --locked --keep-going -- -D warnings
 
       # The N-API binding links against symbols only Node provides, so its Node glue is tested from
       # the API; its boundary checks and runner build without that glue and run here.
       - name: Tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: |
-          cargo test --workspace --locked --exclude hexlode-napi
-          cargo test --package hexlode-napi --no-default-features --locked
+          cargo test --workspace --locked --no-fail-fast --exclude hexlode-napi
+          cargo test --package hexlode-napi --no-default-features --locked --no-fail-fast
 
       # Advisories land without a code change, so the nightly checks them instead of every run.
       - name: Licenses, bans and sources (cargo deny)
