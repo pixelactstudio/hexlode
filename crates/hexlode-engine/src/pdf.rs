@@ -189,7 +189,7 @@ impl PdfWriter {
                 return Err(too_large());
             }
             // Writing to a String cannot fail.
-            let _ = write!(table, "{offset:010} 00000 n \n");
+            let _ = writeln!(table, "{offset:010} 00000 n ");
         }
         self.bytes.extend_from_slice(table.as_bytes());
         self.bytes.extend_from_slice(
