@@ -174,8 +174,8 @@ proptest! {
         let turned = orient::apply(image.clone(), orientation);
         let mut before = image.pixels.as_chunks::<4>().0.to_vec();
         let mut after = turned.pixels.as_chunks::<4>().0.to_vec();
-        before.sort();
-        after.sort();
+        before.sort_unstable();
+        after.sort_unstable();
         prop_assert_eq!(before, after);
         if (5..=8).contains(&orientation) {
             prop_assert_eq!((turned.width, turned.height), (image.height, image.width));

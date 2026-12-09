@@ -225,8 +225,7 @@ fn missing_modules(pipeline: &ValidPipeline, has: impl Fn(&str) -> bool) -> Vec<
         .file
         .requires
         .as_ref()
-        .map(|requires| requires.custom_nodes.as_slice())
-        .unwrap_or_default();
+        .map_or(&[][..], |requires| requires.custom_nodes.as_slice());
     let mut missing: Vec<CustomNodeRef> = Vec::new();
     for node in &pipeline.pipeline().nodes {
         let Some(sha256) = custom_sha256(&node.node_type) else {

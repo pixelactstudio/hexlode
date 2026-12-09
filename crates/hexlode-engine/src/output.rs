@@ -113,11 +113,17 @@ struct MemoryEntry {
     source: Option<usize>,
 }
 
+/// Files written so far, by Output node id: each file's item order, its name and its bytes as `T`.
+type WrittenFiles<T> = Mutex<HashMap<String, Vec<(Vec<u64>, String, T)>>>;
+
+/// Delivered files by Output node id, each with its resolved name and bytes.
+type DeliveredFiles = Mutex<HashMap<String, Vec<(String, Vec<u8>)>>>;
+
 /// Keeps delivered files in memory. Used by tests and by callers that want the bytes back.
 #[derive(Default)]
 pub struct MemoryOutput {
-    written: Mutex<HashMap<String, Vec<(Vec<u64>, String, MemoryEntry)>>>,
-    delivered: Mutex<HashMap<String, Vec<(String, Vec<u8>)>>>,
+    written: WrittenFiles<MemoryEntry>,
+    delivered: DeliveredFiles,
 }
 
 impl MemoryOutput {
@@ -130,7 +136,8 @@ impl MemoryOutput {
     pub fn files(&self, node_id: &str) -> Vec<(String, Vec<u8>)> {
         self.delivered
             .lock()
-            .map(|delivered| delivered.get(node_id).cloned().unwrap_or_default())
+            .ok()
+            .and_then(|delivered| delivered.get(node_id).cloned())
             .unwrap_or_default()
     }
 }
@@ -213,7 +220,7 @@ pub struct DirectoryOutput {
     staging: PathBuf,
     options: DirectoryOptions,
     next: AtomicU64,
-    written: Mutex<HashMap<String, Vec<(Vec<u64>, String, Staged)>>>,
+    written: WrittenFiles<Staged>,
 }
 
 /// The staging folder's name starts with this, followed by a run-unique suffix.

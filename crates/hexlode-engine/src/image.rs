@@ -114,10 +114,10 @@ pub(crate) fn with_upright_pixels(item: &Item, image: &ImagePayload, pixels: Pix
     let orientation = item.meta.orientation();
     let mut result = with_pixels(item, image, pixels);
     result.meta.orientation = Some(1);
-    if orientation != 1 {
-        if let Payload::Image(payload) = &mut result.payload {
-            payload.metadata = upright_metadata(&payload.metadata);
-        }
+    if orientation != 1
+        && let Payload::Image(payload) = &mut result.payload
+    {
+        payload.metadata = upright_metadata(&payload.metadata);
     }
     result
 }

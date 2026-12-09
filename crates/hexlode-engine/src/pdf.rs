@@ -3,6 +3,7 @@
 //! (`FlateDecode`). Object 1 is the catalog, object 2 the page tree, and each page takes three
 //! objects: the page, its content stream and its image.
 
+use std::fmt::Write as _;
 use std::io::Write;
 
 use flate2::Compression;
@@ -187,7 +188,8 @@ impl PdfWriter {
             if u64::try_from(offset).unwrap_or(u64::MAX) > 9_999_999_999 {
                 return Err(too_large());
             }
-            table.push_str(&format!("{offset:010} 00000 n \n"));
+            // Writing to a String cannot fail.
+            let _ = write!(table, "{offset:010} 00000 n \n");
         }
         self.bytes.extend_from_slice(table.as_bytes());
         self.bytes.extend_from_slice(

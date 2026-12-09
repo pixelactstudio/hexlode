@@ -32,8 +32,7 @@ impl PlannedNode {
         self.outgoing
             .iter()
             .find(|(id, _)| id == port)
-            .map(|(_, edges)| edges.as_slice())
-            .unwrap_or_default()
+            .map_or(&[][..], |(_, edges)| edges.as_slice())
     }
 }
 
@@ -59,10 +58,10 @@ fn ancestors(pipeline: &ValidPipeline, node: usize) -> HashSet<usize> {
             if connection.target != id {
                 continue;
             }
-            if let Some(source) = index_of(&connection.source) {
-                if found.insert(source) {
-                    pending.push(source);
-                }
+            if let Some(source) = index_of(&connection.source)
+                && found.insert(source)
+            {
+                pending.push(source);
             }
         }
     }

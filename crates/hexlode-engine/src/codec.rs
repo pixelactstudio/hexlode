@@ -23,7 +23,7 @@ pub(crate) struct Probe {
     pub orientation: u16,
 }
 
-fn item_format(format: &codecs::Format) -> Option<ItemFormat> {
+fn item_format(format: codecs::Format) -> Option<ItemFormat> {
     Some(match format {
         codecs::Format::Jpeg => ItemFormat::Jpeg,
         codecs::Format::Png => ItemFormat::Png,
@@ -53,7 +53,7 @@ fn codec_format(format: ItemFormat) -> Option<codecs::Format> {
 fn codec_error(error: &codecs::CodecError) -> NodeError {
     match error {
         codecs::CodecError::Unsupported { format, operation } => {
-            let name = item_format(format).map_or("this format", ItemFormat::label);
+            let name = item_format(*format).map_or("this format", ItemFormat::label);
             NodeError::new(
                 codes::UNSUPPORTED_FORMAT,
                 format!("{operation} is not supported for {name}."),
@@ -99,7 +99,7 @@ pub(crate) fn probe(bytes: &[u8]) -> Result<Probe, NodeError> {
             "This file is not an image Hexlode can read.",
         )
     })?;
-    let Some(format) = item_format(&sniffed) else {
+    let Some(format) = item_format(sniffed) else {
         return Err(NodeError::new(
             codes::UNSUPPORTED_FORMAT,
             "Hexlode does not take GIF, BMP or TIFF files.",

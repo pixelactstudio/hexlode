@@ -153,15 +153,14 @@ impl Node for ImagesToPdf {
         let mut bytes_in: u64 = 0;
         for item in items {
             let image = image_of(&item, LABEL)?;
-            let page = match embeddable_jpeg(&item) {
-                Some(page) => page,
-                None => {
-                    let upright = pixels_of(image, context)?
-                        .as_ref()
-                        .clone()
-                        .apply_orientation(item.meta.orientation());
-                    encode_pixels(&upright, &self.settings)?
-                }
+            let page = if let Some(page) = embeddable_jpeg(&item) {
+                page
+            } else {
+                let upright = pixels_of(image, context)?
+                    .as_ref()
+                    .clone()
+                    .apply_orientation(item.meta.orientation());
+                encode_pixels(&upright, &self.settings)?
             };
             writer.add_page(&layout(page.width, page.height, &self.settings), &page);
             bytes_in = bytes_in.saturating_add(item.meta.size.unwrap_or(0));

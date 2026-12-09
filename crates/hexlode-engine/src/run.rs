@@ -226,7 +226,7 @@ impl Engine {
             collector: Collector::new(&plan, sources),
         };
         let run_id = run_id();
-        flow.emit(RunEvent::RunStarted {
+        flow.emit(&RunEvent::RunStarted {
             run_id: run_id.clone(),
             item_count: sources.len(),
         });
@@ -238,7 +238,7 @@ impl Engine {
             (None, None) => RunStatus::Complete,
         };
         let ms = elapsed_ms(started);
-        flow.emit(RunEvent::RunFinished {
+        flow.emit(&RunEvent::RunFinished {
             run_id: run_id.clone(),
             status,
             ms,
@@ -446,8 +446,8 @@ impl Collector {
             .collect();
         let mut failures = std::mem::take(&mut state.failures);
         let mut warnings = std::mem::take(&mut state.warnings);
-        failures.sort_by(|a, b| a.source.cmp(&b.source));
-        warnings.sort_by(|a, b| a.source.cmp(&b.source));
+        failures.sort_by_key(|failure| failure.source);
+        warnings.sort_by_key(|warning| warning.source);
         (nodes, failures, warnings)
     }
 }
@@ -463,9 +463,9 @@ struct Flow<'a> {
 }
 
 impl Flow<'_> {
-    fn emit(&self, event: RunEvent) {
-        self.collector.observe(&event);
-        (self.events)(&event);
+    fn emit(&self, event: &RunEvent) {
+        self.collector.observe(event);
+        (self.events)(event);
     }
 
     fn emit_item(
@@ -477,7 +477,7 @@ impl Flow<'_> {
         ms: f64,
         error: Option<&NodeError>,
     ) {
-        self.emit(RunEvent::NodeItem {
+        self.emit(&RunEvent::NodeItem {
             node_id: self.plan.nodes[node].id.clone(),
             source,
             status,
@@ -497,7 +497,7 @@ impl Flow<'_> {
             }
             self.run_source(index, source);
             if !self.control.stopped() {
-                self.emit(RunEvent::ItemFinished { index });
+                self.emit(&RunEvent::ItemFinished { index });
             }
         });
         let mut deliveries = Vec::new();
@@ -550,7 +550,7 @@ impl Flow<'_> {
             let node_id = &self.plan.nodes[*node].id;
             match self.output.deliver(node_id) {
                 Ok(delivery) => {
-                    self.emit(RunEvent::DeliveryReady {
+                    self.emit(&RunEvent::DeliveryReady {
                         node_id: node_id.clone(),
                         delivery: delivery.clone(),
                     });
@@ -585,7 +585,7 @@ impl Flow<'_> {
             if self.control.stopped() {
                 return;
             }
-            self.emit(RunEvent::ConnectionItem {
+            self.emit(&RunEvent::ConnectionItem {
                 connection_id: edge.id.clone(),
                 format: item.meta.format,
                 bytes: item.meta.size,
@@ -692,7 +692,7 @@ impl Flow<'_> {
         order: &[u64],
     ) -> Result<Vec<NodeResult>, NodeError> {
         let planned = &self.plan.nodes[node];
-        let emit = |event: RunEvent| self.emit(event);
+        let emit = |event: RunEvent| self.emit(&event);
         let context = NodeContext {
             node_id: &planned.id,
             source,
