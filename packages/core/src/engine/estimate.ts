@@ -148,13 +148,12 @@ export function estimateRun(options: EstimateOptions): Estimate {
   }
 
   const workMs = totals.ms / Math.max(1, options.workers);
-  const round = (value: number) => Math.round(value);
   return {
     items: options.sources.length,
-    decodes: round(totals.decodes),
-    encodes: round(totals.encodes),
-    skipped: round(totals.skipped),
-    cached: round(totals.cached),
+    decodes: Math.round(totals.decodes),
+    encodes: Math.round(totals.encodes),
+    skipped: Math.round(totals.skipped),
+    cached: Math.round(totals.cached),
     seconds: (workMs * (options.speedFactor ?? 1)) / 1000,
     entryKeys,
   };

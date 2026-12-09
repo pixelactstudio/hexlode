@@ -1,5 +1,7 @@
 import { Client } from "pg";
 
+import { processEnvironment } from "../env";
+
 export const TEMPLATE_DATABASE_URL_VARIABLE = "TEST_TEMPLATE_DATABASE_URL";
 
 /** Serialises `CREATE DATABASE … TEMPLATE`, which fails while another session uses the template. */
@@ -51,7 +53,7 @@ async function cloneTemplateOnce(templateUrl: URL, workerDatabaseName: string) {
 }
 
 /** Points `DATABASE_URL` at this process's own database, creating it from the template first. */
-export async function assignWorkerDatabase(environment: NodeJS.ProcessEnv = process.env, processId = process.pid) {
+export async function assignWorkerDatabase(environment: NodeJS.ProcessEnv = processEnvironment, processId = process.pid) {
   const templateUrl = readTemplateDatabaseUrl(environment);
   const workerUrl = workerDatabaseUrl(templateUrl, processId);
   if (environment.DATABASE_URL === workerUrl.toString()) return;

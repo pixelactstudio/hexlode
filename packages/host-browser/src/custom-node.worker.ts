@@ -30,7 +30,7 @@ async function handle(request: CustomNodeWorkerRequest) {
   post({ type: "processed", width, height, data }, [data.buffer as ArrayBuffer]);
 }
 
-scope.onmessage = (event: MessageEvent<unknown>) => {
+scope.addEventListener("message", (event: MessageEvent<unknown>) => {
   if (!fromOwnerPage(event, scope)) return;
   const parsed = customNodeWorkerRequestSchema.safeParse(event.data);
   if (!parsed.success) {
@@ -44,4 +44,4 @@ scope.onmessage = (event: MessageEvent<unknown>) => {
       message: reason instanceof Error ? reason.message : "The custom node stopped with an error.",
     });
   });
-};
+});

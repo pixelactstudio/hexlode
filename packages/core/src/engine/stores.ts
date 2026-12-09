@@ -2,10 +2,10 @@ import type { Delivery, Item, ItemMeta, OutputSink } from "#/engine/types";
 
 /** Holds items waiting at a node that combines items, until every upstream item has arrived. */
 export interface SpillStore {
-  put(nodeId: string, order: number[], key: string, item: Item): Promise<void>;
+  put: (nodeId: string, order: number[], key: string, item: Item) => Promise<void>;
   /** Spilled entries for a node, in pipeline order (source index, then output index). */
-  list(nodeId: string): Promise<SpilledEntry[]>;
-  load(nodeId: string, key: string): Promise<Item>;
+  list: (nodeId: string) => Promise<SpilledEntry[]>;
+  load: (nodeId: string, key: string) => Promise<Item>;
 }
 
 export interface SpilledEntry {
@@ -16,7 +16,7 @@ export interface SpilledEntry {
 
 /** Saves items reaching Output nodes and turns them into a delivery. */
 export interface OutputStore extends OutputSink {
-  deliver(nodeId: string): Promise<Delivery>;
+  deliver: (nodeId: string) => Promise<Delivery>;
 }
 
 export function compareOrder(a: number[], b: number[]) {
@@ -38,7 +38,7 @@ export function createMemorySpillStore(): SpillStore {
     async list(nodeId) {
       return [...(spilled.get(nodeId)?.entries() ?? [])]
         .map(([key, { order, item }]) => ({ key, order, meta: item.meta }))
-        .sort((a, b) => compareOrder(a.order, b.order));
+        .toSorted((a, b) => compareOrder(a.order, b.order));
     },
     async load(nodeId, key) {
       const entry = spilled.get(nodeId)?.get(key);

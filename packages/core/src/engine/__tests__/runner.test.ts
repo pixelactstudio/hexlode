@@ -59,6 +59,42 @@ function statuses(events: RunEvent[], nodeId: string) {
     .map((event) => (event.type === "node-item" ? event.status : ""));
 }
 
+/** Files, then first, then middle and last, with side also after first. */
+function sideBranchPipeline(factor: number) {
+  return pipelineOf(
+    [
+      ["files", "source"],
+      ["first", "first"],
+      ["middle", "middle", { factor }],
+      ["last", "last"],
+      ["side", "side"],
+    ],
+    [
+      ["files", "first"],
+      ["first", "middle"],
+      ["middle", "last"],
+      ["first", "side"],
+    ],
+  );
+}
+
+/** Files, then first, second and third in a chain. */
+function threeStepPipeline(factor: number) {
+  return pipelineOf(
+    [
+      ["files", "source"],
+      ["first", "first"],
+      ["second", "second"],
+      ["third", "third", { factor }],
+    ],
+    [
+      ["files", "first"],
+      ["first", "second"],
+      ["second", "third"],
+    ],
+  );
+}
+
 describe("runPipeline", () => {
   it("streams each item through the whole pipeline before the next item starts", async () => {
     const { calls, passthrough } = counter();
@@ -226,7 +262,7 @@ describe("runPipeline", () => {
       sources: sources(["1.png"], ["2.png"], ["3.png"]),
       host: createInlineHost({ registry, concurrency: 3 }),
     });
-    expect(order.slice(0, 3).sort()).toEqual(["slow:1.png", "slow:2.png", "slow:3.png"]);
+    expect(order.slice(0, 3).toSorted()).toEqual(["slow:1.png", "slow:2.png", "slow:3.png"]);
     expect(order.slice(3)).toEqual(["join:1.png+2.png+3.png", "%PDF 3 pages"]);
   });
 
@@ -342,34 +378,18 @@ describe("runPipeline", () => {
     ]);
     const cache = createMemoryStepCache();
     const host = createInlineHost({ registry, cache });
-    const build = (factor: number) =>
-      pipelineOf(
-        [
-          ["files", "source"],
-          ["first", "first"],
-          ["middle", "middle", { factor }],
-          ["last", "last"],
-          ["side", "side"],
-        ],
-        [
-          ["files", "first"],
-          ["first", "middle"],
-          ["middle", "last"],
-          ["first", "side"],
-        ],
-      );
     const input = sources(["a.png"], ["b.png"]);
-    await collect({ pipeline: build(2), registry, sources: input, host });
+    await collect({ pipeline: sideBranchPipeline(2), registry, sources: input, host });
     expect(calls).toHaveLength(8);
 
     calls.length = 0;
-    const { events } = await collect({ pipeline: build(3), registry, sources: input, host });
-    expect(calls.sort()).toEqual(["last:a.png", "last:b.png", "middle:a.png", "middle:b.png"]);
+    const { events } = await collect({ pipeline: sideBranchPipeline(3), registry, sources: input, host });
+    expect(calls.toSorted()).toEqual(["last:a.png", "last:b.png", "middle:a.png", "middle:b.png"]);
     expect(statuses(events, "first")).toEqual(["cached", "cached"]);
     expect(statuses(events, "side")).toEqual(["cached", "cached"]);
 
     calls.length = 0;
-    await collect({ pipeline: build(3), registry, sources: input, host });
+    await collect({ pipeline: sideBranchPipeline(3), registry, sources: input, host });
     expect(calls).toEqual([]);
   });
 
@@ -383,27 +403,13 @@ describe("runPipeline", () => {
     ]);
     const cache = createMemoryStepCache();
     const host = createInlineHost({ registry, cache });
-    const build = (factor: number) =>
-      pipelineOf(
-        [
-          ["files", "source"],
-          ["first", "first"],
-          ["second", "second"],
-          ["third", "third", { factor }],
-        ],
-        [
-          ["files", "first"],
-          ["first", "second"],
-          ["second", "third"],
-        ],
-      );
     const input = sources(["a.png"]);
-    await collect({ pipeline: build(1), registry, sources: input, host });
+    await collect({ pipeline: threeStepPipeline(1), registry, sources: input, host });
     const secondEntry = cache.keys().find((key) => cache.entryOf(key)?.nodeType === "second");
     cache.delete(secondEntry as string);
 
     calls.length = 0;
-    await collect({ pipeline: build(2), registry, sources: input, host });
+    await collect({ pipeline: threeStepPipeline(2), registry, sources: input, host });
     expect(calls).toEqual(["second:a.png", "third:a.png"]);
   });
 

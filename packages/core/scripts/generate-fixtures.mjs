@@ -19,6 +19,10 @@ const out = join(root, "src/images/__tests__/fixtures");
 const wasm = async (path) => WebAssembly.compile(await readFile(join(root, "node_modules", path)));
 
 globalThis.ImageData ??= class ImageData {
+  data;
+  width;
+  height;
+
   constructor(data, width, height) {
     this.data = data;
     this.width = width;
@@ -44,9 +48,26 @@ function pixels({ alpha = false } = {}) {
   return new ImageData(data, WIDTH, HEIGHT);
 }
 
+/** A NUL-terminated ASCII value of an EXIF entry. */
+function ascii(text) {
+  return [...new TextEncoder().encode(text), 0];
+}
+
+function u16(value) {
+  return [value & 0xff, value >> 8];
+}
+
+function u32(value) {
+  return [value & 0xff, (value >> 8) & 0xff, (value >> 16) & 0xff, value >>> 24];
+}
+
+/** Where the data after an IFD of these entries starts, for an IFD placed at `start`. */
+function layout(entries, start) {
+  return 2 + entries.length * 12 + 4 + start;
+}
+
 /** A little-endian TIFF block with IFD0, an Exif IFD and optionally a GPS IFD. */
 function exif({ orientation = 1, gps = true } = {}) {
-  const ascii = (text) => [...new TextEncoder().encode(text), 0];
   const ifd0 = [
     [0x010f, 2, ascii("Hexlode Test")],
     [0x0112, 3, [orientation]],
@@ -65,10 +86,6 @@ function exif({ orientation = 1, gps = true } = {}) {
   ];
   const sizes = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 4 };
   const bytes = [];
-  const u16 = (value) => [value & 0xff, value >> 8];
-  const u32 = (value) => [value & 0xff, (value >> 8) & 0xff, (value >> 16) & 0xff, value >>> 24];
-
-  const layout = (entries, start) => 2 + entries.length * 12 + 4 + start;
   const offsets = {};
   offsets.ifd0 = 8;
   let cursor = layout(ifd0, 8);
@@ -205,6 +222,30 @@ await save("photo.qoi", await qoiEncode.default(pixels()));
 await save("malformed.jpg", new Uint8Array(jpeg).slice(0, 180));
 console.log("Fixtures written to", out);
 
+/** Adds an ICC profile, in one APP2 segment, to a JPEG. */
+function jpegWithIcc(jpegBytes, icc) {
+  const payload = [...new TextEncoder().encode("ICC_PROFILE"), 0, 1, 1, ...icc];
+  const length = payload.length + 2;
+  const segment = [0xff, 0xe2, length >> 8, length & 0xff, ...payload];
+  return Uint8Array.from([...jpegBytes.slice(0, 2), ...segment, ...jpegBytes.slice(2)]);
+}
+
+/** 96x64 in quarters: red top left, green top right, blue bottom left, white bottom right. */
+function quarters() {
+  const width = 96;
+  const height = 64;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const top = y < height / 2;
+      const left = x < width / 2;
+      const colour = top ? (left ? [255, 0, 0] : [0, 255, 0]) : left ? [0, 0, 255] : [255, 255, 255];
+      data.set([...colour, 255], (y * width + x) * 4);
+    }
+  }
+  return new ImageData(data, width, height);
+}
+
 /*
  * HEIC fixtures, laid out the way phone cameras write them: HEVC coded, with EXIF in its own item,
  * a camera rotation stored as an `irot` property next to the EXIF orientation tag, and the large
@@ -225,27 +266,6 @@ if (!heifEnc) {
     ),
     (character) => character.charCodeAt(0),
   );
-  const jpegWithIcc = (jpegBytes, icc) => {
-    const payload = [...new TextEncoder().encode("ICC_PROFILE"), 0, 1, 1, ...icc];
-    const length = payload.length + 2;
-    const segment = [0xff, 0xe2, length >> 8, length & 0xff, ...payload];
-    return Uint8Array.from([...jpegBytes.slice(0, 2), ...segment, ...jpegBytes.slice(2)]);
-  };
-  /** 96x64 in quarters: red top left, green top right, blue bottom left, white bottom right. */
-  const quarters = () => {
-    const width = 96;
-    const height = 64;
-    const data = new Uint8ClampedArray(width * height * 4);
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        const top = y < height / 2;
-        const left = x < width / 2;
-        const colour = top ? (left ? [255, 0, 0] : [0, 255, 0]) : left ? [0, 0, 255] : [255, 255, 255];
-        data.set([...colour, 255], (y * width + x) * 4);
-      }
-    }
-    return new ImageData(data, width, height);
-  };
 
   const work = await mkdtemp(join(tmpdir(), "hexlode-heic-"));
   const heic = async (name, input, inputName, options = []) => {

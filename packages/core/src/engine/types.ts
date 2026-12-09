@@ -78,15 +78,15 @@ export interface OutputSink {
    * Saves the final bytes of an item for delivery. The engine adds `source`, the index of the
    * source item the bytes came from, so nodes leave it out.
    */
-  write(nodeId: string, name: string, bytes: Uint8Array, source?: number): Promise<void>;
+  write: (nodeId: string, name: string, bytes: Uint8Array, source?: number) => Promise<void>;
 }
 
 export interface NodeContext {
   nodeId: string;
   signal: AbortSignal;
   services: EngineServices;
-  warn(warning: NodeWarning): void;
-  record(record: NodeRecord): void;
+  warn: (warning: NodeWarning) => void;
+  record: (record: NodeRecord) => void;
 }
 
 /** Heavy dependencies a node may use. Injected so tests and workers choose adapters. */
@@ -140,9 +140,9 @@ export interface NodeRegistry {
 /** Per-kind rules the engine needs to store and measure items without knowing their payloads. */
 export interface ItemKindHandler {
   /** Returns the payload to store, dropping anything that can be rebuilt (decoded pixels). */
-  storable(payload: unknown): unknown;
+  storable: (payload: unknown) => unknown;
   /** Bytes the item holds in memory. Drives the worker pool size. */
-  memoryBytes(item: Item): number;
+  memoryBytes: (item: Item) => number;
 }
 
 export type ItemStatus = "processed" | "cached" | "skipped" | "failed";

@@ -1,4 +1,4 @@
-import { directoryAt, listNames, readFile, removeEntry, UNFINISHED_SUFFIX, writeFile } from "#/opfs/files";
+import { directoryAt, listNames, readFile, recordReader, removeEntry, UNFINISHED_SUFFIX, writeFile } from "#/opfs/files";
 import { decodeBlob, decodeHeader, encodeRecord, isComplete, recordBytes } from "#/opfs/record-file";
 import type { StepCache, StepCacheEntry } from "@hexlode/core/engine";
 
@@ -6,8 +6,8 @@ export const STEP_CACHE_PATH = ["step-cache"];
 const INDEX_FILE = "index.json";
 
 export interface StepCacheReport {
-  used(key: string): void;
-  stored(key: string, bytes: number, entry: StepCacheEntry): void;
+  used: (key: string) => void;
+  stored: (key: string, bytes: number, entry: StepCacheEntry) => void;
 }
 
 /**
@@ -16,12 +16,10 @@ export interface StepCacheReport {
  */
 export function createOpfsStepCache(root: FileSystemDirectoryHandle, report: StepCacheReport): StepCache {
   const directory = directoryAt(root, STEP_CACHE_PATH);
-  const reader = (dir: FileSystemDirectoryHandle, key: string) => (start: number, length: number) =>
-    readFile(dir, `${key}.bin`, start, length);
   return {
     async lookup(key) {
       try {
-        const read = reader((await directory) as FileSystemDirectoryHandle, key);
+        const read = recordReader((await directory) as FileSystemDirectoryHandle, key);
         const record = await decodeHeader<StepCacheEntry>(read);
         if (!record || !(await isComplete(record, read))) return undefined;
         report.used(key);
@@ -32,7 +30,7 @@ export function createOpfsStepCache(root: FileSystemDirectoryHandle, report: Ste
     },
     async load(key, index) {
       try {
-        const read = reader((await directory) as FileSystemDirectoryHandle, key);
+        const read = recordReader((await directory) as FileSystemDirectoryHandle, key);
         const record = await decodeHeader<StepCacheEntry>(read);
         return record ? await decodeBlob(record, index, read) : undefined;
       } catch {
@@ -72,7 +70,7 @@ export async function createStepCacheIndex(root: FileSystemDirectoryHandle, budg
     const saved = await readFile(directory, INDEX_FILE);
     if (saved) {
       const parsed = JSON.parse(new TextDecoder().decode(saved)) as [string, IndexRecord][];
-      for (const [key, record] of parsed.sort((a, b) => a[1].used - b[1].used)) {
+      for (const [key, record] of parsed.toSorted((a, b) => a[1].used - b[1].used)) {
         records.set(key, record);
         clock = Math.max(clock, record.used);
       }

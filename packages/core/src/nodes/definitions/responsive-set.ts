@@ -21,7 +21,7 @@ import { defineNode } from "#/nodes/define-node";
 function planWidths(settings: ResponsiveSettings, width: number) {
   const fitting = [...new Set(settings.widths)].filter((value) => value < width);
   const larger = settings.widths.some((value) => value >= width);
-  return (larger || fitting.length === 0 ? [...fitting, width] : fitting).sort((a, b) => a - b);
+  return (larger || fitting.length === 0 ? [...fitting, width] : fitting).toSorted((a, b) => a - b);
 }
 
 const escapeAttribute = (value: string) =>
@@ -70,7 +70,7 @@ export const responsiveSetNode = defineNode(responsiveSetEntry, {
     // twice as wide, which keeps the detail of resizing from full size at a fraction of the work.
     const made: Pixels[] = [];
     const outputs = [];
-    for (const width of planWidths(settings, pixels.width).reverse()) {
+    for (const width of planWidths(settings, pixels.width).toReversed()) {
       const height = Math.max(1, Math.round((pixels.height * width) / pixels.width));
       const from = made.filter((larger) => larger.width >= width * 2).at(-1) ?? pixels;
       const resized = width === pixels.width ? pixels : await codecs.resize(from, width, height, "lanczos3");

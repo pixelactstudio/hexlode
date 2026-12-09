@@ -32,7 +32,7 @@ describe("dependency options", () => {
       dependencies: Record<string, string>;
     };
     const codecs = Object.keys(core.dependencies).filter((name) => name.startsWith("@jsquash/"));
-    expect([...JSQUASH_PACKAGES].sort()).toEqual(codecs.sort());
+    expect([...JSQUASH_PACKAGES].toSorted()).toEqual(codecs.toSorted());
     expect(ENGINE_OPTIMIZE_DEPS.exclude).toEqual(JSQUASH_PACKAGES);
   });
 });

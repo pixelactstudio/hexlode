@@ -18,7 +18,7 @@ import { blockTextRenderer } from "#/testing/text";
 import { TEST_ONLY_NODES } from "./test-only-nodes";
 
 const registry: NodeRegistry = createRegistry([...PRODUCT_NODES, ...TEST_ONLY_NODES]);
-const types = registry.list().map((node) => node.type);
+const types = registry.list().map((definition) => definition.type);
 const cache = createMemoryStepCache();
 /** Remove background reaches the inference worker through this service; a stand-in here. */
 

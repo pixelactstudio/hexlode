@@ -30,11 +30,11 @@ export function createMemoryStepCache(options: { budgetBytes?: number } = {}) {
   };
 
   const cache: StepCache & {
-    keys(): string[];
-    entryOf(key: string): StepCacheEntry | undefined;
-    delete(key: string): void;
-    usedBytes(): number;
-    clear(): void;
+    keys: () => string[];
+    entryOf: (key: string) => StepCacheEntry | undefined;
+    delete: (key: string) => void;
+    usedBytes: () => number;
+    clear: () => void;
   } = {
     async lookup(key) {
       return touch(key)?.entry;
@@ -46,9 +46,9 @@ export function createMemoryStepCache(options: { budgetBytes?: number } = {}) {
       remove(key);
       const bytes = payloadBytes(payloads);
       if (bytes > budget) return;
-      while (used + bytes > budget) {
-        const oldest = entries.keys().next().value;
-        if (oldest === undefined) break;
+      // Keys iterate oldest first, and deleting the current key does not disturb the iteration.
+      for (const oldest of entries.keys()) {
+        if (used + bytes <= budget) break;
         remove(oldest);
       }
       entries.set(key, { entry, payloads, bytes });

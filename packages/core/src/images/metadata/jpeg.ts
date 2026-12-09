@@ -41,7 +41,7 @@ export function readJpegMetadata(bytes: Uint8Array): ImageMetadata {
     }
   }
   if (icc.length > 0) {
-    metadata.icc = concatBytes(icc.sort((a, b) => a.index - b.index).map(({ data }) => data));
+    metadata.icc = concatBytes(icc.toSorted((a, b) => a.index - b.index).map(({ data }) => data));
   }
   return metadata;
 }

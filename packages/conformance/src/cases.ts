@@ -46,7 +46,7 @@ export function readCases(): LoadedCase[] {
       }
       return { name, case: parsed.data, pipeline };
     })
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
 /** The bytes of a file in `fixtures/`. */

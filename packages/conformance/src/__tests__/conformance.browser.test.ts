@@ -11,7 +11,7 @@ const cases = readCases();
 
 /** The node types a case uses that the browser engine does not run, by the support table. */
 function notInBrowser(types: string[]) {
-  return [...new Set(types.filter((type) => support.nodes[type]?.browser !== true))].sort();
+  return [...new Set(types.filter((type) => support.nodes[type]?.browser !== true))].toSorted();
 }
 
 const planned = cases.map((loaded) => ({
@@ -23,19 +23,19 @@ describe("support.json", () => {
   it("lists every node type of the catalogue and nothing else", () => {
     const catalogued = NODE_CATALOGUE.list()
       .map((entry) => entry.type)
-      .sort();
-    expect(Object.keys(support.nodes).sort()).toEqual(catalogued);
+      .toSorted();
+    expect(Object.keys(support.nodes).toSorted()).toEqual(catalogued);
   });
 
   it("says browser exactly for the node types the browser registry has", () => {
     const registered = productRegistry
       .list()
       .map((definition) => definition.type)
-      .sort();
+      .toSorted();
     const listed = Object.entries(support.nodes)
       .filter(([, entry]) => entry.browser)
       .map(([type]) => type)
-      .sort();
+      .toSorted();
     expect(listed).toEqual(registered);
   });
 
@@ -55,8 +55,7 @@ describe("conformance cases in the browser engine", () => {
 
   for (const { loaded, missing } of planned) {
     // A skipped case keeps the node types it waits for in its name, so the report says why.
-    const title = missing.length === 0 ? loaded.name : `${loaded.name} (needs ${missing.join(", ")})`;
-    it.skipIf(missing.length > 0)(title, async () => {
+    it.skipIf(missing.length > 0)(`${loaded.name}${missing.length === 0 ? "" : ` (needs ${missing.join(", ")})`}`, async () => {
       expect(await runCase(loaded)).toEqual([]);
     });
   }

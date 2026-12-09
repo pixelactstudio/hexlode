@@ -77,14 +77,15 @@ function writeInWorker(name: string, parts: Uint8Array[], failAt?: number) {
     type: "module",
   });
   return new Promise<{ ok: boolean }>((resolve, reject) => {
-    worker.onmessage = (event) => {
+    worker.addEventListener("message", (event: MessageEvent<{ ok: boolean }>) => {
       worker.terminate();
       resolve(event.data);
-    };
-    worker.onerror = (event) => {
+    });
+    worker.addEventListener("error", (event) => {
       worker.terminate();
       reject(new Error(event.message));
-    };
+    });
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage takes no target origin.
     worker.postMessage({ name, parts, failAt });
   });
 }
@@ -147,22 +148,23 @@ describe("OPFS step cache after an interrupted write", () => {
   });
 });
 
+const spillItem = (name: string) => ({
+  meta: {
+    kind: "image" as const,
+    format: "png" as const,
+    name,
+    source: { size: 1, format: "png" as const },
+  },
+  payload: { bytes: new TextEncoder().encode(name) },
+});
+
 describe("OPFS spill store", () => {
   it("returns waiting items in pipeline order", async () => {
     const root = await freshRoot();
     const spill = createOpfsSpillStore(root, "run-1", (item) => item.payload);
-    const item = (name: string) => ({
-      meta: {
-        kind: "image" as const,
-        format: "png" as const,
-        name,
-        source: { size: 1, format: "png" as const },
-      },
-      payload: { bytes: new TextEncoder().encode(name) },
-    });
-    await spill.put("join", [2, 0], "k2", item("two"));
-    await spill.put("join", [0, 1], "k0b", item("zero-b"));
-    await spill.put("join", [0, 0], "k0a", item("zero-a"));
+    await spill.put("join", [2, 0], "k2", spillItem("two"));
+    await spill.put("join", [0, 1], "k0b", spillItem("zero-b"));
+    await spill.put("join", [0, 0], "k0a", spillItem("zero-a"));
     expect((await spill.list("join")).map(({ key }) => key)).toEqual(["k0a", "k0b", "k2"]);
     const loaded = await spill.load("join", "k2");
     expect(new TextDecoder().decode((loaded.payload as { bytes: Uint8Array }).bytes)).toBe("two");

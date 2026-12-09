@@ -50,7 +50,7 @@ export function callCustomNodeWorker(
       finish(() => reject(new CustomNodeError("timeout", `The custom node took longer than ${seconds} seconds.`)));
     }, timeoutMs);
     signal?.addEventListener("abort", onAbort, { once: true });
-    worker.onmessage = (event: MessageEvent<unknown>) => {
+    worker.addEventListener("message", (event: MessageEvent<unknown>) => {
       const parsed = customNodeWorkerResponseSchema.safeParse(event.data);
       if (!parsed.success) {
         finish(() =>
@@ -61,11 +61,11 @@ export function callCustomNodeWorker(
       const message = parsed.data;
       if (message.type === "failed") finish(() => reject(new CustomNodeError(message.code, message.message)));
       else finish(() => resolve(message));
-    };
-    worker.onerror = (event) => {
+    });
+    worker.addEventListener("error", (event) => {
       event.preventDefault();
       finish(() => reject(new CustomNodeError("trap", event.message || "The custom node worker could not start.")));
-    };
+    });
     worker.postMessage(request, transfer);
   });
 }

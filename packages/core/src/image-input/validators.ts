@@ -64,7 +64,7 @@ function malformed(format: string): never {
 }
 
 /** The header continues past the bytes given. */
-function truncated(format: string): never {
+function headerTruncated(format: string): never {
   throw new ImageValidationError("unsupported_format", `The ${format} header is truncated.`, {
     truncated: true,
   });
@@ -72,7 +72,7 @@ function truncated(format: string): never {
 
 function readPng(bytes: Uint8Array): Dimensions | null {
   if (!startsWith(bytes, PNG_SIGNATURE)) return null;
-  if (bytes.length < PNG_HEADER_LENGTH) truncated("PNG");
+  if (bytes.length < PNG_HEADER_LENGTH) headerTruncated("PNG");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (ascii(bytes, 12, 4) !== "IHDR" || view.getUint32(8) !== PNG_IHDR_DATA_LENGTH) {
     malformed("PNG");
@@ -107,12 +107,12 @@ function readJpeg(bytes: Uint8Array): Dimensions | null {
     offset += segmentLength;
   }
   // Large thumbnails can push the frame header past the bytes read so far.
-  truncated("JPEG");
+  headerTruncated("JPEG");
 }
 
 function readWebp(bytes: Uint8Array): Dimensions | null {
   if (ascii(bytes, 0, 4) !== "RIFF" || ascii(bytes, 8, 4) !== "WEBP") return null;
-  if (bytes.length < 30) truncated("WebP");
+  if (bytes.length < 30) headerTruncated("WebP");
   const chunk = ascii(bytes, 12, 4);
   const u24 = (at: number) => bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16);
   if (chunk === "VP8X") return { width: u24(24) + 1, height: u24(27) + 1 };
@@ -146,7 +146,7 @@ function readAvif(bytes: Uint8Array): Dimensions | null {
       return { width: view.getUint32(at + 8), height: view.getUint32(at + 12) };
     }
   }
-  truncated("AVIF");
+  headerTruncated("AVIF");
 }
 
 /**
@@ -159,7 +159,7 @@ function readHeic(bytes: Uint8Array): Dimensions | null {
   if (!brands.some((brand) => HEIC_BRANDS.has(brand))) return null;
   const children = metaChildren(bytes);
   // The `meta` box can follow the image data.
-  if (!children) truncated("HEIC");
+  if (!children) headerTruncated("HEIC");
   const primary = primaryItemId(bytes, children);
   if (primary === null) malformed("HEIC");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -193,7 +193,7 @@ class BitReader {
     let value = 0;
     for (let index = 0; index < count; index += 1) {
       const byte = this.bytes[this.position >> 3];
-      if (byte === undefined) truncated("JPEG XL");
+      if (byte === undefined) headerTruncated("JPEG XL");
       value |= ((byte >> (this.position & 7)) & 1) << index;
       this.position += 1;
     }
@@ -240,12 +240,12 @@ function readJxl(bytes: Uint8Array): Dimensions | null {
     if (size < 8) malformed("JPEG XL");
     at += size;
   }
-  truncated("JPEG XL");
+  headerTruncated("JPEG XL");
 }
 
 function readQoi(bytes: Uint8Array): Dimensions | null {
   if (ascii(bytes, 0, 4) !== "qoif") return null;
-  if (bytes.length < 14) truncated("QOI");
+  if (bytes.length < 14) headerTruncated("QOI");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   return { width: view.getUint32(4), height: view.getUint32(8) };
 }

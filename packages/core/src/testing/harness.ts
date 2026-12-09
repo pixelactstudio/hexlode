@@ -1,6 +1,7 @@
 import { createInlineHost } from "#/engine/inline-host";
 import { fileKey } from "#/engine/keys";
 import type { SourceItem } from "#/engine/flow";
+import type { createMemoryOutputStore } from "#/engine/memory-output-store";
 import { runPipeline } from "#/engine/runner";
 import type { StepCache } from "#/engine/step-cache";
 import type { EngineServices, Pipeline, RunEvent } from "#/engine/types";
@@ -87,7 +88,7 @@ export async function run(
     host,
     onEvent: (event) => events.push(event),
   });
-  const output = host.output as ReturnType<typeof import("#/engine/memory-output-store").createMemoryOutputStore>;
+  const output = host.output as ReturnType<typeof createMemoryOutputStore>;
   return {
     result,
     events,

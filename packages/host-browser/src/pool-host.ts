@@ -40,7 +40,7 @@ interface PoolWorker {
   failure?: Error;
 }
 
-export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { dispose(): void } {
+export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { dispose: () => void } {
   let workers: PoolWorker[] = [];
   let waiting: ((worker: PoolWorker) => void)[] = [];
   let output: (OutputStore & { record: ReturnType<typeof createOpfsOutputStore>["record"] }) | undefined;
@@ -99,8 +99,8 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
   const spawn = (): PoolWorker => {
     const worker = options.createWorker();
     const entry: PoolWorker = { worker, busy: false, tasks: new Map(), loaded: false };
-    worker.onmessage = onMessage(entry);
-    worker.onerror = (event) => {
+    worker.addEventListener("message", onMessage(entry));
+    worker.addEventListener("error", (event) => {
       event.preventDefault();
       const tasks = [...entry.tasks.values()];
       entry.tasks.clear();
@@ -113,7 +113,8 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
       }
       entry.failure = new Error(event.message || ENGINE_LOAD_FAILED_MESSAGE);
       for (const task of tasks) task.reject(entry.failure);
-    };
+    });
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage takes no target origin.
     if (beginMessage) worker.postMessage(beginMessage);
     return entry;
   };
@@ -172,6 +173,7 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
       if (entry.failure) throw entry.failure;
       await new Promise<void>((resolve, reject) => {
         entry.tasks.set(taskId, { emit, resolve, reject, source });
+        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage takes no target origin.
         entry.worker.postMessage(request(taskId));
       });
     } finally {
@@ -205,6 +207,7 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
         for (const { worker } of workers) worker.terminate();
         workers = Array.from({ length: options.size }, spawn);
       } else {
+        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage takes no target origin.
         for (const { worker } of workers) worker.postMessage(beginMessage);
       }
     },

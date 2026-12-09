@@ -15,16 +15,16 @@ export interface RunHost {
   /** How many source items may be in flight at once. */
   concurrency: number;
   /** Custom nodes come with their modules, for hosts that run them somewhere else. */
-  begin(run: {
+  begin: (run: {
     runId: string;
     pipeline: Pipeline;
     plan: FlowPlan;
     customNodes?: readonly LoadedCustomNode[];
-  }): Promise<void>;
-  runSource(source: SourceItem, emit: (event: RunEvent) => void, signal: AbortSignal): Promise<void>;
-  runCombining(nodeId: string, emit: (event: RunEvent) => void, signal: AbortSignal): Promise<void>;
-  deliver(nodeId: string): Promise<Delivery>;
-  end(status: RunStatus): Promise<void>;
+  }) => Promise<void>;
+  runSource: (source: SourceItem, emit: (event: RunEvent) => void, signal: AbortSignal) => Promise<void>;
+  runCombining: (nodeId: string, emit: (event: RunEvent) => void, signal: AbortSignal) => Promise<void>;
+  deliver: (nodeId: string) => Promise<Delivery>;
+  end: (status: RunStatus) => Promise<void>;
 }
 
 export interface RunOptions {

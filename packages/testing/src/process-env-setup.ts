@@ -1,13 +1,13 @@
-import { TEST_ENV_DEFAULTS } from "../env";
+import { processEnvironment, TEST_ENV_DEFAULTS } from "../env";
 
 /** Fills in the test settings; values already in the environment win, `overrides` win over both. */
 export function applyTestEnv(overrides: Readonly<Record<string, string | undefined>> = {}): void {
   for (const [key, value] of Object.entries(TEST_ENV_DEFAULTS)) {
-    process.env[key] ??= value;
+    processEnvironment[key] ??= value;
   }
   for (const [key, value] of Object.entries(overrides)) {
-    if (value === undefined) Reflect.deleteProperty(process.env, key);
-    else process.env[key] = value;
+    if (value === undefined) Reflect.deleteProperty(processEnvironment, key);
+    else processEnvironment[key] = value;
   }
 }
 

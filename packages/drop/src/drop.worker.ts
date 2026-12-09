@@ -241,9 +241,9 @@ async function handle(data: unknown) {
   }
 }
 
-scope.onmessage = (event: MessageEvent<unknown>) => {
+scope.addEventListener("message", (event: MessageEvent<unknown>) => {
   if (!fromOwnerPage(event, scope)) return;
   queue = queue.then(() => handle(event.data));
-};
+});
 
 post({ type: "ready" });

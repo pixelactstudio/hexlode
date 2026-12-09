@@ -66,6 +66,7 @@ export class DropWorkerClient {
     return new Promise<WrittenFile[]>((resolve, reject) => {
       this.#pending.set(id, { request, onProgress, resolve, reject });
       try {
+        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage takes no target origin.
         this.#worker().postMessage(request);
       } catch {
         this.#pending.delete(id);
@@ -120,6 +121,7 @@ export class DropWorkerClient {
         this.#usesShim = true;
         this.#stop();
         const requests = [...this.#pending.values()].map((entry) => entry.request);
+        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage takes no target origin.
         for (const request of requests) this.#worker().postMessage(request);
         return;
       }

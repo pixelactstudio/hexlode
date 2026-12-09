@@ -60,9 +60,9 @@ export const bundleNode = defineNode(
   {
     async run(input) {
       if (input.mode !== "all") throw new Error("all");
-      let count = 0;
-      for await (const _item of input.items) count += 1;
-      const bytes = new TextEncoder().encode(`%PDF-1.7 ${count}`);
+      const names: string[] = [];
+      for await (const item of input.items) names.push(item.meta.name);
+      const bytes = new TextEncoder().encode(`%PDF-1.7 ${names.length}`);
       return [
         {
           port: "out",

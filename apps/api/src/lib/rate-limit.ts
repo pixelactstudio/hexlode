@@ -9,9 +9,9 @@ interface SweepCutoffs {
 /** Counts requests per key in fixed windows. Implementations must increment atomically. */
 export interface RateLimitStore {
   /** Adds one request to the key's window and returns the window's count including it. */
-  increment(key: string, windowStart: Date): Promise<number>;
+  increment: (key: string, windowStart: Date) => Promise<number>;
   /** Deletes windows that are over. */
-  sweep(cutoffs: SweepCutoffs): Promise<void>;
+  sweep: (cutoffs: SweepCutoffs) => Promise<void>;
 }
 
 export interface RateLimitDecision {

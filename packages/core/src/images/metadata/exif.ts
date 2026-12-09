@@ -94,28 +94,34 @@ export function readExifBlock(bytes: Uint8Array): ExifBlock | null {
   };
 }
 
+/** An IFD pointer entry; its offset is filled in when the block is written. */
+function pointerEntry(tag: number): ExifEntry {
+  return { tag, type: 4, count: 1, value: new Uint8Array(4) };
+}
+
+/** Bytes of the values too long to sit in their entries, padded to even offsets. */
+function extra(entries: ExifEntry[]) {
+  return entries.reduce(
+    (total, entry) => total + (entry.value.length > 4 ? entry.value.length + (entry.value.length % 2) : 0),
+    0,
+  );
+}
+
+/** Bytes of an IFD: its entry count, its entries and the offset of the next IFD. */
+function ifdSize(entries: ExifEntry[]) {
+  return 2 + entries.length * 12 + 4;
+}
+
 export function writeExifBlock(block: ExifBlock): Uint8Array {
   const { littleEndian } = block;
   const exif = block.exif.filter((entry) => entry.tag !== TAGS.makerNote && !POINTER_TAGS.has(entry.tag));
   const gps = block.gps;
   const ifd0 = block.ifd0.filter((entry) => !POINTER_TAGS.has(entry.tag));
-  const pointerEntry = (tag: number): ExifEntry => ({
-    tag,
-    type: 4,
-    count: 1,
-    value: new Uint8Array(4),
-  });
   if (exif.length > 0) ifd0.push(pointerEntry(TAGS.exifIfd));
   if (gps.length > 0) ifd0.push(pointerEntry(TAGS.gpsIfd));
   ifd0.sort((a, b) => a.tag - b.tag);
 
   const ifds = [ifd0, exif, gps].filter((entries) => entries.length > 0);
-  const extra = (entries: ExifEntry[]) =>
-    entries.reduce(
-      (total, entry) => total + (entry.value.length > 4 ? entry.value.length + (entry.value.length % 2) : 0),
-      0,
-    );
-  const ifdSize = (entries: ExifEntry[]) => 2 + entries.length * 12 + 4;
   const total = 8 + ifds.reduce((sum, entries) => sum + ifdSize(entries) + extra(entries), 0);
   const bytes = new Uint8Array(total);
   const data = view(bytes);
@@ -189,18 +195,21 @@ function coordinate(block: ExifBlock, valueTag: number, refTag: number, negative
   return text(find(refTag)) === negative ? -value : value;
 }
 
+function entryWithTag(entries: ExifEntry[] | undefined, tag: number) {
+  return entries?.find((entry) => entry.tag === tag);
+}
+
 export function parseExif(bytes: Uint8Array | undefined): ExifSummary {
   const block = bytes ? readExifBlock(bytes) : null;
-  const find = (entries: ExifEntry[] | undefined, tag: number) => entries?.find((entry) => entry.tag === tag);
   const latitude = block ? coordinate(block, 2, 1, "S") : null;
   const longitude = block ? coordinate(block, 4, 3, "W") : null;
   return {
-    orientation: block ? (numbers(find(block.ifd0, TAGS.orientation), block.littleEndian)[0] ?? 1) : 1,
-    make: text(find(block?.ifd0, TAGS.make)),
-    model: text(find(block?.ifd0, TAGS.model)),
-    artist: text(find(block?.ifd0, TAGS.artist)),
-    copyright: text(find(block?.ifd0, TAGS.copyright)),
-    dateTaken: text(find(block?.exif, TAGS.dateTaken)),
+    orientation: block ? (numbers(entryWithTag(block.ifd0, TAGS.orientation), block.littleEndian)[0] ?? 1) : 1,
+    make: text(entryWithTag(block?.ifd0, TAGS.make)),
+    model: text(entryWithTag(block?.ifd0, TAGS.model)),
+    artist: text(entryWithTag(block?.ifd0, TAGS.artist)),
+    copyright: text(entryWithTag(block?.ifd0, TAGS.copyright)),
+    dateTaken: text(entryWithTag(block?.exif, TAGS.dateTaken)),
     hasGps: (block?.gps.length ?? 0) > 0,
     location: latitude !== null && longitude !== null ? { latitude, longitude } : null,
   };
@@ -238,11 +247,11 @@ export function withUprightOrientation(bytes: Uint8Array) {
 }
 
 /** EXIF text is ASCII by the standard; readers commonly take Latin-1, so © survives. */
-function textValue(text: string) {
-  const latin1 = [...text].every((character) => (character.codePointAt(0) ?? 0) <= 0xff);
+function textValue(content: string) {
+  const latin1 = [...content].every((character) => (character.codePointAt(0) ?? 0) <= 0xff);
   const encoded = latin1
-    ? Uint8Array.from([...text], (character) => character.codePointAt(0) ?? 0)
-    : new TextEncoder().encode(text);
+    ? Uint8Array.from([...content], (character) => character.codePointAt(0) ?? 0)
+    : new TextEncoder().encode(content);
   const value = new Uint8Array(encoded.length + 1);
   value.set(encoded);
   return value;
@@ -260,10 +269,10 @@ export function setExifText(bytes: Uint8Array | undefined, fields: Partial<Recor
     gps: [],
   };
   let ifd0 = block.ifd0;
-  for (const [name, text] of Object.entries(fields)) {
-    if (text === undefined) continue;
+  for (const [name, content] of Object.entries(fields)) {
+    if (content === undefined) continue;
     const tag = TAGS[name as "artist" | "copyright"];
-    const value = textValue(text);
+    const value = textValue(content);
     ifd0 = [...ifd0.filter((entry) => entry.tag !== tag), { tag, type: 2, count: value.length, value }];
   }
   return writeExifBlock({ ...block, ifd0 });

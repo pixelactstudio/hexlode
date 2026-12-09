@@ -4,10 +4,10 @@
  * name the build, so results made by an older version of the app or its codecs are never reused.
  */
 
-declare const __ENGINE_BUILD__: string | undefined;
+declare const HEXLODE_ENGINE_BUILD: string | undefined;
 
 /** The app and codec versions, set at build time by `engineBuild` in the Vite config. */
-export const ENGINE_BUILD = typeof __ENGINE_BUILD__ === "string" ? __ENGINE_BUILD__ : "unknown";
+export const ENGINE_BUILD = typeof HEXLODE_ENGINE_BUILD === "string" ? HEXLODE_ENGINE_BUILD : "unknown";
 
 function cyrb53(text: string, seed: number) {
   let h1 = 0xdeadbeef ^ seed;
@@ -33,7 +33,7 @@ export function stableStringify(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
   const entries = Object.entries(value as Record<string, unknown>)
     .filter(([, entry]) => entry !== undefined)
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    .toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${stableStringify(entry)}`).join(",")}}`;
 }
 

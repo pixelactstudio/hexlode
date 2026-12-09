@@ -63,7 +63,7 @@ function judge(produced: ItemTypeSet, target: AnyNodeDefinition, accepts: ItemTy
 
 export function analysePipeline(pipeline: Pipeline, registry: NodeRegistry): PipelineAnalysis {
   const order = topologicalOrder(pipeline);
-  const nodes = new Map(pipeline.nodes.map((node) => [node.id, node]));
+  const nodes = nodesById(pipeline);
   const inputs = new Map<string, ItemTypeSet>();
   const outputs = new Map<string, ItemTypeSet>();
   const connections = new Map<string, ConnectionCheck>();
@@ -144,7 +144,7 @@ export function filesAccepts(pipeline: Pipeline, registry: NodeRegistry, filesId
   const branches = pipeline.connections
     .filter((connection) => connection.source === filesId)
     .map((connection) => {
-      const target = nodes(pipeline).get(connection.target) as PipelineNode;
+      const target = nodesById(pipeline).get(connection.target) as PipelineNode;
       const definition = definitionOf(registry, target);
       const produced = filesDefinition.produces(filesSettings, EMPTY, connection.sourcePort);
       return intersect(produced, definition.accepts(settingsOf(definition, target)));
@@ -152,6 +152,6 @@ export function filesAccepts(pipeline: Pipeline, registry: NodeRegistry, filesId
   return union(branches);
 }
 
-function nodes(pipeline: Pipeline) {
+function nodesById(pipeline: Pipeline) {
   return new Map(pipeline.nodes.map((node) => [node.id, node]));
 }

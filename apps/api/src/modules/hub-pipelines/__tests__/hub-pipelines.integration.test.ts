@@ -89,6 +89,11 @@ async function rowOf(slug: string) {
   return row;
 }
 
+/** The random part of a slug, after its last hyphen. */
+function suffixOf(slug: unknown) {
+  return String(slug).slice(String(slug).lastIndexOf("-") + 1);
+}
+
 function expectPipelineShape(body: Record<string, unknown>) {
   expectExactKeys(body, PIPELINE_KEYS);
   expectExactKeys(requireResponseRecord(body.owner), AUTHOR_KEYS);
@@ -414,7 +419,7 @@ describe("GET /v1/hub/pipelines", () => {
       seen.push(...(body.items as { slug: string }[]).map((item) => item.slug));
       cursor = body.nextCursor as string | null;
     } while (cursor);
-    expect(seen).toEqual([...slugs].reverse());
+    expect(seen).toEqual([...slugs].toReversed());
   });
 
   it("sorts by stars", async () => {
@@ -727,7 +732,6 @@ describe("POST /v1/hub/pipelines/{slug}/fork", () => {
 
   it("gives unlisted pipelines a longer link than public ones", async () => {
     const owner = await signedInPerson();
-    const suffixOf = (slug: unknown) => String(slug).slice(String(slug).lastIndexOf("-") + 1);
     expect(suffixOf((await publish(owner, { visibility: "unlisted" })).slug)).toHaveLength(12);
     expect(suffixOf((await publish(owner, { visibility: "public" })).slug)).toHaveLength(6);
   });

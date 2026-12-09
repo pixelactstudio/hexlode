@@ -9,6 +9,7 @@ import { CustomNodeError, inspectModule } from "@hexlode/core/custom-nodes";
 
 import type { InspectorReply } from "./inspector-protocol";
 
+// oxlint-disable-next-line unicorn/require-post-message-target-origin -- A worker thread's port takes no target origin.
 const reply = (message: InspectorReply) => parentPort?.postMessage(message);
 
 try {

@@ -42,14 +42,14 @@ describe("Background", () => {
   });
 });
 
+const grey = (level: number) => pngInput("grey.png", solidPixels(4, 4, [level, level, level, 255]));
+
+async function adjusted(settings: Record<string, unknown>, input: { name: string; bytes: Uint8Array }) {
+  const { files } = await run(chain(["adjust", settings]), [input]);
+  return pixelAt(await decodeFile(files()[0].bytes), 1, 1);
+}
+
 describe("Adjust", () => {
-  const grey = (level: number) => pngInput("grey.png", solidPixels(4, 4, [level, level, level, 255]));
-
-  async function adjusted(settings: Record<string, unknown>, input: { name: string; bytes: Uint8Array }) {
-    const { files } = await run(chain(["adjust", settings]), [input]);
-    return pixelAt(await decodeFile(files()[0].bytes), 1, 1);
-  }
-
   it("removes saturation down to the luminance of each pixel", async () => {
     const { files } = await run(chain(["adjust", { saturation: -100 }]), ["photo.png"]);
     const image = await decodeFile(files()[0].bytes);
@@ -80,15 +80,15 @@ describe("Adjust", () => {
   });
 });
 
-describe("Filters", () => {
-  async function filtered(
-    settings: Record<string, unknown>,
-    input: string | { name: string; bytes: Uint8Array } = "photo.png",
-  ) {
-    const { files } = await run(chain(["filters", settings]), [input]);
-    return decodeFile(files()[0].bytes);
-  }
+async function filtered(
+  settings: Record<string, unknown>,
+  input: string | { name: string; bytes: Uint8Array } = "photo.png",
+) {
+  const { files } = await run(chain(["filters", settings]), [input]);
+  return decodeFile(files()[0].bytes);
+}
 
+describe("Filters", () => {
   it("turns images grey by luminance", async () => {
     const image = await filtered({ filter: "grayscale" });
     expect(pixelAt(image, 4, 4)).toEqual([54, 54, 54, 255]);
@@ -175,15 +175,15 @@ describe("Sharpen / Blur", () => {
   });
 });
 
+/** A red 16x4 block inside a border painted by `border`: 3 left, 1 right, 2 top, 4 bottom. */
+function framed(border: number[] | ((x: number, y: number) => number[])) {
+  return solidPixels(20, 10, (x, y) =>
+    x >= 3 && x < 19 && y >= 2 && y < 6 ? RED : typeof border === "function" ? border(x, y) : border,
+  );
+}
+
 describe("Auto-trim", () => {
   const WHITE = [255, 255, 255, 255];
-
-  /** A red 16x4 block inside a border painted by `border`: 3 left, 1 right, 2 top, 4 bottom. */
-  function framed(border: number[] | ((x: number, y: number) => number[])) {
-    return solidPixels(20, 10, (x, y) =>
-      x >= 3 && x < 19 && y >= 2 && y < 6 ? RED : typeof border === "function" ? border(x, y) : border,
-    );
-  }
 
   it("removes a plain-colour border", async () => {
     const input = await pngInput("framed.png", framed(WHITE));
@@ -547,22 +547,24 @@ describe("Image watermark", () => {
   });
 });
 
+/** Files, Deduplicate, then Output for unique items and another for duplicates. */
+function dedupe(settings: Record<string, unknown> = {}) {
+  const pipeline = chain(["deduplicate", settings]);
+  pipeline.nodes.push({ id: "dupes", type: "output", settings: {}, position: { x: 0, y: 0 } });
+  pipeline.connections.push({
+    id: "dupes",
+    source: "deduplicate-1",
+    sourcePort: "duplicates",
+    target: "dupes",
+  });
+  return pipeline;
+}
+
+const noise = () => pngInput("noise.png", noisyPixels(48));
+
+const namedFixture = async (name: string) => ({ name, bytes: await fixtureBytes(name) });
+
 describe("Deduplicate", () => {
-  /** Files, Deduplicate, then Output for unique items and another for duplicates. */
-  function dedupe(settings: Record<string, unknown> = {}) {
-    const pipeline = chain(["deduplicate", settings]);
-    pipeline.nodes.push({ id: "dupes", type: "output", settings: {}, position: { x: 0, y: 0 } });
-    pipeline.connections.push({
-      id: "dupes",
-      source: "deduplicate-1",
-      sourcePort: "duplicates",
-      target: "dupes",
-    });
-    return pipeline;
-  }
-
-  const noise = () => pngInput("noise.png", noisyPixels(48));
-
   it("drops near duplicates by fingerprint and keeps the first", async () => {
     const { files } = await run(dedupe({ mode: "near" }), ["photo.jpg", await noise(), "photo.png", "photo.webp"]);
     expect(files("out").map(({ name }) => name)).toEqual(["photo.jpg", "noise.png"]);
@@ -571,10 +573,9 @@ describe("Deduplicate", () => {
   });
 
   it("tells different photos of similar scenes apart from resaved and resized copies", async () => {
-    const photo = async (name: string) => ({ name, bytes: await fixtureBytes(name) });
-    const dawn = await photo("photo-dawn.webp");
-    const desert = await photo("photo-desert.webp");
-    const dusk = await photo("photo-dusk.webp");
+    const dawn = await namedFixture("photo-dawn.webp");
+    const desert = await namedFixture("photo-desert.webp");
+    const dusk = await namedFixture("photo-dusk.webp");
     const pixels = (await decodeFile(dusk.bytes)).pixels;
     const resaved = {
       name: "dusk-resaved.jpg",

@@ -47,7 +47,7 @@ function widestChannel(box: Box) {
 
 /** Splits at the median, moved to the nearest change of value so equal colours stay together. */
 function split(box: Box, channel: number): [Box, Box] {
-  const sorted = [...box].sort((a, b) => a[channel] - b[channel]);
+  const sorted = [...box].toSorted((a, b) => a[channel] - b[channel]);
   const end = sorted.length;
   const same = (index: number) => sorted[index - 1][channel] === sorted[index][channel];
   const middle = Math.floor(end / 2);
@@ -88,5 +88,5 @@ export function extractPalette(pixels: Pixels, count: number): PaletteColour[] {
   }
   return [...shares]
     .map(([hex, size]) => ({ hex, share: Math.round((size / colours.length) * 10_000) / 10_000 }))
-    .sort((a, b) => b.share - a.share || (a.hex < b.hex ? -1 : 1));
+    .toSorted((a, b) => b.share - a.share || (a.hex < b.hex ? -1 : 1));
 }
