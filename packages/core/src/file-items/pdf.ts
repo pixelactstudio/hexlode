@@ -105,11 +105,12 @@ export async function deflate(bytes: Uint8Array) {
 
 /** The colour components of a baseline or progressive JPEG: 1 grey, 3 colour, 4 CMYK. */
 export function jpegComponents(bytes: Uint8Array) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let at = 2;
   while (at + 9 < bytes.length) {
     if (bytes[at] !== 0xff) return undefined;
     const marker = bytes[at + 1];
-    const size = (bytes[at + 2] << 8) | bytes[at + 3];
+    const size = view.getUint16(at + 2);
     if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) return bytes[at + 9];
     if (marker === 0xda || size < 2) return undefined;
     at += 2 + size;

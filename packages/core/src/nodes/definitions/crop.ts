@@ -8,7 +8,7 @@ import { defineNode } from "#/nodes/define-node";
 /** The width to height ratio of an aspect setting, preset or custom. */
 export function ratioOf(settings: Pick<CropSettings, "aspect" | "customWidth" | "customHeight">) {
   if (settings.aspect === "custom") return settings.customWidth / settings.customHeight;
-  const [width, height] = settings.aspect.split(":").map(Number);
+  const [width = Number.NaN, height = Number.NaN] = settings.aspect.split(":").map(Number);
   return width / height;
 }
 

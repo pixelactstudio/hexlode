@@ -31,7 +31,8 @@ const leaf = (name: string) => name.slice(name.lastIndexOf("/") + 1);
 
 function snippet(files: { name: string; width: number; height: number }[], settings: ResponsiveSettings) {
   const url = (name: string) => escapeAttribute(`${settings.path}${leaf(name)}`);
-  const largest = files[files.length - 1];
+  const largest = files.at(-1);
+  if (!largest) throw new Error("A responsive set needs at least one width.");
   return [
     "<img",
     `  src="${url(largest.name)}"`,

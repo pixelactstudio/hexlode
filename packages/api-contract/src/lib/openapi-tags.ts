@@ -33,6 +33,9 @@ export const OPENAPI_TAGS: readonly { name: OpenApiTagName; description: string 
   },
 ];
 
+/** An OpenAPI security requirement: each named scheme with the scopes it needs. */
+type SecurityRequirement = Record<string, string[]>;
+
 /** Security requirements: a session cookie from signing in, or an API key as a bearer token. */
-export const SESSION_SECURITY = [{ cookieAuth: [] }];
-export const SESSION_OR_KEY_SECURITY = [{ cookieAuth: [] }, { apiKeyAuth: [] }];
+export const SESSION_SECURITY: SecurityRequirement[] = [{ cookieAuth: [] }];
+export const SESSION_OR_KEY_SECURITY: SecurityRequirement[] = [{ cookieAuth: [] }, { apiKeyAuth: [] }];

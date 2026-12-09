@@ -88,18 +88,19 @@ export function itemProperties(bytes: Uint8Array, children: Box[], itemId: numbe
   const view = viewOf(bytes);
   const found: ItemProperty[] = [];
   for (const ipma of boxes.filter(({ type }) => type === "ipma")) {
-    const version = bytes[ipma.start];
-    const wideIndex = (bytes[ipma.start + 3] & 1) === 1;
+    // Box payloads lie inside the bytes, and a read past them finds nothing: 0 skips it.
+    const version = bytes[ipma.start] ?? 0;
+    const wideIndex = ((bytes[ipma.start + 3] ?? 0) & 1) === 1;
     let at = ipma.start + 4;
     const entries = view.getUint32(at);
     at += 4;
     for (let entry = 0; entry < entries && at < ipma.end; entry += 1) {
       const id = version < 1 ? view.getUint16(at) : view.getUint32(at);
       at += version < 1 ? 2 : 4;
-      const count = bytes[at];
+      const count = bytes[at] ?? 0;
       at += 1;
       for (let index = 0; index < count; index += 1) {
-        const value = wideIndex ? view.getUint16(at) : bytes[at];
+        const value = wideIndex ? view.getUint16(at) : (bytes[at] ?? 0);
         at += wideIndex ? 2 : 1;
         if (id !== itemId) continue;
         const essential = wideIndex ? value >= 0x8000 : value >= 0x80;

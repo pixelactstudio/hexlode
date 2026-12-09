@@ -116,7 +116,8 @@ export function createFlowPlan(pipeline: Pipeline, registry: NodeRegistry): Flow
     });
   }
   const starts = pipeline.nodes.filter((node) => !nodes.get(node.id)?.definition.hasInput);
-  if (starts.length !== 1) throw new Error("A pipeline needs exactly one Files node.");
+  const [files] = starts;
+  if (!files || starts.length !== 1) throw new Error("A pipeline needs exactly one Files node.");
   const combining = order.filter((id) => nodes.get(id)?.definition.mode === "all");
   const deliveries = new Map<string, string[]>();
   for (const id of order) {
@@ -127,7 +128,7 @@ export function createFlowPlan(pipeline: Pipeline, registry: NodeRegistry): Flow
       combining.filter((combiningId) => before.has(combiningId)),
     );
   }
-  return { nodes, order, filesId: starts[0].id, combining, deliveries };
+  return { nodes, order, filesId: files.id, combining, deliveries };
 }
 
 function createRef(key: string, meta: ItemMeta, order: number[], produce: () => Promise<Item>): ItemRef {
@@ -267,7 +268,7 @@ async function runNode(
       })),
     };
     const payloads = outputs.map((output, index) => {
-      if (record.outputs[index].reusesInput || !output.item) return undefined;
+      if (record.outputs[index]?.reusesInput || !output.item) return undefined;
       const handler = deps.kinds?.[output.item.meta.kind];
       return handler ? handler.storable(output.item.payload) : output.item.payload;
     });
@@ -430,6 +431,7 @@ export async function flowCombining(deps: FlowDeps, nodeId: string) {
   // A passed input keeps its key and order, so it reuses later step caches and its source.
   const passed = (index: number) => {
     const waiting = entries[index];
+    if (!waiting) throw new RangeError(`Combining node ${nodeId} passed an input it was not given.`);
     return createRef(waiting.key, waiting.meta, waiting.order, () => deps.spill.load(nodeId, waiting.key));
   };
   const execute = (recomputed: boolean) => {

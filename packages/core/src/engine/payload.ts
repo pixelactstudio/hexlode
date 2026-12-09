@@ -62,6 +62,7 @@ export function deserialisePayload(json: string, buffers: Uint8Array[]): unknown
   return JSON.parse(json, (_key, value) => {
     if (!isBufferMarker(value)) return value;
     const bytes = buffers[value.$buffer];
+    if (!bytes) throw new RangeError(`The payload refers to buffer ${value.$buffer}, which was not sent.`);
     const copy = bytes.slice().buffer;
     if (value.type === "ArrayBuffer") return copy;
     const Type = TYPED_ARRAYS[value.type];

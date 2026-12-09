@@ -27,7 +27,8 @@ function boxLine(from: Float32Array, to: Float32Array, length: number, radius: n
   }
   const width = radius * 2 + 1;
   for (let channel = 0; channel < 4; channel += 1) {
-    const at = (index: number) => from[Math.min(length - 1, Math.max(0, index)) * 4 + channel];
+    // Clamped to the line, so the read is always in bounds and the `?? 0` never applies.
+    const at = (index: number) => from[Math.min(length - 1, Math.max(0, index)) * 4 + channel] ?? 0;
     let sum = 0;
     for (let index = -radius; index <= radius; index += 1) sum += at(index);
     for (let index = 0; index < length; index += 1) {
@@ -60,11 +61,13 @@ export function gaussianBlur(pixels: Pixels, sigma: number): Pixels {
     const row = y * width * 4;
     for (let x = 0; x < width; x += 1) {
       const at = row + x * 4;
-      const alpha = data[at + 3] / 255;
-      line[x * 4] = data[at] * alpha;
-      line[x * 4 + 1] = data[at + 1] * alpha;
-      line[x * 4 + 2] = data[at + 2] * alpha;
-      line[x * 4 + 3] = data[at + 3];
+      // Every read is inside the pixel data, so the `?? 0` never applies.
+      const opacity = data[at + 3] ?? 0;
+      const alpha = opacity / 255;
+      line[x * 4] = (data[at] ?? 0) * alpha;
+      line[x * 4 + 1] = (data[at + 1] ?? 0) * alpha;
+      line[x * 4 + 2] = (data[at + 2] ?? 0) * alpha;
+      line[x * 4 + 3] = opacity;
     }
     blurLine(line, scratch, width, radii);
     data.set(line.subarray(0, width * 4), row);
@@ -77,11 +80,12 @@ export function gaussianBlur(pixels: Pixels, sigma: number): Pixels {
     blurLine(line, scratch, height, radii);
     for (let y = 0; y < height; y += 1) {
       const at = (y * width + x) * 4;
-      const alpha = line[y * 4 + 3];
+      // Every read is inside the line, so the `?? 0` never applies.
+      const alpha = line[y * 4 + 3] ?? 0;
       const scale = alpha > 0 ? 255 / alpha : 0;
-      data[at] = line[y * 4] * scale;
-      data[at + 1] = line[y * 4 + 1] * scale;
-      data[at + 2] = line[y * 4 + 2] * scale;
+      data[at] = (line[y * 4] ?? 0) * scale;
+      data[at + 1] = (line[y * 4 + 1] ?? 0) * scale;
+      data[at + 2] = (line[y * 4 + 2] ?? 0) * scale;
       data[at + 3] = alpha;
     }
   }
@@ -95,10 +99,11 @@ export function sharpen(pixels: Pixels, sigma: number, amount: number): Pixels {
   const data = new Uint8ClampedArray(source.length);
   for (let at = 0; at < source.length; at += 4) {
     for (let channel = 0; channel < 3; channel += 1) {
-      const value = source[at + channel];
-      data[at + channel] = value + (value - blurred.data[at + channel]) * amount;
+      // Both images have the same size, so the `?? 0` never applies.
+      const value = source[at + channel] ?? 0;
+      data[at + channel] = value + (value - (blurred.data[at + channel] ?? 0)) * amount;
     }
-    data[at + 3] = source[at + 3];
+    data[at + 3] = source[at + 3] ?? 0;
   }
   return { data, width: pixels.width, height: pixels.height };
 }

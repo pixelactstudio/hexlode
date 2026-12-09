@@ -56,10 +56,11 @@ export function adjustTone(pixels: Pixels, adjustments: ToneAdjustments): Pixels
   const colourScale = 1 + adjustments.saturation / 100;
   const source = pixels.data;
   const data = new Uint8ClampedArray(source.length);
+  // Every read is inside the pixel data and the 256-entry table, so the `?? 0` never applies.
   for (let at = 0; at < source.length; at += 4) {
-    let red = table[source[at]];
-    let green = table[source[at + 1]];
-    let blue = table[source[at + 2]];
+    let red = table[source[at] ?? 0] ?? 0;
+    let green = table[source[at + 1] ?? 0] ?? 0;
+    let blue = table[source[at + 2] ?? 0] ?? 0;
     if (colourScale !== 1) {
       const luma = lumaOf(red, green, blue);
       red = luma + (red - luma) * colourScale;
@@ -69,7 +70,7 @@ export function adjustTone(pixels: Pixels, adjustments: ToneAdjustments): Pixels
     data[at] = red;
     data[at + 1] = green;
     data[at + 2] = blue;
-    data[at + 3] = source[at + 3];
+    data[at + 3] = source[at + 3] ?? 0;
   }
   return { data, width: pixels.width, height: pixels.height };
 }
@@ -85,8 +86,10 @@ export interface FilterOptions {
   highlights: Rgba;
 }
 
+type MatrixRow = readonly [number, number, number];
+
 /** The classic sepia matrix. */
-const SEPIA = [
+const SEPIA: readonly [MatrixRow, MatrixRow, MatrixRow] = [
   [0.393, 0.769, 0.189],
   [0.349, 0.686, 0.168],
   [0.272, 0.534, 0.131],
@@ -98,10 +101,12 @@ export function applyFilter(pixels: Pixels, options: FilterOptions): Pixels {
   const data = new Uint8ClampedArray(source.length);
   const filtered: [number, number, number] = [0, 0, 0];
   const { shadows, highlights } = options;
+  const [sepiaRed, sepiaGreen, sepiaBlue] = SEPIA;
+  // Every read is inside the pixel data, so the `?? 0` never applies.
   for (let at = 0; at < source.length; at += 4) {
-    const red = source[at];
-    const green = source[at + 1];
-    const blue = source[at + 2];
+    const red = source[at] ?? 0;
+    const green = source[at + 1] ?? 0;
+    const blue = source[at + 2] ?? 0;
     switch (options.filter) {
       case "grayscale": {
         const luma = lumaOf(red, green, blue);
@@ -111,16 +116,15 @@ export function applyFilter(pixels: Pixels, options: FilterOptions): Pixels {
         break;
       }
       case "sepia":
-        for (let channel = 0; channel < 3; channel += 1) {
-          const [r, g, b] = SEPIA[channel];
-          filtered[channel] = r * red + g * green + b * blue;
-        }
+        filtered[0] = sepiaRed[0] * red + sepiaRed[1] * green + sepiaRed[2] * blue;
+        filtered[1] = sepiaGreen[0] * red + sepiaGreen[1] * green + sepiaGreen[2] * blue;
+        filtered[2] = sepiaBlue[0] * red + sepiaBlue[1] * green + sepiaBlue[2] * blue;
         break;
       case "duotone": {
         const t = lumaOf(red, green, blue) / 255;
-        for (let channel = 0; channel < 3; channel += 1) {
-          filtered[channel] = shadows[channel] + (highlights[channel] - shadows[channel]) * t;
-        }
+        filtered[0] = shadows[0] + (highlights[0] - shadows[0]) * t;
+        filtered[1] = shadows[1] + (highlights[1] - shadows[1]) * t;
+        filtered[2] = shadows[2] + (highlights[2] - shadows[2]) * t;
         break;
       }
       case "invert":
@@ -132,7 +136,7 @@ export function applyFilter(pixels: Pixels, options: FilterOptions): Pixels {
     data[at] = red + (filtered[0] - red) * mix;
     data[at + 1] = green + (filtered[1] - green) * mix;
     data[at + 2] = blue + (filtered[2] - blue) * mix;
-    data[at + 3] = source[at + 3];
+    data[at + 3] = source[at + 3] ?? 0;
   }
   return { data, width: pixels.width, height: pixels.height };
 }

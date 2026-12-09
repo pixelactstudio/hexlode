@@ -184,7 +184,11 @@ export function unpackPointer(value: bigint) {
 }
 
 /** A copy of a range of the module's memory, or null when the range is outside it. */
-export function readGuestBytes(memory: WebAssembly.Memory, pointer: number, length: number): Uint8Array | null {
+export function readGuestBytes(
+  memory: WebAssembly.Memory,
+  pointer: number,
+  length: number,
+): Uint8Array<ArrayBuffer> | null {
   if (pointer + length > memory.buffer.byteLength) return null;
   return new Uint8Array(memory.buffer, pointer, length).slice();
 }

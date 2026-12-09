@@ -11,7 +11,8 @@ export function canvas(width: number, height: number, colour: Rgba = [0, 0, 0, 0
   if (red || green || blue || alpha) {
     const packed = new Uint32Array(data.buffer);
     data.set([red, green, blue, alpha]);
-    packed.fill(packed[0]);
+    // An empty canvas has no first pixel, and filling it changes nothing.
+    packed.fill(packed[0] ?? 0);
   }
   return { data, width, height };
 }
@@ -26,14 +27,15 @@ function blendAt(target: Uint8ClampedArray, at: number, red: number, green: numb
     target[at + 3] = 255;
     return;
   }
+  // `at` is a pixel inside `target`, so the `?? 0` never applies.
   const a = alpha / 255;
-  const below = target[at + 3] / 255;
+  const below = (target[at + 3] ?? 0) / 255;
   const out = a + below * (1 - a);
   if (out <= 0) return;
   const mix = (top: number, bottom: number) => (top * a + bottom * below * (1 - a)) / out;
-  target[at] = mix(red, target[at]);
-  target[at + 1] = mix(green, target[at + 1]);
-  target[at + 2] = mix(blue, target[at + 2]);
+  target[at] = mix(red, target[at] ?? 0);
+  target[at + 1] = mix(green, target[at + 1] ?? 0);
+  target[at + 2] = mix(blue, target[at + 2] ?? 0);
   target[at + 3] = out * 255;
 }
 
@@ -47,7 +49,16 @@ export function drawOver(base: Pixels, top: Pixels, x: number, y: number, opacit
     for (let column = left; column < right; column += 1) {
       const from = ((row - y) * top.width + (column - x)) * 4;
       const at = (row * base.width + column) * 4;
-      blendAt(base.data, at, top.data[from], top.data[from + 1], top.data[from + 2], top.data[from + 3] * opacity);
+      // Clipped to both images, so the `?? 0` never applies.
+      const { data } = top;
+      blendAt(
+        base.data,
+        at,
+        data[from] ?? 0,
+        data[from + 1] ?? 0,
+        data[from + 2] ?? 0,
+        (data[from + 3] ?? 0) * opacity,
+      );
     }
   }
   return base;
@@ -83,14 +94,15 @@ export function roundCorners(pixels: Pixels, radius: number, fill: Rgba | null):
         const coverage = Math.min(1, Math.max(0, r - distance + 0.5));
         if (coverage >= 1) continue;
         const at = (y * width + x) * 4;
+        // Every corner lies inside the image, so the `?? 0` never applies.
+        const alpha = data[at + 3] ?? 0;
         if (!fill) {
-          data[at + 3] = data[at + 3] * coverage;
+          data[at + 3] = alpha * coverage;
           continue;
         }
-        const red = data[at];
-        const green = data[at + 1];
-        const blue = data[at + 2];
-        const alpha = data[at + 3];
+        const red = data[at] ?? 0;
+        const green = data[at + 1] ?? 0;
+        const blue = data[at + 2] ?? 0;
         data.set(fill, at);
         blendAt(data, at, red, green, blue, alpha * coverage);
       }

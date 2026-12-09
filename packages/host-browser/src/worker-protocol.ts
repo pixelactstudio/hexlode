@@ -32,7 +32,8 @@ export const workerRequestSchema = z.discriminatedUnion("type", [
         z.object({
           sha256: z.string().regex(SHA256_HEX),
           manifest: customNodeManifestSchema,
-          module: z.instanceof(Uint8Array),
+          // Any Uint8Array, whatever buffer backs it: the worker copies the bytes before compiling.
+          module: z.custom<Uint8Array>((value) => value instanceof Uint8Array, "Expected a Uint8Array"),
         }),
       )
       .max(MAX_CUSTOM_NODES)

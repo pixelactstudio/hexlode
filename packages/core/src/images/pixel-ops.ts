@@ -21,7 +21,7 @@ function remap(pixels: Pixels, width: number, height: number, sourceIndex: (x: n
   const source = new Uint32Array(pixels.data.buffer, pixels.data.byteOffset, pixels.width * pixels.height);
   const target = new Uint32Array(output.data.buffer);
   for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) target[y * width + x] = source[sourceIndex(x, y)];
+    for (let x = 0; x < width; x += 1) target[y * width + x] = source[sourceIndex(x, y)] ?? 0;
   }
   return output;
 }
@@ -65,8 +65,9 @@ export function applyOrientation(pixels: Pixels, orientation: number) {
 }
 
 export function hasTransparency(pixels: Pixels) {
-  for (let index = 3; index < pixels.data.length; index += 4) {
-    if (pixels.data[index] < 255) return true;
+  const { data } = pixels;
+  for (let index = 3; index < data.length; index += 4) {
+    if ((data[index] ?? 255) < 255) return true;
   }
   return false;
 }

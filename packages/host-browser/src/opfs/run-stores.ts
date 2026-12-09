@@ -138,8 +138,8 @@ export function createOpfsOutputStore(
         return { nodeId, files: summary, bytes };
       }
       if (files.length === 0) return { nodeId, files: summary, bytes };
-      if (options.singleFileAsIs && files.length === 1) {
-        const [only] = files;
+      const only = files.length === 1 ? files[0] : undefined;
+      if (options.singleFileAsIs && only) {
         const leaf = only.name.split("/").pop() as string;
         return { nodeId, files: summary, bytes, archive: new File([only.file], leaf) };
       }

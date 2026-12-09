@@ -93,7 +93,7 @@ function runFailed() {
 }
 
 function requireRunsEnabled(enabled: boolean) {
-  return createMiddleware<AppEnv>(async (c, next) => {
+  return createMiddleware<AppEnv>(async (_c, next) => {
     if (!enabled) throw new NotFoundError("Route");
     await next();
   });

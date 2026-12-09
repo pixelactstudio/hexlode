@@ -43,12 +43,13 @@ function canvasOf(all: Chunk[], image: Chunk[]) {
   // Animated files keep their frames in ANMF chunks; the canvas is only in VP8X.
   const vp8x = all.find(({ type }) => type === "VP8X");
   if (vp8x) {
-    const data = vp8x.data;
+    // A missing byte reads as 0, as the bitwise operators would treat it.
+    const byte = (index: number) => vp8x.data[index] ?? 0;
     return {
-      width: (data[4] | (data[5] << 8) | (data[6] << 16)) + 1,
-      height: (data[7] | (data[8] << 8) | (data[9] << 16)) + 1,
-      alpha: (data[0] & ALPHA_FLAG) !== 0,
-      animated: (data[0] & ANIMATION_FLAG) !== 0,
+      width: (byte(4) | (byte(5) << 8) | (byte(6) << 16)) + 1,
+      height: (byte(7) | (byte(8) << 8) | (byte(9) << 16)) + 1,
+      alpha: (byte(0) & ALPHA_FLAG) !== 0,
+      animated: (byte(0) & ANIMATION_FLAG) !== 0,
     };
   }
   const vp8l = image.find(({ type }) => type === "VP8L");

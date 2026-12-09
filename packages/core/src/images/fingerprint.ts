@@ -19,7 +19,7 @@ function mix(words: Uint32Array, seed: number, extra: number[]) {
     h2 = Math.imul(h2 ^ value, 1597334677);
   };
   for (const value of extra) take(value);
-  for (let index = 0; index < words.length; index += 1) take(words[index]);
+  for (const value of words) take(value);
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
@@ -39,8 +39,9 @@ const DHASH_GRID = 16;
 async function levels(pixels: Pixels, width: number, height: number, codecs: Codecs) {
   const small = await codecs.resize(flatten(pixels, WHITE), width, height, "triangle");
   return (x: number, y: number) => {
+    // The resized image is `width` by `height`, so the `?? 0` never applies.
     const at = (y * width + x) * 4;
-    return lumaOf(small.data[at], small.data[at + 1], small.data[at + 2]);
+    return lumaOf(small.data[at] ?? 0, small.data[at + 1] ?? 0, small.data[at + 2] ?? 0);
   };
 }
 
@@ -54,7 +55,8 @@ export async function differenceHash(pixels: Pixels, codecs: Codecs) {
   const bits = new Uint32Array((n * n * 2) / 32);
   let bit = 0;
   const set = (on: boolean) => {
-    if (on) bits[bit >> 5] |= 1 << (bit & 31);
+    const word = bit >> 5;
+    if (on) bits[word] = (bits[word] ?? 0) | (1 << (bit & 31));
     bit += 1;
   };
   const across = await levels(pixels, n + 1, n, codecs);
@@ -77,6 +79,7 @@ function bitCount(value: number) {
 /** The share of bits that differ between two difference hashes, from 0 to 1. */
 export function hashDistance(a: Uint32Array, b: Uint32Array) {
   let differing = 0;
-  for (let index = 0; index < a.length; index += 1) differing += bitCount(a[index] ^ b[index]);
+  // A missing word counts as zero, as `^` would treat it.
+  for (const [index, word] of a.entries()) differing += bitCount(word ^ (b[index] ?? 0));
   return differing / (a.length * 32);
 }

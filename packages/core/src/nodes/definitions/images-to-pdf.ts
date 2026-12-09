@@ -44,10 +44,11 @@ async function encodePixels(pixels: Pixels, settings: ImagesToPdfSettings, codec
     return { ...image, filter: "DCTDecode", data };
   }
   const rgb = new Uint8Array(opaque.width * opaque.height * 3);
+  // Both buffers hold width × height pixels, so every read is in bounds.
   for (let index = 0, at = 0; index < rgb.length; index += 3, at += 4) {
-    rgb[index] = opaque.data[at];
-    rgb[index + 1] = opaque.data[at + 1];
-    rgb[index + 2] = opaque.data[at + 2];
+    rgb[index] = opaque.data[at] ?? 0;
+    rgb[index + 1] = opaque.data[at + 1] ?? 0;
+    rgb[index + 2] = opaque.data[at + 2] ?? 0;
   }
   return { ...image, filter: "FlateDecode", data: await deflate(rgb) };
 }

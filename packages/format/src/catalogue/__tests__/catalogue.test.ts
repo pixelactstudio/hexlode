@@ -44,6 +44,6 @@ describe("node catalogue", () => {
     expect(entry?.ports({}).map((port) => port.id)).toEqual(["out"]);
     expect(entry?.accepts({})).toEqual(ALL_IMAGE_TYPES);
     const png = new Set(["image/png"]);
-    expect(entry?.produces({}, png)).toEqual(png);
+    expect(entry?.produces({}, png, "out")).toEqual(png);
   });
 });

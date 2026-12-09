@@ -76,10 +76,10 @@ function readIfd(bytes: Uint8Array, offset: number, littleEndian: boolean): Exif
 
 export function readExifBlock(bytes: Uint8Array): ExifBlock | null {
   if (bytes.length < 8) return null;
-  const order = String.fromCharCode(bytes[0], bytes[1]);
+  const data = view(bytes);
+  const order = String.fromCharCode(data.getUint8(0), data.getUint8(1));
   if (order !== "II" && order !== "MM") return null;
   const littleEndian = order === "II";
-  const data = view(bytes);
   if (data.getUint16(2, littleEndian) !== 42) return null;
   const ifd0 = readIfd(bytes, data.getUint32(4, littleEndian), littleEndian);
   const pointer = (tag: number) => {

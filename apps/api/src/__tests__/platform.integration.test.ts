@@ -11,7 +11,7 @@ import { expectExactKeys, requireResponseRecord } from "@hexlode/testing/asserti
 
 import { HEALTH_CHECK_CACHE_MS } from "../constants";
 import type { TestApp } from "./harness";
-import { call, createTestApp, pipelineFile, readJson, signedInPerson, WEB_ORIGIN } from "./harness";
+import { API_ORIGIN, call, createTestApp, pipelineFile, readJson, signedInPerson, WEB_ORIGIN } from "./harness";
 
 let app: TestApp;
 
@@ -40,6 +40,7 @@ function randomIpv6Network() {
 
 const AUTH_TEST_OPTIONS = {
   database: relationalDb,
+  baseURL: API_ORIGIN,
   secret: "test-secret-test-secret-test-secret-0123",
   trustedOrigins: [WEB_ORIGIN],
   passkeyRpId: "localhost",
@@ -168,11 +169,11 @@ describe("the auth boundary", () => {
     const plain = await initAuth({ ...options, baseURL: "http://localhost:8787" }).$context;
     const secure = await initAuth({ ...options, baseURL: "https://api.hexlode.test" }).$context;
 
-    expect(plain.authCookies.sessionToken.options).toMatchObject({ httpOnly: true, sameSite: "lax", secure: false });
-    expect(plain.authCookies.sessionToken.options.domain).toBeUndefined();
+    expect(plain.authCookies.sessionToken.attributes).toMatchObject({ httpOnly: true, sameSite: "lax", secure: false });
+    expect(plain.authCookies.sessionToken.attributes.domain).toBeUndefined();
     expect(secure.authCookies.sessionToken.name.startsWith("__Secure-")).toBe(true);
-    expect(secure.authCookies.sessionToken.options).toMatchObject({ httpOnly: true, sameSite: "lax", secure: true });
-    expect(secure.authCookies.sessionToken.options.domain).toBeUndefined();
+    expect(secure.authCookies.sessionToken.attributes).toMatchObject({ httpOnly: true, sameSite: "lax", secure: true });
+    expect(secure.authCookies.sessionToken.attributes.domain).toBeUndefined();
   });
 
   it("links a second sign-in method to an account only when the provider verified the email", async () => {
@@ -212,8 +213,9 @@ describe("the address Better Auth sees", () => {
 
   it("is the only header Better Auth reads an address from", async () => {
     const context = await initAuth(AUTH_TEST_OPTIONS).$context;
-    expect(context.options.advanced?.ipAddress?.ipAddressHeaders).toEqual([RESOLVED_CLIENT_IP_HEADER]);
-    expect(context.options.advanced?.ipAddress?.disableIpTracking).not.toBe(true);
+    const ipAddress = context.options.advanced?.ipAddress;
+    expect(ipAddress?.ipAddressHeaders).toEqual([RESOLVED_CLIENT_IP_HEADER]);
+    expect(ipAddress).not.toHaveProperty("disableIpTracking", true);
   });
 });
 

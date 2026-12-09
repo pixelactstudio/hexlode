@@ -18,12 +18,15 @@ export function createTestApp(options: AppOptions = {}) {
 
 export type TestApp = ReturnType<typeof createTestApp>;
 
+/** What a request can carry as its body, under the runtime's own `fetch` types. */
+export type RequestBody = NonNullable<RequestInit["body"]>;
+
 export interface CallOptions {
   method?: string;
   cookie?: string;
   apiKey?: string;
   json?: unknown;
-  body?: BodyInit;
+  body?: RequestBody;
   headers?: Record<string, string>;
   clientAddress?: string;
   /** Sends the body without a `Content-Length`, as a client streaming it in chunks would. */
@@ -35,7 +38,7 @@ export interface CallOptions {
  * built in a test has no length until it is sent, and a client sends one with every body it knows
  * the size of.
  */
-async function encodeBody(body: BodyInit, headers: Headers): Promise<ArrayBuffer> {
+async function encodeBody(body: RequestBody, headers: Headers): Promise<ArrayBuffer> {
   const encoded = new Request(API_ORIGIN, { method: "POST", body });
   const bytes = await encoded.arrayBuffer();
   const contentType = encoded.headers.get("content-type");
