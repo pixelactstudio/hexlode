@@ -205,10 +205,23 @@ mod tests {
         let mut values = vec![[0, 0, 0, 255]; 9];
         values[4] = [255, 255, 255, 255];
         let blurred = gaussian_blur(&row(&values), 2.0);
-        let reds: Vec<u8> = blurred.data.as_chunks::<4>().0.iter().map(|pixel| pixel[0]).collect();
+        let reds: Vec<u8> = blurred
+            .data
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|pixel| pixel[0])
+            .collect();
         // Passes of radius 1, 1 and 2 give the weights 1 3 6 8 9 8 6 3 1 over 45.
         assert_eq!(reds, [6, 17, 34, 45, 51, 45, 34, 17, 6]);
-        assert!(blurred.data.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 255));
+        assert!(
+            blurred
+                .data
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .all(|pixel| pixel[3] == 255)
+        );
     }
 
     #[test]

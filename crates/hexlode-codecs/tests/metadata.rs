@@ -524,7 +524,11 @@ fn avif_with_metadata(layout: Layout, exif: &[u8], xmp: &[u8]) -> Vec<u8> {
         };
         [
             ftyp.as_slice(),
-            &full_box(*b"meta", 0, &[hdlr.as_slice(), &iinf, &iloc, &idat].concat()),
+            &full_box(
+                *b"meta",
+                0,
+                &[hdlr.as_slice(), &iinf, &iloc, &idat].concat(),
+            ),
         ]
         .concat()
     };

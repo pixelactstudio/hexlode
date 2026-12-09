@@ -210,7 +210,11 @@ impl Image {
 
     /// Whether any pixel is not fully opaque.
     pub fn has_alpha(&self) -> bool {
-        self.pixels.as_chunks::<4>().0.iter().any(|pixel| pixel[3] != 255)
+        self.pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|pixel| pixel[3] != 255)
     }
 }
 

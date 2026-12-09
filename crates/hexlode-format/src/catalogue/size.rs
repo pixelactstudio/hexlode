@@ -184,11 +184,7 @@ impl AspectSettings {
         if self.aspect == Aspect::Custom {
             return self.custom_width / self.custom_height;
         }
-        let mut parts = self
-            .aspect
-            .as_str()
-            .split(':')
-            .map(str::parse::<f64>);
+        let mut parts = self.aspect.as_str().split(':').map(str::parse::<f64>);
         match (parts.next(), parts.next()) {
             (Some(Ok(width)), Some(Ok(height))) => width / height,
             _ => 1.0,

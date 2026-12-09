@@ -58,7 +58,13 @@ mod tests {
     }
 
     fn reds(image: &Image) -> Vec<u8> {
-        image.pixels.as_chunks::<4>().0.iter().map(|pixel| pixel[0]).collect()
+        image
+            .pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|pixel| pixel[0])
+            .collect()
     }
 
     #[test]
