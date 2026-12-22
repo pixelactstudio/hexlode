@@ -1,8 +1,6 @@
 import { LinkProvider } from "@astryxdesign/core/Link";
 import { Theme } from "@astryxdesign/core/theme";
-import { TanStackDevtools } from "@tanstack/react-devtools";
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
-import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
 import { SiteFrame } from "#/features/app-shell/site-frame";
 import { rootHead } from "#/features/seo/head";
@@ -52,12 +50,6 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             <SiteFrame>{children}</SiteFrame>
           </LinkProvider>
         </Theme>
-        {import.meta.env.DEV ? (
-          <TanStackDevtools
-            config={{ position: "bottom-right", hideUntilHover: true }}
-            plugins={[{ name: "Tanstack Router", render: <TanStackRouterDevtoolsPanel /> }]}
-          />
-        ) : null}
         <Scripts />
       </body>
     </html>
