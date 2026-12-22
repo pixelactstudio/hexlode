@@ -39,6 +39,13 @@ export const NETWORK_ONLY_PREFIXES = ["/api/"] as const;
 
 /**
  * Build output the worker does not download: source maps, the share cards only link previews
- * show, hidden files such as Vite's manifest, and the worker itself.
+ * show, hidden files such as Vite's manifest, the worker itself, and the threaded codecs. No
+ * browser can run those: the site is not cross-origin isolated, so codecs run on one thread.
  */
-export const PRECACHE_SKIPPED: readonly RegExp[] = [/\.map$/, /^og\//, /(^|\/)\./, /^sw\.js$/];
+export const PRECACHE_SKIPPED: readonly RegExp[] = [
+  /\.map$/,
+  /^og\//,
+  /(^|\/)\./,
+  /^sw\.js$/,
+  /^assets\/\w+_enc_mt(_simd)?[.-]/,
+];

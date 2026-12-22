@@ -41,8 +41,9 @@ other origin reach the network untouched.
 
 ## Consequences
 
-- The first visit downloads about 20 MB in the background, 16 MB of it codec WebAssembly, including
-  multi-threaded and SIMD variants a browser may never use.
+- The first visit downloads about 12 MB in the background, most of it codec WebAssembly. The
+  threaded encoders are left out, because the site is not cross-origin isolated and no browser runs
+  them.
 - `pnpm dev` and the Vitest suites never register a worker. `pnpm test:e2e` checks the production
   build offline.
 - A page served by a newer deploy than the active worker is not kept, because its scripts are not
