@@ -3,8 +3,8 @@
 # writes the archive's SHA-256 next to it.
 #   Linux and macOS: hexlode-<version>-<target>.tar.gz
 #   Windows:         hexlode-<version>-<target>.zip
+# macOS runs this with its own bash 3.2.
 set -euo pipefail
-shopt -s inherit_errexit
 
 usage="Usage: package-cli.sh <target> <version> <output-directory>"
 target="${1:?$usage}"

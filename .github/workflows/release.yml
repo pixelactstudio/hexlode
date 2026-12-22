@@ -16,6 +16,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      cli:
+        description: Build and publish the CLI binaries that its last release lacks.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,8 +45,6 @@ jobs:
       format: ${{ steps.release.outputs['packages/format--release_created'] }}
       sdk: ${{ steps.release.outputs['packages/sdk--release_created'] }}
       cli: ${{ steps.release.outputs['crates/hexlode-cli--release_created'] }}
-      cli-tag: ${{ steps.release.outputs['crates/hexlode-cli--tag_name'] }}
-      cli-version: ${{ steps.release.outputs['crates/hexlode-cli--version'] }}
       action: ${{ steps.release.outputs['apps/action--release_created'] }}
       action-major: ${{ steps.release.outputs['apps/action--major'] }}
     steps:
@@ -162,85 +165,27 @@ jobs:
           trap 'rm -f "$HOME/.npmrc"' EXIT
           printf '//registry.npmjs.org/:_authToken=%s\n' "$NODE_AUTH_TOKEN" > "$HOME/.npmrc"
           pnpm publish --access public --provenance --no-git-checks
-          echo "Published $PACKAGE@$version to npm." >> "$GITHUB_STEP_SUMMARY"
+          # A stage-only token uploads the version, and npm keeps it private until it is approved.
+          echo "Sent $PACKAGE@$version to npm. If npm staged it, approve it under Staged Packages on npmjs.com." >> "$GITHUB_STEP_SUMMARY"
 
-  # The CLI is built with a read-only token and no credentials in the checkout, since compiling
-  # runs build scripts and procedural macros from every dependency. cli-publish attests and uploads
-  # what it built without compiling anything.
+  # A release whose build failed gets its binaries from a run dispatched with `cli`, once main
+  # holds the fix. The attestation names the commit they were built from.
   cli:
-    name: CLI (${{ matrix.target }})
+    name: CLI
     needs: release-please
-    if: github.ref == 'refs/heads/main' && needs.release-please.outputs.cli == 'true'
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    if: >-
+      github.ref == 'refs/heads/main' && (needs.release-please.outputs.cli == 'true' || inputs.cli)
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: x86_64-unknown-linux-musl
-            runner: ubuntu-24.04
-          - target: aarch64-unknown-linux-musl
-            runner: ubuntu-24.04-arm
-          - target: x86_64-apple-darwin
-            runner: macos-15-intel
-          - target: aarch64-apple-darwin
-            runner: macos-14
-          - target: x86_64-pc-windows-msvc
-            runner: windows-2025
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - name: Check out repository with actions/checkout v7
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Rust for ${{ matrix.target }}
-        uses: ./.github/actions/setup-rust
-        with:
-          targets: ${{ matrix.target }}
-          cache: "false"
-
-      # Static musl binaries run on any Linux distribution.
-      - name: Install the musl C toolchain
-        if: contains(matrix.target, 'musl')
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends musl-tools
-          target_variable="${TARGET//-/_}"
-          echo "CC_${target_variable}=musl-gcc" >> "$GITHUB_ENV"
-
-      # --locked builds exactly the dependencies Cargo.lock pins.
-      - name: Build the release binary
-        env:
-          TARGET: ${{ matrix.target }}
-        run: cargo build --release --locked --package hexlode-cli --target "$TARGET"
-
-      - name: Pack the binary with its checksum
-        env:
-          TARGET: ${{ matrix.target }}
-          VERSION: ${{ needs.release-please.outputs.cli-version }}
-        run: bash .github/scripts/package-cli.sh "$TARGET" "$VERSION" dist
-
-      - name: Upload the archive for the publish job
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: cli-${{ matrix.target }}
-          path: dist/
-          retention-days: 1
-          if-no-files-found: error
+    uses: ./.github/workflows/cli.yml
 
   # Attests and publishes the archives every build uploaded. It checks out no code and compiles
   # nothing, so the tokens that write the release and sign the attestation meet only the archives.
   cli-publish:
     name: Publish the CLI
     needs: [release-please, cli]
-    if: github.ref == 'refs/heads/main' && needs.release-please.outputs.cli == 'true'
+    if: >-
+      github.ref == 'refs/heads/main' && (needs.release-please.outputs.cli == 'true' || inputs.cli)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -274,14 +219,16 @@ jobs:
         with:
           subject-path: dist/hexlode-*
 
+      # Without --clobber, so binaries that people already verified are never replaced.
       - name: Attach the archives and SHA256SUMS to the release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.release-please.outputs.cli-tag }}
         run: |
-          gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          version="$(basename dist/hexlode-*-x86_64-unknown-linux-musl.tar.gz -x86_64-unknown-linux-musl.tar.gz)"
+          tag="hexlode-cli-v${version#hexlode-}"
+          gh release upload "$tag" dist/* --repo "$GITHUB_REPOSITORY"
           {
-            echo "## $TAG checksums"
+            echo "## $tag checksums"
             echo
             echo '```'
             cat dist/SHA256SUMS

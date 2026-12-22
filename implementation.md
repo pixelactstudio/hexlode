@@ -274,8 +274,8 @@ removed them ([ADR 0031](./docs/adr/0031-a-helper-website-not-a-platform.md)).
     folders given with `--allow`. `hexlode inspect` reports an image's format, size, orientation
     and metadata.
 14. The GitHub Action in `apps/action` downloads a released `hexlode` binary, checks its SHA-256
-    and runs a pipeline on files in the repository. **In progress:** a CI test, which needs the
-    first CLI release.
+    and runs a pipeline on files in the repository. The nightly runs it on every runner it
+    supports.
 
 15. End-to-end tests against the production build: the home page fits 1440 × 900 without
     scrolling, a quick tool and the Studio run on a fixture and offer the result for download, a
@@ -416,7 +416,7 @@ removed.
   conformance in both engines, the end-to-end tests, and the Docker image with a smoke test.
   `CI OK` is the one check branch protection requires.
 - `nightly.yml` tests `main`'s head with everything, plus new advisories, full-history
-  scans and the release build of the CLI. CodeQL and PR titles run in their own
+  scans, the release builds of the CLI and the GitHub Action. CodeQL and PR titles run in their own
   workflows.
 - Release Please keeps one release pull request open on `main` for every component with
   releasable Conventional Commits; merging it tags and releases those components (see Deployment).
