@@ -28,8 +28,6 @@ describe("choosePoolSize", () => {
   });
 
   it("always keeps at least one worker", () => {
-    expect(choosePoolSize({ cores: 1, deviceMemoryGb: 0.5, largestDecodeBytes: 400_000_000, jxl: false })).toBe(
-      1,
-    );
+    expect(choosePoolSize({ cores: 1, deviceMemoryGb: 0.5, largestDecodeBytes: 400_000_000, jxl: false })).toBe(1);
   });
 });
