@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { appDirectory, directoryAt, listNames, writeFile } from "#/opfs/files";
 import { encodeRecord } from "#/opfs/record-file";
 import { createOpfsSpillStore } from "#/opfs/run-stores";
@@ -62,6 +62,19 @@ describe("OPFS step cache", () => {
     const reloaded = await createStepCacheIndex(root, 2_600);
     expect(reloaded.entry("a")).toEqual(entry("a"));
     expect(reloaded.entry("b")).toBeUndefined();
+  });
+
+  it("keeps to half the browser's storage quota when that is less than the budget", async () => {
+    const root = await appDirectory();
+    const estimate = vi.spyOn(navigator.storage, "estimate").mockResolvedValue({ quota: 5_200 });
+    const index = await createStepCacheIndex(root, 1_000_000);
+    estimate.mockRestore();
+    const cache = createOpfsStepCache(root, index);
+    const stored = { bytes: new Uint8Array(1_000) };
+    for (const key of ["a", "b", "c"]) await cache.store(key, entry(key), [stored]);
+    expect(await cache.lookup("a")).toBeUndefined();
+    expect(await cache.lookup("c")).toBeDefined();
+    expect(index.usedBytes()).toBeLessThanOrEqual(2_600);
   });
 });
 

@@ -12,6 +12,11 @@ import type { StepCache, StepCacheEntry } from "@hexlode/core/engine";
 
 export const STEP_CACHE_PATH = ["step-cache"];
 const INDEX_FILE = "index.json";
+/**
+ * The most of the browser's storage quota the cache may fill. The rest is for run files. Firefox
+ * gives a site 10% of the disk, which can be less than the budget.
+ */
+const MAX_QUOTA_SHARE = 0.5;
 
 export interface StepCacheReport {
   used: (key: string) => void;
@@ -65,7 +70,7 @@ interface IndexRecord {
 
 /**
  * The step cache's bookkeeping on the main thread: sizes, last use and the 5 GB budget. Deletes
- * the least recently used results when the budget is exceeded.
+ * the least recently used results when they exceed the budget or their share of the quota.
  */
 export async function createStepCacheIndex(root: FileSystemDirectoryHandle, budgetBytes: number) {
   const directory = (await directoryAt(root, STEP_CACHE_PATH)) as FileSystemDirectoryHandle;
@@ -73,6 +78,8 @@ export async function createStepCacheIndex(root: FileSystemDirectoryHandle, budg
   let budget = budgetBytes;
   let used = 0;
   let clock = 0;
+  const { quota = Number.POSITIVE_INFINITY } = await navigator.storage.estimate();
+  const ceiling = quota * MAX_QUOTA_SHARE;
 
   try {
     const saved = await readFile(directory, INDEX_FILE);
@@ -113,7 +120,7 @@ export async function createStepCacheIndex(root: FileSystemDirectoryHandle, budg
 
   const evict = async () => {
     for (const [key, record] of records) {
-      if (used <= budget) break;
+      if (used <= Math.min(budget, ceiling)) break;
       if (await removeEntry(directory, `${key}.bin`)) {
         records.delete(key);
         used -= record.bytes;
