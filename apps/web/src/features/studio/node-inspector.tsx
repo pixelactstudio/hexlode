@@ -15,7 +15,7 @@ import { FORMAT_NAMES } from "@hexlode/core/images";
 import { FileDrop } from "#/features/runs/file-drop";
 import { downloadDelivery, type RunControllerState } from "#/features/runs/run-controller";
 import type { NodeStats } from "#/features/runs/run-stats";
-import { SourceList } from "#/features/runs/source-list";
+import { SourceList, SourceSummary } from "#/features/runs/source-list";
 import { NODE_TYPES_WITH_SETTINGS, NodeSettings } from "#/features/studio/node-settings";
 import { iconOf, toneOf } from "#/features/studio/node-ui";
 import { PinSettings } from "#/features/studio/pin-settings";
@@ -113,6 +113,7 @@ function FilesPanel({ session, run }: { session: StudioSession; run: RunControll
           ? `This pipeline takes ${describeTypes(accepts)}.`
           : "Connect Files to another node to choose what it takes."}
       </Text>
+      <SourceSummary controller={session.runs} state={run} />
       <SourceList controller={session.runs} state={run} />
     </VStack>
   );

@@ -7,10 +7,14 @@ export const STUDIO_MIN_WIDTH = 1024;
 export const PREVIEW_DEBOUNCE_MS = 250;
 export const NODE_DRAG_TYPE = "application/x-hexlode-node";
 /**
- * How the canvas frames a pipeline: never larger than life, and small enough to frame a large
- * pipeline whole.
+ * How the canvas frames a pipeline: never larger than life, small enough to frame a large pipeline
+ * whole, and clear of the run dock along the bottom.
  */
-export const FIT_VIEW = { padding: 0.12, maxZoom: 1, minZoom: 0.25 };
+export const FIT_VIEW = {
+  padding: { x: 0.06, top: 0.08, bottom: "88px" as const },
+  maxZoom: 1,
+  minZoom: 0.25,
+};
 /** Framing after a shortcut or a tidy layout glides there. */
 export const FIT_VIEW_DURATION_MS = 320;
 /** The canvas grid; arrow keys nudge the selected nodes one step, or the large step with Shift. */

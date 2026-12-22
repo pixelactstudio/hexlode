@@ -376,7 +376,10 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
     return () => observer.disconnect();
   }, [section]);
 
-  const node = studio.pipeline.nodes.find((candidate) => candidate.id === studio.selectedNodeId);
+  // With nothing selected, the Viewer shows what the pipeline ends with.
+  const node =
+    studio.pipeline.nodes.find((candidate) => candidate.id === studio.selectedNodeId) ??
+    studio.pipeline.nodes.find((candidate) => candidate.type === "output");
   const definition = node ? registry.get(node.type) : undefined;
   const preview: PreviewView | undefined = node ? previews.nodes[node.id] : undefined;
   const kind = preview ? viewKind(preview) : "none";
@@ -408,8 +411,6 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
   let body: React.ReactNode;
   if (!node || !definition) {
     body = <Message>Select a node to see its output on the sample image.</Message>;
-  } else if (!previews.sample) {
-    body = <Message>Add images to see each node&apos;s output on the first one here.</Message>;
   } else if (!preview) {
     body = <Message>Rendering the sample…</Message>;
   } else if (kind === "none") {
@@ -448,6 +449,9 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
   } else {
     body = <Message>Loading the full-size preview…</Message>;
   }
+
+  // Nothing to view until an image is in, so the canvas has the room.
+  if (!previews.sample) return null;
 
   const spring = reduceMotion || dragging ? { duration: 0 } : { type: "spring" as const, stiffness: 420, damping: 40 };
 

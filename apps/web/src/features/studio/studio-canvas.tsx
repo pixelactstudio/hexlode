@@ -12,7 +12,6 @@ import {
   type EdgeChange,
   type FinalConnectionState,
   type Connection as FlowConnection,
-  MarkerType,
   MiniMap,
   type NodeChange,
   Panel,
@@ -60,6 +59,7 @@ import { createStableList, nodeFacts } from "#/features/studio/node-view";
 import { PipelineEdgeView, type PipelineFlowEdge } from "#/features/studio/pipeline-edge";
 import { NODE_WIDTH, type PipelineFlowNode, PipelineNodeView } from "#/features/studio/pipeline-node";
 import { QuickAddMenu } from "#/features/studio/quick-add-menu";
+import { RunDock } from "#/features/studio/run-dock";
 import type { PreviewState, StudioSession } from "#/features/studio/studio-session";
 import type { StudioState } from "#/features/studio/studio-store";
 import { track } from "#/features/usage/usage";
@@ -79,8 +79,6 @@ const CANVAS_TOKENS = [
   "[--xy-edge-stroke-selected:var(--color-accent)]",
   "[--xy-connectionline-stroke:var(--color-accent)]",
   "[--xy-connectionline-stroke-width:2]",
-  "[--xy-handle-background-color:var(--color-background-surface)]",
-  "[--xy-handle-border-color:var(--color-border-emphasized)]",
   "[--xy-controls-button-background-color:var(--color-background-surface)]",
   "[--xy-controls-button-background-color-hover:var(--color-overlay-hover)]",
   "[--xy-controls-button-color:var(--color-text-primary)]",
@@ -154,6 +152,7 @@ export function StudioCanvas({
   nodeRequest,
   onAddNode,
   onAddOutput,
+  onRun,
 }: {
   session: StudioSession;
   registry: NodeRegistry;
@@ -166,6 +165,7 @@ export function StudioCanvas({
   onAddNode: (request: AddNodeRequest | null) => void;
   /** Adds an Output node after the given node, or after the end of the pipeline. */
   onAddOutput: (after?: string) => void;
+  onRun: () => Promise<void>;
 }) {
   const { store } = session;
   const flow = useReactFlow();
@@ -250,6 +250,9 @@ export function StudioCanvas({
 
   const edges = useMemo<PipelineFlowEdge[]>(() => {
     const selected = new Set(selectedEdges);
+    const toneById = new Map(
+      studio.pipeline.nodes.map((node) => [node.id, toneOf(registry.get(node.type)?.category)]),
+    );
     return stableEdges(
       studio.pipeline.connections.map((connection) => ({
         id: connection.id,
@@ -265,25 +268,26 @@ export function StudioCanvas({
             : insertTarget.status === "refused"
               ? "is-insert-refused"
               : "is-insert-target",
-        markerEnd: {
-          type: MarkerType.ArrowClosed,
-          width: 14,
-          height: 14,
-          color:
-            studio.checks[connection.id]?.status === "refused"
-              ? "var(--color-error)"
-              : selected.has(connection.id) || insertTarget?.connectionId === connection.id
-                ? "var(--color-accent)"
-                : "var(--color-border-emphasized)",
-        },
         data: {
           check: studio.checks[connection.id],
           stats: stats?.connections[connection.id],
           running,
+          from: toneById.get(connection.source) ?? "gray",
+          to: toneById.get(connection.target) ?? "gray",
         },
       })),
     );
-  }, [stableEdges, studio.pipeline.connections, studio.checks, stats, running, selectedEdges, insertTarget]);
+  }, [
+    stableEdges,
+    studio.pipeline.nodes,
+    studio.pipeline.connections,
+    studio.checks,
+    registry,
+    stats,
+    running,
+    selectedEdges,
+    insertTarget,
+  ]);
 
   // Removals arrive through onDelete, as one change, rather than as node and edge changes.
   const onNodesChange = (changes: NodeChange<PipelineFlowNode>[]) => {
@@ -722,7 +726,6 @@ export function StudioCanvas({
   };
 
   const hasOutput = studio.pipeline.nodes.some((node) => node.type === "output");
-  const hasImages = run.sources.length > 0;
   const roomForMinimap = size.width >= MINIMAP_MIN_WIDTH && size.height >= MINIMAP_MIN_HEIGHT;
 
   // The open picker: where it opens on the canvas, and what its source output can feed.
@@ -857,18 +860,17 @@ export function StudioCanvas({
               className="border-border overflow-hidden rounded-lg border shadow-sm"
             />
           ) : null}
-          {!hasImages || !hasOutput ? (
+          {hasOutput ? null : (
             <Panel position="top-center">
-              {!hasOutput ? (
-                <CanvasHint
-                  text="Nothing is saved without an Output node."
-                  action={<Button label="Add Output" size="sm" isDisabled={running} onClick={() => onAddOutput()} />}
-                />
-              ) : (
-                <CanvasHint text="Drop images anywhere on the canvas to preview every step." />
-              )}
+              <CanvasHint
+                text="Nothing is saved without an Output node."
+                action={<Button label="Add Output" size="sm" isDisabled={running} onClick={() => onAddOutput()} />}
+              />
             </Panel>
-          ) : null}
+          )}
+          <Panel position="bottom-center">
+            <RunDock runs={session.runs} run={run} hasOutput={hasOutput} onRun={onRun} />
+          </Panel>
         </ReactFlow>
       </ContextMenu>
       <AnimatePresence>

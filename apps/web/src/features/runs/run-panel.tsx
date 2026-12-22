@@ -6,19 +6,19 @@ import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Heading, Text } from "@astryxdesign/core/Text";
 import { Download } from "lucide-react";
+import { motion } from "motion/react";
 import type { ReactNode } from "react";
 
 import { describeEstimate } from "@hexlode/core/engine";
 import { FileDrop } from "#/features/runs/file-drop";
-import { ResultsTable } from "#/features/runs/results-table";
-import { resultRows } from "#/features/runs/run-results";
+import { sizeOutcome } from "#/features/runs/run-results";
 import {
   downloadDelivery,
   type RunController,
   type RunControllerState,
   type Surface,
 } from "#/features/runs/run-controller";
-import { SourceList } from "#/features/runs/source-list";
+import { SourceList, SourceSummary } from "#/features/runs/source-list";
 import { formatBytes, formatCount, formatDuration } from "#/lib/format";
 
 function plural(count: number, noun: string) {
@@ -62,27 +62,62 @@ export function ToolPanel({
   );
 }
 
-/** The drop area and the list of added images, as the first panel of a tool page. */
-export function FilesSection({ controller, state }: { controller: RunController; state: RunControllerState }) {
-  const count = state.sources.length;
+/**
+ * The first panel of a tool page: the drop area, then the added images. After a run each image
+ * shows its result, so there is one list to read.
+ */
+export function FilesSection({
+  controller,
+  state,
+  outputNodeId,
+  surface,
+}: {
+  controller: RunController;
+  state: RunControllerState;
+  outputNodeId: string;
+  surface: Exclude<Surface, "studio">;
+}) {
+  const isEmpty = state.files.length === 0;
   return (
-    <ToolPanel
-      title="Images"
-      end={
-        count > 0 ? (
-          <Text type="supporting" hasTabularNumbers>
-            {plural(count, "image")}
-          </Text>
-        ) : undefined
-      }
-    >
+    <ToolPanel title="Images" end={<SourceSummary controller={controller} state={state} />}>
       <FileDrop
         onFiles={(files) => void controller.addFiles(files)}
         isDisabled={state.running}
-        size={count > 0 ? "md" : "fill"}
+        size={isEmpty ? "fill" : "slim"}
       />
-      <SourceList controller={controller} state={state} />
+      <SourceList controller={controller} state={state} results={{ outputNodeId, surface }} />
     </ToolPanel>
+  );
+}
+
+/** What a finished run saved, as a headline with a bar for the size that is left. */
+function RunOutcome({ before, after, detail }: { before: number; after: number; detail: string }) {
+  const outcome = sizeOutcome(before, after);
+  if (!outcome) return <Text type="supporting">{detail}</Text>;
+  return (
+    <VStack gap={2}>
+      <HStack gap={3} vAlign="end" hAlign="between" wrap="wrap">
+        <Text type="display-3" hasTabularNumbers>
+          {outcome}
+        </Text>
+        <Text type="supporting" hasTabularNumbers>
+          {`${formatBytes(before)} → ${formatBytes(after)}`}
+        </Text>
+      </HStack>
+      {after < before ? (
+        <span className="bg-muted block h-1.5 overflow-hidden rounded-full" aria-hidden="true">
+          <motion.span
+            className="bg-green-ring block h-full rounded-full"
+            initial={{ width: "100%" }}
+            animate={{ width: `${Math.max(1, (after / before) * 100)}%` }}
+            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          />
+        </span>
+      ) : null}
+      <Text type="supporting" hasTabularNumbers>
+        {detail}
+      </Text>
+    </VStack>
   );
 }
 
@@ -112,7 +147,12 @@ export function RunSection({
   const count = sources.length;
   const done = stats.status !== "idle" && stats.status !== "running";
   const delivered = delivery?.files.length ?? 0;
-  const totalIn = sources.reduce((sum, source) => sum + (source.meta.size ?? 0), 0);
+  // Only the images that made it count towards what the run saved.
+  const savedFrom = sources.reduce(
+    (sum, source) => sum + (stats.sources[source.key]?.status === "done" ? (source.meta.size ?? 0) : 0),
+    0,
+  );
+  const isComplete = done && stats.status === "complete" && !blockedReason;
 
   const status =
     blockedReason && !running
@@ -120,7 +160,7 @@ export function RunSection({
       : running
         ? `Working on ${formatCount(Math.min(count, stats.finishedItems + 1))} of ${formatCount(count)}…`
         : done && stats.status === "complete"
-          ? `${formatCount(delivered)} of ${plural(count, "image")} done in ${formatDuration(stats.ms)}. ${formatBytes(totalIn)} became ${formatBytes(delivery?.bytes ?? 0)}.`
+          ? `${plural(delivered, "file")} from ${plural(count, "image")} in ${formatDuration(stats.ms)}`
           : done && stats.status === "cancelled"
             ? "Cancelled. The images that finished can still be downloaded."
             : count === 0
@@ -139,9 +179,13 @@ export function RunSection({
       {running ? (
         <ProgressBar label="Progress" isLabelHidden value={stats.finishedItems} max={Math.max(1, count)} />
       ) : null}
-      <Text type="supporting" hasTabularNumbers>
-        {status}
-      </Text>
+      {isComplete && !running ? (
+        <RunOutcome before={savedFrom} after={delivery?.bytes ?? 0} detail={status} />
+      ) : (
+        <Text type="supporting" hasTabularNumbers>
+          {status}
+        </Text>
+      )}
       {running ? (
         <Button label="Cancel" variant="secondary" width="100%" onClick={() => controller.cancel()} />
       ) : delivery?.archive ? (
@@ -169,18 +213,6 @@ export function RunSection({
           clickAction={run}
         />
       )}
-    </VStack>
-  );
-}
-
-/** Before and after sizes for every image, once a run has started. */
-export function ResultsSection({ state }: { state: RunControllerState }) {
-  const rows = resultRows(state);
-  if (state.stats.status === "idle" || rows.length === 0) return null;
-  return (
-    <VStack gap={3}>
-      <Heading level={2}>Results</Heading>
-      <ResultsTable rows={rows} />
     </VStack>
   );
 }

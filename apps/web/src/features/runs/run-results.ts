@@ -4,8 +4,9 @@
  * Studio's results drawer shows these.
  */
 import type { RunControllerState } from "#/features/runs/run-controller";
+import { formatCount } from "#/lib/format";
 
-/** One file in a results table: its sizes before and after, and how it went. */
+/** One image of a run: its sizes before and after, and how it went. */
 export interface ResultRow extends Record<string, unknown> {
   id: string;
   name: string;
@@ -15,7 +16,7 @@ export interface ResultRow extends Record<string, unknown> {
   detail: string;
 }
 
-/** The rows of a quick tool's results table: each source file, then the refused ones. */
+/** How each image of a tool page's run went: each source file, then the refused ones. */
 export function resultRows(state: RunControllerState): ResultRow[] {
   const { stats } = state;
   const running = state.running || stats.status === "running";
@@ -45,6 +46,15 @@ export function resultRows(state: RunControllerState): ResultRow[] {
     });
   }
   return rows;
+}
+
+/** How much smaller or larger a run made its images, in words, or null when it saved nothing. */
+export function sizeOutcome(before: number, after: number) {
+  if (before <= 0 || after <= 0) return null;
+  const change = Math.round((1 - after / before) * 100);
+  if (change === 0) return "About the same size";
+  // Something is always left, so a tiny file never reads as 100% smaller.
+  return change > 0 ? `${Math.min(99, change)}% smaller` : `${formatCount(-change)}% larger`;
 }
 
 export interface OutputResult extends ResultRow {

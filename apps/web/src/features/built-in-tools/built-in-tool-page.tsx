@@ -32,10 +32,11 @@ export function BuiltInToolPage({ tool }: { tool: BuiltInTool }) {
   const problem = useCallback((pipeline: Pipeline) => builtInToolProblem(tool, pipeline), [tool]);
   return (
     <ToolPageFrame
+      tool={tool.slug}
       title={tool.heading}
       description={
         tool.guidance ? (
-          <VStack gap={1}>
+          <VStack gap={0.5}>
             <Text type="body" color="secondary">
               {tool.description}
             </Text>

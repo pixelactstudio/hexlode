@@ -20,6 +20,7 @@ import type { Pipeline } from "@hexlode/format";
 import { createThumbnailer } from "#/features/previews/thumbnailer";
 import { deliveryFile } from "#/features/runs/delivery-files";
 import { createThumbnailWorker } from "#/features/runs/engine-runtime";
+import { RESULT_STATUS } from "#/features/runs/result-status";
 import { ResultsTable } from "#/features/runs/results-table";
 import type { RunControllerState } from "#/features/runs/run-controller";
 import {
@@ -70,15 +71,6 @@ function thumbnailKey(delivery: Delivery, place: number) {
   return `${id}:${place}`;
 }
 
-const STATUS = {
-  waiting: { dot: "neutral", label: "Waiting" },
-  running: { dot: "accent", label: "Working" },
-  done: { dot: "success", label: "Done" },
-  skipped: { dot: "warning", label: "Skipped" },
-  failed: { dot: "error", label: "Failed" },
-  refused: { dot: "error", label: "Refused" },
-} as const;
-
 /** A drawn thumbnail and the file it shows. */
 interface DrawnResult {
   delivery: Delivery;
@@ -108,7 +100,7 @@ function SizeLine({ result }: { result: OutputResult }) {
   if (after === null) {
     return (
       <Text type="supporting" hasTabularNumbers maxLines={1}>
-        {before === null ? STATUS[result.status].label : formatBytes(before)}
+        {before === null ? RESULT_STATUS[result.status].label : formatBytes(before)}
       </Text>
     );
   }
@@ -126,7 +118,7 @@ function SizeLine({ result }: { result: OutputResult }) {
 
 function ResultCard({ result, delivery }: { result: OutputResult; delivery: Delivery | undefined }) {
   const url = useResultThumbnail(result.status === "done" ? delivery : undefined, result);
-  const status = STATUS[result.status];
+  const status = RESULT_STATUS[result.status];
   return (
     <Card padding={2} variant={result.status === "done" ? "default" : "muted"}>
       <VStack gap={2}>

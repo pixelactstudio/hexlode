@@ -1,11 +1,13 @@
 import { Badge } from "@astryxdesign/core/Badge";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { HStack } from "@astryxdesign/core/Stack";
-import { BaseEdge, type Edge, EdgeLabelRenderer, type EdgeProps, getSmoothStepPath, useReactFlow } from "@xyflow/react";
+import { BaseEdge, type Edge, EdgeLabelRenderer, type EdgeProps, getBezierPath, useReactFlow } from "@xyflow/react";
 import { X } from "lucide-react";
+import { useId } from "react";
 
 import type { ConnectionCheck } from "@hexlode/core/engine";
 import { FORMAT_LABELS } from "@hexlode/format";
+import type { Tone } from "#/features/app-shell/icon-tile";
 import type { ConnectionStats } from "#/features/runs/run-stats";
 import { FlowDots } from "#/features/studio/run-visuals";
 import { formatRate } from "#/features/studio/run-watch";
@@ -16,6 +18,9 @@ export interface PipelineEdgeData extends Record<string, unknown> {
   check?: ConnectionCheck;
   stats?: ConnectionStats;
   running: boolean;
+  /** The colours of the nodes at each end; the connection runs from one to the other. */
+  from: Tone;
+  to: Tone;
 }
 
 export type PipelineFlowEdge = Edge<PipelineEdgeData, "pipeline">;
@@ -28,9 +33,10 @@ function formatsLabel(stats: ConnectionStats) {
 export function PipelineEdgeView(props: EdgeProps<PipelineFlowEdge>) {
   const { data, selected } = props;
   const flow = useReactFlow();
+  const gradient = useId();
   // Only the connections items pass through move, at the pace they pass.
   const passing = useConnectionFlow(props.id);
-  const [path, labelX, labelY] = getSmoothStepPath({ ...props, borderRadius: 16, offset: 24 });
+  const [path, labelX, labelY] = getBezierPath(props);
   const refused = data?.check?.status === "refused";
   const stats = data?.stats;
   const saved = stats && stats.sourceBytes > stats.bytes ? stats.sourceBytes - stats.bytes : 0;
@@ -50,19 +56,36 @@ export function PipelineEdgeView(props: EdgeProps<PipelineFlowEdge>) {
   if (passing.active && passing.rate > 0 && roomy) parts.push(formatRate(passing.rate));
   // A short connection's label would cover its moving dots; the nodes show the counts meanwhile.
   const labelled = parts.length > 0 && (roomy || !passing.active || refused);
+  const live = selected || passing.active;
   const variant = refused ? "error" : data?.check?.status === "narrows" ? "info" : "neutral";
   return (
     <>
+      <defs>
+        {/* In canvas units: a box-relative gradient vanishes on a perfectly level connection. */}
+        <linearGradient
+          id={gradient}
+          gradientUnits="userSpaceOnUse"
+          x1={props.sourceX}
+          y1={props.sourceY}
+          x2={props.targetX}
+          y2={props.targetY}
+        >
+          <stop offset="0%" stopColor={`var(--color-icon-${data?.from ?? "gray"})`} />
+          <stop offset="100%" stopColor={`var(--color-icon-${data?.to ?? "gray"})`} />
+        </linearGradient>
+      </defs>
       <BaseEdge
         id={props.id}
         path={path}
         interactionWidth={24}
-        markerEnd={props.markerEnd}
+        style={{
+          stroke: refused ? "var(--color-error)" : `url(#${gradient})`,
+          strokeOpacity: live || refused ? 1 : 0.55,
+        }}
         className={[
           // React Flow's dashes would move every connection while the run goes; dots show it.
           "[animation:none]! [stroke-dasharray:none]!",
-          refused ? "stroke-error!" : selected || passing.active ? "stroke-accent!" : "stroke-border-strong!",
-          selected || passing.active ? "[stroke-width:2]!" : "[stroke-width:1.5]!",
+          live ? "[stroke-width:3]!" : "[stroke-width:2]!",
         ].join(" ")}
       />
       {passing.active ? <FlowDots path={path} rate={passing.rate} /> : null}

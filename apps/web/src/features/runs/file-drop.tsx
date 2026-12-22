@@ -1,6 +1,7 @@
 import { Button } from "@astryxdesign/core/Button";
 import { FileInput } from "@astryxdesign/core/FileInput";
 import { Icon } from "@astryxdesign/core/Icon";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { HStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { FolderOpen } from "lucide-react";
@@ -10,7 +11,8 @@ import { canPickFolder, filesFromInput, type LocalInputFile, pickFolderFiles } f
 
 const AREA = {
   md: "block",
-  lg: "block [&_.astryx-file-input.dropzone]:min-h-36 lg:[&_.astryx-file-input.dropzone]:min-h-56",
+  slim: "block [&_.astryx-file-input.dropzone]:flex-row [&_.astryx-file-input.dropzone]:py-3",
+  hero: "block [&_.astryx-file-input.dropzone]:min-h-44",
   fill: "flex min-h-48 flex-1 flex-col lg:min-h-72 [&>*]:flex-1 [&_.astryx-field>div]:flex-1 [&_.astryx-file-input.dropzone]:flex-1",
 };
 
@@ -25,16 +27,16 @@ export function FileDrop({
   onFiles,
   isDisabled,
   description = "JPEG, PNG, WebP, AVIF, JPEG XL, QOI or HEIC",
-  size = "lg",
+  size,
 }: {
   onFiles: (files: LocalInputFile[]) => void;
   isDisabled?: boolean;
   description?: string;
   /**
-   * 'fill' grows to the height of a tool page's panel, 'lg' is a tall fixed area and 'md' fits
-   * the Studio inspector or a panel that already lists images.
+   * 'hero' is the home page's tall area, 'fill' grows to the height of a tool page's panel, 'md'
+   * fits the Studio inspector and 'slim' is one line, for a panel that already lists images.
    */
-  size?: "md" | "lg" | "fill";
+  size: "hero" | "fill" | "md" | "slim";
 }) {
   const folderInput = useRef<HTMLInputElement>(null);
   const addFolder = async () => {
@@ -49,9 +51,10 @@ export function FileDrop({
       throw reason;
     }
   };
+  const isSlim = size === "slim";
   return (
-    <span className={`flex flex-col gap-2 ${size === "fill" ? "flex-1" : ""}`}>
-      <span className={AREA[size]}>
+    <span className={`flex gap-2 ${isSlim ? "items-center" : "flex-col"} ${size === "fill" ? "flex-1" : ""}`}>
+      <span className={`${AREA[size]} ${isSlim ? "min-w-0 flex-1" : ""}`}>
         <FileInput
           label="Images"
           isLabelHidden
@@ -60,24 +63,35 @@ export function FileDrop({
           accept={IMAGE_ACCEPT}
           value={[]}
           isDisabled={isDisabled}
-          placeholder="Drop images here or choose files"
+          placeholder={isSlim ? "Add more images" : "Drop images here or choose files"}
           onChange={(files) => {
             const list = Array.isArray(files) ? files : files ? [files] : [];
             onFiles(list.map((file) => ({ file, relativePath: file.name })));
           }}
         />
       </span>
-      <HStack gap={2} vAlign="center" hAlign="between" wrap="wrap">
-        <Text type="supporting">{description}</Text>
-        <Button
+      {isSlim ? (
+        <IconButton
           label="Add a folder"
-          size="sm"
+          tooltip="Add a folder"
           variant="ghost"
-          icon={<Icon icon={FolderOpen} size="sm" />}
+          icon={<FolderOpen size={16} />}
           onClick={addFolder}
           isDisabled={isDisabled}
         />
-      </HStack>
+      ) : (
+        <HStack gap={2} vAlign="center" hAlign="between" wrap="wrap">
+          <Text type="supporting">{description}</Text>
+          <Button
+            label="Add a folder"
+            size="sm"
+            variant="ghost"
+            icon={<Icon icon={FolderOpen} size="sm" />}
+            onClick={addFolder}
+            isDisabled={isDisabled}
+          />
+        </HStack>
+      )}
       <input
         ref={folderInput}
         type="file"

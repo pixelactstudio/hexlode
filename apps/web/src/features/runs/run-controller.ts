@@ -22,8 +22,10 @@ import {
   writesJxl,
 } from "@hexlode/host-browser";
 import { FORMAT_NAMES, type InputFile, prepareSources, type RefusedFile } from "@hexlode/core/images";
+import { sameFile } from "#/features/image-input/tray";
 import { sameGraph } from "#/features/pipelines/graph";
 import { recordRunSpeed, speedFactor } from "#/features/runs/calibration";
+import { deliveryFile } from "#/features/runs/delivery-files";
 import { createEngineWorker, engineRuntime } from "#/features/runs/engine-runtime";
 import { createRunStats, type RunSnapshot } from "#/features/runs/run-stats";
 import type { QUICK_TOOLS, SURFACES } from "#/features/usage/events";
@@ -80,12 +82,6 @@ function samePool(a: PoolSettings, b: PoolSettings) {
 
 function filesNodeId(pipeline: Pipeline, registry: NodeRegistry) {
   return pipeline.nodes.find((node) => registry.get(node.type)?.hasInput === false)?.id;
-}
-
-function sameFile(a: InputFile, b: InputFile) {
-  return (
-    a.relativePath === b.relativePath && a.file.size === b.file.size && a.file.lastModified === b.file.lastModified
-  );
 }
 
 type Header = { source: Omit<SourceItem, "index"> } | { refused: RefusedFile };
@@ -248,6 +244,8 @@ export function createRunController(options: {
       const fresh = inputs.filter((input) => !state.files.some((file) => sameFile(file, input)));
       if (fresh.length > 0) dropResults();
       set({ files: [...state.files, ...fresh] });
+      // Without a pipeline yet, as when images come along into the Studio, nothing is read.
+      if (!pipeline) return;
       await prepare();
       track("files_added", {
         surface,
@@ -409,5 +407,20 @@ export function downloadDelivery(delivery: Delivery, surface: Surface) {
     automatic: false,
     fileCount: delivery.files.length,
     bytes: delivery.bytes,
+  });
+}
+
+/** Downloads one file of a delivery on request. */
+export async function downloadResult(delivery: Delivery, place: number, surface: Surface) {
+  const file = await deliveryFile(delivery, place);
+  if (!file) return;
+  // A name can carry folders inside the ZIP; a download is a plain file.
+  downloadBlob(file, delivery.files[place].name.split("/").at(-1) ?? "image");
+  track("delivery_downloaded", {
+    surface,
+    destination: "file",
+    automatic: false,
+    fileCount: 1,
+    bytes: file.size,
   });
 }

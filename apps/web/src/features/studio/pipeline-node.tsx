@@ -4,7 +4,7 @@ import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Text } from "@astryxdesign/core/Text";
 import { Handle, type Node, type NodeProps, Position } from "@xyflow/react";
 
-import { IconTile } from "#/features/app-shell/icon-tile";
+import { IconTile, type Tone } from "#/features/app-shell/icon-tile";
 import { FORMAT_LABELS, type ItemFormat, type NodeCategory, type Port } from "@hexlode/format";
 import type { NodeStats } from "#/features/runs/run-stats";
 import { iconOf, toneOf } from "#/features/studio/node-ui";
@@ -47,58 +47,53 @@ function status(data: PipelineNodeData) {
   return null;
 }
 
-/** Two short facts at opposite ends of a line. */
-function FactLine({ start, end }: { start: string; end?: string }) {
+/** A fact laid over the corner of a node's image. */
+function ImageFact({ children }: { children: string }) {
   return (
-    <HStack gap={2} hAlign="between">
-      <Text type="supporting" hasTabularNumbers maxLines={1}>
-        {start}
+    <span className="bg-popover/85 min-w-0 rounded-sm px-1.5">
+      <Text type="supporting" size="2xs" color="primary" hasTabularNumbers maxLines={1}>
+        {children}
       </Text>
-      {end ? (
-        <Text type="supporting" hasTabularNumbers maxLines={1}>
-          {end}
-        </Text>
-      ) : null}
-    </HStack>
+    </span>
   );
 }
 
-/** The sample image after this node, shown whole whatever its shape. */
+/** A line in place of the image, when the sample gave this node none. */
+function PreviewNote({ children }: { children: string }) {
+  return (
+    <span className="block px-3 pb-3">
+      <Text type="supporting" maxLines={2}>
+        {children}
+      </Text>
+    </span>
+  );
+}
+
+/** The sample image after this node: the largest thing on the node, shown whole whatever its shape. */
 function Preview({ data }: { data: PipelineNodeData }) {
   const { preview } = data;
-  if (!preview) {
-    return data.hasSample ? <Text type="supporting">The sample does not reach this node.</Text> : null;
-  }
-  if (preview.status === "skipped") {
-    return <Text type="supporting">The sample skips this node.</Text>;
-  }
-  if (preview.status === "failed") {
-    return (
-      <Text type="supporting" maxLines={2}>
-        {preview.error ?? "The sample failed here."}
-      </Text>
-    );
+  if (!preview) return data.hasSample ? <PreviewNote>The sample does not reach this node.</PreviewNote> : null;
+  if (preview.status === "skipped") return <PreviewNote>The sample skips this node.</PreviewNote>;
+  if (preview.status === "failed") return <PreviewNote>{preview.error ?? "The sample failed here."}</PreviewNote>;
+  const format = formatName(preview.format);
+  const facts =
+    preview.width && preview.height ? `${format} · ${preview.width} × ${preview.height}` : format || "No preview";
+  if (!preview.thumbnail) {
+    return <PreviewNote>{preview.size === undefined ? facts : `${facts} · ${formatBytes(preview.size)}`}</PreviewNote>;
   }
   return (
-    <VStack gap={1.5}>
-      {preview.thumbnail ? (
-        <span className="bg-muted flex h-28 items-center justify-center overflow-hidden rounded-md">
-          <img
-            src={preview.thumbnail}
-            alt={`Sample after ${data.label}`}
-            className="max-h-full max-w-full object-contain"
-          />
-        </span>
-      ) : null}
-      <FactLine
-        start={
-          preview.width && preview.height
-            ? `${formatName(preview.format)} · ${preview.width} × ${preview.height}`
-            : formatName(preview.format)
-        }
-        end={preview.size !== undefined ? formatBytes(preview.size) : undefined}
+    <span className="bg-muted relative flex h-36 items-center justify-center">
+      <img
+        src={preview.thumbnail}
+        alt={`Sample after ${data.label}`}
+        className="max-h-full max-w-full object-contain"
+        draggable={false}
       />
-    </VStack>
+      <span className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between gap-1.5">
+        <ImageFact>{facts}</ImageFact>
+        {preview.size !== undefined ? <ImageFact>{formatBytes(preview.size)}</ImageFact> : null}
+      </span>
+    </span>
   );
 }
 
@@ -131,24 +126,35 @@ function RunLine({ stats, activity }: { stats: NodeStats; activity: NodeActivity
   );
 }
 
+/** Handles wear their node's colour, as the connections between them do. */
+const HANDLE_TONES: Record<Tone, string> = {
+  blue: "border-blue-vivid!",
+  green: "border-green-vivid!",
+  purple: "border-purple-vivid!",
+  teal: "border-teal-vivid!",
+  orange: "border-orange-vivid!",
+  pink: "border-pink-vivid!",
+  gray: "border-gray-vivid!",
+};
+
 export function PipelineNodeView({ id, data, selected }: NodeProps<PipelineFlowNode>) {
   const icon = iconOf(data.type);
+  const tone = toneOf(data.category);
   const activity = useNodeActivity(id);
   const dot = status(data);
   const single = data.ports.length === 1;
-  const hasBody = Boolean(data.preview || data.hasSample || data.stats);
+  const handle = `z-10 size-3! border-2! bg-card! ${HANDLE_TONES[tone]}`;
   return (
     <Card
-      className="overflow-visible!"
+      className={`overflow-visible! ${selected ? "outline-blue-ring outline-2 outline-offset-2" : ""}`}
       padding={0}
       width={NODE_WIDTH}
       elevation={selected ? "med" : "low"}
-      variant={selected ? "blue" : "default"}
     >
-      {data.hasInput ? <Handle type="target" position={Position.Left} className="z-10 size-3!" /> : null}
-      <VStack gap={2} padding={3}>
-        <HStack gap={2} vAlign="center">
-          {icon ? <IconTile icon={icon} tone={toneOf(data.category)} size="sm" /> : null}
+      {data.hasInput ? <Handle type="target" position={Position.Left} className={handle} /> : null}
+      <span className={`flex flex-col overflow-hidden ${single ? "rounded-lg" : "rounded-t-lg"}`}>
+        <HStack gap={2} vAlign="center" padding={3}>
+          {icon ? <IconTile icon={icon} tone={tone} size="sm" /> : null}
           <span className="min-w-0 flex-1">
             <VStack gap={0}>
               <Text type="label" weight="semibold" maxLines={1}>
@@ -167,15 +173,15 @@ export function PipelineNodeView({ id, data, selected }: NodeProps<PipelineFlowN
             <StatusDot variant={dot.variant} label={dot.label} tooltip={dot.label} isPulsing={"pulse" in dot} />
           ) : null}
         </HStack>
-        {hasBody ? (
-          <VStack gap={1.5}>
-            <Preview data={data} />
-            {data.stats ? <RunLine stats={data.stats} activity={activity} /> : null}
-          </VStack>
+        <Preview data={data} />
+        {data.stats ? (
+          <span className="block px-3 py-2">
+            <RunLine stats={data.stats} activity={activity} />
+          </span>
         ) : null}
-      </VStack>
+      </span>
       {single ? (
-        <Handle type="source" position={Position.Right} id={data.ports[0].id} className="z-10 size-3!" />
+        <Handle type="source" position={Position.Right} id={data.ports[0].id} className={handle} />
       ) : (
         <VStack gap={0} paddingBlock={1}>
           {data.ports.map((port) => (
@@ -184,7 +190,7 @@ export function PipelineNodeView({ id, data, selected }: NodeProps<PipelineFlowN
                 <Text type="supporting" maxLines={1}>
                   {port.label}
                 </Text>
-                <Handle type="source" position={Position.Right} id={port.id} className="-right-3! z-10 size-3!" />
+                <Handle type="source" position={Position.Right} id={port.id} className={`-right-3! ${handle}`} />
               </span>
             </HStack>
           ))}
