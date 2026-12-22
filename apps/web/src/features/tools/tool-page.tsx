@@ -1,4 +1,4 @@
-import { HStack, VStack } from "@astryxdesign/core/Stack";
+import { VStack } from "@astryxdesign/core/Stack";
 import { Heading, Text } from "@astryxdesign/core/Text";
 import { Workflow } from "lucide-react";
 import type { ReactNode } from "react";
@@ -31,8 +31,8 @@ export function ToolPageFrame({
   const entry = tool ? toolEntry(tool) : undefined;
   return (
     <PageColumn gap={6} paddingBlock={6}>
-      <span className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <HStack gap={4} vAlign="center">
+      <span className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 sm:flex-nowrap">
+        <span className="flex min-w-0 items-center gap-4">
           <IconTile icon={entry?.icon ?? Workflow} tone={entry?.tone} size="lg" />
           <VStack gap={0.5}>
             <Heading level={1}>{title}</Heading>
@@ -44,8 +44,8 @@ export function ToolPageFrame({
               description
             )}
           </VStack>
-        </HStack>
-        {actions}
+        </span>
+        <span className="shrink-0">{actions}</span>
       </span>
       <EngineGate>{children}</EngineGate>
     </PageColumn>

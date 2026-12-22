@@ -83,10 +83,12 @@ export function RunDock({
             }}
           />
         ) : null}
+        {/* The keys keep Cancel its own button. Without them it is the pressed Run button, still busy. */}
         {running ? (
-          <Button label="Cancel" size="sm" variant="secondary" onClick={() => runs.cancel()} />
+          <Button key="cancel" label="Cancel" size="sm" variant="secondary" onClick={() => runs.cancel()} />
         ) : hasImages ? (
           <Button
+            key="run"
             label="Run"
             size="sm"
             icon={<Icon icon={Play} size="sm" />}
@@ -97,6 +99,7 @@ export function RunDock({
           />
         ) : (
           <Button
+            key="add"
             label="Add images"
             size="sm"
             icon={<Icon icon={ImagePlus} size="sm" />}

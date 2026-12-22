@@ -186,8 +186,16 @@ export function RunSection({
           {status}
         </Text>
       )}
+      {/* The keys keep Cancel its own button. Without them it is the pressed Run button, still busy. */}
       {running ? (
-        <Button label="Cancel" variant="secondary" width="100%" onClick={() => controller.cancel()} />
+        <Button
+          key="cancel"
+          label="Cancel"
+          variant="secondary"
+          size="lg"
+          width="100%"
+          onClick={() => controller.cancel()}
+        />
       ) : delivery?.archive ? (
         <HStack gap={2}>
           <span className="min-w-0 flex-1">
@@ -204,6 +212,7 @@ export function RunSection({
         </HStack>
       ) : (
         <Button
+          key="run"
           label={runLabel}
           variant="primary"
           size="lg"

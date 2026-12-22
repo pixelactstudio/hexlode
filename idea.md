@@ -152,9 +152,11 @@ quick tools.
   The nodes after it move right to make room, in one undo step.
 - Tidy layout (L, or the canvas controls and menu) lays the pipeline out in columns, left to right,
   with as few crossing connections as it can, in one undo step.
-- A minimap in the corner shows the whole pipeline in category colours; M shows or hides it. F
-  frames the selected nodes, or the whole pipeline when none is selected. A large pipeline can
-  zoom out to fit.
+- The view keeps the whole pipeline framed as nodes gain their images and panels open, until the user
+  pans, zooms or drags a node. F frames the selected nodes, or the whole pipeline when none is
+  selected. A large pipeline can zoom out to fit.
+- A minimap in the corner shows the whole pipeline in category colours. It starts shown for pipelines
+  of more than 12 nodes; M shows or hides it.
 - Right-clicking a node, a connection or the empty canvas opens a menu: add a node after this one,
   add an Output, duplicate, disconnect, delete, undo, redo, tidy layout, fit to screen and the
   minimap. Shift and right-click opens the browser's own menu.
@@ -207,7 +209,8 @@ The canvas shows real engine data so the user can see the work happening:
 - After a run, a results drawer opens under the canvas with each Output node's results: thumbnails
   with the name and the size before and after, or a table. Results sort by bytes saved and narrow
   to the images that failed or skipped, each with its reason. Long runs show a page at a time.
-  The drawer folds away to give the canvas its room.
+  The drawer takes the sample strip's place while it is open, and folds away to give the canvas its
+  room.
 - The React Flow attribution is hidden.
 
 ### Compatibility rules

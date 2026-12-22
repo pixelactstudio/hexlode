@@ -308,6 +308,8 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
     };
   }, [store, runs, flow, session]);
 
+  const hasResults = !run.running && Object.keys(run.stats.deliveries).length > 0;
+  const showsResults = hasResults && resultsOpen && !viewerOpen;
   const selected = studio.pipeline.nodes.find((node) => node.id === studio.selectedNodeId);
   const hasFiles = studio.pipeline.nodes.some((node) => node.type === "files");
   // Drop cannot run every pipeline; the menu says why instead of copying a snippet that fails.
@@ -584,13 +586,14 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
               <ResultsDrawer
                 pipeline={studio.pipeline}
                 run={run}
-                isOpen={resultsOpen && !viewerOpen}
+                isOpen={showsResults}
                 onOpenChange={(open) => {
                   setResultsOpen(open);
                   if (open) session.viewer.setOpen(false);
                 }}
               />
-              <SampleStrip session={session} run={run} previews={previews} />
+              {/* Results take the strip's room: with both, a laptop has little canvas left. */}
+              {showsResults ? null : <SampleStrip session={session} run={run} previews={previews} />}
               <ViewerPanel session={session} registry={registry} />
             </VStack>
           </LayoutContent>

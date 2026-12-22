@@ -41,7 +41,8 @@ export function HomeImages() {
   const more = images.length - SHOWN;
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
-      <Card padding={5}>
+      {/* As tall as the drop area it replaces, so the tools below stay where they are. */}
+      <Card padding={5} className="flex min-h-54 flex-col justify-center">
         <VStack gap={5}>
           <HStack gap={5} vAlign="center" hAlign="between" wrap="wrap">
             <HStack gap={5} vAlign="center" wrap="wrap">
@@ -64,7 +65,10 @@ export function HomeImages() {
             </HStack>
             <HStack gap={2} vAlign="center">
               <Button label="Remove all" variant="ghost" onClick={() => imageTray.clear()} />
-              <Button label="Use in the Studio" href="/studio" variant="secondary" />
+              {/* The Studio needs a larger screen. */}
+              <span className="hidden lg:block">
+                <Button label="Use in the Studio" href="/studio" variant="secondary" />
+              </span>
             </HStack>
           </HStack>
           <FileDrop size="slim" onFiles={add} />

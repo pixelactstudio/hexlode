@@ -39,6 +39,7 @@ import type { Pipeline } from "@hexlode/format";
 import type { RunControllerState } from "#/features/runs/run-controller";
 import {
   FIT_VIEW,
+  FIT_VIEW_DELAY_MS,
   FIT_VIEW_DURATION_MS,
   GRID_STEP,
   INSERT_GAP,
@@ -47,6 +48,7 @@ import {
   LAYOUT_ROW_GAP,
   MINIMAP_MIN_HEIGHT,
   MINIMAP_MIN_WIDTH,
+  MINIMAP_NODES,
   NODE_DRAG_TYPE,
   NUDGE_STEP_LARGE,
   QUICK_ADD_WIDTH,
@@ -174,12 +176,17 @@ export function StudioCanvas({
   const [selectedEdges, setSelectedEdges] = useState<string[]>([]);
   const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(null);
   const [insertTarget, setInsertTarget] = useState<InsertTarget | null>(null);
-  const [showMinimap, setShowMinimap] = useState(true);
+  /** Whether the user showed or hid the minimap; null until then. */
+  const [minimapChoice, setMinimapChoice] = useState<boolean | null>(null);
+  const showMinimap = minimapChoice ?? studio.pipeline.nodes.length > MINIMAP_NODES;
+  const toggleMinimap = () => setMinimapChoice(!showMinimap);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const wrapper = useRef<HTMLDivElement>(null);
   /** Where the pointer last was over the canvas, in client pixels, or null when outside it. */
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const tidying = useRef(false);
+  /** Whether the view still frames the whole pipeline, until the user pans, zooms or drags. */
+  const framed = useRef(true);
   const dragStart = useRef<Pipeline | null>(null);
   const running = run.running;
 
@@ -193,6 +200,18 @@ export function StudioCanvas({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+
+  // Nodes grow when their image arrives and the canvas shrinks when a panel opens. The pipeline
+  // stays in view through both, unless the user chose a view of their own. A run changes the nodes
+  // too often to follow, so the view waits for its end.
+  useEffect(() => {
+    if (running || size.width === 0) return;
+    const timer = setTimeout(() => {
+      if (!framed.current || tidying.current) return;
+      void flow.fitView({ ...FIT_VIEW, duration: prefersLessMotion() ? 0 : FIT_VIEW_DURATION_MS });
+    }, FIT_VIEW_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [flow, size, measured, running]);
 
   // Each node and connection keeps its object while it is unchanged, so dragging one node or a
   // run updating one node's numbers re-renders only that node.
@@ -491,6 +510,8 @@ export function StudioCanvas({
     const position = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
     const type = event.dataTransfer.getData(NODE_DRAG_TYPE);
     if (type) {
+      // The user chose the place, so the view stays put.
+      framed.current = false;
       const at = { x: position.x - NODE_WIDTH / 2, y: position.y - 40 };
       if (target && !running) {
         const added = store.addNodeInto(type, target.connectionId, at, room());
@@ -517,6 +538,7 @@ export function StudioCanvas({
 
   /** Frames the selected nodes, or the whole pipeline when none is selected. */
   const frame = (ids: readonly string[] = store.getState().selectedNodeIds) => {
+    framed.current = ids.length === 0;
     void flow.fitView({
       ...FIT_VIEW,
       duration: prefersLessMotion() ? 0 : FIT_VIEW_DURATION_MS,
@@ -625,7 +647,7 @@ export function StudioCanvas({
       tidy();
     } else if (key === "m") {
       event.preventDefault();
-      setShowMinimap((shown) => !shown);
+      toggleMinimap();
     } else if (key === "f") {
       event.preventDefault();
       frame();
@@ -665,7 +687,7 @@ export function StudioCanvas({
         {
           label: showMinimap ? "Hide minimap" : "Show minimap",
           icon: MapIcon,
-          onClick: () => setShowMinimap(!showMinimap),
+          onClick: toggleMinimap,
         },
       ];
     }
@@ -785,7 +807,12 @@ export function StudioCanvas({
               "keyboard",
             )
           }
+          onMoveStart={(event) => {
+            // Moves the page makes itself carry no event.
+            if (event) framed.current = false;
+          }}
           onNodeDragStart={() => {
+            framed.current = false;
             dragStart.current = store.getState().pipeline;
           }}
           onNodeDrag={onNodeDrag}
@@ -832,6 +859,15 @@ export function StudioCanvas({
           <Controls
             showInteractive={false}
             position="bottom-left"
+            onZoomIn={() => {
+              framed.current = false;
+            }}
+            onZoomOut={() => {
+              framed.current = false;
+            }}
+            onFitView={() => {
+              framed.current = true;
+            }}
             fitViewOptions={{ ...FIT_VIEW, duration: FIT_VIEW_DURATION_MS }}
             className="overflow-hidden rounded-lg"
           >
@@ -839,7 +875,7 @@ export function StudioCanvas({
               <Workflow />
             </ControlButton>
             <ControlButton
-              onClick={() => setShowMinimap(!showMinimap)}
+              onClick={toggleMinimap}
               title={showMinimap ? "Hide minimap (M)" : "Show minimap (M)"}
               aria-label={showMinimap ? "Hide minimap" : "Show minimap"}
               aria-pressed={showMinimap}

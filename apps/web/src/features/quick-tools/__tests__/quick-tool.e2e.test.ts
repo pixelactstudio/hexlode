@@ -14,6 +14,7 @@ import {
   runAndDownload,
   startProductionApp,
   waitForHeading,
+  waitForText,
 } from "#/lib/__tests__/production-app";
 import { QUICK_TOOL_DEFINITIONS } from "#/features/quick-tools/tools";
 
@@ -34,6 +35,23 @@ describe("a quick tool", () => {
     // photo.jpg is a 48 × 32 JPEG; Convert makes WebP by default.
     const bytes = await runAndDownload(page, "Convert 1 image");
     expect(inspectImageHeader(bytes.slice().buffer)).toMatchObject({ format: "webp", width: 48, height: 32 });
+    await page.close();
+  });
+
+  it("cancels a run while it works and keeps what finished", async () => {
+    const page = await app.open(QUICK_TOOL_DEFINITIONS.convert.path);
+    // Enough slow work that the run is still going when Cancel is pressed.
+    const buffer = readFileSync(join(FIXTURES, "photo-dusk.webp"));
+    const files = Array.from({ length: 120 }, (_, index) => ({
+      name: `photo-${index}.webp`,
+      mimeType: "image/webp",
+      buffer,
+    }));
+    await page.getByRole("radio", { name: "AVIF" }).click();
+    await page.locator("input[type=file][accept]").first().setInputFiles(files);
+    await page.getByRole("button", { name: "Convert 120 images" }).click();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await waitForText(page, "Cancelled. The images that finished can still be downloaded.");
     await page.close();
   });
 

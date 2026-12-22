@@ -17,6 +17,8 @@ export const FIT_VIEW = {
 };
 /** Framing after a shortcut or a tidy layout glides there. */
 export const FIT_VIEW_DURATION_MS = 320;
+/** The canvas frames the pipeline again once its size has been still for this long. */
+export const FIT_VIEW_DELAY_MS = 120;
 /** The canvas grid; arrow keys nudge the selected nodes one step, or the large step with Shift. */
 export const GRID_STEP = 20;
 export const NUDGE_STEP_LARGE = 100;
@@ -32,6 +34,8 @@ export const TIDY_DURATION_MS = 360;
 export const QUICK_ADD_WIDTH = 340;
 export const QUICK_ADD_MAX_HEIGHT = 440;
 export const QUICK_ADD_MARGIN = 12;
+/** Pipelines with more nodes than this start with the minimap shown; smaller ones fit the view. */
+export const MINIMAP_NODES = 12;
 /** The minimap shows only on a canvas at least this large. */
 export const MINIMAP_MIN_WIDTH = 760;
 export const MINIMAP_MIN_HEIGHT = 520;
@@ -78,7 +82,7 @@ export const RESULTS_PAGE_SIZE = 60;
 /** The longest edge of a result thumbnail. */
 export const RESULT_THUMBNAIL_EDGE = 320;
 /** The height of the open results drawer, in pixels. */
-export const RESULTS_DRAWER_HEIGHT = 330;
+export const RESULTS_DRAWER_HEIGHT = 240;
 
 /** A connection stops animating once no item has passed along it for this long. */
 export const FLOW_QUIET_MS = 1200;

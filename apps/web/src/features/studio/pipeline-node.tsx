@@ -51,7 +51,7 @@ function status(data: PipelineNodeData) {
 function ImageFact({ children }: { children: string }) {
   return (
     <span className="bg-popover/85 min-w-0 rounded-sm px-1.5">
-      <Text type="supporting" size="2xs" color="primary" hasTabularNumbers maxLines={1}>
+      <Text type="supporting" color="primary" hasTabularNumbers maxLines={1}>
         {children}
       </Text>
     </span>
@@ -144,6 +144,9 @@ export function PipelineNodeView({ id, data, selected }: NodeProps<PipelineFlowN
   const dot = status(data);
   const single = data.ports.length === 1;
   const handle = `z-10 size-3! border-2! bg-card! ${HANDLE_TONES[tone]}`;
+  // Level with the name rather than the middle, so a row of nodes stays joined by straight
+  // connections whatever each one shows below.
+  const level = `${handle} top-8!`;
   return (
     <Card
       className={`overflow-visible! ${selected ? "outline-blue-ring outline-2 outline-offset-2" : ""}`}
@@ -151,7 +154,7 @@ export function PipelineNodeView({ id, data, selected }: NodeProps<PipelineFlowN
       width={NODE_WIDTH}
       elevation={selected ? "med" : "low"}
     >
-      {data.hasInput ? <Handle type="target" position={Position.Left} className={handle} /> : null}
+      {data.hasInput ? <Handle type="target" position={Position.Left} className={level} /> : null}
       <span className={`flex flex-col overflow-hidden ${single ? "rounded-lg" : "rounded-t-lg"}`}>
         <HStack gap={2} vAlign="center" padding={3}>
           {icon ? <IconTile icon={icon} tone={tone} size="sm" /> : null}
@@ -181,7 +184,7 @@ export function PipelineNodeView({ id, data, selected }: NodeProps<PipelineFlowN
         ) : null}
       </span>
       {single ? (
-        <Handle type="source" position={Position.Right} id={data.ports[0].id} className={handle} />
+        <Handle type="source" position={Position.Right} id={data.ports[0].id} className={level} />
       ) : (
         <VStack gap={0} paddingBlock={1}>
           {data.ports.map((port) => (
