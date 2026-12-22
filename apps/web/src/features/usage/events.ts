@@ -4,17 +4,11 @@
  */
 import { z } from "zod";
 
-import { CUSTOM_NODE_TYPE } from "@hexlode/format";
-
 import { COLOUR_MODES } from "#/features/theme/constants";
 
 const count = z.number().int().nonnegative();
 const code = z.string().regex(/^[a-z0-9_]{1,40}$/);
-/** A node type. Every custom node counts as `custom`: its module's hash says nothing about use. */
-const nodeType = z.preprocess(
-  (value) => (typeof value === "string" && CUSTOM_NODE_TYPE.test(value) ? "custom" : value),
-  z.string().regex(/^[a-z0-9.-]{1,40}$/),
-);
+const nodeType = z.string().regex(/^[a-z0-9.-]{1,40}$/);
 export const SURFACES = ["quick-tool", "pipeline-tool", "built-in-tool", "studio", "autopilot"] as const;
 const surface = z.enum(SURFACES);
 /** A built-in tool's slug, as in `/tools/<slug>`. */
@@ -44,18 +38,7 @@ export const EVENTS = {
     description: "A page was opened.",
     properties: z
       .object({
-        page: z.enum([
-          "home",
-          "quick-tool",
-          "pipeline-tool",
-          "built-in-tool",
-          "studio",
-          "privacy",
-          "hub",
-          "hub-pipeline",
-          "account",
-          "autopilot",
-        ]),
+        page: z.enum(["home", "quick-tool", "pipeline-tool", "built-in-tool", "studio", "privacy", "autopilot"]),
         tool: tool.optional(),
         builtInTool: builtInTool.optional(),
       })
@@ -165,19 +148,6 @@ export const EVENTS = {
       })
       .strict(),
   },
-  pipeline_composed: {
-    description:
-      "Describe in the Studio asked the API to compose a pipeline: whether it worked, the node counts before and after, how long it took and an error code. Never the description.",
-    properties: z
-      .object({
-        result: z.enum(["ok", "error", "cancelled"]),
-        currentNodeCount: count,
-        nodeCount: count,
-        durationMs: z.number().nonnegative(),
-        errorCode: code.optional(),
-      })
-      .strict(),
-  },
   tool_pin: {
     description: "A setting was pinned to or unpinned from a pipeline’s tool in the Studio: the node type.",
     properties: z.object({ action: z.enum(["pin", "unpin"]), nodeType }).strict(),
@@ -222,59 +192,6 @@ export const EVENTS = {
     description:
       "A page could not run the engine: it was opened over plain HTTP, or the browser lacks Web Workers or the Origin Private File System.",
     properties: z.object({ reason: z.enum(["insecure", "unsupported"]) }).strict(),
-  },
-  hub_listed: {
-    description:
-      "A page of Hub pipelines was loaded: the sort, whether a search was used (not its words), whether it was a later page, how many came back, and how long it took.",
-    properties: z
-      .object({
-        sort: z.enum(["stars", "recent"]),
-        searched: z.boolean(),
-        more: z.boolean(),
-        resultCount: count,
-        durationMs: z.number().nonnegative(),
-        errorCode: code.optional(),
-      })
-      .strict(),
-  },
-  hub_action: {
-    description:
-      "A Hub pipeline was published, starred, unstarred, forked or opened in the Studio or as a tool, with its node count and an error code when it failed.",
-    properties: z
-      .object({
-        action: z.enum(["publish", "star", "unstar", "fork", "open_studio", "open_tool"]),
-        result: z.enum(["ok", "error"]),
-        nodeCount: count,
-        visibility: z.enum(["public", "unlisted"]).optional(),
-        errorCode: code.optional(),
-      })
-      .strict(),
-  },
-  account_action: {
-    description:
-      "Someone signed in or out, added a passkey, or created or revoked an API key, with the sign-in method and an error code when it failed.",
-    properties: z
-      .object({
-        action: z.enum(["sign_in", "sign_out", "add_passkey", "create_key", "revoke_key"]),
-        method: z.enum(["github", "google", "passkey"]).optional(),
-        result: z.enum(["ok", "error"]),
-        errorCode: code.optional(),
-      })
-      .strict(),
-  },
-  custom_node_action: {
-    description:
-      "A custom node was uploaded to the Hub or archived: the module size, its setting count, how long the upload took and an error code when it failed. Never its name or hash.",
-    properties: z
-      .object({
-        action: z.enum(["upload", "archive"]),
-        result: z.enum(["ok", "error"]),
-        sizeBytes: count.optional(),
-        settingCount: count.optional(),
-        durationMs: z.number().nonnegative().optional(),
-        errorCode: code.optional(),
-      })
-      .strict(),
   },
   colour_mode_changed: {
     description: "The colour mode was changed.",

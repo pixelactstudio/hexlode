@@ -1,4 +1,4 @@
-import { BUILT_IN_NODES, NODE_CATALOGUE } from "@hexlode/format";
+import { BUILT_IN_NODES } from "@hexlode/format";
 import { describe, expect, it } from "vite-plus/test";
 
 import { PRODUCT_NODES, productRegistry } from "../registry.ts";
@@ -19,10 +19,5 @@ describe("node registry", () => {
       expect(node?.cacheable, entry.type).toBe(entry.cacheable);
       expect(node?.version, entry.type).toBeGreaterThanOrEqual(1);
     }
-  });
-
-  it("has no custom nodes yet, so a file that uses one is refused", () => {
-    expect(NODE_CATALOGUE.get(`custom:${"a".repeat(64)}`)).toBeDefined();
-    expect(productRegistry.get(`custom:${"a".repeat(64)}`)).toBeUndefined();
   });
 });

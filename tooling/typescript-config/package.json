@@ -7,8 +7,7 @@
     "./base.json": "./base.json",
     "./library.json": "./library.json",
     "./react-library.json": "./react-library.json",
-    "./app.json": "./app.json",
-    "./bun.json": "./bun.json"
+    "./app.json": "./app.json"
   },
   "devDependencies": {
     "@types/node": "catalog:"

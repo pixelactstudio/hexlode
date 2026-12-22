@@ -2,7 +2,7 @@ import { useToast } from "@astryxdesign/core/Toast";
 
 import { type NamedPipeline, PipelineLinkTooLong, pipelineLinkUrl } from "@hexlode/format";
 
-import { dropEmbedSnippet, embeddablePipeline, embedProblem } from "#/features/studio/embed-snippet";
+import { dropEmbedSnippet, embedProblem } from "#/features/studio/embed-snippet";
 import { track } from "#/features/usage/usage";
 
 const TOAST_ID = "pipeline-embed";
@@ -26,7 +26,7 @@ export function useEmbedPipeline() {
     }
     let link: string;
     try {
-      link = await pipelineLinkUrl(window.location.origin, embeddablePipeline(named));
+      link = await pipelineLinkUrl(window.location.origin, named);
     } catch (reason) {
       if (reason instanceof PipelineLinkTooLong) {
         refuse(

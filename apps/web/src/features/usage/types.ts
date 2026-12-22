@@ -13,9 +13,4 @@ export interface PublicConfig {
    * logs with it, so local runs stay out of production numbers.
    */
   environment?: string;
-  /**
-   * The Hexlode API's origin, from `VITE_API_URL`. Without it the Hub, accounts and sign-in are
-   * hidden and the app never calls an API.
-   */
-  apiUrl?: string;
 }

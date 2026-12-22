@@ -139,17 +139,16 @@ describe("studio draft", () => {
     expect(drafts.recoverable()).toBeNull();
   });
 
-  it("keeps the tool and custom nodes a pipeline came with, in the draft and its recovery copy", () => {
+  it("keeps the tool a pipeline came with, in the draft and its recovery copy", () => {
     const { tab } = browser();
     const first = tab();
     const named = {
       name: "Tool",
       pipeline,
       tool: { title: "Web photos", description: "Drop photos.", pinned: [{ node: "files", setting: "x" }] },
-      requires: { customNodes: [{ id: "@someone/glow@1.0.0", sha256: "c".repeat(64) }] },
     };
     first.drafts.write({ ...named, savedId: null, dirty: true });
     expect(first.drafts.read()).toEqual({ ...named, savedId: null, dirty: true });
-    expect(tab().drafts.recoverable()).toMatchObject({ tool: named.tool, requires: named.requires });
+    expect(tab().drafts.recoverable()).toMatchObject({ tool: named.tool });
   });
 });

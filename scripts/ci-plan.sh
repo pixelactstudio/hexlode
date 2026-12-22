@@ -14,16 +14,15 @@ output="${GITHUB_OUTPUT:-/dev/stdout}"
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
 script_directory="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-areas=(node rust conformance e2e image-web image-api)
+areas=(node rust conformance e2e image)
 
 ci_paths='^(\.github/workflows/ci\.yml|\.github/actions/|\.github/scripts/|scripts/ci-)'
 shared_node_paths='^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|vite\.config\.ts|\.node-version|tsconfig[^/]*\.json|tooling/)'
 shared_rust_paths='^(Cargo\.toml|Cargo\.lock|rust-toolchain\.toml|\.cargo/)'
-node_paths='^(apps/(web|api)/|packages/|crates/hexlode-napi/)'
+node_paths='^(apps/web/|packages/)'
 rust_paths='^(crates/|deny\.toml|rustfmt\.toml|clippy\.toml)'
-conformance_paths='^(packages/(conformance|format|core|host-browser)/|crates/hexlode-(format|codecs|engine|wasm-host)/)'
-web_paths='^(apps/web/|packages/(format|core|host-browser|api-contract|drop)/)'
-api_paths='^(apps/api/|packages/(api-contract|database|auth|format)/|crates/)'
+conformance_paths='^(packages/(conformance|format|core|host-browser)/|crates/hexlode-(format|codecs|engine)/)'
+web_paths='^(apps/web/|packages/(format|core|host-browser|server-reports|drop)/)'
 
 # A dispatched run on a branch, such as the one autofix starts, takes the tier of the branch's open
 # pull request.
@@ -91,8 +90,7 @@ area_changed() {
     rust) changed "$files" "$rust_paths" "$shared_rust_paths" ;;
     conformance) changed "$files" "$conformance_paths" "$shared_node_paths" "$shared_rust_paths" ;;
     e2e) changed "$files" "$web_paths" "$shared_node_paths" ;;
-    image-web) changed "$files" "$web_paths" "$shared_node_paths" '^\.dockerignore$' ;;
-    image-api) changed "$files" "$api_paths" "$shared_node_paths" "$shared_rust_paths" '^\.dockerignore$' ;;
+    image) changed "$files" "$web_paths" "$shared_node_paths" ;;
   esac
 }
 

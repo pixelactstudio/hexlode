@@ -20,7 +20,7 @@ import { fileKind } from "@hexlode/core/file-items";
 import { inspectImageHeader } from "@hexlode/core/image-input";
 import { imageKind, loadImageItem, prepareSources, type RefusedFile } from "@hexlode/core/images";
 import { productRegistry } from "@hexlode/core/nodes";
-import { isCustomNodeType, type Pipeline } from "@hexlode/format";
+import type { Pipeline } from "@hexlode/format";
 import { fromOwnerPage, offscreenTextRenderer } from "@hexlode/host-browser";
 
 import {
@@ -165,12 +165,6 @@ async function sourcesFor(pipeline: Pipeline, files: File[]) {
 }
 
 async function run(id: number, pipeline: Pipeline, files: File[]) {
-  if (pipeline.nodes.some((node) => isCustomNodeType(node.type))) {
-    throw new DropError(
-      "custom_nodes_unsupported",
-      "This pipeline uses custom nodes, which this element does not run.",
-    );
-  }
   const sources = await sourcesFor(pipeline, files);
   const output = createDropOutputStore();
   const host = createInlineHost({

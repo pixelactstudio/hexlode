@@ -4,13 +4,13 @@ import { BUILT_IN_NODES } from "../catalogue/index.ts";
 import { JSON_SCHEMA_BASE_URL, nodeSettingsJsonSchemas, pipelineJsonSchema } from "../json-schema.ts";
 
 describe("JSON Schema", () => {
-  it("describes the pipeline file, with tool and requires optional", () => {
+  it("describes the pipeline file, with tool optional", () => {
     const schema = pipelineJsonSchema();
     expect(schema.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
     expect(schema.$id).toBe(`${JSON_SCHEMA_BASE_URL}/pipeline.schema.json`);
     expect(schema.type).toBe("object");
     expect(Object.keys(schema.properties ?? {}).toSorted()).toEqual(
-      ["format", "name", "pipeline", "requires", "tool", "version"].toSorted(),
+      ["format", "name", "pipeline", "tool", "version"].toSorted(),
     );
     expect([...(schema.required ?? [])].toSorted()).toEqual(["format", "name", "pipeline", "version"]);
   });
@@ -19,7 +19,6 @@ describe("JSON Schema", () => {
     const text = JSON.stringify(pipelineJsonSchema());
     expect(text).toContain('"maxItems":500');
     expect(text).toContain('"maxItems":24');
-    expect(text).toContain('"pattern":"^[0-9a-f]{64}$"');
   });
 
   it("has one settings schema for each built-in node, every setting optional", () => {

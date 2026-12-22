@@ -7,10 +7,9 @@ type BrowserOptions = NonNullable<ProjectTestOptions["browser"]>;
 
 /**
  * Test files live in `__tests__/` beside the code. The suffix picks the project: `.test.ts` runs in
- * Node, `.browser.test.ts` in a real browser, `.integration.test.ts` against services such as
- * Postgres, `.e2e.test.ts` against a production build, and `.scale.test.ts` only on request.
+ * Node, `.browser.test.ts` in a real browser, `.e2e.test.ts` against a production build, and `.scale.test.ts` only on request.
  */
-export const TEST_FILE_KINDS = ["browser", "integration", "e2e", "scale"] as const;
+export const TEST_FILE_KINDS = ["browser", "e2e", "scale"] as const;
 
 export type TestFileKind = (typeof TEST_FILE_KINDS)[number];
 
@@ -69,35 +68,6 @@ export function browserProject({
         provider: browserProvider(),
         instances: browserInstances(),
       },
-    },
-  };
-}
-
-export interface IntegrationProjectOptions {
-  globalSetup?: string[];
-  setupFiles?: string[];
-  testTimeout?: number;
-  hookTimeout?: number;
-}
-
-/** Tests against real services in Node, each file in its own process. */
-export function integrationProject({
-  globalSetup = [],
-  setupFiles = [],
-  testTimeout = 30_000,
-  hookTimeout = 120_000,
-}: IntegrationProjectOptions = {}): TestProjectInlineConfiguration {
-  return {
-    extends: true,
-    test: {
-      name: "integration",
-      environment: "node",
-      pool: "forks",
-      include: testFiles("integration"),
-      globalSetup,
-      setupFiles,
-      testTimeout,
-      hookTimeout,
     },
   };
 }

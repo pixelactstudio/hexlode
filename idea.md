@@ -1,7 +1,7 @@
 # Hexlode product
 
-> Updated: 2026-12-09 (version 4: the platform: the Hub, accounts, custom nodes, Say it, tool pages,
-> Drop, Autopilot and the `hexlode` command)
+> Updated: 2026-12-22 (version 5: a helper website; the Hub, accounts, custom nodes, Say it and
+> server runs are removed)
 > Delivery plan: [implementation.md](./implementation.md). Vocabulary: [CONTEXT.md](./CONTEXT.md).
 > Decisions and their reasons: [docs/adr/](./docs/adr/).
 
@@ -13,14 +13,14 @@ Hexlode is an open-source image-processing app that runs in the browser. It has 
 - The Studio is a node editor for batch work. Users drag nodes onto a canvas, connect them into
   branching pipelines, run hundreds of images through them, and save the pipeline for reuse.
 
-Images are processed on the user's device. Version 4 makes Hexlode the image layer other things are
-built on: a pipeline is designed once in the Studio, and the same `.hexlode` file becomes a tool for
-people, an uploader for websites, a command for developers and CI, an action for AI agents, and an
-automation for a user's own folders. An optional API adds accounts and the Hub; without it,
-everything else still works on the device.
+Images are processed on the user's device. Hexlode is a helper website, not a platform: there are no
+accounts, nothing is published to it, and it has no database
+([ADR 0031](./docs/adr/0031-a-helper-website-not-a-platform.md)). A pipeline designed in the Studio
+also works elsewhere: the same `.hexlode` file becomes a tool page for people, an uploader for
+websites, a command for developers and CI, and an automation for a user's own folders.
 
 The project is open source first: someone who finds the repository should be able to clone it and
-run it, or self-host the web app, the API and the database with one `compose.yaml`.
+run it, or self-host the web app with one Docker image.
 
 ## Users
 
@@ -38,13 +38,11 @@ Quick tools and built-in tools share the list, because to the person using them 
 Pipelines saved in this browser follow as Your tools. The groups live in
 `apps/web/src/features/tools/constants.ts`.
 
-The home page describes what Hexlode can do, not promises that a later cloud mode would break:
-it says the work can run on the device without uploading, never that nothing is ever uploaded or
-that there are no accounts. It has no screenshots, scenes or marketing sections.
+The home page describes what Hexlode can do without absolute promises: it says the work can run on
+the device without uploading, never that nothing is ever uploaded. It has no screenshots, scenes or marketing sections.
 
 Every page shares one frame that stays mounted while pages change. The top bar holds the name,
-Tools (the home page), the Studio, the Hub when there is an API, an Account link when there is an
-API, a GitHub link and the colour mode. It is opaque, lines up with
+Tools (the home page), the Studio, a GitHub link and the colour mode. It is opaque, lines up with
 the 1080-pixel column, and spans the window on the Studio. The footer is one line: the licence, a
 credit to Damn Labs, and links to the privacy page, the codec licences and the repository. The
 Studio has no footer.
@@ -331,10 +329,10 @@ transparency, and the run warns. Batch numbers match the phases in
 - The installed app does not register file handlers or a share target; files are added on the
   page, as in the browser.
 
-## Platform (version 4)
+## Pipelines elsewhere
 
-The six ideas of version 4 share one rule: the `.hexlode` file is the product. Every surface below
-reads the same file, so a pipeline made in the Studio works everywhere without changes.
+Every surface below reads the same `.hexlode` file, so a pipeline made in the Studio works everywhere
+without changes.
 
 ### Tool pages
 
@@ -342,7 +340,7 @@ A pipeline becomes a tool by pinning the settings other people may change. Each 
 Studio's inspector has a pin, with an optional label, and the Tool page dialog sets the tool's title
 and description. Share as a tool copies a pipeline link; opening it shows tool mode: the title and
 description, the drop area, only the pinned settings, Run, and Open in the Studio. What a visitor
-changes on a tool page is never saved. A tool can also live in the Hub.
+changes on a tool page is never saved.
 
 ### Drop
 
@@ -354,22 +352,10 @@ The Studio copies the HTML that embeds the open pipeline. Drop is published to n
 ### One engine everywhere
 
 The `hexlode` command runs pipeline files and links on local folders, with native speed and no
-browser: `hexlode run`, `hexlode validate` and `hexlode nodes`. It never writes outside its output
-folder and never replaces a file unless asked. It runs the core nodes natively; the rest are
-listed by `hexlode nodes` as browser-only until they are ported. Still to come:
-
-- `hexlode watch`, which runs a pipeline on new files in a folder without a browser.
-- A GitHub Action that runs a pipeline over a repository's images in CI.
-- Server runs: the API runs a pipeline on uploaded files and returns a ZIP. Off unless the server
-  turns them on.
-
-### Say it
-
-Describe a job in words, and the API composes a pipeline from the built-in nodes with Claude. In the
-Studio, the Describe box builds a new pipeline or changes the open one, as one undoable change. The
-answer is checked against the node catalogue before anyone sees it. It needs an account, is off
-unless the server has a Claude API key, and has a daily limit per user. Still to come: `hexlode mcp`,
-an MCP server in the CLI, so AI agents use the same pipelines.
+browser: `hexlode run`, `validate`, `inspect` and `nodes`. It never writes outside its output folder
+and never replaces a file unless asked. `hexlode watch` runs a pipeline on new files in a folder,
+`hexlode mcp` lets AI agents run the same pipelines on folders they are allowed, and a GitHub Action
+runs a pipeline over a repository's images in CI.
 
 ### Autopilot
 
@@ -378,29 +364,6 @@ each rule runs new and changed files through its pipeline and writes the results
 folder, never replacing a file. Files already in the folder when a rule is made are left alone. It
 needs the File System Access API, so it works in Chromium; other browsers get one sentence saying
 so. The Studio's pipeline menu opens it.
-
-### The Hub and custom nodes
-
-The Hub is where pipelines are shared. A signed-in user publishes a pipeline, public or unlisted;
-anyone can browse and search public pipelines, open them, run them as tools and open them in the
-Studio; signed-in users star and fork them. An owner updates or archives their own pipelines.
-
-A custom node is a node someone writes as a WebAssembly module and uploads to the Hub. It runs in a
-sandbox with no access to the network, files or the page, within fixed memory, size and time
-limits. A pipeline lists the custom nodes it uses, and Hexlode runs only those. Hub custom nodes
-show in the Studio's node library. An owner can archive a custom node; pipelines that use it keep
-working.
-
-### Accounts and API keys
-
-Accounts exist for the Hub and Say it. Sign-in is with GitHub, Google or a passkey; there are no
-passwords. The Account page creates, lists and revokes API keys, which the CLI and other programs
-use to call the API.
-
-### Without an API
-
-The web app works with no API at all. The Hub, sign-in, Account and Describe are then hidden, and
-everything else runs on the device as before.
 
 ## Analytics
 
@@ -412,8 +375,8 @@ that lists what it collects.
 
 ## Out of scope for now
 
+- Accounts, publishing pipelines, custom nodes and processing on a server (ADR 0031).
 - Billing, credits and paid plans. Local processing stays free and unlimited.
-- Server runs that keep going after the browser closes, beyond the opt-in runs API.
 - HEIC output, animated images and colour-profile conversion.
 - Dither and retro effects.
 - The Studio on phones.

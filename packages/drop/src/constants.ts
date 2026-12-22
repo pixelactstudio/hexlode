@@ -70,7 +70,6 @@ export const DROP_ERROR_CODES = [
   "pipeline_unavailable",
   "pipeline_too_large",
   "pipeline_invalid",
-  "custom_nodes_unsupported",
   "disabled",
   "no_files",
   "too_many_files",

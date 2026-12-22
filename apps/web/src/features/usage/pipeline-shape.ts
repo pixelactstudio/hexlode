@@ -1,5 +1,5 @@
 import type { NodeRegistry } from "@hexlode/core/engine";
-import { isCustomNodeType, type Pipeline } from "@hexlode/format";
+import type { Pipeline } from "@hexlode/format";
 import type { PipelineShape } from "#/features/usage/events";
 
 const SAFE_STRING = /^[a-z0-9.:-]{0,24}$/i;
@@ -18,20 +18,12 @@ function sanitise(value: unknown): unknown {
   return undefined;
 }
 
-/**
- * A node type as analytics records it. Custom nodes are all `custom`: their hashes say nothing
- * about how the product is used and do not fit the event schema.
- */
-export function analyticsNodeType(type: string) {
-  return isCustomNodeType(type) ? "custom" : type;
-}
-
 /** The shape and settings of a pipeline, without any text the user typed. */
 export function pipelineShape(pipeline: Pipeline, registry: NodeRegistry): PipelineShape {
   return {
     nodeCount: pipeline.nodes.length,
     connectionCount: pipeline.connections.length,
-    nodeTypes: pipeline.nodes.map((node) => analyticsNodeType(node.type)),
+    nodeTypes: pipeline.nodes.map((node) => node.type),
     nodes: pipeline.nodes.map((node) => {
       const definition = registry.get(node.type);
       let settings: Record<string, unknown> = {};
@@ -44,7 +36,7 @@ export function pipelineShape(pipeline: Pipeline, registry: NodeRegistry): Pipel
         Object.entries(settings).filter(([key]) => !definition?.privateSettings?.includes(key)),
       );
       return {
-        type: analyticsNodeType(node.type),
+        type: node.type,
         settings: sanitise(visible) as Record<string, unknown>,
       };
     }),

@@ -20,11 +20,7 @@ import { CircleHelp, Download, Link2, Play, Plus, Redo2, Save, Settings, Undo2 }
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { describeEstimate } from "@hexlode/core/engine";
-import { useIsApiConfigured } from "#/features/api/api-context";
-import { PublishToHubDialog } from "#/features/hub/publish-to-hub-dialog";
 import type { FolderTarget } from "@hexlode/host-browser";
-import { withCustomNodeTypes } from "#/features/custom-nodes/registry";
-import { useCustomNodeLoader } from "#/features/custom-nodes/use-custom-nodes";
 import { pickOutputFolder } from "#/features/image-input/folder";
 import { productRegistry } from "@hexlode/core/nodes";
 import { useSharePipeline } from "#/features/pipeline-tools/use-share-pipeline";
@@ -52,7 +48,6 @@ import {
   LIBRARY_WIDTH,
   STUDIO_MIN_WIDTH,
 } from "#/features/studio/constants";
-import { DescribeBox } from "#/features/studio/describe-box";
 import { isForSomethingElse } from "#/features/studio/keyboard";
 import { NodeInspector } from "#/features/studio/node-inspector";
 import { NodeLibrary } from "#/features/studio/node-library";
@@ -67,9 +62,8 @@ import { ToolDialog } from "#/features/studio/tool-dialog";
 import { embedProblem } from "#/features/studio/embed-snippet";
 import { useEmbedPipeline } from "#/features/studio/use-embed-pipeline";
 import { createStudioSession, type StudioSession } from "#/features/studio/studio-session";
-import type { CustomNodeChoice } from "#/features/studio/studio-store";
 import { ViewerPanel } from "#/features/studio/viewer-panel";
-import { analyticsNodeType, pipelineShape } from "#/features/usage/pipeline-shape";
+import { pipelineShape } from "#/features/usage/pipeline-shape";
 import { track } from "#/features/usage/usage";
 import { usePageView } from "#/features/usage/use-page-view";
 import { useHydrated } from "#/lib/browser-value";
@@ -77,8 +71,6 @@ import { downloadBlob } from "#/lib/download";
 import { formatCount } from "#/lib/format";
 
 const registry = productRegistry;
-/** What files and drafts are checked against: every built-in node, and any custom node type. */
-const fileCatalogue = withCustomNodeTypes(registry);
 const NO_PIPELINES: never[] = [];
 
 function useWideEnough() {
@@ -130,7 +122,7 @@ function viewCentre(flow: Pick<ReactFlowInstance, "getViewport">, nodeCount: num
 /** Whether the Studio can open a pipeline: every node in it is known and its connections fit. */
 function usable(pipeline: Parameters<typeof validatePipeline>[0]) {
   try {
-    validatePipeline(pipeline, fileCatalogue);
+    validatePipeline(pipeline);
     return true;
   } catch {
     return false;
@@ -179,12 +171,9 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
   const showToast = useToast();
   const share = useSharePipeline();
   const embed = useEmbedPipeline();
-  const hasApi = useIsApiConfigured();
   const navigate = useNavigate();
   const importInput = useRef<HTMLInputElement>(null);
-  const [dialog, setDialog] = useState<"templates" | "discard" | "save" | "open" | "settings" | "tool" | "hub" | null>(
-    null,
-  );
+  const [dialog, setDialog] = useState<"templates" | "discard" | "save" | "open" | "settings" | "tool" | null>(null);
   /** Unsaved changes from another tab, offered when this tab starts without a pipeline. */
   const [recovery, setRecovery] = useState<RecoverableDraft | null>(null);
   const [nodeRequest, setNodeRequest] = useState<AddNodeRequest | null>(null);
@@ -245,7 +234,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
     if (request?.after) {
       const added = store.addNodeAfter(type, request.after, position);
       if (added) {
-        track("node_added", { nodeType: analyticsNodeType(type), method });
+        track("node_added", { nodeType: type, method });
         if (added.check.status === "refused") {
           showToast({ body: added.check.message, type: "error", uniqueID: "connection" });
         }
@@ -253,13 +242,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
       return;
     }
     const id = store.addNode(type, position);
-    if (id) track("node_added", { nodeType: analyticsNodeType(type), method });
-  };
-
-  /** Adds a custom node from the Hub, listing its module in the pipeline. */
-  const addCustomNode = (choice: CustomNodeChoice, method: "click" | "search") => {
-    const id = store.addCustomNode(choice, centre());
-    if (id) track("node_added", { nodeType: "custom", method });
+    if (id) track("node_added", { nodeType: type, method });
   };
 
   /** Adds an Output after a node, or after the one node nothing follows yet. */
@@ -391,7 +374,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
       return;
     }
     store.markSaved(result.id, name);
-    track("pipeline_saved", { pipeline: pipelineShape(studio.pipeline, studio.registry) });
+    track("pipeline_saved", { pipeline: pipelineShape(studio.pipeline, registry) });
     setDialog(null);
     showToast({ body: `Saved “${name}” in this browser.`, uniqueID: "saved" });
     if (savedPipelineId !== result.id) void navigate({ to: "/studio", search: { pipeline: result.id }, replace: true });
@@ -409,7 +392,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
 
   const importFile = async (file: File) => {
     try {
-      const imported = importPipelineFile(await file.text(), fileCatalogue);
+      const imported = importPipelineFile(await file.text());
       openInTab(imported, null);
       track("pipeline_file", {
         action: "import",
@@ -513,7 +496,6 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
               notEmbeddable
                 ? { label: notEmbeddable.label, isDisabled: true }
                 : { label: "Embed on a website", onClick: () => void embed(store.named()) },
-              ...(hasApi ? [{ label: "Publish to the Hub…", onClick: () => setDialog("hub") }] : []),
               ...(studio.savedId
                 ? [
                     {
@@ -529,12 +511,6 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
               { type: "divider" },
               { label: "Autopilot…", onClick: () => void navigate({ to: "/autopilot" }) },
             ]}
-          />
-          <DescribeBox
-            store={store}
-            registry={registry}
-            isDisabled={run.running}
-            onComposed={() => requestAnimationFrame(() => void flow.fitView(FIT_VIEW))}
           />
         </HStack>
         <HStack gap={1} vAlign="center">
@@ -608,9 +584,8 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
             label="Nodes"
           >
             <NodeLibrary
-              registry={studio.registry}
+              registry={registry}
               onAdd={addNode}
-              onAddCustom={addCustomNode}
               hasFiles={hasFiles}
               isCollapsed={libraryCollapsed}
               onCollapsedChange={setLibraryCollapsed}
@@ -632,12 +607,11 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
                 <NodeInspector
                   key={selected.id}
                   session={session}
-                  registry={studio.registry}
+                  registry={registry}
                   node={selected}
                   run={run}
                   previews={previews}
                   tool={studio.tool}
-                  customNodes={studio.customNodes}
                   onClose={() => store.select(null)}
                 />
               </VStack>
@@ -654,7 +628,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
                 <RunWatchContext value={session.watch}>
                   <StudioCanvas
                     session={session}
-                    registry={studio.registry}
+                    registry={registry}
                     studio={studio}
                     run={run}
                     previews={previews}
@@ -674,7 +648,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
                 }}
               />
               <SampleStrip session={session} run={run} previews={previews} />
-              <ViewerPanel session={session} registry={studio.registry} />
+              <ViewerPanel session={session} registry={registry} />
             </VStack>
           </LayoutContent>
         }
@@ -742,18 +716,13 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
         onDelete={(pipeline) => pipelineStore().remove(pipeline.id)}
       />
       <SettingsDialog isOpen={dialog === "settings"} onOpenChange={(open) => setDialog(open ? "settings" : null)} />
-      <PublishToHubDialog
-        isOpen={dialog === "hub"}
-        onOpenChange={(open) => setDialog(open ? "hub" : null)}
-        pipeline={store.named()}
-      />
       <ToolDialog
         isOpen={dialog === "tool"}
         onOpenChange={(open) => setDialog(open ? "tool" : null)}
         name={studio.name}
         pipeline={studio.pipeline}
         tool={studio.tool}
-        registry={studio.registry}
+        registry={registry}
         onSave={(changes) => {
           store.describeTool(changes);
           setDialog(null);
@@ -779,8 +748,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
 }
 
 function StudioClient({ savedPipelineId }: { savedPipelineId?: string }) {
-  const customNodes = useCustomNodeLoader();
-  const session = useController(() => createStudioSession(registry, customNodes));
+  const session = useController(() => createStudioSession(registry));
   const wide = useWideEnough();
   if (!wide) return <NarrowScreen />;
   return (

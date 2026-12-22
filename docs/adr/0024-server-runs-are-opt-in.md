@@ -1,5 +1,7 @@
 # Server runs are opt-in
 
+> Superseded (2026-12-22) by [ADR 0031](./0031-a-helper-website-not-a-platform.md): server runs were removed with the API.
+
 The API can run a pipeline on the server: `POST /v1/runs` takes a `.hexlode` file and images as a
 multipart body and answers a zip of the delivered files with a `report.json`. It runs them through
 the native engine ([ADR 0020](./0020-a-native-engine-in-rust-held-to-the-browser-engine-by-conformance-cases.md)),

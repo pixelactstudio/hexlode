@@ -1,20 +1,20 @@
 # PostHog for error tracking and logs
 
 PostHog is the only service Hexlode reports to: analytics, error tracking and logs, from the
-browser, the web server and the API. Sentry, which reported errors, logs and traces before, is gone.
+browser and the web server. Sentry, which reported errors, logs and traces before, is gone.
 One vendor means one project, one key, one set of privacy settings and one place to look, and the
 deployment needs fewer secrets: the browser and the web server share the public PostHog key the
-page already carries (ADR 0008), and the API takes its own key and host.
+page already carries (ADR 0008).
 
 The privacy rules stay those of ADR 0005. In the browser, posthog-js stays cookieless, without
 person profiles or session replay, and its exception autocapture and console capture lose file
 names, paths and URL fragments before anything is sent; only console warnings and errors become
-logs. The servers send exceptions through posthog-node under one fixed id per service, without a
-person profile or GeoIP, and never send IP addresses, cookies, headers, request bodies or user
-identities. The API withholds exception messages, as its logs already leave them out.
+logs. The web server sends exceptions through posthog-node under one fixed id, without a
+person profile or GeoIP, and never sends IP addresses, cookies, headers, request bodies or user
+identities.
 
 PostHog ingests logs as OpenTelemetry (OTLP). Instead of the OpenTelemetry SDK, the
-`@hexlode/server-reports` package holds a small OTLP/HTTP JSON sender that both servers use, with a
+`@hexlode/server-reports` package holds a small OTLP/HTTP JSON sender, with a
 capped queue, a batch size limit and a request timeout. It drops records rather than grow, never
 throws into the caller, and flushes on shutdown.
 

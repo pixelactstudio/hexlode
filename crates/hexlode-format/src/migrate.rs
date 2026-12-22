@@ -15,7 +15,7 @@ pub(crate) fn migration(version: f64) -> Option<Migration> {
     }
 }
 
-/// Version 2 adds the optional `tool` and `requires` fields; a version 1 file has neither.
+/// Version 2 adds the optional `tool` field, which a version 1 file never has.
 fn one_to_two(mut file: Map<String, Value>) -> Map<String, Value> {
     file.insert("version".to_owned(), Value::from(2));
     file

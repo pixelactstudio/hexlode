@@ -7,7 +7,7 @@ inputs:
     description: Space-separated rustup components to add, such as "rustfmt clippy".
     default: ""
   targets:
-    description: Space-separated targets to add, such as "wasm32-unknown-unknown".
+    description: Space-separated targets to add, such as "x86_64-unknown-linux-musl".
     default: ""
   cache-key:
     description: Separates the Cargo caches of jobs that build different things.

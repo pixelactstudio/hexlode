@@ -15,7 +15,6 @@ pub mod size;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::constants::CUSTOM_NODE_PREFIX;
 use crate::fields::{Fields, SettingsError};
 use crate::items::{ItemFormat, ItemTypeSet, kept_types};
 
@@ -414,52 +413,9 @@ pub static CATALOGUE: &[NodeInfo] = &[
     ),
 ];
 
-/// What a custom node is, apart from its settings: a sandboxed WebAssembly module that turns
-/// one image's pixels into new pixels.
-pub static CUSTOM_NODE: NodeInfo = node(
-    "custom",
-    "Custom node",
-    NodeCategory::Colour,
-    4,
-    "Runs a WebAssembly module on each image.",
-);
-
-/// The catalogue entry of a built-in node type.
+/// The catalogue entry of a node type.
 pub fn node_info(node_type: &str) -> Option<&'static NodeInfo> {
-    if is_custom_type(node_type) {
-        return Some(&CUSTOM_NODE);
-    }
     CATALOGUE.iter().find(|info| info.node_type == node_type)
-}
-
-/// The SHA-256 in a `custom:<sha256>` type, when the type has that shape.
-pub fn custom_sha256(node_type: &str) -> Option<&str> {
-    let hash = node_type.strip_prefix(CUSTOM_NODE_PREFIX)?;
-    let valid = hash.len() == 64
-        && hash
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
-    valid.then_some(hash)
-}
-
-fn is_custom_type(node_type: &str) -> bool {
-    custom_sha256(node_type).is_some()
-}
-
-/// A custom node's settings, kept as JSON until its module's manifest checks them.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CustomSettings {
-    /// `custom:<sha256>`.
-    pub node_type: String,
-    /// The settings object.
-    pub settings: Map<String, Value>,
-}
-
-impl CustomSettings {
-    /// The module's SHA-256.
-    pub fn sha256(&self) -> &str {
-        custom_sha256(&self.node_type).unwrap_or_default()
-    }
 }
 
 /// A node's parsed settings: one variant per node type.
@@ -531,8 +487,6 @@ pub enum NodeSettings {
     ContactSheet(ContactSheetSettings),
     /// Images to PDF.
     ImagesToPdf(ImagesToPdfSettings),
-    /// A custom node.
-    Custom(CustomSettings),
 }
 
 /// Why a node's settings cannot be read.
@@ -584,10 +538,6 @@ impl NodeSettings {
             "palette" => Self::Palette(PaletteSettings::parse(fields)?),
             "contact-sheet" => Self::ContactSheet(ContactSheetSettings::parse(fields)?),
             "images-to-pdf" => Self::ImagesToPdf(ImagesToPdfSettings::parse(fields)?),
-            other if is_custom_type(other) => Self::Custom(CustomSettings {
-                node_type: other.to_owned(),
-                settings: value.as_object().cloned().unwrap_or_default(),
-            }),
             other => return Err(NodeSettingsError::UnknownType(other.to_owned())),
         })
     }
@@ -599,10 +549,7 @@ impl NodeSettings {
 
     /// The node type these settings belong to.
     pub fn node_type(&self) -> &str {
-        match self {
-            Self::Custom(custom) => &custom.node_type,
-            other => other.info().node_type,
-        }
+        self.info().node_type
     }
 
     /// The catalogue entry of the node type.
@@ -641,12 +588,11 @@ impl NodeSettings {
             Self::Palette(_) => "palette",
             Self::ContactSheet(_) => "contact-sheet",
             Self::ImagesToPdf(_) => "images-to-pdf",
-            Self::Custom(_) => return &CUSTOM_NODE,
         };
         CATALOGUE
             .iter()
             .find(|info| info.node_type == node_type)
-            .unwrap_or(&CUSTOM_NODE)
+            .expect("every settings variant has a catalogue entry")
     }
 
     /// The node's output ports.
@@ -732,7 +678,6 @@ impl NodeSettings {
             Self::Palette(settings) => serde_json::to_value(settings),
             Self::ContactSheet(settings) => serde_json::to_value(settings),
             Self::ImagesToPdf(settings) => serde_json::to_value(settings),
-            Self::Custom(settings) => return Value::Object(settings.settings.clone()),
         };
         // Settings are plain structs of numbers, text and lists, which always serialise.
         value.unwrap_or_else(|_| Value::Object(Map::new()))
@@ -795,21 +740,6 @@ mod tests {
             NodeSettings::defaults("sparkle"),
             Err(NodeSettingsError::UnknownType("sparkle".to_owned()))
         );
-    }
-
-    #[test]
-    fn custom_types_need_a_full_lowercase_hash() {
-        let hash = "a".repeat(64);
-        let node_type = format!("custom:{hash}");
-        let settings = NodeSettings::parse(&node_type, &json!({ "strength": 3 })).unwrap();
-        assert_eq!(settings.node_type(), node_type);
-        assert_eq!(settings.to_json(), json!({ "strength": 3 }));
-        let NodeSettings::Custom(custom) = &settings else {
-            panic!("custom settings");
-        };
-        assert_eq!(custom.sha256(), hash);
-        assert!(NodeSettings::defaults(&format!("custom:{}", "A".repeat(64))).is_err());
-        assert!(NodeSettings::defaults("custom:abc").is_err());
     }
 
     #[test]

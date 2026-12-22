@@ -25,7 +25,7 @@ What a hook used to do now happens in CI:
 CI follows pixelactstudio's two tiers (its ADR 0022): pull requests into `main` and pushes to it run
 every job; other branches run the jobs whose area changed, from `scripts/ci-plan.sh`; a push whose
 tree already passed a pull request run skips straight to green. The nightly tests `main`'s head
-with everything, plus newly published advisories, a migration replay, full-history scans and the
+with everything, plus newly published advisories, full-history scans and the
 static CLI build. The `CI OK` job is the one check branch protection requires.
 
 ## Runners

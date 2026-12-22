@@ -4,8 +4,6 @@
 
 import type { ItemFormat, ItemKind, NodeCatalogueEntry } from "@hexlode/format";
 
-import type { CustomNodeService } from "../custom-nodes/types.ts";
-
 export type {
   Connection,
   DataFormat,
@@ -95,8 +93,6 @@ export interface EngineServices {
   /** Draws text for Text Watermark and Contact Sheet. A TextRenderer, set by the host. */
   text?: unknown;
   output?: OutputSink;
-  /** Runs `custom:<sha256>` nodes. Hosts without it cannot run pipelines that use custom nodes. */
-  customNodes?: CustomNodeService;
 }
 
 /** How a node runs, which only an engine needs. Its catalogue entry says what it is. */

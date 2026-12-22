@@ -7,8 +7,8 @@ it builds with Vite, tests with Vitest, lints with Oxlint and formats with Oxfmt
 `package.json` holds only the scripts CI calls. The setup copies the Pixelact Studio monorepo, which
 runs the same stack in production, with one exception: there are no git hooks and no local checks.
 
-Version 4 needs it. The same `.hexlode` contract is read by the web app, the API, the drop-in
-element and the native engine, so the pipeline format, the browser engine and the API routes become
+The same `.hexlode` contract is read by the web app, the drop-in
+element and the native engine, so the pipeline format and the browser engine are
 packages that several apps import. One repository keeps a change to the format and every reader of
 it in one pull request.
 
@@ -19,7 +19,7 @@ it in one pull request.
   move together. Installs wait 7 days after a release (`minimumReleaseAge`), refuse exotic
   sources below the top level and refuse a package whose publishing trust has dropped.
 - **Turbo** owns the task graph: `build`, `check-types`, `generate`, `test:unit`, `test:browser`,
-  `test:integration`, `test:e2e`, `db:generate`, `dev`, `clean`, and the root `//#lint` and
+  `test:e2e`, `dev`, `clean`, and the root `//#lint` and
   `//#knip`. The `transit` task carries a dependency's source changes into the hashes of
   `check-types` and the tests, so a workspace reruns only when something it imports changed. The
   remote cache is used only when CI provides `TURBO_TOKEN` and `TURBO_TEAM`. Only runs on `main`
@@ -29,12 +29,12 @@ it in one pull request.
 - **Vite+** resolves `vite` to `@voidzero-dev/vite-plus-core` through a pnpm override. Tests import
   `vite-plus/test` and `vite-plus/test/browser`, configs import `vite-plus`, and lint rejects direct
   `vite` and `vitest` imports. Each workspace's `vite.config.ts` holds its build and its Vitest
-  projects; `tooling/vite-config` holds the shared project helpers (unit, browser, integration) and
+  projects; `tooling/vite-config` holds the shared project helpers (unit and browser) and
   the browser list from `VITEST_BROWSERS`.
 - **Lint rules and import boundaries** live in the root `vite.config.ts`: packages never import an
   app, `@hexlode/format` imports no other workspace, `@hexlode/core` imports only
-  `@hexlode/format` and no React, `@hexlode/api-contract` stays free of server libraries, and the
-  client apps never import the database, the server side of auth, Drizzle, `pg` or Hono.
+  `@hexlode/format` and no React, and client code never imports `@hexlode/server-reports` or
+  posthog-node.
 - **TypeScript 7** with shared bases in `tooling/typescript-config`. The web app relaxes the
   stricter checks of the base (unchecked index access, implicit overrides and returns, verbatim
   module syntax, erasable syntax only) because its code was written without them; new packages use
@@ -54,8 +54,7 @@ it in one pull request.
   defaults, without the Vitest 4 compatibility settings `vp migrate` would add, so mock call
   history is cleared before each test. `@vitest/browser-playwright` and `@vitest/coverage-v8` stay
   at the exact Vitest version Vite+ bundles.
-- The dormant Drizzle and Better Auth code in the web app is deleted (ADR 0006); the database and
-  accounts return as packages for the API.
+- The dormant Drizzle and Better Auth code in the web app is deleted (ADR 0006).
 - The web Docker image builds from the repository root with `turbo prune @hexlode/web --docker`,
   keeping the distroless runtime of ADR 0008. A platform that builds the image itself points at
   `apps/web/Dockerfile` with the root as its context.

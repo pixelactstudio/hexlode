@@ -6,7 +6,6 @@
 import {
   filesEntry,
   importPipelineFile,
-  isCustomNodeType,
   type NamedPipeline,
   outputEntry,
   PipelineFileError,
@@ -90,13 +89,7 @@ async function fetchPipelineFile(url: URL, signal: AbortSignal) {
 }
 
 /** Refuses what this element cannot run, after the format has accepted the file. */
-function checkRunnable({ pipeline, requires }: NamedPipeline) {
-  if ((requires?.customNodes.length ?? 0) > 0 || pipeline.nodes.some((node) => isCustomNodeType(node.type))) {
-    throw new DropError(
-      "custom_nodes_unsupported",
-      "This pipeline uses custom nodes, which <hexlode-drop> does not run yet.",
-    );
-  }
+function checkRunnable({ pipeline }: NamedPipeline) {
   if (pipeline.nodes.filter((node) => node.type === filesEntry.type).length !== 1) {
     throw new DropError("pipeline_invalid", "The pipeline needs one Files node.");
   }

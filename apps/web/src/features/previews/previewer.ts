@@ -1,7 +1,6 @@
 /**
  * Main-thread side of live previews. The latest render request wins; older ones resolve to null.
  */
-import type { LoadedCustomNode } from "@hexlode/core/custom-nodes";
 import type { Pipeline } from "@hexlode/format";
 import { PREVIEW_STOPPED_MESSAGE } from "#/features/previews/constants";
 import {
@@ -30,8 +29,6 @@ export function createPreviewer(createWorker: () => Worker) {
   const waiting = new Map<number, { resolve: (response: PreviewResponse) => void; reject: (reason: Error) => void }>();
   /** Set once the worker crashes; every request after that fails with it. */
   let failure: Error | undefined;
-  /** Custom node modules the worker was sent, by SHA-256. It keeps them, so each goes once. */
-  const sentModules = new Set<string>();
 
   worker.addEventListener("message", (event: MessageEvent<unknown>) => {
     const parsed = previewResponseSchema.safeParse(event.data);
@@ -81,28 +78,13 @@ export function createPreviewer(createWorker: () => Worker) {
         format: result.format ?? "",
       };
     },
-    /**
-     * Renders the pipeline with the checked modules of the custom nodes it uses. Resolves to null
-     * when a newer render was requested before this one finished.
-     */
-    async render(pipeline: Pipeline, customNodes: readonly LoadedCustomNode[] = []): Promise<NodePreview[] | null> {
-      const { requestId, response } = request({
-        type: "render",
-        pipeline,
-        customNodes: customNodes.map(({ sha256, manifest, bytes }) => {
-          const known = sentModules.has(sha256);
-          sentModules.add(sha256);
-          return known ? { sha256, manifest } : { sha256, manifest, module: bytes };
-        }),
-      });
+    /** Renders the pipeline. Resolves to null when a newer render was requested before this one finished. */
+    async render(pipeline: Pipeline): Promise<NodePreview[] | null> {
+      const { requestId, response } = request({ type: "render", pipeline });
       latestRender = requestId;
       const result = await response;
       if (result.type !== "render" || result.superseded || requestId !== latestRender) return null;
-      if (result.error) {
-        // A render that failed may have failed before the worker kept a module, so send them again.
-        sentModules.clear();
-        throw new Error(result.error);
-      }
+      if (result.error) throw new Error(result.error);
       return result.nodes;
     },
     /**

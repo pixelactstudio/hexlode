@@ -50,7 +50,7 @@ describe("server reports", () => {
   it("is off without a key: no client, no requests, nothing thrown", async () => {
     const posthog = fakeClient();
     const fetch = okFetch();
-    const reports = createServerReports({ service: "hexlode-api" }, { createClient: posthog.createClient, fetch });
+    const reports = createServerReports({ service: "hexlode-web" }, { createClient: posthog.createClient, fetch });
     expect(reports.enabled).toBe(false);
     reports.captureException(new Error("x"));
     reports.log({ level: "error", body: "x" });

@@ -7,10 +7,9 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
 use crate::constants::{
-    MAX_CONNECTION_ID_LENGTH, MAX_CONNECTIONS, MAX_CUSTOM_NODES, MAX_NODE_ID_LENGTH, MAX_NODES,
-    MAX_PINNED_SETTINGS, MAX_PIPELINE_FILE_BYTES, MAX_PIPELINE_NAME_LENGTH,
-    MAX_TOOL_DESCRIPTION_LENGTH, MAX_TOOL_TITLE_LENGTH, PIPELINE_FILE_FORMAT,
-    PIPELINE_FILE_VERSION,
+    MAX_CONNECTION_ID_LENGTH, MAX_CONNECTIONS, MAX_NODE_ID_LENGTH, MAX_NODES, MAX_PINNED_SETTINGS,
+    MAX_PIPELINE_FILE_BYTES, MAX_PIPELINE_NAME_LENGTH, MAX_TOOL_DESCRIPTION_LENGTH,
+    MAX_TOOL_TITLE_LENGTH, PIPELINE_FILE_FORMAT, PIPELINE_FILE_VERSION,
 };
 use crate::error::{FileError, FileErrorCode};
 use crate::fields::js_length;
@@ -35,13 +34,6 @@ pub struct PipelineFile {
         skip_serializing_if = "Option::is_none"
     )]
     pub tool: Option<Tool>,
-    /// The custom nodes the pipeline needs.
-    #[serde(
-        default,
-        deserialize_with = "present",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub requires: Option<Requires>,
 }
 
 /// Nodes and the connections between them.
@@ -58,7 +50,7 @@ pub struct Pipeline {
 pub struct PipelineNode {
     /// Unique within the pipeline.
     pub id: String,
-    /// The node type, such as `resize` or `custom:<sha256>`.
+    /// The node type, such as `resize`.
     #[serde(rename = "type")]
     pub node_type: String,
     /// The settings as the file holds them. Missing settings take their defaults.
@@ -122,23 +114,6 @@ pub struct PinnedSetting {
     pub label: Option<String>,
 }
 
-/// What a pipeline needs beyond the built-in nodes.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Requires {
-    /// The custom nodes, by module hash.
-    #[serde(rename = "customNodes")]
-    pub custom_nodes: Vec<CustomNodeRef>,
-}
-
-/// A custom node module a pipeline uses. Its node type is `custom:<sha256>`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CustomNodeRef {
-    /// The module's id in the Hub.
-    pub id: String,
-    /// The SHA-256 of the module, in lowercase hex.
-    pub sha256: String,
-}
-
 /// An optional field that may be missing but not `null`, as zod's `.optional()` reads it.
 fn present<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
 where
@@ -157,7 +132,6 @@ impl PipelineFile {
             name: name.into(),
             pipeline,
             tool: None,
-            requires: None,
         }
     }
 
@@ -290,23 +264,6 @@ impl PipelineFile {
                 }
             }
         }
-        if let Some(requires) = &self.requires {
-            if requires.custom_nodes.len() > MAX_CUSTOM_NODES {
-                return Err(FileError::damaged("requires.customNodes"));
-            }
-            for (index, custom) in requires.custom_nodes.iter().enumerate() {
-                let path = format!("requires.customNodes.{index}");
-                within(&format!("{path}.id"), &custom.id, 1, MAX_NODE_ID_LENGTH)?;
-                let hex = custom.sha256.len() == 64
-                    && custom
-                        .sha256
-                        .bytes()
-                        .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
-                if !hex {
-                    return Err(FileError::damaged(format!("{path}.sha256")));
-                }
-            }
-        }
         Ok(())
     }
 }
@@ -378,13 +335,12 @@ mod tests {
     }
 
     #[test]
-    fn version_two_files_keep_their_tool_and_requirements() {
+    fn version_two_files_keep_their_tool() {
         let mut value = file(json!(2));
         value["tool"] = json!({
             "title": "Make AVIF",
             "pinned": [{ "node": "convert", "setting": "avif", "label": "AVIF quality" }],
         });
-        value["requires"] = json!({ "customNodes": [] });
         let valid = PipelineFile::import(&value.to_string()).unwrap();
         let tool = valid.file.tool.as_ref().unwrap();
         assert_eq!(tool.title, "Make AVIF");
@@ -450,9 +406,6 @@ mod tests {
         let mut null_tool = file(json!(2));
         null_tool["tool"] = Value::Null;
         assert_eq!(code(&null_tool), FileErrorCode::Damaged);
-        let mut bad_hash = file(json!(2));
-        bad_hash["requires"] = json!({ "customNodes": [{ "id": "blur", "sha256": "ABC" }] });
-        assert_eq!(code(&bad_hash), FileErrorCode::Damaged);
     }
 
     #[test]

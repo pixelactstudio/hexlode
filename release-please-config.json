@@ -12,13 +12,6 @@
       "include-component-in-tag": false,
       "changelog-path": "CHANGELOG.md"
     },
-    "apps/api": {
-      "release-type": "node",
-      "package-name": "@hexlode/api",
-      "component": "api",
-      "initial-version": "0.1.0",
-      "changelog-path": "CHANGELOG.md"
-    },
     "packages/format": {
       "release-type": "node",
       "package-name": "@hexlode/format",

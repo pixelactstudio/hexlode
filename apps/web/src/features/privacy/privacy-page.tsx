@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { PROSE_WIDTH, REPOSITORY_URL } from "#/features/app-shell/constants";
 import { IconTile, type Tone } from "#/features/app-shell/icon-tile";
 import { PageColumn } from "#/features/app-shell/page-column";
-import { PRIVACY_UPDATED, STORED_IN_BROWSER, WITH_THE_API } from "#/features/privacy/constants";
+import { PRIVACY_UPDATED, STORED_IN_BROWSER } from "#/features/privacy/constants";
 import { EVENTS } from "#/features/usage/events";
 
 const SUMMARY: {
@@ -97,26 +97,6 @@ export function PrivacyPage() {
           </Paragraph>
           <List hasDividers>
             {STORED_IN_BROWSER.map((item) => (
-              <ListItem
-                key={item.label}
-                label={item.label}
-                description={
-                  <Text type="supporting" color="secondary">
-                    {item.description}
-                  </Text>
-                }
-              />
-            ))}
-          </List>
-        </Section>
-
-        <Section title="When this site is connected to a Hexlode API">
-          <Paragraph>
-            Some sites run Hexlode with an API for accounts, the Hub and Describe. You can use every tool and the Studio
-            without it. When you use these features, this is what the API keeps or receives.
-          </Paragraph>
-          <List hasDividers>
-            {WITH_THE_API.map((item) => (
               <ListItem
                 key={item.label}
                 label={item.label}

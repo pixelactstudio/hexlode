@@ -2,10 +2,10 @@
  * The .hexlode pipeline file: versioned JSON. Every published version stays readable; import
  * migrates older versions one step at a time.
  */
-import { isCustomNodeType, NODE_CATALOGUE } from "./catalogue/index.ts";
-import { CUSTOM_NODE_TYPE_PREFIX, PIPELINE_FILE_FORMAT, PIPELINE_FILE_VERSION } from "./constants.ts";
+import { NODE_CATALOGUE } from "./catalogue/index.ts";
+import { PIPELINE_FILE_FORMAT, PIPELINE_FILE_VERSION } from "./constants.ts";
 import { topologicalOrder } from "./graph.ts";
-import type { NamedPipeline, NodeCatalogue, Pipeline, PipelineRequirements, PipelineTool } from "./types.ts";
+import type { NamedPipeline, NodeCatalogue, Pipeline, PipelineTool } from "./types.ts";
 import { pipelineFileSchema } from "./validators.ts";
 
 /** Why a pipeline file or link was refused, for code that reacts to a kind of refusal. */
@@ -22,7 +22,6 @@ export type PipelineFileErrorCode =
   | "missing_node"
   | "unknown_port"
   | "loop"
-  | "unlisted_custom_node"
   | "invalid_pin"
   | "link_empty"
   | "link_damaged"
@@ -48,7 +47,7 @@ export const MIGRATIONS: Record<number, Migration> = {
 };
 
 /** The pipeline file as plain data, before it is written as text. */
-export function pipelineFileData({ name, pipeline, tool, requires }: NamedPipeline) {
+export function pipelineFileData({ name, pipeline, tool }: NamedPipeline) {
   return {
     format: PIPELINE_FILE_FORMAT,
     version: PIPELINE_FILE_VERSION,
@@ -63,9 +62,6 @@ export function pipelineFileData({ name, pipeline, tool, requires }: NamedPipeli
       })),
     },
     ...(tool === undefined ? {} : { tool: toolData(tool, pipeline) }),
-    ...(requires === undefined
-      ? {}
-      : { requires: { customNodes: requires.customNodes.map(({ id, sha256 }) => ({ id, sha256 })) } }),
   };
 }
 
@@ -133,23 +129,7 @@ export function validatePipeline(pipeline: Pipeline, catalogue: NodeCatalogue = 
   }
 }
 
-/** Every custom node the pipeline uses must be listed in `requires`, which names its module. */
-export function validateRequirements(pipeline: Pipeline, requires: PipelineRequirements | undefined) {
-  const listed = new Set(requires?.customNodes.map((node) => `${CUSTOM_NODE_TYPE_PREFIX}${node.sha256}`));
-  for (const node of pipeline.nodes) {
-    if (isCustomNodeType(node.type) && !listed.has(node.type)) {
-      throw new PipelineFileError(
-        "This pipeline uses a custom node it does not list, so it cannot say where to get it.",
-        "unlisted_custom_node",
-      );
-    }
-  }
-}
-
-/**
- * Every pinned setting names a node of the pipeline and a setting that node has, once. A built-in
- * node's settings are the keys of its defaults; a custom node's are the keys its settings hold.
- */
+/** Every pinned setting names a node of the pipeline and a setting that node has, once. */
 export function validateTool(pipeline: Pipeline, tool: PipelineTool, catalogue: NodeCatalogue = NODE_CATALOGUE) {
   const nodes = new Map(pipeline.nodes.map((node) => [node.id, node]));
   const seen = new Set<string>();
@@ -158,7 +138,7 @@ export function validateTool(pipeline: Pipeline, tool: PipelineTool, catalogue: 
     if (!node) {
       throw new PipelineFileError("The tool pins a setting of a node the pipeline does not have.", "invalid_pin");
     }
-    const keys = isCustomNodeType(node.type) ? node.settings : catalogue.get(node.type)?.defaults;
+    const keys = catalogue.get(node.type)?.defaults;
     if (!keys || !Object.hasOwn(keys, pin.setting)) {
       const label = catalogue.get(node.type)?.label ?? "a node";
       throw new PipelineFileError(`The tool pins a setting ${label} does not have.`, "invalid_pin");
@@ -171,9 +151,8 @@ export function validateTool(pipeline: Pipeline, tool: PipelineTool, catalogue: 
   }
 }
 
-/** Checks everything a file carries: the pipeline, the custom nodes it lists and its tool. */
+/** Checks everything a file carries: the pipeline and its tool. */
 export function validateNamedPipeline(named: NamedPipeline, catalogue: NodeCatalogue = NODE_CATALOGUE) {
-  validateRequirements(named.pipeline, named.requires);
   validatePipeline(named.pipeline, catalogue);
   if (named.tool) validateTool(named.pipeline, named.tool, catalogue);
 }
@@ -216,13 +195,8 @@ export function importPipelineFile(
   }
   const parsed = pipelineFileSchema.safeParse(file);
   if (!parsed.success) throw new PipelineFileError("This .hexlode file is damaged.", "damaged");
-  const { name, pipeline, tool, requires } = parsed.data;
-  const named: NamedPipeline = {
-    name,
-    pipeline,
-    ...(tool === undefined ? {} : { tool }),
-    ...(requires === undefined ? {} : { requires }),
-  };
+  const { name, pipeline, tool } = parsed.data;
+  const named: NamedPipeline = { name, pipeline, ...(tool === undefined ? {} : { tool }) };
   validateNamedPipeline(named, catalogue);
   return named;
 }

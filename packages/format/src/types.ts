@@ -56,25 +56,11 @@ export interface PipelineTool {
   pinned: PinnedSetting[];
 }
 
-/** A WebAssembly module the pipeline runs as node type `custom:<sha256>`. */
-export interface CustomNodeRequirement {
-  /** Where the module is published, such as its Hub name. */
-  id: string;
-  /** SHA-256 of the module's bytes, in lowercase hex. */
-  sha256: string;
-}
-
-/** What a pipeline needs besides the built-in nodes. */
-export interface PipelineRequirements {
-  customNodes: CustomNodeRequirement[];
-}
-
 /** A pipeline with the name it is saved and shared under, and what its file carries besides. */
 export interface NamedPipeline {
   name: string;
   pipeline: Pipeline;
   tool?: PipelineTool;
-  requires?: PipelineRequirements;
 }
 
 export type NodeCategory = "input" | "size" | "colour" | "overlay" | "metadata" | "output";

@@ -463,21 +463,15 @@ describe("nudging nodes", () => {
     expect(store.getState().canRedo).toBe(true);
   });
 
-  it("keeps the tool and custom nodes it was loaded with while the pipeline changes", () => {
+  it("keeps the tool it was loaded with while the pipeline changes", () => {
     const store = createStudioStore(productRegistry);
     const template = TEMPLATES.find((candidate) => candidate.id === "blank");
     if (!template) throw new Error("missing template");
     const tool = { title: "Blank tool", pinned: [] };
-    const requires = { customNodes: [{ id: "@someone/glow@1.0.0", sha256: "e".repeat(64) }] };
-    store.load({ name: "With tool", pipeline: template.pipeline, tool, requires });
+    store.load({ name: "With tool", pipeline: template.pipeline, tool });
     store.addNode("resize", at);
     store.rename("Renamed");
-    expect(store.named()).toEqual({
-      name: "Renamed",
-      pipeline: store.getState().pipeline,
-      tool,
-      requires,
-    });
+    expect(store.named()).toEqual({ name: "Renamed", pipeline: store.getState().pipeline, tool });
     store.load({ name: "Plain", pipeline: template.pipeline });
     expect(store.named()).toEqual({ name: "Plain", pipeline: template.pipeline });
   });

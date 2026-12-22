@@ -1,12 +1,12 @@
 //! Checks a pipeline's graph against the catalogue, in the browser's order (`validatePipeline`):
 //! node types, settings, the single Files node, unique ids, connection ends and ports, loops,
-//! then the version 2 fields.
+//! then the tool's pinned settings.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use serde_json::Value;
 
-use crate::catalogue::{NodeSettings, NodeSettingsError, custom_sha256, node_info};
+use crate::catalogue::{NodeSettings, NodeSettingsError, node_info};
 use crate::error::{FileError, FileErrorCode};
 use crate::file::{Pipeline, PipelineFile};
 
@@ -41,24 +41,9 @@ impl ValidPipeline {
 /// Checks a structurally sound pipeline file against the catalogue.
 pub fn validate(file: PipelineFile) -> Result<ValidPipeline, FileError> {
     let pipeline = &file.pipeline;
-    let required: HashSet<&str> = file
-        .requires
-        .iter()
-        .flat_map(|requires| {
-            requires
-                .custom_nodes
-                .iter()
-                .map(|custom| custom.sha256.as_str())
-        })
-        .collect();
-    let known = |node_type: &str| match custom_sha256(node_type) {
-        Some(hash) => required.contains(hash),
-        None => node_info(node_type).is_some(),
-    };
-
     let mut missing: Vec<&str> = Vec::new();
     for node in &pipeline.nodes {
-        if !known(&node.node_type) && !missing.contains(&node.node_type.as_str()) {
+        if node_info(&node.node_type).is_none() && !missing.contains(&node.node_type.as_str()) {
             missing.push(&node.node_type);
         }
     }
@@ -263,25 +248,6 @@ mod tests {
             error.message,
             "This pipeline uses nodes this version of Hexlode does not have: sparkle, glitter."
         );
-    }
-
-    #[test]
-    fn custom_nodes_must_be_required() {
-        let hash = "b".repeat(64);
-        let custom = node("blur", &format!("custom:{hash}"), json!({ "radius": 2 }));
-        assert_eq!(
-            code(vec![custom.clone()], vec![]),
-            FileErrorCode::UnknownNodes
-        );
-        let text = json!({
-            "format": "hexlode-pipeline",
-            "version": 2,
-            "name": "Custom",
-            "pipeline": { "nodes": [custom], "connections": [] },
-            "requires": { "customNodes": [{ "id": "blur", "sha256": hash }] },
-        })
-        .to_string();
-        assert!(PipelineFile::import(&text).is_ok());
     }
 
     #[test]

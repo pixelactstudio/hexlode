@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { jsquashCodecs } from "@hexlode/core/codecs";
 import { inspectImageHeader } from "@hexlode/core/image-input";
 import { chain, fixtureBytes } from "@hexlode/core/testing";
-import { exportPipelineFile, type Pipeline } from "@hexlode/format";
+import { exportPipelineFile } from "@hexlode/format";
 
 import { ERROR_EVENT, INLINE_PIPELINE_TYPE, PROCESSED_EVENT } from "#/constants";
 import { type DropErrorDetail, type DropProcessedDetail, HexlodeDropElement } from "#/index";
@@ -12,7 +12,6 @@ import { type DropErrorDetail, type DropProcessedDetail, HexlodeDropElement } fr
 const WIDTH = 24;
 /** Smaller than the photo fixture, which is 666 bytes. */
 const MAX_FILE_SIZE = "512";
-const CUSTOM_SHA256 = "a".repeat(64);
 
 /** Resize to WIDTH pixels wide, then Convert to WebP. */
 const RESIZE_TO_WEBP = exportPipelineFile({
@@ -184,17 +183,11 @@ describe("<hexlode-drop>", () => {
     expect((await error).detail.code).toBe("pipeline_invalid");
   });
 
-  it("refuses pipelines with custom nodes", async () => {
-    const pipeline: Pipeline = chain([`custom:${CUSTOM_SHA256}`, {}]);
-    const file = exportPipelineFile({
-      name: "Custom",
-      pipeline,
-      requires: { customNodes: [{ id: "example/invert", sha256: CUSTOM_SHA256 }] },
-    });
+  it("refuses pipelines with node types Hexlode does not have", async () => {
     const error = nextEvent<DropErrorDetail>(document.body, ERROR_EVENT);
 
-    mount(file, { name: "photos" });
+    mount(exportPipelineFile({ name: "Unknown", pipeline: chain(["sparkle", {}]) }), { name: "photos" });
 
-    expect((await error).detail.code).toBe("custom_nodes_unsupported");
+    expect((await error).detail.code).toBe("pipeline_invalid");
   });
 });

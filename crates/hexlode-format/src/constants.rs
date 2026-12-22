@@ -29,10 +29,6 @@ pub const MAX_TOOL_TITLE_LENGTH: usize = 80;
 pub const MAX_TOOL_DESCRIPTION_LENGTH: usize = 500;
 /// The most settings a tool may pin.
 pub const MAX_PINNED_SETTINGS: usize = 32;
-/// The most custom nodes a pipeline may require.
-pub const MAX_CUSTOM_NODES: usize = 64;
-/// The prefix of a custom node's type, followed by the SHA-256 of its module in lowercase hex.
-pub const CUSTOM_NODE_PREFIX: &str = "custom:";
 
 /// Where a pipeline link opens: the shared pipeline tool page.
 pub const PIPELINE_LINK_PATH: &str = "/tools/shared";

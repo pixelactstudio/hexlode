@@ -20,5 +20,5 @@ hosts.
 
 - The keys are named `VITE_*` for compatibility with `.env.local`, although the server now reads
   them at runtime. Only public values may use these names, because they reach the browser.
-- Later services, such as the database or a worker, get their settings the same way: environment
+- Later services get their settings the same way: environment
   variables on the container. A worker can run from the same image with a different command.

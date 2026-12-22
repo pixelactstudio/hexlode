@@ -1,8 +1,9 @@
 # Hexlode
 
-Hexlode is a browser-local image-processing app with quick tools and a node-based Studio. Version 4
-turns it into a platform: a pnpm and Turbo monorepo with the web app, an API, shared packages and a
-native engine in Rust.
+Hexlode is a helper website for images: quick tools and a node-based Studio that run in the browser.
+The same pipelines also run in other websites and from the `hexlode` command. It is not a platform:
+it has no accounts, no API and no database (ADR 0031). The repository is a pnpm and Turbo monorepo
+with the web app, shared packages and a native engine in Rust.
 
 ## Before product or architecture work
 
@@ -11,8 +12,8 @@ native engine in Rust.
   Work only on the active phase unless the user asks otherwise.
 - `CONTEXT.md` is the glossary. Use its terms in code, UI text and docs.
 - `docs/adr/` records decisions with their reasons. Read the matching ADR before changing the
-  engine, codecs, storage, analytics, the pipeline file format, the API, custom nodes, the workspace
-  layout or the toolchain.
+  engine, codecs, storage, analytics, the pipeline file format, the workspace layout or the
+  toolchain.
 
 When the user changes a decision, update the document that owns it in the same change.
 
@@ -20,10 +21,8 @@ When the user changes a decision, update the document that owns it in the same c
 
 - `apps/web` (`@hexlode/web`): the TanStack Start app (React 19, Vite+, Nitro), React Flow, Astryx
   with Tailwind, Motion, and PostHog for analytics, error tracking and logs. It runs the browser
-  engine from `@hexlode/core` and `@hexlode/host-browser`.
-- `apps/api` (`@hexlode/api`): Hono on Bun, with Better Auth (`@hexlode/auth`) and Drizzle on
-  Postgres (`@hexlode/database`), reporting errors and logs to PostHog. Its routes are zod schemas
-  in `@hexlode/api-contract`. Both servers report through `@hexlode/server-reports` (ADR 0030).
+  engine from `@hexlode/core` and `@hexlode/host-browser`. Its server reports errors and logs through
+  `@hexlode/server-reports` (ADR 0030).
 - `apps/action`: the GitHub Action, shell scripts that download a released `hexlode` binary, check
   it and run a pipeline.
 - `packages/*`: shared libraries (`@hexlode/<name>`), exported as TypeScript source from
@@ -32,8 +31,8 @@ When the user changes a decision, update the document that owns it in the same c
   project helpers. `crates/*`: the Rust workspace, the native engine and the `hexlode` command.
 - Import boundaries live in the root `vite.config.ts` and lint enforces them: packages never import
   an app, `@hexlode/format` imports no other workspace, `@hexlode/core` imports only
-  `@hexlode/format` and no React, and client code never imports server packages, including
-  `@hexlode/server-reports` and posthog-node.
+  `@hexlode/format` and no React, and client code never imports `@hexlode/server-reports` or
+  posthog-node.
 
 ## Checks run only in CI
 
@@ -50,11 +49,9 @@ CI.
 ## Code
 
 - Each workspace imports its own `src/` with the `#/` prefix, mapped in its `package.json`
-  `imports`, except the ones the API runs in Bun: `apps/api`, `packages/api-contract`,
-  `packages/auth`, `packages/core`, `packages/database`, `packages/format`, `packages/server-reports`
-  and `packages/testing`, which import their own files by relative path (ADR 0022);
-  `packages/core` and `packages/format` write the `.ts` extension, since Node also loads them
-  unbundled. Other workspaces are imported by package name.
+  `imports`, except `packages/core`, `packages/format` and `packages/server-reports`, which import
+  their own files by relative path; `packages/core` and `packages/format` write the `.ts` extension,
+  since Node also loads them unbundled. Other workspaces are imported by package name.
 - Leave out what cannot be finished, and say so: no TODOs, stubs that pretend to work or
   commented-out code.
 - Validate every input at the boundary (zod in TypeScript, serde plus explicit checks in Rust) and
@@ -86,7 +83,7 @@ CI.
   `apps/web/src/features/seo/constants.ts` or the template in
   `apps/web/src/features/seo/share-card.tsx`; the web app's `seo:build` script renders them
   (ADR 0010). A new indexable page gets an entry in `SEO_PAGES` and uses `pageHead` in its route.
-- Keep secrets in `apps/web/.env.local`, `apps/api/.env` or the root `.env` for `compose.yaml`.
+- Keep secrets in `apps/web/.env.local` or the root `.env` for `compose.yaml`.
   Every `.env.example` holds placeholders only.
 
 ## Tests
@@ -96,8 +93,7 @@ CI.
 - Assert on real output: decode the produced file and check format, dimensions, pixels and
   metadata.
 - Put tests in a `__tests__/` folder beside the code they cover. The suffix picks the project:
-  `.test.ts` in Node, `.browser.test.ts` in real browsers, `.integration.test.ts` against services,
-  `.e2e.test.ts` against a production build.
+  `.test.ts` in Node, `.browser.test.ts` in real browsers, `.e2e.test.ts` against a production build.
 - Import test APIs from `vite-plus/test` and browser-mode APIs from `vite-plus/test/browser`.
 - Add every new node to the node pair matrix, and a node the native engine runs to a conformance
   case in `packages/conformance/cases/`.

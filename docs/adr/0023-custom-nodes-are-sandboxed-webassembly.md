@@ -1,5 +1,7 @@
 # Custom nodes are sandboxed WebAssembly
 
+> Superseded (2026-12-22) by [ADR 0031](./0031-a-helper-website-not-a-platform.md): custom nodes were removed.
+
 A custom node is a WebAssembly module with no imports that turns one image into another through
 custom node ABI version 1. A pipeline names it as node type `custom:<sha256>` and lists the module
 under `requires`. The browser engine, the native engine and the API check modules with the same

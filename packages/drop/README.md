@@ -60,8 +60,6 @@ The pipeline can also be written inline as a `.hexlode` file:
 2. Share it as a link and put the link in `pipeline`, or export the `.hexlode` file and serve it
    from your site (or put its contents in the inline script).
 
-Custom nodes are not supported yet.
-
 ## Attributes
 
 | Attribute       | Meaning                                                                                      |

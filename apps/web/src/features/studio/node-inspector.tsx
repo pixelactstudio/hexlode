@@ -9,15 +9,13 @@ import { Heading, Text } from "@astryxdesign/core/Text";
 import { Download, SquareSplitHorizontal, Trash2, X } from "lucide-react";
 
 import { IconTile } from "#/features/app-shell/icon-tile";
-import { type CustomNodeManifest, describeTypes, type PipelineNode, type PipelineTool } from "@hexlode/format";
+import { describeTypes, type PipelineNode, type PipelineTool } from "@hexlode/format";
 import type { NodeRegistry } from "@hexlode/core/engine";
 import { FORMAT_NAMES } from "@hexlode/core/images";
-import { customNodeHash } from "#/features/custom-nodes/registry";
 import { FileDrop } from "#/features/runs/file-drop";
 import { downloadDelivery, type RunControllerState } from "#/features/runs/run-controller";
 import type { NodeStats } from "#/features/runs/run-stats";
 import { SourceList } from "#/features/runs/source-list";
-import { CustomNodeSettings } from "#/features/studio/custom-node-settings";
 import { NODE_TYPES_WITH_SETTINGS, NodeSettings } from "#/features/studio/node-settings";
 import { iconOf, toneOf } from "#/features/studio/node-ui";
 import { pinnableSettings } from "#/features/pipeline-tools/pins";
@@ -187,7 +185,6 @@ export function NodeInspector({
   run,
   previews,
   tool,
-  customNodes,
   onClose,
 }: {
   session: StudioSession;
@@ -197,8 +194,6 @@ export function NodeInspector({
   previews: PreviewState;
   /** The pipeline's tool, for the pins beside the node's settings. */
   tool: PipelineTool | undefined;
-  /** The manifests of the custom nodes the Studio knows, by SHA-256. */
-  customNodes: Readonly<Record<string, CustomNodeManifest>>;
   onClose: () => void;
 }) {
   const definition = registry.get(node.type);
@@ -219,7 +214,6 @@ export function NodeInspector({
   const delivery = run.stats.deliveries[node.id];
   const icon = iconOf(node.type);
   const hasSettings = NODE_TYPES_WITH_SETTINGS.has(node.type);
-  const customHash = customNodeHash(node.type);
 
   return (
     <VStack gap={0}>
@@ -259,17 +253,6 @@ export function NodeInspector({
       {node.type === "files" ? (
         <Section title="Images">
           <FilesPanel session={session} run={run} />
-        </Section>
-      ) : customHash ? (
-        <Section title="Settings">
-          <CustomNodeSettings
-            sha256={customHash}
-            manifest={customNodes[customHash]}
-            error={previews.customNodeErrors[customHash]}
-            settings={node.settings}
-            onChange={(changes) => session.store.updateSettings(node.id, changes)}
-            isDisabled={run.running}
-          />
         </Section>
       ) : hasSettings ? (
         <Section title="Settings">

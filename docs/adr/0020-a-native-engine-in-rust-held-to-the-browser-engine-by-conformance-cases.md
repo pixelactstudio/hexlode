@@ -28,8 +28,8 @@ the browser registry the same way.
 
 ## Why
 
-- **Native runs need native speed and access.** The CLI, the GitHub Action, `hexlode watch` and the
-  runs API process folders of large images on machines without a browser. A Rust engine runs on
+- **Native runs need native speed and access.** The CLI, the GitHub Action and `hexlode watch`
+  process folders of large images on machines without a browser. A Rust engine runs on
   every core with a bounded memory budget and writes straight to disk.
 - **Two engines drift unless something checks them.** Hand-ported semantics are easy to get subtly
   wrong: an item that skips instead of failing, a name that resolves differently, a warning that
@@ -52,6 +52,5 @@ the browser registry the same way.
   failing nodes and only the native runner compares failure codes.
 - Rust tests follow Cargo's layout instead of the repository's `__tests__/` folders: unit tests in
   a `#[cfg(test)]` module at the end of each file, integration tests in each crate's `tests/`.
-- The engine, the CLI and the Node-API binding need Rust 1.98 because the codecs' AVIF decoder
-  (avif-decode 3) does, and the WebAssembly host for custom nodes (wasmtime 48) needs 1.95;
+- The engine and the CLI need Rust 1.98 because the codecs' AVIF decoder (avif-decode 3) does;
   `hexlode-format` alone builds with 1.85.
