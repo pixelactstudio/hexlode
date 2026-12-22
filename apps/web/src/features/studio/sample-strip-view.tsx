@@ -48,7 +48,7 @@ function StripImage({ source, isSample, onPick }: { source: SourceItem; isSample
   return (
     <span
       className={[
-        "absolute top-0 block rounded-md ring-offset-2 ring-offset-surface",
+        "absolute top-0 flex rounded-md ring-offset-2 ring-offset-surface",
         isSample ? "ring-2 ring-accent" : "",
       ].join(" ")}
       style={{ left: source.index * STRIP_ITEM_SIZE }}

@@ -4,17 +4,9 @@ import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { pixel, proportional, Table } from "@astryxdesign/core/Table";
 import { Text } from "@astryxdesign/core/Text";
 
+import { RESULT_STATUS } from "#/features/runs/result-status";
 import type { ResultRow } from "#/features/runs/run-results";
 import { formatBytes, formatChange } from "#/lib/format";
-
-const STATUS = {
-  waiting: { dot: "neutral", label: "Waiting" },
-  running: { dot: "accent", label: "Working" },
-  done: { dot: "success", label: "Done" },
-  skipped: { dot: "warning", label: "Skipped" },
-  failed: { dot: "error", label: "Failed" },
-  refused: { dot: "error", label: "Refused" },
-} as const;
 
 export function ResultsTable({ rows }: { rows: ResultRow[] }) {
   return (
@@ -85,11 +77,11 @@ export function ResultsTable({ rows }: { rows: ResultRow[] }) {
           renderCell: (row) => (
             <HStack gap={2} vAlign="center">
               <StatusDot
-                variant={STATUS[row.status].dot}
-                label={STATUS[row.status].label}
+                variant={RESULT_STATUS[row.status].dot}
+                label={RESULT_STATUS[row.status].label}
                 isPulsing={row.status === "running"}
               />
-              <Text type="body">{STATUS[row.status].label}</Text>
+              <Text type="body">{RESULT_STATUS[row.status].label}</Text>
             </HStack>
           ),
         },

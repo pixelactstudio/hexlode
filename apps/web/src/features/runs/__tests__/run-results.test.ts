@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { SourceItem } from "@hexlode/core/engine";
 import type { RunControllerState } from "#/features/runs/run-controller";
-import { chooseResults, outputResults, resultCounts } from "#/features/runs/run-results";
+import { chooseResults, outputResults, resultCounts, sizeOutcome } from "#/features/runs/run-results";
 import { createRunStats } from "#/features/runs/run-stats";
 
 function source(index: number, key: string, size: number): SourceItem {
@@ -142,5 +142,20 @@ describe("output results", () => {
       before: 1000,
       after: 500,
     });
+  });
+});
+
+describe("the size outcome of a run", () => {
+  it("says how much smaller or larger the images got", () => {
+    expect(sizeOutcome(1000, 160)).toBe("84% smaller");
+    expect(sizeOutcome(1000, 1120)).toBe("12% larger");
+    expect(sizeOutcome(1000, 25_000)).toBe("2,400% larger");
+    expect(sizeOutcome(1000, 1001)).toBe("About the same size");
+  });
+
+  it("never claims that nothing is left, and says nothing when nothing was saved", () => {
+    expect(sizeOutcome(1_000_000, 1)).toBe("99% smaller");
+    expect(sizeOutcome(1000, 0)).toBeNull();
+    expect(sizeOutcome(0, 10)).toBeNull();
   });
 });

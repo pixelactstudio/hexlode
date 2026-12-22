@@ -116,6 +116,8 @@ function ConvertPanel({ value, onChange, isDisabled }: PanelProps<ConvertToolSet
           label="Format"
           value={value.format}
           layout="fill"
+          // Six formats fit a phone only with less room around each.
+          className="max-sm:[&_.astryx-segmented-control-item]:px-1"
           onChange={(next) => onChange({ ...value, format: next as TargetFormat })}
           isDisabled={isDisabled}
         >

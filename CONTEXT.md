@@ -129,6 +129,11 @@ _Avoid_: gather node, aggregate node, merge node
 A node's stored results from its last run, reused when nothing upstream changed.
 _Avoid_: intermediate, snapshot
 
+**Image tray**:
+The images the user is working on, kept while the tab is open so they follow from the home page into
+a tool or the Studio and from one tool to the next.
+_Avoid_: clipboard, upload queue, basket
+
 **Sample image**:
 The image the Studio uses to render live previews on nodes, picked from the sample strip under
 the canvas.
@@ -138,6 +143,11 @@ _Avoid_: preview image, test image
 The panel below the Studio canvas that shows the selected node's output on the sample image at full
 preview size, alone, compared with a split, or as a diff.
 _Avoid_: lightbox, preview pane, inspector preview
+
+**Run dock**:
+The bar that floats over the bottom of the Studio's canvas and holds what a run needs: adding images,
+the estimate, Run, progress, Cancel and Download.
+_Avoid_: toolbar, control bar, player
 
 **Results drawer**:
 The panel under the Studio's canvas that lists what each Output node saved after a run.

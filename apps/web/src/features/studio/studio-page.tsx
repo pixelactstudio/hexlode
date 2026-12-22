@@ -3,6 +3,7 @@ import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Center } from "@astryxdesign/core/Center";
 import { Divider } from "@astryxdesign/core/Divider";
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
@@ -12,14 +13,12 @@ import { MoreMenu } from "@astryxdesign/core/MoreMenu";
 import { Popover } from "@astryxdesign/core/Popover";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
-import { Text } from "@astryxdesign/core/Text";
 import { useToast } from "@astryxdesign/core/Toast";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactFlowInstance, ReactFlowProvider, useReactFlow } from "@xyflow/react";
-import { CircleHelp, Download, Link2, Play, Plus, Redo2, Save, Settings, Undo2 } from "lucide-react";
+import { CircleHelp, Link2, Redo2, Save, Settings, Undo2 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { describeEstimate } from "@hexlode/core/engine";
 import type { FolderTarget } from "@hexlode/host-browser";
 import { pickOutputFolder } from "#/features/image-input/folder";
 import { productRegistry } from "@hexlode/core/nodes";
@@ -38,8 +37,7 @@ import type { SavedPipeline } from "#/features/pipelines/types";
 import { QUICK_TOOL_GROUPS } from "#/features/quick-tools/tool-ui";
 import { QUICK_TOOL_DEFINITIONS } from "#/features/quick-tools/tools";
 import { EngineGate } from "#/features/runs/engine-unavailable";
-import { downloadDelivery } from "#/features/runs/run-controller";
-import { useController, useRunState } from "#/features/runs/use-run-controller";
+import { useController, useImageTray, useRunState } from "#/features/runs/use-run-controller";
 import {
   DRAFT_SAVE_DELAY_MS,
   FIT_VIEW,
@@ -68,7 +66,6 @@ import { track } from "#/features/usage/usage";
 import { usePageView } from "#/features/usage/use-page-view";
 import { useHydrated } from "#/lib/browser-value";
 import { downloadBlob } from "#/lib/download";
-import { formatCount } from "#/lib/format";
 
 const registry = productRegistry;
 const NO_PIPELINES: never[] = [];
@@ -311,9 +308,10 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
     };
   }, [store, runs, flow, session]);
 
+  const hasResults = !run.running && Object.keys(run.stats.deliveries).length > 0;
+  const showsResults = hasResults && resultsOpen && !viewerOpen;
   const selected = studio.pipeline.nodes.find((node) => node.id === studio.selectedNodeId);
   const hasFiles = studio.pipeline.nodes.some((node) => node.type === "files");
-  const hasOutput = studio.pipeline.nodes.some((node) => node.type === "output");
   // Drop cannot run every pipeline; the menu says why instead of copying a snippet that fails.
   const notEmbeddable = embedProblem(studio);
 
@@ -411,29 +409,28 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
     }
   };
 
-  const estimate = run.estimate;
-  const imageCount = `${formatCount(run.sources.length)} image${run.sources.length === 1 ? "" : "s"}`;
-  const status = run.running
-    ? `Running · ${formatCount(run.stats.finishedItems)} of ${formatCount(run.sources.length)}`
-    : run.sources.length === 0
-      ? "No images yet"
-      : estimate
-        ? `${imageCount} · ${describeEstimate(estimate)}`
-        : imageCount;
-  const downloads = Object.values(run.stats.deliveries).filter((delivery) => delivery.archive);
-  const runBlocker =
-    run.sources.length === 0
-      ? "Add images first: drop them on the canvas."
-      : !hasOutput
-        ? "Add an Output node first, or nothing is saved."
-        : undefined;
-
   const header = (
     <LayoutHeader hasDivider padding={0}>
       <HStack gap={3} paddingInline={3} paddingBlock={2} vAlign="center" hAlign="between">
         <HStack gap={1} vAlign="center">
+          <MoreMenu
+            label="Pipeline menu"
+            size="sm"
+            items={[
+              { label: "New pipeline…", onClick: startNew },
+              { label: "Open saved pipeline…", onClick: () => setDialog("open") },
+              { label: "Save pipeline…", onClick: () => setDialog("save") },
+              { type: "divider" },
+              { label: "Import .hexlode file…", onClick: () => importInput.current?.click() },
+              { label: "Export .hexlode file", onClick: exportFile },
+              { type: "divider" },
+              { label: "Autopilot…", onClick: () => void navigate({ to: "/autopilot" }) },
+            ]}
+          />
           <PipelineName name={studio.name} onRename={(name) => store.rename(name)} />
-          <Divider orientation="vertical" />
+          {studio.dirty ? <StatusDot variant="warning" label="Unsaved changes" tooltip="Unsaved changes" /> : null}
+        </HStack>
+        <HStack gap={1} vAlign="center">
           <IconButton
             label="Undo"
             tooltip="Undo"
@@ -452,71 +449,6 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
             onClick={() => store.redo()}
             isDisabled={!studio.canRedo}
           />
-          <IconButton
-            label="New pipeline"
-            tooltip="New pipeline"
-            icon={<Plus size={16} />}
-            variant="ghost"
-            size="sm"
-            onClick={startNew}
-          />
-          <IconButton
-            label="Save pipeline"
-            tooltip={studio.dirty || !studio.savedId ? "Save pipeline" : "Saved in this browser"}
-            icon={<Save size={16} />}
-            variant="ghost"
-            size="sm"
-            onClick={() => setDialog("save")}
-          />
-          <IconButton
-            label="Copy pipeline link"
-            tooltip="Copy a link that opens this pipeline as a tool"
-            icon={<Link2 size={16} />}
-            variant="ghost"
-            size="sm"
-            onClick={() => void share(store.named())}
-          />
-          {studio.dirty ? <StatusDot variant="warning" label="Unsaved changes" tooltip="Unsaved changes" /> : null}
-          <MoreMenu
-            label="Pipeline menu"
-            size="sm"
-            items={[
-              { label: "New pipeline…", onClick: startNew },
-              { label: "Open saved pipeline…", onClick: () => setDialog("open") },
-              { type: "divider" },
-              { label: "Import .hexlode file…", onClick: () => importInput.current?.click() },
-              { label: "Export .hexlode file", onClick: exportFile },
-              {
-                label: "Copy pipeline link",
-                onClick: () => void share(store.named()),
-              },
-              { type: "divider" },
-              { label: "Tool page…", onClick: () => setDialog("tool") },
-              { label: "Share as a tool", onClick: shareAsTool },
-              notEmbeddable
-                ? { label: notEmbeddable.label, isDisabled: true }
-                : { label: "Embed on a website", onClick: () => void embed(store.named()) },
-              ...(studio.savedId
-                ? [
-                    {
-                      label: "Open as pipeline tool",
-                      onClick: () =>
-                        void navigate({
-                          to: "/tools/$pipelineId",
-                          params: { pipelineId: studio.savedId as string },
-                        }),
-                    },
-                  ]
-                : []),
-              { type: "divider" },
-              { label: "Autopilot…", onClick: () => void navigate({ to: "/autopilot" }) },
-            ]}
-          />
-        </HStack>
-        <HStack gap={1} vAlign="center">
-          <Text type="supporting" maxLines={1}>
-            {status}
-          </Text>
           <Divider orientation="vertical" />
           <Popover
             content={<StudioHelp />}
@@ -543,29 +475,41 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
             size="sm"
             onClick={() => setDialog("settings")}
           />
-          {!run.running && downloads.length > 0 ? (
-            <Button
-              label={downloads.length === 1 ? "Download" : `Download ${downloads.length} ZIPs`}
-              size="sm"
-              icon={<Icon icon={Download} size="sm" />}
-              onClick={() => {
-                for (const delivery of downloads) downloadDelivery(delivery, "studio");
-              }}
-            />
-          ) : null}
-          {run.running ? (
-            <Button label="Cancel" size="sm" variant="secondary" onClick={() => runs.cancel()} />
-          ) : (
-            <Button
-              label="Run"
-              size="sm"
-              icon={<Icon icon={Play} size="sm" />}
-              variant="primary"
-              tooltip={runBlocker}
-              isDisabled={runBlocker !== undefined || run.preparing}
-              clickAction={start}
-            />
-          )}
+          <Divider orientation="vertical" />
+          <Button
+            label="Save"
+            size="sm"
+            variant="ghost"
+            icon={<Icon icon={Save} size="sm" />}
+            tooltip={studio.dirty || !studio.savedId ? "Save in this browser" : "Saved in this browser"}
+            onClick={() => setDialog("save")}
+          />
+          <DropdownMenu
+            button={{ label: "Share", size: "sm", variant: "secondary", icon: <Icon icon={Link2} size="sm" /> }}
+            menuWidth={240}
+            placement="below"
+            items={[
+              { label: "Copy pipeline link", onClick: () => void share(store.named()) },
+              { label: "Share as a tool", onClick: shareAsTool },
+              { label: "Tool page…", onClick: () => setDialog("tool") },
+              ...(studio.savedId
+                ? [
+                    {
+                      label: "Open as pipeline tool",
+                      onClick: () =>
+                        void navigate({
+                          to: "/tools/$pipelineId",
+                          params: { pipelineId: studio.savedId as string },
+                        }),
+                    },
+                  ]
+                : []),
+              { type: "divider" },
+              notEmbeddable
+                ? { label: notEmbeddable.label, isDisabled: true }
+                : { label: "Embed on a website", onClick: () => void embed(store.named()) },
+            ]}
+          />
         </HStack>
       </HStack>
     </LayoutHeader>
@@ -635,19 +579,21 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
                     nodeRequest={nodeRequest}
                     onAddNode={setNodeRequest}
                     onAddOutput={addOutput}
+                    onRun={start}
                   />
                 </RunWatchContext>
               </span>
               <ResultsDrawer
                 pipeline={studio.pipeline}
                 run={run}
-                isOpen={resultsOpen && !viewerOpen}
+                isOpen={showsResults}
                 onOpenChange={(open) => {
                   setResultsOpen(open);
                   if (open) session.viewer.setOpen(false);
                 }}
               />
-              <SampleStrip session={session} run={run} previews={previews} />
+              {/* Results take the strip's room: with both, a laptop has little canvas left. */}
+              {showsResults ? null : <SampleStrip session={session} run={run} previews={previews} />}
               <ViewerPanel session={session} registry={registry} />
             </VStack>
           </LayoutContent>
@@ -749,6 +695,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
 
 function StudioClient({ savedPipelineId }: { savedPipelineId?: string }) {
   const session = useController(() => createStudioSession(registry));
+  useImageTray(session.runs);
   const wide = useWideEnough();
   if (!wide) return <NarrowScreen />;
   return (

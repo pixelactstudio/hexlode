@@ -19,7 +19,7 @@ const settingsSchema = z.object({
     .catch(DEFAULT_STEP_CACHE_GIGABYTES)
     .default(DEFAULT_STEP_CACHE_GIGABYTES),
   /** Whether the Studio's Viewer is open, and its height in pixels. */
-  viewerOpen: z.boolean().catch(true).default(true),
+  viewerOpen: z.boolean().catch(false).default(false),
   viewerHeight: z
     .number()
     .min(VIEWER_MIN_HEIGHT)

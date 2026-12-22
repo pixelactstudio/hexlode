@@ -29,14 +29,21 @@ large batches: photographers, web developers, designers, shop owners and content
 
 ## Home page
 
-Hexlode has two things: the tools and the Studio. The home page is the list of tools, plain and
-centred, and fits one laptop screen without scrolling. A heading says what Hexlode is (image tools
-that run in the browser), one line says the Studio chains the steps when one tool is not enough,
-and one button opens the Studio. Below it every tool sits in one of four short groups, each with an
-icon, its name and a line of a few words: Convert, Size and shape, Mark and clean, and For the web.
+Hexlode has two things: the tools and the Studio. The home page starts with the user's images: a
+heading says what Hexlode is (image tools that run in the browser), and under it is one large drop
+area. Once images are in, the area shows them with their count and size, and asks for a tool. Below
+it every tool sits in one of four short groups, each with an icon, its name and a line of a few
+words: Convert, Size and shape, Mark and clean, and For the web. A last row leads to the Studio, for
+jobs that need more than one step. The page is plain and centred and fits one laptop screen without
+scrolling.
+
+Images follow the user while the tab is open: from the home page into a tool or the Studio, and
+from one tool to the next, until they are removed. Nothing is stored; a reload starts empty.
+
 Quick tools and built-in tools share the list, because to the person using them both are tools.
 Pipelines saved in this browser follow as Your tools. The groups live in
-`apps/web/src/features/tools/constants.ts`.
+`apps/web/src/features/tools/constants.ts`. Each group has a colour, the one the Studio gives nodes
+that do the same job, and a tool's page shows its icon in that colour.
 
 The home page describes what Hexlode can do without absolute promises: it says the work can run on
 the device without uploading, never that nothing is ever uploaded. It has no screenshots, scenes or marketing sections.
@@ -66,13 +73,17 @@ default, is opened but never written: a HEIC photo whose pixels change comes out
 when it has transparency, and the results say so. Strip metadata keeps HEIC photos HEIC.
 
 Each quick tool is a fixed pipeline that runs on the same engine as the Studio. A quick tool page
-shows the tool's name and one line, then two panels, Images and Settings, side by side on wide
+shows the tool's icon, name and one line, then two panels, Images and Settings, side by side on wide
 screens and stacked on phones. The first holds the drop area
 and the list of added images, with a thumbnail, a full-size preview and a remove button for each.
+After a run the same list holds the results: each image shows its size before and after, the change,
+the reason if it failed or was skipped, and a button that downloads that image alone. There is no
+second list.
 Files the browser cannot show itself, such as HEIC, JPEG XL and QOI, get a preview drawn on the
 device. The second holds the settings for that job and, under them, the run button, progress and
-the download button. The two panels are always the same height, and the drop area grows to fill its
-panel. A results list with before and after sizes follows the panels. Crop shows the chosen shape
+the download button. After a run it says in large text how much smaller the images got, with a bar
+for the size that is left. The two panels are always the same height; the drop area grows to fill
+its panel, and shrinks to one line once there are images. Crop shows the chosen shape
 and position on a landscape and a portrait photo. The page renders on the server with the tool in
 place, so it never waits for scripts before showing the drop area and settings.
 
@@ -122,8 +133,12 @@ quick tools.
   rests the pointer on a node to read what it does and what it takes. A click adds the node;
   dragging places it on the canvas. Ctrl K opens the quick add search box. The library folds
   into a rail of node icons to give the canvas more room.
-- The pipeline's name shows as plain text, with no icon, in the Studio's header. Clicking it makes
-  it editable.
+- The header is about the pipeline: its menu (new, open, save, import, export, Autopilot), its name
+  as plain text that a click makes editable, a dot while changes are unsaved, undo and redo, help,
+  settings, Save, and Share with every way to pass the pipeline on. A new pipeline asks first when
+  there are unsaved changes.
+- The run dock floats over the bottom of the canvas and is about the run: add images, how many there
+  are and the estimate, Run, progress and Cancel, then Download.
 - The canvas holds the pipeline. Any output can connect to several nodes, so a pipeline branches
   like a tree. Nodes and connections can be selected and deleted with the Delete key. Ctrl A
   selects every node, and the arrow keys move the selection one grid step, or five with Shift.
@@ -137,9 +152,11 @@ quick tools.
   The nodes after it move right to make room, in one undo step.
 - Tidy layout (L, or the canvas controls and menu) lays the pipeline out in columns, left to right,
   with as few crossing connections as it can, in one undo step.
-- A minimap in the corner shows the whole pipeline in category colours; M shows or hides it. F
-  frames the selected nodes, or the whole pipeline when none is selected. A large pipeline can
-  zoom out to fit.
+- The view keeps the whole pipeline framed as nodes gain their images and panels open, until the user
+  pans, zooms or drags a node. F frames the selected nodes, or the whole pipeline when none is
+  selected. A large pipeline can zoom out to fit.
+- A minimap in the corner shows the whole pipeline in category colours. It starts shown for pipelines
+  of more than 12 nodes; M shows or hides it.
 - Right-clicking a node, a connection or the empty canvas opens a menu: add a node after this one,
   add an Output, duplicate, disconnect, delete, undo, redo, tidy layout, fit to screen and the
   minimap. Shift and right-click opens the browser's own menu.
@@ -155,7 +172,8 @@ quick tools.
   differences lossy encoding makes and solid for real changes, and says what share changed. Data
   nodes show their text, and document nodes what they make. The Viewer folds into a bar, its
   height is dragged, and both are remembered. Keys: V opens or closes it, C compares, 0 fits and 1
-  shows 100%.
+  shows 100%. It appears with the first image and starts folded, so the canvas has the room. With
+  nothing selected it shows what reaches the Output node.
 - How the Studio works and its shortcuts are behind a help button, not always on screen.
 - A new Studio opens a template picker: Web-ready photos, Photos for email, Remove location, Square
   thumbnails, WebP and AVIF, Responsive image set, Watermark and compress, Instagram carousel, and
@@ -165,8 +183,6 @@ quick tools.
   `/studio?pipeline=<id>`. For a day, the picker offers to continue the last pipeline with unsaved
   changes from another tab, in case a tab was closed by mistake. Images are not kept; the user adds
   them again.
-- The toolbar has icon buttons for a new pipeline, which asks first when there are unsaved changes,
-  and for saving, with a dot while changes are unsaved.
 - Run stays disabled until the pipeline has images and an Output node, and the canvas offers to add
   the Output node.
 
@@ -174,7 +190,8 @@ quick tools.
 
 The canvas shows real engine data so the user can see the work happening:
 
-- Each node shows a live preview thumbnail of its output for a sample image the user picks; the
+- The image is the largest thing on a node: a live preview of its output, edge to edge and whole, with
+  its format, dimensions and size in the corners, for a sample image the user picks; the
   first image added is the sample until the user picks another. Previews run on a copy scaled to
   1024 pixels. The preview updates when a setting changes. The full batch runs only when the user
   presses Run.
@@ -184,14 +201,16 @@ The canvas shows real engine data so the user can see the work happening:
 - During a run, each node shows a small progress ring and counts (processed, skipped, failed)
   that tick up, with bytes in and out and time. After the run, each node shows its share of the
   run time as a thin bar, so the slow step stands out.
-- Only the connections items are passing through animate: dots travel along them, faster and
+- A connection is a curve that runs from the colour of the node it leaves to the colour of the node it
+  enters. Only the connections items are passing through animate: dots travel along them, faster and
   denser as more items pass per second. Connections carry small labels: item count, formats such
   as "PNG only", size saved and, while items pass, the rate. Between nodes placed close together
   the label keeps to the count. With reduced motion the dots stay away and counts change at once.
 - After a run, a results drawer opens under the canvas with each Output node's results: thumbnails
   with the name and the size before and after, or a table. Results sort by bytes saved and narrow
   to the images that failed or skipped, each with its reason. Long runs show a page at a time.
-  The drawer folds away to give the canvas its room.
+  The drawer takes the sample strip's place while it is open, and folds away to give the canvas its
+  room.
 - The React Flow attribution is hidden.
 
 ### Compatibility rules

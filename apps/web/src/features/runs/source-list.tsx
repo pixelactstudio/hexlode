@@ -1,3 +1,4 @@
+import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Lightbox } from "@astryxdesign/core/Lightbox";
@@ -6,15 +7,22 @@ import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Text } from "@astryxdesign/core/Text";
 import { Thumbnail } from "@astryxdesign/core/Thumbnail";
-import { X } from "lucide-react";
+import { Download, X } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import type { SourceItem } from "@hexlode/core/engine";
 import { FORMAT_NAMES } from "@hexlode/core/images";
 import { createThumbnailer, type Thumbnailer } from "#/features/previews/thumbnailer";
 import { createThumbnailWorker } from "#/features/runs/engine-runtime";
-import type { RunController, RunControllerState } from "#/features/runs/run-controller";
-import { formatBytes, formatCount } from "#/lib/format";
+import {
+  downloadResult,
+  type RunController,
+  type RunControllerState,
+  type Surface,
+} from "#/features/runs/run-controller";
+import { RESULT_STATUS } from "#/features/runs/result-status";
+import { type ResultRow, resultRows } from "#/features/runs/run-results";
+import { formatBytes, formatChange, formatCount } from "#/lib/format";
 
 /** Rows shown before "Show all"; thumbnails decode the full image, so long lists stay short. */
 const VISIBLE_ROWS = 8;
@@ -116,19 +124,95 @@ function thumbnailLabel(url: string | null | undefined, name: string, format: st
   return `${formatName(format)} has no preview here`;
 }
 
+/** How many images a run has and their size, with a button that removes them all. */
+export function SourceSummary({ controller, state }: { controller: RunController; state: RunControllerState }) {
+  const { sources, refused, running } = state;
+  if (sources.length + refused.length === 0) return null;
+  const bytes = sources.reduce((sum, source) => sum + (source.meta.size ?? 0), 0);
+  return (
+    <HStack gap={2} vAlign="center" hAlign="between">
+      <Text type="supporting" hasTabularNumbers>
+        {`${formatCount(sources.length)} image${sources.length === 1 ? "" : "s"} · ${formatBytes(bytes)}${
+          refused.length > 0 ? ` · ${formatCount(refused.length)} refused` : ""
+        }`}
+      </Text>
+      <Button
+        label="Remove all"
+        size="sm"
+        variant="ghost"
+        onClick={() => void controller.clearFiles()}
+        isDisabled={running}
+      />
+    </HStack>
+  );
+}
+
+/** An image's facts before a run, or what the run made of it. */
+function describeSource(source: SourceItem, result: ResultRow | undefined, savedAs: string | undefined) {
+  const { width, height, format, size, name } = source.meta;
+  if (result?.status === "failed" || result?.status === "skipped") {
+    return result.detail || (result.status === "failed" ? "The image failed." : "The pipeline left this image out.");
+  }
+  if (result?.status === "done" && result.after !== null) {
+    return [
+      size === undefined ? formatBytes(result.after) : `${formatBytes(size)} → ${formatBytes(result.after)}`,
+      savedAs && savedAs !== name ? savedAs : null,
+      result.detail || null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  return [
+    formatName(format),
+    width && height ? `${width} × ${height}` : null,
+    size !== undefined ? formatBytes(size) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** How a run went for one image: its change in size, or a word for its state. */
+function ResultMark({ result }: { result: ResultRow }) {
+  if (result.status === "done" && result.before !== null && result.after !== null) {
+    return (
+      <Badge
+        variant={result.after <= result.before ? "success" : "warning"}
+        label={formatChange(result.before, result.after)}
+      />
+    );
+  }
+  const { dot, label } = RESULT_STATUS[result.status];
+  return (
+    <HStack gap={1.5} vAlign="center">
+      <StatusDot variant={dot} label={label} isPulsing={result.status === "running"} />
+      <Text type="supporting">{label}</Text>
+    </HStack>
+  );
+}
+
 /**
  * The images added to a run: a thumbnail, the size and format of each, a full-size preview on
- * click, and a remove button per image. Refused files are listed with the reason.
+ * click, and a remove button per image. Refused files are listed with the reason. Given the Output
+ * node to report on, each image also shows how the run went and offers its own file.
  */
-export function SourceList({ controller, state }: { controller: RunController; state: RunControllerState }) {
-  const { sources, refused, running } = state;
+export function SourceList({
+  controller,
+  state,
+  results,
+}: {
+  controller: RunController;
+  state: RunControllerState;
+  results?: { outputNodeId: string; surface: Surface };
+}) {
+  const { sources, refused, running, stats } = state;
+  const delivery = results ? stats.deliveries[results.outputNodeId] : undefined;
+  const rows = new Map(results && stats.status !== "idle" ? resultRows(state).map((row) => [row.id, row]) : []);
   const [showAll, setShowAll] = useState(false);
   const [preview, setPreview] = useState<number | null>(null);
   const total = sources.length + refused.length;
   const visible = useMemo(() => (showAll ? sources : sources.slice(0, VISIBLE_ROWS)), [sources, showAll]);
   const urls = useObjectUrls(visible);
   const viewable = visible.filter((source) => urls.get(source.key));
-  const bytes = sources.reduce((sum, source) => sum + (source.meta.size ?? 0), 0);
 
   if (total === 0) return null;
   const hidden = sources.length - visible.length;
@@ -136,35 +220,23 @@ export function SourceList({ controller, state }: { controller: RunController; s
 
   return (
     <VStack gap={2}>
-      <HStack gap={2} vAlign="center" hAlign="between">
-        <Text type="supporting" hasTabularNumbers>
-          {`${formatCount(sources.length)} image${sources.length === 1 ? "" : "s"} · ${formatBytes(bytes)}${
-            refused.length > 0 ? ` · ${formatCount(refused.length)} refused` : ""
-          }`}
-        </Text>
-        <Button
-          label="Remove all"
-          size="sm"
-          variant="ghost"
-          onClick={() => void controller.clearFiles()}
-          isDisabled={running}
-        />
-      </HStack>
       <List density="compact" hasDividers>
         {visible.map((source) => {
           const url = urls.get(source.key);
-          const { width, height, format, size, name } = source.meta;
+          const { format, name } = source.meta;
+          const result = rows.get(source.key);
+          // An image that made several files, or shares one, is downloaded with the rest.
+          const places = results ? (stats.sources[source.key]?.files?.[results.outputNodeId] ?? []) : [];
+          const place = delivery?.archive && places.length === 1 ? places[0] : undefined;
           return (
             <ListItem
               key={source.key}
               label={name}
-              description={[
-                formatName(format),
-                width && height ? `${width} × ${height}` : null,
-                size !== undefined ? formatBytes(size) : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+              description={describeSource(
+                source,
+                result,
+                place === undefined ? undefined : delivery?.files[place]?.name,
+              )}
               startContent={
                 <Thumbnail
                   src={url ?? undefined}
@@ -174,15 +246,31 @@ export function SourceList({ controller, state }: { controller: RunController; s
                 />
               }
               endContent={
-                <IconButton
-                  label={`Remove ${name}`}
-                  tooltip="Remove"
-                  icon={<X size={16} />}
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => void controller.removeFile(name)}
-                  isDisabled={running}
-                />
+                <HStack gap={1} vAlign="center">
+                  {result ? <ResultMark result={result} /> : null}
+                  {results && delivery && place !== undefined ? (
+                    <IconButton
+                      label={`Download ${name}`}
+                      tooltip="Download"
+                      icon={<Download size={16} />}
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void downloadResult(delivery, place, results.surface)}
+                    />
+                  ) : null}
+                  {/* A phone has room for one button beside a result, and Download is the one to keep. */}
+                  <span className={place === undefined ? "flex" : "hidden sm:flex"}>
+                    <IconButton
+                      label={`Remove ${name}`}
+                      tooltip="Remove"
+                      icon={<X size={16} />}
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void controller.removeFile(name)}
+                      isDisabled={running}
+                    />
+                  </span>
+                </HStack>
               }
             />
           );

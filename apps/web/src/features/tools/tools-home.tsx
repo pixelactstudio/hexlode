@@ -1,4 +1,5 @@
 import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
 import { Icon } from "@astryxdesign/core/Icon";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
@@ -11,6 +12,7 @@ import { IconTile } from "#/features/app-shell/icon-tile";
 import { pipelineStore } from "#/features/pipelines/storage";
 import type { SavedPipeline } from "#/features/pipelines/types";
 import { groupedTools } from "#/features/tools/catalogue";
+import { HomeImages } from "#/features/tools/home-images";
 import type { ToolEntry } from "#/features/tools/types";
 
 const GROUPS = groupedTools();
@@ -32,7 +34,7 @@ function ToolItem({ entry }: { entry: ToolEntry }) {
       label={entry.name}
       description={entry.summary}
       href={entry.href}
-      startContent={<IconTile icon={entry.icon} size="sm" />}
+      startContent={<IconTile icon={entry.icon} tone={entry.tone} size="sm" />}
     />
   );
 }
@@ -57,31 +59,49 @@ function SavedTools() {
   );
 }
 
+/** The way into the Studio, for the jobs one tool cannot do. */
+function StudioRow() {
+  return (
+    <Card padding={4}>
+      <HStack gap={4} vAlign="center" hAlign="between" wrap="wrap">
+        <HStack gap={3} vAlign="center">
+          <IconTile icon={Workflow} />
+          <VStack gap={0}>
+            <Text type="label" weight="semibold">
+              Need more than one step?
+            </Text>
+            <Text type="supporting">Chain tools into a pipeline and see every step on your own image.</Text>
+          </VStack>
+        </HStack>
+        <Button
+          label="Open the Studio"
+          href="/studio"
+          variant="secondary"
+          endContent={<Icon icon={ArrowRight} size="sm" />}
+        />
+      </HStack>
+    </Card>
+  );
+}
+
 /**
- * The home page: what Hexlode is in one line, the way into the Studio, and every tool in four
- * short groups. It fits one screen on a laptop, so nothing needs scrolling to be found.
+ * The home page: images first, then what to do with them. Every tool sits in four short groups
+ * under the drop area, and the Studio under those. It fits one screen on a laptop, so nothing
+ * needs scrolling to be found.
  */
 export function ToolsHome() {
   return (
-    <span className="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6">
-      <VStack gap={10} width="100%" maxWidth={PAGE_WIDTH}>
-        <VStack gap={4} hAlign="center">
+    <span className="flex flex-1 flex-col items-center justify-center px-4 py-8 sm:px-6">
+      <VStack gap={8} width="100%" maxWidth={PAGE_WIDTH}>
+        <VStack gap={3} hAlign="center">
           <Heading level={1} type="display-2" justify="center" textWrap="balance">
             Image tools that run in your browser
           </Heading>
-          <Text type="large" color="secondary" justify="center" textWrap="balance">
-            Convert, compress and fix whole batches of images on your device. Chain the steps into a pipeline in the
-            Studio when one tool is not enough.
+          <Text type="large" weight="normal" color="secondary" justify="center" textWrap="balance">
+            Convert, compress and fix whole batches of images on your device.
           </Text>
-          <HStack gap={2} wrap="wrap" hAlign="center">
-            <Button
-              label="Open the Studio"
-              href="/studio"
-              variant="primary"
-              endContent={<Icon icon={ArrowRight} size="sm" />}
-            />
-          </HStack>
         </VStack>
+        <HomeImages />
         <nav aria-label="Tools" className="grid gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
           {GROUPS.map(({ group, entries }) => (
             <List key={group.label} density="compact" header={<GroupHeading label={group.label} />}>
@@ -92,6 +112,7 @@ export function ToolsHome() {
           ))}
           <SavedTools />
         </nav>
+        <StudioRow />
       </VStack>
     </span>
   );

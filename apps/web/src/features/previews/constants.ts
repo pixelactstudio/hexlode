@@ -16,7 +16,8 @@ export const PREVIEW_CACHE_BUDGET_BYTES = 256 * 1024 ** 2;
 
 /** Live previews run on a copy of the sample image scaled to this longest edge. */
 export const PREVIEW_SAMPLE_EDGE = 1024;
-export const PREVIEW_THUMBNAIL_EDGE = 192;
+/** The image on a Studio node is up to 224 pixels wide; this keeps it sharp on dense screens. */
+export const PREVIEW_THUMBNAIL_EDGE = 448;
 /**
  * The Viewer shows a node's output up to this longest edge: the sample's size, with room for nodes
  * that enlarge it, such as Pixel-art upscale.

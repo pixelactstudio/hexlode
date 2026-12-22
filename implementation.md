@@ -296,7 +296,11 @@ Studio run on a fixture, and that a tool link opens in tool mode.
 3. Turn Drop into the SDK, `@hexlode/sdk`: the `<hexlode-drop>` element, plus a function that runs a
    pipeline on files from a site's own code. The element shows a tool's pinned settings.
 4. Publish the SDK, `@hexlode/format` and the `hexlode` command.
-5. Redesign the website: the home page, the tool pages and the Studio.
+5. Redesign the website: the home page, the tool pages and the Studio. The home page takes images
+   first, and the image tray (`apps/web/src/features/image-input/tray.ts`) carries them into the tool
+   or the Studio. A tool page shows each result in the image list. The Studio's nodes lead with their
+   image, connections take their nodes' colours, and the run dock
+   (`apps/web/src/features/studio/run-dock.tsx`) holds everything about a run.
 
 Exit gate: CI and the nightly pass on `main`, the packages and binaries install from their public
 addresses, the Studio's embed snippet works on a page outside Hexlode, and the redesigned pages pass
