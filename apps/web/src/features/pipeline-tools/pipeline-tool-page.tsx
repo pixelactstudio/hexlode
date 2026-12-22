@@ -268,25 +268,22 @@ export function PipelineToolPage({ pipelineId }: { pipelineId: string }) {
     );
   }
   return (
-      <ToolPageFrame
-        title={saved.name}
-        description="A pipeline saved in this browser, ready for new images."
-        actions={
-          <HStack gap={1} vAlign="center">
-            <Button
-              label="Edit in the Studio"
-              size="sm"
-              variant="ghost"
-              onClick={() => void navigate({ to: "/studio", search: { pipeline: saved.id } })}
-            />
-            <Button label="Copy link" size="sm" variant="ghost" onClick={() => void share(saved)} />
-          </HStack>
-        }
-      >
-        <PipelineToolBody
-          pipeline={saved.pipeline}
-          countRun={() => pipelineStore().recordRun(saved.id)}
-        />
-      </ToolPageFrame>
+    <ToolPageFrame
+      title={saved.name}
+      description="A pipeline saved in this browser, ready for new images."
+      actions={
+        <HStack gap={1} vAlign="center">
+          <Button
+            label="Edit in the Studio"
+            size="sm"
+            variant="ghost"
+            onClick={() => void navigate({ to: "/studio", search: { pipeline: saved.id } })}
+          />
+          <Button label="Copy link" size="sm" variant="ghost" onClick={() => void share(saved)} />
+        </HStack>
+      }
+    >
+      <PipelineToolBody pipeline={saved.pipeline} countRun={() => pipelineStore().recordRun(saved.id)} />
+    </ToolPageFrame>
   );
 }

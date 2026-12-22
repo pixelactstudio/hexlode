@@ -14,12 +14,12 @@ To run your own copy on any Docker host, see [Self-hosting](#self-hosting).
 runner, and scanned with Trivy before it is pushed. The `Release` workflow publishes it on every push
 to `main`.
 
-| Tag            | Updated                                                                                  |
-| -------------- | ---------------------------------------------------------------------------------------- |
-| `main`         | On every push to `main`, released or not. Production runs this tag.                      |
-| `latest`       | When the web app is released.                                                            |
-| `1.2.3`, `1.2` | When the web app is released: merging the Release Please pull request tags it `v1.2.3`.  |
-| `sha-abc1234`  | On every build. Use it to pin or roll back to one commit.                                |
+| Tag            | Updated                                                                                 |
+| -------------- | --------------------------------------------------------------------------------------- |
+| `main`         | On every push to `main`, released or not. Production runs this tag.                     |
+| `latest`       | When the web app is released.                                                           |
+| `1.2.3`, `1.2` | When the web app is released: merging the Release Please pull request tags it `v1.2.3`. |
+| `sha-abc1234`  | On every build. Use it to pin or roll back to one commit.                               |
 
 The container listens on port `3000`, runs as an unprivileged user, and answers `GET /api/health`
 with `{"status":"ok","version":"…"}`. Its built-in health check calls that route.
@@ -210,7 +210,7 @@ Under **Settings → Secrets and variables → Actions**:
 
 | Name                               | Kind                             | Used for                                                                                                                                            |
 | ---------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DOKPLOY_WEBHOOK_URL`              | Secret, `production` environment | Deploying the web app after every push to `main`.                                                                                    |
+| `DOKPLOY_WEBHOOK_URL`              | Secret, `production` environment | Deploying the web app after every push to `main`.                                                                                                   |
 | `POSTHOG_CLI_API_KEY`              | Secret, optional                 | Uploading the web app's source maps to PostHog error tracking.                                                                                      |
 | `POSTHOG_CLI_PROJECT_ID`           | Variable, optional               | The PostHog project the source maps go to.                                                                                                          |
 | `POSTHOG_CLI_HOST`                 | Variable, optional               | PostHog's app host for the upload. Defaults to `https://us.posthog.com`.                                                                            |

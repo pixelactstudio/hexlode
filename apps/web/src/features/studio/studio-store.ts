@@ -188,11 +188,7 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
    * Adds copies of nodes with new ids, moved by `offset`, and the connections between them, as
    * one undo step. Files is never copied. Selects the copies and returns their ids.
    */
-  const addCopies = (
-    nodes: PipelineNode[],
-    connections: Connection[],
-    offset: number,
-  ) => {
+  const addCopies = (nodes: PipelineNode[], connections: Connection[], offset: number) => {
     const copied = nodes.filter((node) => registry.get(node.type) && !isStart(node));
     if (copied.length === 0) return [];
     const ids = new Map<string, string>();

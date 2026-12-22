@@ -35,13 +35,13 @@ a [Pixelact Studio](https://pixelactstudio.com) product.
 
 ## Layout
 
-| Path          | What it holds                                                                                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `apps/web`    | The web app: quick tools, the Studio, tool pages and Autopilot.                                                                                                             |
-| `apps/action` | The GitHub Action that runs a pipeline with the `hexlode` command.                                                                                                                   |
-| `packages/`   | Shared TypeScript: the pipeline format, the browser engine, Drop, server error reports and the conformance cases. |
+| Path          | What it holds                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `apps/web`    | The web app: quick tools, the Studio, tool pages and Autopilot.                                                          |
+| `apps/action` | The GitHub Action that runs a pipeline with the `hexlode` command.                                                       |
+| `packages/`   | Shared TypeScript: the pipeline format, the browser engine, Drop, server error reports and the conformance cases.        |
 | `crates/`     | The native engine in Rust, its codecs and the `hexlode` command (`run`, `validate`, `inspect`, `nodes`, `watch`, `mcp`). |
-| `tooling/`    | Shared TypeScript and Vite+ configuration.                                                                                                                                           |
+| `tooling/`    | Shared TypeScript and Vite+ configuration.                                                                               |
 
 The product is described in [idea.md](./idea.md), the plan in
 [implementation.md](./implementation.md), the vocabulary in [CONTEXT.md](./CONTEXT.md) and the

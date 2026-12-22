@@ -18,8 +18,7 @@ use std::time::{Duration, Instant};
 
 use hexlode_engine::events::ignore_events;
 use hexlode_engine::{
-    Engine, ItemFailure, ItemLimits, ItemWarning, RunLimits, RunOptions, RunStatus,
-    SourceItem,
+    Engine, ItemFailure, ItemLimits, ItemWarning, RunLimits, RunOptions, RunStatus, SourceItem,
 };
 use hexlode_format::ValidPipeline;
 use notify_debouncer_full::notify::{Config, RecommendedWatcher, RecursiveMode};

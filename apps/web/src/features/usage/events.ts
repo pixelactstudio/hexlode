@@ -38,15 +38,7 @@ export const EVENTS = {
     description: "A page was opened.",
     properties: z
       .object({
-        page: z.enum([
-          "home",
-          "quick-tool",
-          "pipeline-tool",
-          "built-in-tool",
-          "studio",
-          "privacy",
-          "autopilot",
-        ]),
+        page: z.enum(["home", "quick-tool", "pipeline-tool", "built-in-tool", "studio", "privacy", "autopilot"]),
         tool: tool.optional(),
         builtInTool: builtInTool.optional(),
       })

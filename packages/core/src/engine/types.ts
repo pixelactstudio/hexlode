@@ -4,7 +4,6 @@
 
 import type { ItemFormat, ItemKind, NodeCatalogueEntry } from "@hexlode/format";
 
-
 export type {
   Connection,
   DataFormat,
