@@ -12,14 +12,14 @@ export interface DeviceProfile {
   /** Decoded size of the largest item in the run. */
   largestDecodeBytes: number;
   /** Whether the run may write JPEG XL. */
-  writesJxl: boolean;
+  jxl: boolean;
 }
 
 /** Workers for a run: one per core but one, fewer when the largest items would not fit. */
-export function choosePoolSize({ cores, deviceMemoryGb, largestDecodeBytes, writesJxl }: DeviceProfile) {
+export function choosePoolSize({ cores, deviceMemoryGb, largestDecodeBytes, jxl }: DeviceProfile) {
   const byCores = Math.max(1, cores - 1);
   const budget = deviceMemoryGb * 1024 ** 3 * MEMORY_SHARE_FOR_WORKERS;
-  const perByte = writesJxl ? JXL_WORKER_MEMORY_PER_DECODED_BYTE : WORKER_MEMORY_PER_DECODED_BYTE;
+  const perByte = jxl ? JXL_WORKER_MEMORY_PER_DECODED_BYTE : WORKER_MEMORY_PER_DECODED_BYTE;
   const perWorker = Math.max(1, largestDecodeBytes * perByte);
   return Math.max(1, Math.min(byCores, Math.floor(budget / perWorker)));
 }
@@ -33,13 +33,13 @@ export function writesJxl(pipeline: Pipeline, inputFormats: Iterable<string | un
   return chosen || [...inputFormats].includes("jxl");
 }
 
-export function deviceProfile(largestDecodeBytes: number, runWritesJxl = false): DeviceProfile {
+export function deviceProfile(largestDecodeBytes: number, jxl = false): DeviceProfile {
   const nav = typeof navigator === "undefined" ? undefined : navigator;
   return {
     cores: nav?.hardwareConcurrency ?? 4,
     deviceMemoryGb:
       (nav as (Navigator & { deviceMemory?: number }) | undefined)?.deviceMemory ?? DEFAULT_DEVICE_MEMORY_GB,
     largestDecodeBytes,
-    writesJxl: runWritesJxl,
+    jxl,
   };
 }
