@@ -10,9 +10,14 @@ import { X } from "lucide-react";
 import { useState } from "react";
 
 import type { NodeRegistry } from "@hexlode/core/engine";
-import { MAX_TOOL_DESCRIPTION_LENGTH, MAX_TOOL_TITLE_LENGTH, type Pipeline, type PipelineTool } from "@hexlode/format";
-
-import { pinField, titleFrom } from "#/features/pipeline-tools/pins";
+import {
+  MAX_TOOL_DESCRIPTION_LENGTH,
+  MAX_TOOL_TITLE_LENGTH,
+  pinField,
+  type Pipeline,
+  type PipelineTool,
+  toolTitleFrom,
+} from "@hexlode/format";
 
 /**
  * The pipeline as a tool: its title, a description and the settings it pins. Save keeps the
@@ -49,11 +54,11 @@ export function ToolDialog({
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
     if (isOpen) {
-      setTitle(tool?.title ?? titleFrom(name));
+      setTitle(tool?.title ?? toolTitleFrom(name));
       setDescription(tool?.description ?? "");
     }
   }
-  const changes = { title: title.trim() ? title : titleFrom(name), description };
+  const changes = { title: title.trim() ? title : toolTitleFrom(name), description };
   const pins = (tool?.pinned ?? []).flatMap((pin) => {
     const node = pipeline.nodes.find((candidate) => candidate.id === pin.node);
     const field = node ? pinField(registry, node, pin.setting) : null;
@@ -68,7 +73,7 @@ export function ToolDialog({
         <TextInput
           label="Title"
           value={title}
-          placeholder={titleFrom(name)}
+          placeholder={toolTitleFrom(name)}
           onChange={(value) => setTitle(value.slice(0, MAX_TOOL_TITLE_LENGTH))}
           hasAutoFocus
         />

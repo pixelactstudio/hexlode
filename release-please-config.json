@@ -19,10 +19,10 @@
       "initial-version": "0.1.0",
       "changelog-path": "CHANGELOG.md"
     },
-    "packages/drop": {
+    "packages/sdk": {
       "release-type": "node",
-      "package-name": "@hexlode/drop",
-      "component": "drop",
+      "package-name": "@hexlode/sdk",
+      "component": "sdk",
       "initial-version": "0.1.0",
       "changelog-path": "CHANGELOG.md"
     },

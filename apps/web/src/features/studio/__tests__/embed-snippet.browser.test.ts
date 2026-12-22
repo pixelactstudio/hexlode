@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { productRegistry } from "@hexlode/core/nodes";
 import { pipelineLinkUrl, readPipelineLink } from "@hexlode/format";
 
-import { DROP_SCRIPT_URL, dropEmbedSnippet } from "#/features/studio/embed-snippet";
+import { SDK_SCRIPT_URL, dropEmbedSnippet } from "#/features/studio/embed-snippet";
 
 /** The snippet parsed the way a browser reads it inside a page's body. */
 function parse(snippet: string) {
@@ -12,7 +12,7 @@ function parse(snippet: string) {
 }
 
 describe("the Drop embed snippet", () => {
-  it("holds Drop’s module script and the element with the pipeline link, name and multiple", async () => {
+  it("holds the SDK’s module script and the element with the pipeline link, name and multiple", async () => {
     const link = await pipelineLinkUrl("https://hexlode.example", {
       name: "Web photos",
       pipeline: {
@@ -30,7 +30,7 @@ describe("the Drop embed snippet", () => {
     const script = body.children[0];
     expect(script?.tagName).toBe("SCRIPT");
     expect(script?.getAttribute("type")).toBe("module");
-    expect(script?.getAttribute("src")).toBe(DROP_SCRIPT_URL);
+    expect(script?.getAttribute("src")).toBe(SDK_SCRIPT_URL);
     const drop = body.children[1];
     expect(drop?.tagName).toBe("HEXLODE-DROP");
     expect(drop?.getAttribute("name")).toBe("images");

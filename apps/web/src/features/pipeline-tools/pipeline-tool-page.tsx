@@ -7,10 +7,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { PageColumn } from "#/features/app-shell/page-column";
-import { type Pipeline, type PipelineTool, validatePipeline } from "@hexlode/format";
+import { type Pipeline, type PipelineTool, toolFields, validatePipeline, withPinnedValue } from "@hexlode/format";
 import { productRegistry } from "@hexlode/core/nodes";
 import { PinnedFields } from "#/features/pipeline-tools/pinned-fields";
-import { toolFields, withPinnedValue } from "#/features/pipeline-tools/pins";
 import { useSharePipeline } from "#/features/pipeline-tools/use-share-pipeline";
 import { useToolOpened } from "#/features/pipeline-tools/use-tool-opened";
 import { pipelineStore } from "#/features/pipelines/storage";

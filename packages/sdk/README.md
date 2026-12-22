@@ -1,29 +1,50 @@
-# @hexlode/drop
+# @hexlode/sdk
 
-`<hexlode-drop>` is a drop zone for your forms. It runs a [Hexlode](https://github.com/pixelactstudio/hexlode)
-pipeline on the visitor's device before anything is uploaded, so your form sends resized, converted
-images instead of the originals.
+Runs [Hexlode](https://github.com/pixelactstudio/hexlode) image pipelines on your visitors' devices.
+Design a pipeline once in the Studio, copy its link, and use it in your site: with a function, or as
+a form field that uploads the processed images instead of the originals.
 
 ## Install
 
 ```sh
-npm install @hexlode/drop
+npm install @hexlode/sdk
 ```
 
-```js
-import "@hexlode/drop";
-```
-
-Or from a CDN, with no build step:
+Or load it from a CDN, with no build step:
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@hexlode/drop/dist/index.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@hexlode/sdk/dist/index.js"></script>
 ```
 
-Vite users: add `optimizeDeps: { exclude: ["@hexlode/drop"] }`, because pre-bundling breaks how the
+Vite users: add `optimizeDeps: { exclude: ["@hexlode/sdk"] }`, because pre-bundling breaks how the
 package finds its worker and codecs.
 
+## Run a pipeline from your code
+
+```js
+import { runPipeline } from "@hexlode/sdk";
+
+const files = await runPipeline(input.files, "https://hexlode.damnlabs.com/tools/shared#1.…");
+// File[]: what the pipeline's Output nodes wrote
+```
+
+The second argument is a pipeline link, the URL of a `.hexlode` file, or the text of one. It takes up
+to 100 images of 100 MB each, 250 MB together. Options:
+
+```js
+const stop = new AbortController();
+await runPipeline(files, pipeline, {
+  signal: stop.signal,
+  onProgress: (done, total) => console.log(`${done} of ${total}`),
+});
+```
+
+It rejects with a `HexlodeError`, whose `code` says why, such as `file_type`, `pipeline_invalid` or
+`cancelled`. One refused file refuses the whole call.
+
 ## Use it in a form
+
+Importing the package also defines `<hexlode-drop>`, a drop zone for your forms.
 
 ```html
 <form action="/upload" method="post" enctype="multipart/form-data">
@@ -59,6 +80,8 @@ The pipeline can also be written inline as a `.hexlode` file:
    then Output.
 2. Share it as a link and put the link in `pipeline`, or export the `.hexlode` file and serve it
    from your site (or put its contents in the inline script).
+3. To let visitors change a setting, such as the width, pin it in the Studio. `<hexlode-drop>` shows a
+   field for each pinned setting, and runs their images again when one changes.
 
 ## Attributes
 
@@ -104,7 +127,8 @@ A refused or failed drop keeps the value the element had. The element also fires
 Set these custom properties on the element: `--hexlode-drop-background`, `-foreground`, `-muted`,
 `-border`, `-accent`, `-accent-foreground`, `-active-background`, `-error`, `-focus`, `-radius`,
 `-padding`, `-gap` and `-font` (each prefixed `--hexlode-drop-`). Light and dark defaults follow
-`prefers-color-scheme`. Parts: `zone`, `button`, `hint`, `list`, `file`, `status`, `error`.
+`prefers-color-scheme`. Parts: `zone`, `button`, `hint`, `settings`, `setting`,
+`list`, `file`, `status`, `error`.
 
 ```css
 hexlode-drop {
@@ -117,7 +141,7 @@ hexlode-drop::part(zone) {
 
 ## Content Security Policy
 
-Bundled, the element needs `worker-src 'self'`. From a CDN it also needs `worker-src blob:` and the
+Bundled, the package needs `worker-src 'self'`. From a CDN it also needs `worker-src blob:` and the
 CDN in `script-src` and `connect-src`.
 
 ## Licence

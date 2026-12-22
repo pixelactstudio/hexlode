@@ -342,12 +342,16 @@ and description. Share as a tool copies a pipeline link; opening it shows tool m
 description, the drop area, only the pinned settings, Run, and Open in the Studio. What a visitor
 changes on a tool page is never saved.
 
-### Drop
+### The SDK
+
+`@hexlode/sdk` runs a pipeline inside other websites, on the visitor's device. `runPipeline(files,
+link)` does it from a site's own code.
 
 `<hexlode-drop>` is a form field any website can add. It runs a pipeline on the visitor's device and
-uploads the processed images instead of the originals, so a site receives only what it asked for.
-The Studio copies the HTML that embeds the open pipeline. Drop is published to npm as
-`@hexlode/drop` and loads from a CDN with no build step.
+uploads the processed images instead of the originals, so a site receives only what it asked for. It
+shows a field for each setting the pipeline pins, so visitors can change what the site allows.
+The Studio copies the HTML that embeds the open pipeline. The SDK is published to npm and loads from
+a CDN with no build step.
 
 ### One engine everywhere
 

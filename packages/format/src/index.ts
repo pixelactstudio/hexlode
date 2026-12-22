@@ -41,5 +41,6 @@ export * from "./item-types.ts";
 export * from "./json-schema.ts";
 export * from "./pipeline-file.ts";
 export * from "./pipeline-link.ts";
+export * from "./tool-pins.ts";
 export type * from "./types.ts";
 export * from "./validators.ts";

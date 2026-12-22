@@ -1,6 +1,6 @@
 /**
- * Parsing at the element's boundaries: its attributes, and the messages between the page and the
- * engine worker. Both sides of the worker validate what they receive.
+ * Checks at the package's boundaries: the element's attributes, the files a page gives, and the
+ * messages between the page and the engine worker. Both sides of the worker validate what they receive.
  */
 import { z } from "zod";
 
@@ -9,11 +9,13 @@ import { type Pipeline, pipelineSchema } from "@hexlode/format";
 import {
   DEFAULT_MAX_FILE_BYTES,
   DEFAULT_MAX_FILES,
-  DROP_ERROR_CODES,
+  ERROR_CODES,
   MAX_FILE_BYTES_LIMIT,
   MAX_FILES_LIMIT,
   MAX_OUTPUT_FILES,
+  MAX_TOTAL_BYTES,
 } from "#/constants";
+import { HexlodeError } from "#/errors";
 
 const BYTE_UNITS: Record<string, number> = { b: 1, kb: 1024, mb: 1024 * 1024 };
 const BYTE_SIZE = /^(\d+(?:\.\d+)?)\s*(b|kb|mb)?$/i;
@@ -60,6 +62,36 @@ export function describeBytes(bytes: number) {
   return `${bytes} bytes`;
 }
 
+/** Refuses files a run may not take, before anything is processed. */
+export function checkFiles(
+  files: readonly File[],
+  { maxFiles, maxBytes, accept }: { maxFiles: number; maxBytes: number; accept: string },
+) {
+  if (files.length === 0) throw new HexlodeError("no_files", "Choose at least one image.");
+  if (files.length > maxFiles) {
+    throw new HexlodeError(
+      "too_many_files",
+      maxFiles === 1 ? "Choose one image." : `Choose up to ${maxFiles} images at a time.`,
+    );
+  }
+  let total = 0;
+  for (const file of files) {
+    if (!matchesAccept(file, accept)) {
+      throw new HexlodeError("file_type", `${file.name}: This type of file is not accepted here.`);
+    }
+    if (file.size > maxBytes) {
+      throw new HexlodeError("file_too_large", `${file.name}: Choose an image up to ${describeBytes(maxBytes)}.`);
+    }
+    total += file.size;
+  }
+  if (total > MAX_TOTAL_BYTES) {
+    throw new HexlodeError(
+      "total_too_large",
+      `Choose images that add up to ${describeBytes(MAX_TOTAL_BYTES)} at most.`,
+    );
+  }
+}
+
 const requestId = z.number().int().nonnegative();
 
 /** Page to worker: run the pipeline on these files. */
@@ -104,7 +136,7 @@ export const workerResponseSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("failed"),
     id: requestId,
-    code: z.enum(DROP_ERROR_CODES),
+    code: z.enum(ERROR_CODES),
     message: z.string().max(500),
   }),
 ]);

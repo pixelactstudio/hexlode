@@ -21,7 +21,7 @@ metadata, and a node-based Studio for running many images through the same pipel
 processed on your device, without uploading them.
 
 The same `.hexlode` pipeline file also runs as a tool page with a few pinned settings, inside other
-websites' forms with `<hexlode-drop>`, on folders with Autopilot, and from the command line with
+websites with `@hexlode/sdk`, on folders with Autopilot, and from the command line with
 `hexlode`. There are no accounts and no database.
 
 Use it at [hexlode.damnlabs.com](https://hexlode.damnlabs.com). Hexlode is made by [Damn Labs](https://damnlabs.com),
@@ -39,7 +39,7 @@ a [Pixelact Studio](https://pixelactstudio.com) product.
 | ------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `apps/web`    | The web app: quick tools, the Studio, tool pages and Autopilot.                                                          |
 | `apps/action` | The GitHub Action that runs a pipeline with the `hexlode` command.                                                       |
-| `packages/`   | Shared TypeScript: the pipeline format, the browser engine, Drop, server error reports and the conformance cases.        |
+| `packages/`   | Shared TypeScript: the pipeline format, the browser engine, the SDK, server error reports and the conformance cases.     |
 | `crates/`     | The native engine in Rust, its codecs and the `hexlode` command (`run`, `validate`, `inspect`, `nodes`, `watch`, `mcp`). |
 | `tooling/`    | Shared TypeScript and Vite+ configuration.                                                                               |
 

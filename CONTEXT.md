@@ -159,6 +159,11 @@ _Avoid_: download, bundle
 
 ### Elsewhere
 
+**SDK**:
+`@hexlode/sdk`, the npm package that runs pipelines on a visitor's device from other websites: the
+`runPipeline` function and Drop.
+_Avoid_: library, client, API
+
 **Drop**:
 `<hexlode-drop>`, a form field for other websites that runs a pipeline on the visitor's device and
 uploads the processed images instead of the originals.

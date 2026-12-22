@@ -22,7 +22,7 @@ shared_rust_paths='^(Cargo\.toml|Cargo\.lock|rust-toolchain\.toml|\.cargo/)'
 node_paths='^(apps/web/|packages/)'
 rust_paths='^(crates/|deny\.toml|rustfmt\.toml|clippy\.toml)'
 conformance_paths='^(packages/(conformance|format|core|host-browser)/|crates/hexlode-(format|codecs|engine)/)'
-web_paths='^(apps/web/|packages/(format|core|host-browser|server-reports|drop)/)'
+web_paths='^(apps/web/|packages/(format|core|host-browser|server-reports|sdk)/)'
 
 # A dispatched run on a branch, such as the one autofix starts, takes the tier of the branch's open
 # pull request.

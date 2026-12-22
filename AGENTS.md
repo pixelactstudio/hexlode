@@ -26,7 +26,7 @@ When the user changes a decision, update the document that owns it in the same c
 - `apps/action`: the GitHub Action, shell scripts that download a released `hexlode` binary, check
   it and run a pipeline.
 - `packages/*`: shared libraries (`@hexlode/<name>`), exported as TypeScript source from
-  `src/index.ts`. `@hexlode/format` and `@hexlode/drop` are also built and published to npm.
+  `src/index.ts`. `@hexlode/format` and `@hexlode/sdk` are also built and published to npm.
   `tooling/typescript-config` and `tooling/vite-config`: the shared tsconfig bases and Vitest
   project helpers. `crates/*`: the Rust workspace, the native engine and the `hexlode` command.
 - Import boundaries live in the root `vite.config.ts` and lint enforces them: packages never import

@@ -22,7 +22,7 @@ were, so the next visitor gets the tool as it was shared.
 - **Pins name settings keys, not paths into them.** A pin is one top-level key of a node's
   settings, which `@hexlode/format` can check against the node catalogue (`validateTool`). An
   encoder's options, such as Convert's JPEG settings, pin as one group of fields.
-- **The control comes from the settings schema.** The web app reads each pinned key's zod schema
+- **The control comes from the settings schema.** `@hexlode/format` reads each pinned key's zod schema
   from the node catalogue: booleans become switches, enums choices, bounded numbers sliders or
   number fields, colours colour fields, strings text fields. Settings no generic control can show,
   such as Filter rules or a watermark logo, cannot be pinned, so a tool never shows a field that

@@ -11,11 +11,11 @@ const WORKER_SOURCE_PATTERN = new RegExp(`(["'])\\./${WORKER_SOURCE_FILE.replace
 /**
  * Two builds make the package, and `dist` is what a CDN serves as it is:
  *
- * - `vp build` bundles the engine worker, `src/drop.worker.ts`, into `dist/drop.worker.js`, with
+ * - `vp build` bundles the engine worker, `src/sdk.worker.ts`, into `dist/sdk.worker.js`, with
  *   the codecs' WebAssembly and the HEIC decoder in `dist/assets/`. Every URL between those files
  *   is relative (`new URL(..., import.meta.url)`), so they load from wherever `dist` is served.
  * - `vp pack` bundles the element, `src/index.ts`, into `dist/index.js`, with its type
- *   declarations. It starts the worker with `new Worker(new URL("./drop.worker.js",
+ *   declarations. It starts the worker with `new Worker(new URL("./sdk.worker.js",
  *   import.meta.url))`, the form app bundlers recognise, so a site that bundles the package
  *   bundles the worker and its codecs too.
  */
@@ -32,7 +32,7 @@ export default defineConfig({
     copyPublicDir: false,
     modulePreload: false,
     rolldownOptions: {
-      input: { "drop.worker": `src/${WORKER_SOURCE_FILE}` },
+      input: { "sdk.worker": `src/${WORKER_SOURCE_FILE}` },
       output: {
         entryFileNames: "[name].js",
         chunkFileNames: "assets/[name]-[hash].js",
@@ -51,7 +51,7 @@ export default defineConfig({
     deps: { onlyBundle: false },
     plugins: [
       {
-        name: "hexlode-drop:worker-file",
+        name: "hexlode-sdk:worker-file",
         transform(code: string) {
           return code.includes(WORKER_SOURCE_FILE)
             ? code.replaceAll(WORKER_SOURCE_PATTERN, `$1./${WORKER_BUILD_FILE}$1`)

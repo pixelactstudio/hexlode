@@ -9,7 +9,7 @@ import { Heading, Text } from "@astryxdesign/core/Text";
 import { Download, SquareSplitHorizontal, Trash2, X } from "lucide-react";
 
 import { IconTile } from "#/features/app-shell/icon-tile";
-import { describeTypes, type PipelineNode, type PipelineTool } from "@hexlode/format";
+import { describeTypes, pinnableSettings, type PipelineNode, type PipelineTool } from "@hexlode/format";
 import type { NodeRegistry } from "@hexlode/core/engine";
 import { FORMAT_NAMES } from "@hexlode/core/images";
 import { FileDrop } from "#/features/runs/file-drop";
@@ -18,7 +18,6 @@ import type { NodeStats } from "#/features/runs/run-stats";
 import { SourceList } from "#/features/runs/source-list";
 import { NODE_TYPES_WITH_SETTINGS, NodeSettings } from "#/features/studio/node-settings";
 import { iconOf, toneOf } from "#/features/studio/node-ui";
-import { pinnableSettings } from "#/features/pipeline-tools/pins";
 import { PinSettings } from "#/features/studio/pin-settings";
 import type { PreviewState, PreviewView, StudioSession } from "#/features/studio/studio-session";
 import { track } from "#/features/usage/usage";

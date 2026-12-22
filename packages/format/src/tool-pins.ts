@@ -5,21 +5,22 @@
 import { z } from "zod";
 
 import {
-  type AnyNodeCatalogueEntry,
   HEX_COLOUR,
   MAX_PIN_LABEL_LENGTH,
   MAX_PINNED_SETTINGS,
   MAX_TOOL_DESCRIPTION_LENGTH,
   MAX_TOOL_TITLE_LENGTH,
-  type NamedPipeline,
-  type NodeCatalogue,
-  type PinnedSetting,
-  type Pipeline,
-  type PipelineNode,
-  type PipelineTool,
-} from "@hexlode/format";
-
-import { OPTION_LABELS, SETTING_LABELS } from "#/features/pipeline-tools/constants";
+} from "./constants.ts";
+import { OPTION_LABELS, SETTING_LABELS } from "./tool-labels.ts";
+import type {
+  AnyNodeCatalogueEntry,
+  NamedPipeline,
+  NodeCatalogue,
+  PinnedSetting,
+  Pipeline,
+  PipelineNode,
+  PipelineTool,
+} from "./types.ts";
 
 interface FieldBase {
   key: string;
@@ -173,7 +174,7 @@ export function findPin(tool: PipelineTool | undefined, node: string, setting: s
 }
 
 /** A tool title from a pipeline name, for a tool made by its first pin. */
-export function titleFrom(name: string) {
+export function toolTitleFrom(name: string) {
   return name.trim().slice(0, MAX_TOOL_TITLE_LENGTH).trim() || "Untitled tool";
 }
 
@@ -187,7 +188,7 @@ export function togglePin(
   setting: string,
   pipelineName: string,
 ): PipelineTool {
-  const current = tool ?? { title: titleFrom(pipelineName), pinned: [] };
+  const current = tool ?? { title: toolTitleFrom(pipelineName), pinned: [] };
   if (findPin(current, node, setting)) {
     return { ...current, pinned: current.pinned.filter((pin) => !samePin(pin, node, setting)) };
   }
@@ -213,7 +214,7 @@ export function describeTool(
   changes: { title?: string; description?: string },
   pipelineName: string,
 ): PipelineTool {
-  const current = tool ?? { title: titleFrom(pipelineName), pinned: [] };
+  const current = tool ?? { title: toolTitleFrom(pipelineName), pinned: [] };
   const title = changes.title?.slice(0, MAX_TOOL_TITLE_LENGTH);
   const description =
     changes.description === undefined ? current.description : changes.description.slice(0, MAX_TOOL_DESCRIPTION_LENGTH);

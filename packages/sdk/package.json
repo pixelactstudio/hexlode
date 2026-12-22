@@ -1,16 +1,17 @@
 {
-  "name": "@hexlode/drop",
+  "name": "@hexlode/sdk",
   "version": "0.0.0",
-  "description": "<hexlode-drop>: a drop zone that runs a Hexlode pipeline on the visitor's device before a form uploads the images.",
+  "description": "Runs Hexlode image pipelines on your visitors' devices: a runPipeline function and the <hexlode-drop> form field.",
   "license": "Apache-2.0",
   "type": "module",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/pixelactstudio/hexlode.git",
-    "directory": "packages/drop"
+    "directory": "packages/sdk"
   },
   "keywords": [
     "hexlode",
+    "sdk",
     "image",
     "upload",
     "custom-element",

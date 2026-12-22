@@ -9,11 +9,11 @@
 import type { Pipeline } from "@hexlode/format";
 
 import { WORKER_NAME } from "#/constants";
-import { DropError } from "#/errors";
+import { HexlodeError } from "#/errors";
 import { type WorkerRequest, type WorkerResponse, workerResponseSchema, type WrittenFile } from "#/validators";
 
 /** The worker's file, beside this module. The package build renames it to the built worker. */
-const WORKER_FILE = "./drop.worker.ts";
+const WORKER_FILE = "./sdk.worker.ts";
 
 const ENGINE_UNAVAILABLE =
   "The image engine could not start. Check your connection, or allow workers from blob: URLs in this page's Content Security Policy.";
@@ -22,7 +22,7 @@ interface Pending {
   request: WorkerRequest;
   onProgress: (done: number, total: number) => void;
   resolve: (files: WrittenFile[]) => void;
-  reject: (reason: DropError) => void;
+  reject: (reason: HexlodeError) => void;
 }
 
 interface Started {
@@ -35,7 +35,7 @@ interface Started {
 /** Starts the bundled worker, which bundlers recognise and build with its codecs. */
 function startBundled(): Started {
   return {
-    worker: new Worker(new URL("./drop.worker.ts", import.meta.url), { type: "module", name: WORKER_NAME }),
+    worker: new Worker(new URL("./sdk.worker.ts", import.meta.url), { type: "module", name: WORKER_NAME }),
     loaded: false,
   };
 }
@@ -52,13 +52,13 @@ function crossOrigin() {
   return new URL(WORKER_FILE, import.meta.url).origin !== globalThis.location.origin;
 }
 
-export class DropWorkerClient {
+export class WorkerClient {
   #started: Started | undefined;
   #usesShim = false;
   #nextId = 0;
   readonly #pending = new Map<number, Pending>();
 
-  /** Runs the pipeline on the files. Rejects with a DropError. */
+  /** Runs the pipeline on the files. Rejects with a HexlodeError. */
   run(pipeline: Pipeline, files: File[], onProgress: Pending["onProgress"]) {
     const id = this.#nextId;
     this.#nextId += 1;
@@ -70,13 +70,13 @@ export class DropWorkerClient {
         this.#worker().postMessage(request);
       } catch {
         this.#pending.delete(id);
-        reject(new DropError("engine_unavailable", ENGINE_UNAVAILABLE));
+        reject(new HexlodeError("engine_unavailable", ENGINE_UNAVAILABLE));
       }
     });
   }
 
   /** Stops the worker, which frees its memory, and rejects every run still going. */
-  dispose(reason = new DropError("cancelled", "Processing was cancelled.")) {
+  dispose(reason = new HexlodeError("cancelled", "Processing was cancelled.")) {
     this.#stop();
     const pending = [...this.#pending.values()];
     this.#pending.clear();
@@ -125,7 +125,7 @@ export class DropWorkerClient {
         for (const request of requests) this.#worker().postMessage(request);
         return;
       }
-      this.dispose(new DropError("engine_unavailable", ENGINE_UNAVAILABLE));
+      this.dispose(new HexlodeError("engine_unavailable", ENGINE_UNAVAILABLE));
     };
     worker.addEventListener("error", fail);
     worker.addEventListener("messageerror", fail);
@@ -147,7 +147,7 @@ export class DropWorkerClient {
       case "failed": {
         const entry = this.#pending.get(message.id);
         this.#pending.delete(message.id);
-        entry?.reject(new DropError(message.code, message.message));
+        entry?.reject(new HexlodeError(message.code, message.message));
         return;
       }
     }

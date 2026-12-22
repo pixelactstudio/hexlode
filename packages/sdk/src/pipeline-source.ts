@@ -13,7 +13,7 @@ import {
 } from "@hexlode/format";
 
 import { MAX_PIPELINE_BYTES, PIPELINE_FETCH_TIMEOUT_MS } from "#/constants";
-import { DropError } from "#/errors";
+import { HexlodeError } from "#/errors";
 import { describeBytes } from "#/validators";
 
 export type PipelineSource =
@@ -32,7 +32,7 @@ async function readBounded(response: Response) {
   const declared = Number(response.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > MAX_PIPELINE_BYTES) {
     await response.body?.cancel();
-    throw new DropError("pipeline_too_large", TOO_LARGE);
+    throw new HexlodeError("pipeline_too_large", TOO_LARGE);
   }
   if (!response.body) return "";
   const reader = response.body.getReader();
@@ -44,7 +44,7 @@ async function readBounded(response: Response) {
     total += value.byteLength;
     if (total > MAX_PIPELINE_BYTES) {
       await reader.cancel();
-      throw new DropError("pipeline_too_large", TOO_LARGE);
+      throw new HexlodeError("pipeline_too_large", TOO_LARGE);
     }
     chunks.push(value);
   }
@@ -57,14 +57,14 @@ async function readBounded(response: Response) {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(joined);
   } catch {
-    throw new DropError("pipeline_invalid", "The pipeline file is not text.");
+    throw new HexlodeError("pipeline_invalid", "The pipeline file is not text.");
   }
 }
 
 /** Fetches a `.hexlode` file without cookies or other credentials. */
 async function fetchPipelineFile(url: URL, signal: AbortSignal) {
   if (!FETCHABLE_PROTOCOLS.has(url.protocol)) {
-    throw new DropError("pipeline_unavailable", "The pipeline must be an http or https URL or a pipeline link.");
+    throw new HexlodeError("pipeline_unavailable", "The pipeline must be an http or https URL or a pipeline link.");
   }
   const timeout = AbortSignal.timeout(PIPELINE_FETCH_TIMEOUT_MS);
   let response: Response;
@@ -78,12 +78,12 @@ async function fetchPipelineFile(url: URL, signal: AbortSignal) {
       signal: AbortSignal.any([signal, timeout]),
     });
   } catch {
-    if (signal.aborted) throw new DropError("cancelled", "Loading the pipeline was cancelled.");
-    throw new DropError("pipeline_unavailable", "The pipeline file could not be downloaded.");
+    if (signal.aborted) throw new HexlodeError("cancelled", "Loading the pipeline was cancelled.");
+    throw new HexlodeError("pipeline_unavailable", "The pipeline file could not be downloaded.");
   }
   if (!response.ok) {
     await response.body?.cancel();
-    throw new DropError("pipeline_unavailable", `The pipeline file could not be downloaded (${response.status}).`);
+    throw new HexlodeError("pipeline_unavailable", `The pipeline file could not be downloaded (${response.status}).`);
   }
   return readBounded(response);
 }
@@ -91,29 +91,29 @@ async function fetchPipelineFile(url: URL, signal: AbortSignal) {
 /** Refuses what this element cannot run, after the format has accepted the file. */
 function checkRunnable({ pipeline }: NamedPipeline) {
   if (pipeline.nodes.filter((node) => node.type === filesEntry.type).length !== 1) {
-    throw new DropError("pipeline_invalid", "The pipeline needs one Files node.");
+    throw new HexlodeError("pipeline_invalid", "The pipeline needs one Files node.");
   }
   if (!pipeline.nodes.some((node) => node.type === outputEntry.type)) {
-    throw new DropError("pipeline_invalid", "The pipeline needs an Output node.");
+    throw new HexlodeError("pipeline_invalid", "The pipeline needs an Output node.");
   }
 }
 
-function asDropError(reason: unknown) {
-  if (reason instanceof DropError) return reason;
-  if (reason instanceof PipelineFileError) return new DropError("pipeline_invalid", reason.message);
-  return new DropError("pipeline_invalid", "The pipeline could not be read.");
+function asHexlodeError(reason: unknown) {
+  if (reason instanceof HexlodeError) return reason;
+  if (reason instanceof PipelineFileError) return new HexlodeError("pipeline_invalid", reason.message);
+  return new HexlodeError("pipeline_invalid", "The pipeline could not be read.");
 }
 
 async function readSource(source: PipelineSource, signal: AbortSignal) {
   switch (source.kind) {
     case "none":
-      throw new DropError(
+      throw new HexlodeError(
         "pipeline_missing",
         'Set a pipeline link or file URL in the pipeline attribute, or add a <script type="application/hexlode+json">.',
       );
     case "inline":
       if (new TextEncoder().encode(source.text).byteLength > MAX_PIPELINE_BYTES) {
-        throw new DropError("pipeline_too_large", TOO_LARGE);
+        throw new HexlodeError("pipeline_too_large", TOO_LARGE);
       }
       return importPipelineFile(source.text);
     case "attribute": {
@@ -123,7 +123,7 @@ async function readSource(source: PipelineSource, signal: AbortSignal) {
       try {
         url = new URL(value, source.base);
       } catch {
-        throw new DropError("pipeline_unavailable", "The pipeline attribute is not a URL or a pipeline link.");
+        throw new HexlodeError("pipeline_unavailable", "The pipeline is not a URL or a pipeline link.");
       }
       if (LINK_FRAGMENT.test(url.hash)) return readPipelineLink(url.hash);
       return importPipelineFile(await fetchPipelineFile(url, signal));
@@ -131,13 +131,13 @@ async function readSource(source: PipelineSource, signal: AbortSignal) {
   }
 }
 
-/** The pipeline from its source, checked. Throws a DropError that says what is wrong. */
+/** The pipeline from its source, checked. Throws a HexlodeError that says what is wrong. */
 export async function loadPipeline(source: PipelineSource, signal: AbortSignal) {
   try {
     const named = await readSource(source, signal);
     checkRunnable(named);
     return named;
   } catch (reason) {
-    throw asDropError(reason);
+    throw asHexlodeError(reason);
   }
 }

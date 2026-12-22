@@ -212,7 +212,7 @@ removed them ([ADR 0031](./docs/adr/0031-a-helper-website-not-a-platform.md)).
    | `packages/format`                                     | `@hexlode/format`         | The pipeline file, the node catalogue, the link codec and the JSON Schema. Published to npm. |
    | `packages/core`                                       | `@hexlode/core`           | The browser engine, node behaviour, images and codecs.                                       |
    | `packages/host-browser`                               | `@hexlode/host-browser`   | The worker pool, the engine worker and the OPFS stores.                                      |
-   | `packages/drop`                                       | `@hexlode/drop`           | `<hexlode-drop>`. Published to npm.                                                          |
+   | `packages/sdk`                                        | `@hexlode/sdk`            | `runPipeline` and `<hexlode-drop>`. Published to npm.                                        |
    | `packages/server-reports`                             | `@hexlode/server-reports` | The web server's error and log reports to PostHog.                                           |
    | `packages/conformance`                                | `@hexlode/conformance`    | The conformance cases and fixtures.                                                          |
    | `tooling/typescript-config`, `tooling/vite-config`    |                           | Shared tsconfig bases and Vitest project helpers.                                            |
@@ -225,7 +225,7 @@ removed them ([ADR 0031](./docs/adr/0031-a-helper-website-not-a-platform.md)).
 3. Renovate replaces Dependabot for npm, Cargo and GitHub Actions, weekly, with a 7-day release
    age. Actions are pinned to commit SHAs.
 4. Release Please releases each component on its own: the web app (`v<version>`),
-   `@hexlode/format` and `@hexlode/drop` to npm, and the `hexlode` binaries for
+   `@hexlode/format` and `@hexlode/sdk` to npm, and the `hexlode` binaries for
    Linux (musl), macOS and Windows on x64 and arm64.
 
 ### The native engine and conformance
@@ -251,9 +251,9 @@ removed them ([ADR 0031](./docs/adr/0031-a-helper-website-not-a-platform.md)).
    settings in the inspector and edits the title and description in the Tool page dialog. Share
    as a tool copies a pipeline link that opens in tool mode.
 
-### Drop
+### The SDK
 
-10. `@hexlode/drop` publishes `<hexlode-drop>`, a form field that runs a pipeline on the visitor's
+10. `@hexlode/sdk` publishes `<hexlode-drop>`, a form field that runs a pipeline on the visitor's
     device before upload ([ADR 0027](./docs/adr/0027-drop-processes-images-before-upload.md)). The
     Studio copies the HTML that embeds the open pipeline with Drop. Drop needs an Output node, so
     the Studio's menu item is disabled, with the reason, for any other pipeline.

@@ -1,17 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { productRegistry } from "@hexlode/core/nodes";
-import {
-  exportPipelineFile,
-  importPipelineFile,
-  MAX_PINNED_SETTINGS,
-  MAX_RESIZE_DIMENSION,
-  type NamedPipeline,
-  type Pipeline,
-  pipelineLinkPayload,
-  readPipelineLink,
-} from "@hexlode/format";
-
+import { NODE_CATALOGUE } from "../catalogue/index.ts";
+import { MAX_RESIZE_DIMENSION } from "../catalogue/constants.ts";
+import { MAX_PINNED_SETTINGS } from "../constants.ts";
+import { exportPipelineFile, importPipelineFile } from "../pipeline-file.ts";
+import { pipelineLinkPayload, readPipelineLink } from "../pipeline-link.ts";
 import {
   describeTool,
   labelPin,
@@ -22,7 +15,8 @@ import {
   togglePin,
   toolFields,
   withPinnedValue,
-} from "#/features/pipeline-tools/pins";
+} from "../tool-pins.ts";
+import type { NamedPipeline, Pipeline } from "../types.ts";
 
 const node = (id: string, type: string, settings: Record<string, unknown> = {}) => ({
   id,
@@ -55,7 +49,7 @@ function nodeOf(id: string) {
 
 describe("pinned setting fields", () => {
   it("reads each setting's control from the node's settings schema", () => {
-    expect(pinField(productRegistry, nodeOf("resize"), "width")).toEqual({
+    expect(pinField(NODE_CATALOGUE, nodeOf("resize"), "width")).toEqual({
       kind: "number",
       key: "width",
       label: "Width",
@@ -63,26 +57,26 @@ describe("pinned setting fields", () => {
       min: 1,
       max: MAX_RESIZE_DIMENSION,
     });
-    expect(pinField(productRegistry, nodeOf("resize"), "allowUpscale")).toMatchObject({ kind: "boolean" });
-    expect(pinField(productRegistry, nodeOf("resize"), "mode")).toMatchObject({
+    expect(pinField(NODE_CATALOGUE, nodeOf("resize"), "allowUpscale")).toMatchObject({ kind: "boolean" });
+    expect(pinField(NODE_CATALOGUE, nodeOf("resize"), "mode")).toMatchObject({
       kind: "choice",
       label: "Mode",
       options: expect.arrayContaining([{ value: "longestEdge", label: "Longest edge" }]),
     });
-    expect(pinField(productRegistry, nodeOf("background"), "colour")).toMatchObject({ kind: "colour" });
+    expect(pinField(NODE_CATALOGUE, nodeOf("background"), "colour")).toMatchObject({ kind: "colour" });
   });
 
   it("shows an encoder's options as a group and leaves lists and unknown keys unpinnable", () => {
-    const jpeg = pinField(productRegistry, nodeOf("convert"), "jpeg");
+    const jpeg = pinField(NODE_CATALOGUE, nodeOf("convert"), "jpeg");
     expect(jpeg).toMatchObject({ kind: "group", label: "JPEG" });
     expect(jpeg?.kind === "group" ? jpeg.fields.map((field) => field.key) : []).toEqual([
       "quality",
       "progressive",
       "chromaSubsampling",
     ]);
-    expect(pinField(productRegistry, nodeOf("filter"), "rules")).toBeNull();
-    expect(pinField(productRegistry, nodeOf("resize"), "nonsense")).toBeNull();
-    expect(pinnableSettings(productRegistry, nodeOf("filter"))).toEqual([]);
+    expect(pinField(NODE_CATALOGUE, nodeOf("filter"), "rules")).toBeNull();
+    expect(pinField(NODE_CATALOGUE, nodeOf("resize"), "nonsense")).toBeNull();
+    expect(pinnableSettings(NODE_CATALOGUE, nodeOf("filter"))).toEqual([]);
   });
 
   it("spells out keys it has no label for", () => {
@@ -130,9 +124,9 @@ describe("pins", () => {
         { node: "resize", setting: "gone" },
       ],
     };
-    expect(prunePins(tool, PIPELINE, productRegistry)?.pinned).toEqual([{ node: "resize", setting: "width" }]);
+    expect(prunePins(tool, PIPELINE, NODE_CATALOGUE)?.pinned).toEqual([{ node: "resize", setting: "width" }]);
     const kept = { title: "T", pinned: [{ node: "resize", setting: "width" }] };
-    expect(prunePins(kept, PIPELINE, productRegistry)).toBe(kept);
+    expect(prunePins(kept, PIPELINE, NODE_CATALOGUE)).toBe(kept);
   });
 });
 
@@ -150,28 +144,28 @@ describe("tool mode", () => {
   };
 
   it("shows only the pinned settings, in the tool's order, under their labels", () => {
-    const fields = toolFields(named, productRegistry);
+    const fields = toolFields(named, NODE_CATALOGUE);
     expect(fields.map(({ label, value, pin }) => [pin.setting, label, value])).toEqual([
       ["jpeg", "Quality", { quality: 82, progressive: true, chromaSubsampling: "420" }],
       ["width", "Width", 640],
     ]);
-    expect(toolFields({ ...named, tool: undefined }, productRegistry)).toEqual([]);
+    expect(toolFields({ ...named, tool: undefined }, NODE_CATALOGUE)).toEqual([]);
   });
 
   it("changes a pinned value, inside a group too, and refuses values the node refuses", () => {
     const [jpeg, width] = named.tool?.pinned ?? [];
     if (!jpeg || !width) throw new Error("missing pins");
-    const narrower = withPinnedValue(PIPELINE, productRegistry, width, 320);
+    const narrower = withPinnedValue(PIPELINE, NODE_CATALOGUE, width, 320);
     expect(narrower.nodes.find((candidate) => candidate.id === "resize")?.settings).toEqual({
       mode: "width",
       width: 320,
     });
-    const lower = withPinnedValue(PIPELINE, productRegistry, jpeg, 40, "quality");
+    const lower = withPinnedValue(PIPELINE, NODE_CATALOGUE, jpeg, 40, "quality");
     expect(lower.nodes.find((candidate) => candidate.id === "convert")?.settings.jpeg).toMatchObject({
       quality: 40,
       progressive: true,
     });
-    expect(withPinnedValue(PIPELINE, productRegistry, width, 0)).toBe(PIPELINE);
+    expect(withPinnedValue(PIPELINE, NODE_CATALOGUE, width, 0)).toBe(PIPELINE);
     // The pipeline the tool came with is never changed.
     expect(nodeOf("resize").settings).toEqual({ mode: "width", width: 640 });
   });
@@ -182,9 +176,9 @@ describe("tool mode", () => {
       connections: PIPELINE.connections,
     };
     const shared = { ...named, pipeline };
-    expect(importPipelineFile(exportPipelineFile(shared), productRegistry).tool).toEqual(named.tool);
-    const opened = await readPipelineLink(await pipelineLinkPayload(shared), productRegistry);
+    expect(importPipelineFile(exportPipelineFile(shared), NODE_CATALOGUE).tool).toEqual(named.tool);
+    const opened = await readPipelineLink(await pipelineLinkPayload(shared), NODE_CATALOGUE);
     expect(opened.tool).toEqual(named.tool);
-    expect(toolFields(opened, productRegistry).map(({ label }) => label)).toEqual(["Quality", "Width"]);
+    expect(toolFields(opened, NODE_CATALOGUE).map(({ label }) => label)).toEqual(["Quality", "Width"]);
   });
 });

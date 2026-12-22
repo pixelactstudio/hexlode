@@ -11,16 +11,21 @@ import {
 } from "@hexlode/core/engine";
 import {
   type Connection,
+  describeTool,
   exportPipelineFile,
+  findPin,
   importPipelineFile,
+  labelPin,
   type NamedPipeline,
+  pinField,
   type Pipeline,
   type PipelineNode,
   type PipelineTool,
+  prunePins,
+  togglePin,
 } from "@hexlode/format";
 import { DUPLICATE_OFFSET, MAX_UNDO_STEPS, SETTINGS_UNDO_WINDOW_MS } from "#/features/studio/constants";
 import { makeRoom, type RoomOptions } from "#/features/studio/layout";
-import { describeTool, findPin, labelPin, pinField, prunePins, togglePin } from "#/features/pipeline-tools/pins";
 
 export interface StudioState {
   pipeline: Pipeline;
