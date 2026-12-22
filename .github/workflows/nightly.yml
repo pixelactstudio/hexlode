@@ -162,9 +162,6 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/cli.yml
-    with:
-      ref: ${{ needs.plan.outputs.sha }}
-      version: nightly
 
   # Runs main's action the way another repository's workflow does. The action downloads the last
   # released CLI, so this also finds a release without its binaries and a runner GitHub has retired.
@@ -179,10 +176,9 @@ jobs:
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-2025]
     steps:
-      - name: Check out the tested commit with actions/checkout v7
+      - name: Check out repository with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.sha }}
           persist-credentials: false
 
       - name: Convert a JPEG to WebP

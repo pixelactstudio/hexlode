@@ -17,10 +17,10 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      cli-version:
-        description: Build and publish the binaries of a CLI version that is already released, such as 0.1.0.
-        type: string
-        default: ""
+      cli:
+        description: Build and publish the CLI binaries that its last release lacks.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,7 +45,6 @@ jobs:
       format: ${{ steps.release.outputs['packages/format--release_created'] }}
       sdk: ${{ steps.release.outputs['packages/sdk--release_created'] }}
       cli: ${{ steps.release.outputs['crates/hexlode-cli--release_created'] }}
-      cli-version: ${{ steps.release.outputs['crates/hexlode-cli--version'] }}
       action: ${{ steps.release.outputs['apps/action--release_created'] }}
       action-major: ${{ steps.release.outputs['apps/action--major'] }}
     steps:
@@ -169,20 +168,16 @@ jobs:
           # A stage-only token uploads the version, and npm keeps it private until it is approved.
           echo "Sent $PACKAGE@$version to npm. If npm staged it, approve it under Staged Packages on npmjs.com." >> "$GITHUB_STEP_SUMMARY"
 
-  # A release whose build failed gets its binaries from a run dispatched with cli-version, which
-  # compiles the commit that release tagged.
+  # A release whose build failed gets its binaries from a run dispatched with `cli`, once main
+  # holds the fix. The attestation names the commit they were built from.
   cli:
     name: CLI
     needs: release-please
     if: >-
-      github.ref == 'refs/heads/main' &&
-      (needs.release-please.outputs.cli == 'true' || inputs.cli-version != '')
+      github.ref == 'refs/heads/main' && (needs.release-please.outputs.cli == 'true' || inputs.cli)
     permissions:
       contents: read
     uses: ./.github/workflows/cli.yml
-    with:
-      ref: ${{ inputs.cli-version && format('refs/tags/hexlode-cli-v{0}', inputs.cli-version) || github.sha }}
-      version: ${{ inputs.cli-version || needs.release-please.outputs.cli-version }}
 
   # Attests and publishes the archives every build uploaded. It checks out no code and compiles
   # nothing, so the tokens that write the release and sign the attestation meet only the archives.
@@ -190,8 +185,7 @@ jobs:
     name: Publish the CLI
     needs: [release-please, cli]
     if: >-
-      github.ref == 'refs/heads/main' &&
-      (needs.release-please.outputs.cli == 'true' || inputs.cli-version != '')
+      github.ref == 'refs/heads/main' && (needs.release-please.outputs.cli == 'true' || inputs.cli)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -225,14 +219,16 @@ jobs:
         with:
           subject-path: dist/hexlode-*
 
+      # Without --clobber, so binaries that people already verified are never replaced.
       - name: Attach the archives and SHA256SUMS to the release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: hexlode-cli-v${{ inputs.cli-version || needs.release-please.outputs.cli-version }}
         run: |
-          gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          version="$(basename dist/hexlode-*-x86_64-unknown-linux-musl.tar.gz -x86_64-unknown-linux-musl.tar.gz)"
+          tag="hexlode-cli-v${version#hexlode-}"
+          gh release upload "$tag" dist/* --repo "$GITHUB_REPOSITORY"
           {
-            echo "## $TAG checksums"
+            echo "## $tag checksums"
             echo
             echo '```'
             cat dist/SHA256SUMS

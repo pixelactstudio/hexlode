@@ -35,7 +35,7 @@ GitHub-hosted runners: `ubuntu-24.04`, `ubuntu-24.04-arm` for native arm64 image
 `macos-15` and `macos-15-intel` for the macOS binaries, `windows-2025` for Windows. The repository
 is public, so they cost nothing. GitHub retires these images and changes their compilers, so the
 nightly runs the release's builds on each of them. A run of `release.yml` dispatched
-with a CLI version then publishes the binaries that release lacks. pixelactstudio uses Blacksmith
+with `cli` then publishes the binaries the last release lacks. pixelactstudio uses Blacksmith
 runners because it is private and pays per minute; that reason does not apply here. `macos-13`, the
 last free Intel macOS image before `macos-15-intel`, was retired in December 2025, and `macos-14` in
 November 2026.
