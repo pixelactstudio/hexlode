@@ -3,7 +3,6 @@
 
 use std::collections::HashMap;
 
-use hexlode_format::catalogue::CUSTOM_NODE;
 use hexlode_format::{NodeSettings, ValidPipeline, node_info};
 
 use crate::error::NodeError;
@@ -29,8 +28,7 @@ impl Node for NotImplemented {
     }
 }
 
-/// Node implementations keyed by node type. Custom node types (`custom:<sha256>`) are looked up
-/// by their full type first, then under `custom`.
+/// Node implementations keyed by node type.
 #[derive(Default)]
 pub struct Registry {
     factories: HashMap<String, NodeFactory>,
@@ -59,18 +57,9 @@ impl Registry {
             .insert(node_type.to_owned(), Box::new(factory));
     }
 
-    fn factory(&self, node_type: &str) -> Option<&NodeFactory> {
-        self.factories.get(node_type).or_else(|| {
-            node_type
-                .starts_with(hexlode_format::constants::CUSTOM_NODE_PREFIX)
-                .then(|| self.factories.get(CUSTOM_NODE.node_type))
-                .flatten()
-        })
-    }
-
     /// Whether a node type has an implementation.
     pub fn implements(&self, node_type: &str) -> bool {
-        self.factory(node_type).is_some()
+        self.factories.contains_key(node_type)
     }
 
     /// The node types of a pipeline that have no implementation, each once, in node order.
@@ -88,7 +77,8 @@ impl Registry {
     /// The node for a pipeline node's settings.
     pub fn create(&self, settings: &NodeSettings) -> Box<dyn Node> {
         let node_type = settings.node_type();
-        self.factory(node_type)
+        self.factories
+            .get(node_type)
             .and_then(|factory| factory(settings))
             .unwrap_or_else(|| {
                 let label = node_info(node_type).map_or(node_type, |info| info.label);
@@ -136,7 +126,7 @@ mod tests {
         ] {
             assert!(registry.implements(node_type), "{node_type}");
         }
-        assert!(!registry.implements(&format!("custom:{}", "a".repeat(64))));
+        assert!(!registry.implements("sparkle"));
     }
 
     /// A registry that implements only these types, as a build without the other nodes.

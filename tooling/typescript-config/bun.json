@@ -1,9 +1,0 @@
-{
-  "$schema": "https://json.schemastore.org/tsconfig",
-  "display": "Bun server",
-  "extends": "./base.json",
-  "compilerOptions": {
-    "types": ["bun"],
-    "jsx": "react-jsx"
-  }
-}

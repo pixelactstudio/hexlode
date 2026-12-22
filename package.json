@@ -20,9 +20,7 @@
     "lint:ws": "vp dlx sherif@1.13.0",
     "test:unit": "turbo run test:unit",
     "test:browser": "turbo run test:browser",
-    "test:integration": "turbo run test:integration --concurrency=1",
     "test:e2e": "turbo run test:e2e",
-    "db:generate": "turbo run db:generate --filter=@hexlode/database",
     "clean": "turbo run clean"
   },
   "devDependencies": {

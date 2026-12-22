@@ -3,11 +3,6 @@ import { z } from "zod";
 
 const isServer = typeof window === "undefined";
 
-/** An origin such as `https://api.hexlode.app`: no path, no trailing slash. */
-const origin = z.url().refine((value) => new URL(value).origin === value, {
-  message: "Expected an origin such as https://api.hexlode.app, without a path or a trailing slash",
-});
-
 export const env = createEnv({
   server: {
     NODE_ENV: z.enum(["development", "test", "production"]).optional(),
@@ -18,8 +13,6 @@ export const env = createEnv({
   client: {
     VITE_POSTHOG_KEY: z.string().min(1).optional(),
     VITE_POSTHOG_HOST: z.url().optional(),
-    // The Hexlode API. Without it the Hub, accounts, sign-in and custom nodes from the Hub are off.
-    VITE_API_URL: origin.optional(),
   },
   runtimeEnv: isServer ? process.env : import.meta.env,
   isServer,

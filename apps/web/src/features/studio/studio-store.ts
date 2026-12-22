@@ -9,27 +9,15 @@ import {
   type ConnectionCheck,
   type NodeRegistry,
 } from "@hexlode/core/engine";
-import { type CustomNodeDescription, customNodeType } from "@hexlode/core/nodes";
 import {
   type Connection,
-  type CustomNodeManifest,
-  type CustomNodeRequirement,
-  customNodeDefaults,
   exportPipelineFile,
   importPipelineFile,
   type NamedPipeline,
   type Pipeline,
   type PipelineNode,
-  type PipelineRequirements,
   type PipelineTool,
 } from "@hexlode/format";
-import {
-  customNodeHash,
-  pruneRequirements,
-  usedCustomNodes,
-  withCustomNodeTypes,
-  withRequirement,
-} from "#/features/custom-nodes/registry";
 import { DUPLICATE_OFFSET, MAX_UNDO_STEPS, SETTINGS_UNDO_WINDOW_MS } from "#/features/studio/constants";
 import { makeRoom, type RoomOptions } from "#/features/studio/layout";
 import { describeTool, findPin, labelPin, pinField, prunePins, togglePin } from "#/features/pipeline-tools/pins";
@@ -42,18 +30,6 @@ export interface StudioState {
    * undoable changes; pins go with the nodes and settings they name.
    */
   tool?: PipelineTool;
-  /**
-   * The custom nodes the pipeline lists: those of the file or link it came from, and those added
-   * since. Adding a custom node lists its module; removing its last node drops it, undoably.
-   */
-  requires?: PipelineRequirements;
-  /**
-   * The node types the Studio knows: the built-in ones, custom nodes whose manifests are known,
-   * and every other custom node as an unloaded one.
-   */
-  registry: NodeRegistry;
-  /** The manifests of the custom nodes described so far, by SHA-256. */
-  customNodes: Readonly<Record<string, CustomNodeManifest>>;
   savedId: string | null;
   dirty: boolean;
   /** The selected nodes, in the order they were selected. */
@@ -67,16 +43,10 @@ export interface StudioState {
 
 type Selection = Pick<StudioState, "selectedNodeIds" | "selectedNodeId">;
 
-/** What one undo step brings back: the pipeline, its tool and the custom nodes it lists. */
+/** What one undo step brings back: the pipeline and its tool. */
 interface Snapshot {
   pipeline: Pipeline;
   tool: PipelineTool | undefined;
-  requires: PipelineRequirements | undefined;
-}
-
-/** A custom node to add from the Hub: where it is published, its module's hash and manifest. */
-export interface CustomNodeChoice extends CustomNodeRequirement {
-  manifest: CustomNodeManifest;
 }
 
 /** The fold key of edits to the tool's title and description. */
@@ -101,13 +71,8 @@ function withRoom(pipeline: Pipeline, nodeId: string, room: RoomOptions): Pipeli
   };
 }
 
-export function createStudioStore(base: NodeRegistry, now: () => number = () => Date.now()) {
+export function createStudioStore(registry: NodeRegistry, now: () => number = () => Date.now()) {
   const listeners = new Set<() => void>();
-  /** Custom nodes whose manifests are known, by SHA-256. Knowledge, not an edit: never undone. */
-  const described = new Map<string, CustomNodeDescription>();
-  /** Where custom nodes added from the Hub are published, by SHA-256, for adding them again. */
-  const publishedAs = new Map<string, string>();
-  let registry = withCustomNodeTypes(base);
   let past: Snapshot[] = [];
   let future: Snapshot[] = [];
   let lastSettingsEdit: { nodeId: string; at: number } | null = null;
@@ -124,8 +89,6 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
     checks: {},
     canUndo: false,
     canRedo: false,
-    registry,
-    customNodes: {},
   };
 
   const checksOf = (pipeline: Pipeline) => {
@@ -152,26 +115,17 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
       lastSettingsEdit?.nodeId === foldKey &&
       now() - lastSettingsEdit.at < SETTINGS_UNDO_WINDOW_MS;
     if (!fold) {
-      past = [...past, { pipeline: before, tool: state.tool, requires: state.requires }].slice(-MAX_UNDO_STEPS);
+      past = [...past, { pipeline: before, tool: state.tool }].slice(-MAX_UNDO_STEPS);
     }
     future = [];
     lastSettingsEdit = foldKey ? { nodeId: foldKey, at: now() } : null;
   };
 
-  /**
-   * Records an undo step, then replaces the pipeline. Pins of removed nodes go with them, and so
-   * do the listed modules of custom nodes whose last node was removed. `requires` lists modules
-   * the change adds.
-   */
-  const change = (
-    pipeline: Pipeline,
-    options: { foldKey?: string; before?: Pipeline; requires?: PipelineRequirements } = {},
-  ) => {
-    const requires = pruneRequirements(options.requires ?? state.requires, state.pipeline, pipeline);
+  /** Records an undo step, then replaces the pipeline. Pins of removed nodes go with them. */
+  const change = (pipeline: Pipeline, options: { foldKey?: string; before?: Pipeline } = {}) => {
     record(options.foldKey, options.before);
     emit({
       pipeline,
-      requires,
       tool: prunePins(state.tool, pipeline, registry),
       dirty: true,
       checks: checksOf(pipeline),
@@ -187,13 +141,12 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
     emit({ tool: next, dirty: true });
   };
 
-  /** Brings back a recorded pipeline, tool and listed custom nodes, for undo and redo. */
-  const restore = ({ pipeline, tool, requires }: Snapshot) => {
+  /** Brings back a recorded pipeline and tool, for undo and redo. */
+  const restore = ({ pipeline, tool }: Snapshot) => {
     lastSettingsEdit = null;
     emit({
       pipeline,
       tool,
-      requires,
       dirty: true,
       checks: checksOf(pipeline),
       ...selectionIn(pipeline, state.selectedNodeIds, state.selectedNodeId),
@@ -201,49 +154,21 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
   };
 
   const nextId = (type: string) => {
-    // A custom node's type holds its 64-character hash, too long for an id.
-    const prefix = customNodeHash(type) ? "custom" : type;
     let id: string;
     do {
       counter += 1;
-      id = `${prefix}-${counter}`;
+      id = `${type}-${counter}`;
     } while (state.pipeline.nodes.some((node) => node.id === id));
     return id;
   };
 
-  /** Tells the store what these custom nodes are, so it can check, describe and add them. */
-  const describe = (nodes: readonly CustomNodeDescription[]) => {
-    const fresh = nodes.filter((node) => !described.has(node.sha256));
-    if (fresh.length === 0) return;
-    for (const { sha256, manifest } of fresh) described.set(sha256, { sha256, manifest });
-    registry = withCustomNodeTypes(base, [...described.values()]);
-    emit({
-      registry,
-      customNodes: Object.fromEntries([...described].map(([sha256, node]) => [sha256, node.manifest])),
-      checks: checksOf(state.pipeline),
-    });
-  };
-
-  /**
-   * A new node of a type, with its default settings, and the pipeline's `requires` with its
-   * module listed when it is a custom node. Null for a custom node the store cannot say where to
-   * get, or a type it does not know.
-   */
-  const newNode = (type: string, position: { x: number; y: number }) => {
-    if (!registry.get(type)) return null;
-    const sha256 = customNodeHash(type);
-    let requires = state.requires;
-    let settings: Record<string, unknown> = {};
-    if (sha256) {
-      const id = state.requires?.customNodes.find((node) => node.sha256 === sha256)?.id ?? publishedAs.get(sha256);
-      if (!id) return null;
-      requires = withRequirement(state.requires, { id, sha256 });
-      const manifest = described.get(sha256)?.manifest;
-      if (manifest) settings = customNodeDefaults(manifest.settings);
-    }
-    const node: PipelineNode = { id: nextId(type), type, settings, position };
-    return { node, requires };
-  };
+  /** A new node of a type, with its default settings. */
+  const newNode = (type: string, position: { x: number; y: number }): PipelineNode => ({
+    id: nextId(type),
+    type,
+    settings: {},
+    position,
+  });
 
   const isStart = (node: PipelineNode) => registry.get(node.type)?.hasInput === false;
 
@@ -267,21 +192,8 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
     nodes: PipelineNode[],
     connections: Connection[],
     offset: number,
-    /** The custom nodes the copied nodes' file lists, such as pasted text. */
-    listed?: PipelineRequirements,
   ) => {
-    // A custom node is copied with its module listed, or not at all.
-    let requires = state.requires;
-    const copied = nodes.filter((node) => {
-      if (!registry.get(node.type) || isStart(node)) return false;
-      const sha256 = customNodeHash(node.type);
-      if (!sha256) return true;
-      const requirement = [...(state.requires?.customNodes ?? []), ...(listed?.customNodes ?? [])].find(
-        (candidate) => candidate.sha256 === sha256,
-      );
-      if (requirement) requires = withRequirement(requires, requirement);
-      return requirement !== undefined;
-    });
+    const copied = nodes.filter((node) => registry.get(node.type) && !isStart(node));
     if (copied.length === 0) return [];
     const ids = new Map<string, string>();
     const added: PipelineNode[] = [];
@@ -307,7 +219,7 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
       connections: [...state.pipeline.connections, ...links],
     };
     const copies = added.map((node) => node.id);
-    change(next, { requires });
+    change(next);
     emit(selectionIn(state.pipeline, copies, copies.at(-1)));
     return copies;
   };
@@ -393,15 +305,10 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
 
   return {
     getState: () => state,
-    /** The pipeline with its name, and the tool and custom nodes it came with, for saving. */
+    /** The pipeline with its name and its tool, for saving. */
     named(): NamedPipeline {
-      const { name, pipeline, tool, requires } = state;
-      return {
-        name,
-        pipeline,
-        ...(tool === undefined ? {} : { tool }),
-        ...(requires === undefined ? {} : { requires }),
-      };
+      const { name, pipeline, tool } = state;
+      return { name, pipeline, ...(tool === undefined ? {} : { tool }) };
     },
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -411,7 +318,7 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
     },
     /** Replaces the pipeline and clears undo. A restored draft with changes loads as dirty. */
     load(
-      { name, pipeline, tool, requires }: NamedPipeline,
+      { name, pipeline, tool }: NamedPipeline,
       savedId: string | null = null,
       { dirty = false }: { dirty?: boolean } = {},
     ) {
@@ -423,7 +330,6 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
         pipeline,
         name,
         tool: prunePins(tool, pipeline, registry),
-        requires,
         savedId,
         dirty,
         selectedNodeIds: [],
@@ -431,70 +337,16 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
         checks: checksOf(pipeline),
       });
     },
-    /**
-     * Replaces the pipeline and its tool together as one undo step, keeping the undo history, as
-     * when Describe composes a pipeline. Undo brings back both. `name`, when given, renames the
-     * pipeline; names are not part of undo. Modules of custom nodes the new pipeline no longer
-     * uses leave `requires`. Clears the selection.
-     */
-    replacePipeline({ pipeline, tool, name }: { pipeline: Pipeline; tool?: PipelineTool; name?: string }) {
-      const requires = pruneRequirements(state.requires, state.pipeline, pipeline);
-      record(undefined);
-      emit({
-        pipeline,
-        requires,
-        tool: prunePins(tool, pipeline, registry),
-        ...(name === undefined ? {} : { name }),
-        dirty: true,
-        checks: checksOf(pipeline),
-        selectedNodeIds: [],
-        selectedNodeId: null,
-      });
-    },
-    /**
-     * Adds a node with default settings, listing its module for a custom node. Returns null for a
-     * second Files node, or a custom node the store cannot say where to get.
-     */
+    /** Adds a node with default settings. Returns null for a second Files node. */
     addNode(type: string, position: { x: number; y: number }) {
       const definition = registry.get(type);
       if (!definition) return null;
       if (!definition.hasInput && state.pipeline.nodes.some(isStart)) return null;
-      const made = newNode(type, position);
-      if (!made) return null;
-      const { id } = made.node;
-      change({ ...state.pipeline, nodes: [...state.pipeline.nodes, made.node] }, { requires: made.requires });
+      const node = newNode(type, position);
+      const { id } = node;
+      change({ ...state.pipeline, nodes: [...state.pipeline.nodes, node] });
       emit(selectionIn(state.pipeline, [id], id));
       return id;
-    },
-    /**
-     * Tells the store what custom nodes are, from their checked modules, so it can check their
-     * connections, show their settings and add them. Not an edit: nothing is recorded for undo.
-     */
-    describeCustomNodes(nodes: readonly CustomNodeDescription[]) {
-      describe(nodes);
-    },
-    /**
-     * Adds a custom node from the Hub with its manifest's defaults, and lists its module in
-     * `requires`, as one undo step. Returns the new node's id.
-     */
-    addCustomNode({ id, sha256, manifest }: CustomNodeChoice, position: { x: number; y: number }) {
-      describe([{ sha256, manifest }]);
-      if (!state.requires?.customNodes.some((node) => node.sha256 === sha256)) publishedAs.set(sha256, id);
-      const type = customNodeType(sha256);
-      const made = newNode(type, position);
-      if (!made) return null;
-      const requires = withRequirement(made.requires, { id, sha256 });
-      change({ ...state.pipeline, nodes: [...state.pipeline.nodes, made.node] }, { requires });
-      emit(selectionIn(state.pipeline, [made.node.id], made.node.id));
-      return made.node.id;
-    },
-    /** The custom nodes the pipeline uses whose manifests the store does not know yet. */
-    undescribedCustomNodes(): CustomNodeRequirement[] {
-      const listed = new Map(state.requires?.customNodes.map((node) => [node.sha256, node]));
-      return usedCustomNodes(state.pipeline).flatMap((sha256) => {
-        const requirement = listed.get(sha256);
-        return requirement && !described.has(sha256) ? [requirement] : [];
-      });
     },
     /** Copies a node and its settings next to it. Returns null for Files. */
     duplicateNode(nodeId: string) {
@@ -514,14 +366,7 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
       const connections = state.pipeline.connections.filter(
         (connection) => copied.has(connection.source) && copied.has(connection.target),
       );
-      // Copied custom nodes take their listed modules, so the text pastes anywhere.
-      const used = new Set(usedCustomNodes({ nodes, connections }));
-      const customNodes = state.requires?.customNodes.filter((node) => used.has(node.sha256)) ?? [];
-      return exportPipelineFile({
-        name: state.name,
-        pipeline: { nodes, connections },
-        ...(customNodes.length > 0 ? { requires: { customNodes } } : {}),
-      });
+      return exportPipelineFile({ name: state.name, pipeline: { nodes, connections } });
     },
     /**
      * Adds the nodes of a pipeline file, such as one from `copySelection`, with new ids and
@@ -536,7 +381,7 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
       }
       const { pipeline } = named;
       const count = lastPaste?.text === text ? lastPaste.count + 1 : 1;
-      const pasted = addCopies(pipeline.nodes, pipeline.connections, DUPLICATE_OFFSET * count, named.requires);
+      const pasted = addCopies(pipeline.nodes, pipeline.connections, DUPLICATE_OFFSET * count);
       if (pasted.length > 0) lastPaste = { text, count };
       return pasted;
     },
@@ -553,10 +398,9 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
     ) {
       const definition = registry.get(type);
       if (!definition || !definition.hasInput) return null;
-      const made = newNode(type, position);
-      if (!made) return null;
-      const { id } = made.node;
-      const withNode = { ...state.pipeline, nodes: [...state.pipeline.nodes, made.node] };
+      const node = newNode(type, position);
+      const { id } = node;
+      const withNode = { ...state.pipeline, nodes: [...state.pipeline.nodes, node] };
       const candidate = { source: sourceId, sourcePort, target: id };
       const check = checkConnection(withNode, registry, candidate);
       change(
@@ -566,7 +410,6 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
               ...withNode,
               connections: [...withNode.connections, { id: `${sourceId}-${sourcePort}-${id}`, ...candidate }],
             },
-        { requires: made.requires },
       );
       emit(selectionIn(state.pipeline, [id], id));
       return { id, check };
@@ -620,14 +463,11 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
     addNodeInto(type: string, connectionId: string, position: { x: number; y: number }, room?: RoomOptions) {
       const definition = registry.get(type);
       if (!definition || !definition.hasInput) return null;
-      const made = newNode(type, position);
-      if (!made) return null;
-      const { id } = made.node;
-      const withNode = { ...state.pipeline, nodes: [...state.pipeline.nodes, made.node] };
+      const node = newNode(type, position);
+      const { id } = node;
+      const withNode = { ...state.pipeline, nodes: [...state.pipeline.nodes, node] };
       const { check, pipeline } = splice(withNode, connectionId, id);
-      change(pipeline && room ? withRoom(pipeline, id, room) : (pipeline ?? withNode), {
-        requires: made.requires,
-      });
+      change(pipeline && room ? withRoom(pipeline, id, room) : (pipeline ?? withNode));
       emit(selectionIn(state.pipeline, [id], id));
       return { id, check };
     },
@@ -780,14 +620,14 @@ export function createStudioStore(base: NodeRegistry, now: () => number = () => 
       const previous = past.at(-1);
       if (!previous) return;
       past = past.slice(0, -1);
-      future = [{ pipeline: state.pipeline, tool: state.tool, requires: state.requires }, ...future];
+      future = [{ pipeline: state.pipeline, tool: state.tool }, ...future];
       restore(previous);
     },
     redo() {
       const next = future[0];
       if (!next) return;
       future = future.slice(1);
-      past = [...past, { pipeline: state.pipeline, tool: state.tool, requires: state.requires }];
+      past = [...past, { pipeline: state.pipeline, tool: state.tool }];
       restore(next);
     },
   };

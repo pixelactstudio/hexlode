@@ -1,5 +1,7 @@
 # Say it composes pipelines with Claude
 
+> Superseded (2026-12-22) by [ADR 0031](./0031-a-helper-website-not-a-platform.md): Say it was removed with accounts and the API.
+
 Say it turns a description of an image job into a pipeline. The API serves it as
 `POST /v1/compose`: a signed-in caller sends a prompt, and optionally the pipeline file to change,
 and gets back a pipeline file of the current version with a one or two sentence summary of what it

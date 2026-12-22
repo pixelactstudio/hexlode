@@ -12,14 +12,7 @@ import {
   runPipeline,
   type SourceItem,
 } from "@hexlode/core/engine";
-import {
-  ALL_IMAGE_TYPES,
-  describeTypes,
-  itemType,
-  type ItemTypeSet,
-  type Pipeline,
-  type PipelineRequirements,
-} from "@hexlode/format";
+import { ALL_IMAGE_TYPES, describeTypes, itemType, type ItemTypeSet, type Pipeline } from "@hexlode/format";
 import {
   choosePoolSize,
   createWorkerPoolHost,
@@ -28,9 +21,6 @@ import {
   type StepCacheIndex,
 } from "@hexlode/host-browser";
 import { FORMAT_NAMES, type InputFile, prepareSources, type RefusedFile } from "@hexlode/core/images";
-import type { CustomNodeLoader } from "#/features/custom-nodes/loader";
-import { customNodeLoaderFor } from "#/features/custom-nodes/loaders";
-import { withCustomNodeTypes } from "#/features/custom-nodes/registry";
 import { sameGraph } from "#/features/pipelines/graph";
 import { recordRunSpeed, speedFactor } from "#/features/runs/calibration";
 import { createEngineWorker, engineRuntime } from "#/features/runs/engine-runtime";
@@ -157,19 +147,11 @@ export function createRunController(options: {
   /** The slug of the built-in tool that runs, for the run events. */
   builtInTool?: string;
   outputNodeId?: string;
-  /**
-   * Loads the custom nodes a pipeline uses before it runs. Without one, a pipeline that uses
-   * custom nodes is refused before it starts, with a message naming the node.
-   */
-  customNodes?: CustomNodeLoader;
 }) {
   const { registry, surface, tool, builtInTool } = options;
-  const customNodes = options.customNodes ?? customNodeLoaderFor(undefined);
   const stats = createRunStats({ outputNodeId: options.outputNodeId });
   const listeners = new Set<() => void>();
   let pipeline: Pipeline | undefined;
-  /** The custom nodes the pipeline's file lists, by SHA-256 and where to get them. */
-  let requires: PipelineRequirements | undefined;
   let controller: AbortController | undefined;
   let host: { pool: ReturnType<typeof createWorkerPoolHost>; settings: PoolSettings } | undefined;
   let preparation = 0;
@@ -200,28 +182,13 @@ export function createRunController(options: {
     if (!state.running && stats.snapshot().status !== "idle") stats.reset();
   };
 
-  /**
-   * The registry that describes the pipeline: with its custom nodes once their modules load, or
-   * with them unloaded, which is enough to work out what Files accepts. A module that cannot load
-   * fails the run when it starts, with the reason.
-   */
-  const registryFor = async (current: Pipeline) => {
-    try {
-      return withCustomNodeTypes(registry, await customNodes.forPipeline(current, requires));
-    } catch {
-      return withCustomNodeTypes(registry);
-    }
-  };
-
   const prepare = async () => {
     if (!pipeline) return;
     const current = ++preparation;
     const preparing = pipeline;
     set({ preparing: true });
-    const known = await registryFor(preparing);
-    if (current !== preparation) return;
-    const filesId = filesNodeId(preparing, known);
-    const accepts = filesId ? filesAccepts(preparing, known, filesId) : new Set<never>();
+    const filesId = filesNodeId(preparing, registry);
+    const accepts = filesId ? filesAccepts(preparing, registry, filesId) : new Set<never>();
     set({ accepts });
     try {
       const { sources, refused } = await readSources(state.files, accepts);
@@ -233,7 +200,7 @@ export function createRunController(options: {
       try {
         estimate = estimateRun({
           pipeline: preparing,
-          registry: known,
+          registry,
           sources,
           workers,
           lookup: index ? (key) => index.entry(key) : undefined,
@@ -262,14 +229,12 @@ export function createRunController(options: {
       };
     },
     /**
-     * Sets the pipeline to run, with the custom nodes its file lists. Recomputes what Files
-     * accepts and the estimate, unless only node positions changed.
+     * Sets the pipeline to run. Recomputes what Files accepts and the estimate, unless only node
+     * positions changed.
      */
-    async setPipeline(next: Pipeline, nextRequires?: PipelineRequirements) {
-      const changed =
-        !pipeline || !sameGraph(pipeline, next) || JSON.stringify(requires) !== JSON.stringify(nextRequires);
+    async setPipeline(next: Pipeline) {
+      const changed = !pipeline || !sameGraph(pipeline, next);
       pipeline = next;
-      requires = nextRequires;
       if (!changed) return;
       dropResults();
       await prepare();
@@ -327,10 +292,6 @@ export function createRunController(options: {
   };
 
   async function execute(runPipelineNow: Pipeline, startOptions: StartOptions) {
-    // Every module is loaded and checked before any work starts; one that cannot be fails the run
-    // here, with a message naming it.
-    const loaded = await customNodes.forPipeline(runPipelineNow, requires);
-    const known = withCustomNodeTypes(registry, loaded);
     const { index } = await engineRuntime();
     controller = new AbortController();
     const settings: PoolSettings = {
@@ -361,7 +322,7 @@ export function createRunController(options: {
       workers: state.workers,
       estimatedEncodes: estimate?.encodes ?? 0,
       estimatedSeconds: Math.round(estimate?.seconds ?? 0),
-      pipeline: pipelineShape(runPipelineNow, known),
+      pipeline: pipelineShape(runPipelineNow, registry),
       ...(startOptions.pipelineRuns ? { pipelineRuns: startOptions.pipelineRuns } : {}),
     });
     const autoDownload = new Set(
@@ -374,12 +335,11 @@ export function createRunController(options: {
     stats.setOutputNodes(
       options.outputNodeId
         ? [options.outputNodeId]
-        : runPipelineNow.nodes.filter((node) => known.get(node.type)?.delivers).map((node) => node.id),
+        : runPipelineNow.nodes.filter((node) => registry.get(node.type)?.delivers).map((node) => node.id),
     );
     const result = await runPipeline({
       pipeline: runPipelineNow,
       registry,
-      customNodes: loaded,
       sources: state.sources,
       host: host.pool,
       signal: controller.signal,

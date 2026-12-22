@@ -2,8 +2,6 @@ import { z } from "zod";
 
 import {
   MAX_CONNECTION_ID_LENGTH,
-  MAX_CUSTOM_NODE_ID_LENGTH,
-  MAX_CUSTOM_NODES,
   MAX_NODE_ID_LENGTH,
   MAX_NODE_TYPE_LENGTH,
   MAX_PIN_LABEL_LENGTH,
@@ -14,7 +12,6 @@ import {
   MAX_SETTING_KEY_LENGTH,
   MAX_TOOL_DESCRIPTION_LENGTH,
   MAX_TOOL_TITLE_LENGTH,
-  SHA256_HEX,
 } from "./constants.ts";
 
 export const pipelineNodeSchema = z.object({
@@ -49,25 +46,6 @@ export const toolSchema = z.object({
   pinned: z.array(pinnedSettingSchema).max(MAX_PINNED_SETTINGS),
 });
 
-export const customNodeRequirementSchema = z.object({
-  /** Printable ASCII without spaces, such as a Hub name. */
-  id: z
-    .string()
-    .min(1)
-    .max(MAX_CUSTOM_NODE_ID_LENGTH)
-    .regex(/^[\x21-\x7e]+$/),
-  sha256: z.string().regex(SHA256_HEX),
-});
-
-export const requiresSchema = z.object({
-  customNodes: z
-    .array(customNodeRequirementSchema)
-    .max(MAX_CUSTOM_NODES)
-    .refine((nodes) => new Set(nodes.map((node) => node.sha256)).size === nodes.length, {
-      message: "Each custom node is listed once.",
-    }),
-});
-
 /** A pipeline file of the current version, before its nodes are checked against a catalogue. */
 export const pipelineFileSchema = z.object({
   format: z.string(),
@@ -75,7 +53,6 @@ export const pipelineFileSchema = z.object({
   name: z.string().max(MAX_PIPELINE_NAME_LENGTH),
   pipeline: pipelineSchema,
   tool: toolSchema.optional(),
-  requires: requiresSchema.optional(),
 });
 
 export type PipelineFileContents = z.infer<typeof pipelineFileSchema>;

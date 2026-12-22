@@ -5,7 +5,7 @@ import { PIPELINE_LINK_PATH } from "../constants.ts";
 import { PipelineLinkTooLong, pipelineLinkPayload, pipelineLinkUrl, readPipelineLink } from "../pipeline-link.ts";
 import type { NamedPipeline } from "../types.ts";
 
-import { chain, SHA, WEB_READY } from "./sample.ts";
+import { chain, WEB_READY } from "./sample.ts";
 
 const ORIGIN = "https://hexlode.damnlabs.com";
 
@@ -21,21 +21,6 @@ const SAMPLES: [string, NamedPipeline][] = [
         description: "Crops to a square and shrinks.",
         pinned: [{ node: "n1", setting: "longestEdge", label: "Size" }],
       },
-    },
-  ],
-  [
-    "a pipeline with a custom node",
-    {
-      name: "Glow",
-      pipeline: {
-        nodes: [
-          { id: "files", type: "files", settings: {}, position: { x: 0, y: 0 } },
-          { id: "glow", type: `custom:${SHA}`, settings: { radius: 3 }, position: { x: 300, y: 0 } },
-        ],
-        connections: [{ id: "c", source: "files", sourcePort: "out", target: "glow" }],
-      },
-      requires: { customNodes: [{ id: "@someone/glow@1.0.0", sha256: SHA }] },
-      tool: { title: "Glow", pinned: [{ node: "glow", setting: "radius" }] },
     },
   ],
 ];

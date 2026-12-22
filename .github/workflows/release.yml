@@ -2,10 +2,8 @@ name: Release
 
 # Release Please keeps one release pull request open on main for every component with releasable
 # Conventional Commits, and merging it tags and releases those components. Every push to main also
-# publishes the main images and, once both are built, deploys them to production on Dokploy: the
-# API first, since it runs its migrations as it starts, then the web app. See DEPLOY.md.
+# publishes the main image and deploys it to production on Dokploy. See DEPLOY.md.
 #   web          v<version>          image ghcr.io/<owner>/hexlode
-#   api          api-v<version>      image ghcr.io/<owner>/hexlode-api
 #   format       format-v<version>   npm @hexlode/format
 #   drop         drop-v<version>     npm @hexlode/drop
 #   hexlode-cli  hexlode-cli-v<...>  binaries and checksums on the GitHub release
@@ -39,8 +37,6 @@ jobs:
     outputs:
       web: ${{ steps.release.outputs['apps/web--release_created'] }}
       web-version: ${{ steps.release.outputs['apps/web--version'] }}
-      api: ${{ steps.release.outputs['apps/api--release_created'] }}
-      api-version: ${{ steps.release.outputs['apps/api--version'] }}
       format: ${{ steps.release.outputs['packages/format--release_created'] }}
       drop: ${{ steps.release.outputs['packages/drop--release_created'] }}
       cli: ${{ steps.release.outputs['crates/hexlode-cli--release_created'] }}
@@ -70,49 +66,20 @@ jobs:
       security-events: write
     uses: ./.github/workflows/image.yml
     with:
-      app: web
-      image: hexlode
       version: ${{ needs.release-please.outputs.web == 'true' && needs.release-please.outputs.web-version || '' }}
     secrets:
       POSTHOG_CLI_API_KEY: ${{ secrets.POSTHOG_CLI_API_KEY }}
 
-  api-image:
-    name: API image
-    needs: release-please
-    if: github.ref == 'refs/heads/main'
-    permissions:
-      contents: read
-      packages: write
-      security-events: write
-    uses: ./.github/workflows/image.yml
-    with:
-      app: api
-      image: hexlode-api
-      version: ${{ needs.release-please.outputs.api == 'true' && needs.release-please.outputs.api-version || '' }}
-
-  # Calls each Dokploy application's deploy webhook, and skips a call until its secret is set. The
-  # API goes first: it migrates the database as it starts, before the web app that calls it.
+  # Calls the Dokploy application's deploy webhook, and does nothing until its secret is set.
   deploy-production:
     name: Deploy production
-    needs: [web-image, api-image]
+    needs: web-image
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: production
     steps:
-      - name: Call the API deploy webhook
-        env:
-          WEBHOOK_URL: ${{ secrets.DOKPLOY_API_WEBHOOK_URL }}
-        run: |
-          if [ -z "$WEBHOOK_URL" ]; then
-            echo "::notice::DOKPLOY_API_WEBHOOK_URL is not set, so the API was not deployed."
-            exit 0
-          fi
-          curl -fsS --retry 3 --retry-all-errors -X POST "$WEBHOOK_URL"
-          echo
-          echo "Dokploy is deploying the main API image to production." >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Call the web deploy webhook
+      - name: Call the deploy webhook
         env:
           WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
         run: |

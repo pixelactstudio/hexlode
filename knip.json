@@ -20,9 +20,6 @@
       "vite": false,
       "vitest": false
     },
-    "apps/api": {
-      "entry": ["src/index.ts", "src/**/*.worker.ts", "src/**/__tests__/**/*.ts"]
-    },
     "tooling/*": {
       "entry": ["vite.config.ts", "src/**/*.{ts,mjs}"]
     },
@@ -51,9 +48,6 @@
     "packages/drop": {
       "entry": ["src/index.ts", "src/drop.worker.ts", "src/**/__tests__/**/*.ts"],
       "project": ["src/**/*.ts"]
-    },
-    "packages/database": {
-      "entry": ["src/index.ts", "scripts/*.ts", "src/**/__tests__/**/*.ts"]
     },
     "packages/*": {
       "entry": ["src/index.ts", "src/**/__tests__/**/*.ts"]

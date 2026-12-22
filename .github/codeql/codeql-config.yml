@@ -6,5 +6,4 @@ paths-ignore:
   - "**/target/**"
   - apps/web/src/routeTree.gen.ts
   - apps/web/src/features/theme/hexlode.js
-  - packages/database/drizzle
   - packages/conformance/fixtures

@@ -36,7 +36,6 @@ export * from "./catalogue/split.ts";
 export * from "./catalogue/strip-metadata.ts";
 export * from "./catalogue/text-watermark.ts";
 export * from "./constants.ts";
-export * from "./custom-node-manifest.ts";
 export * from "./graph.ts";
 export * from "./item-types.ts";
 export * from "./json-schema.ts";

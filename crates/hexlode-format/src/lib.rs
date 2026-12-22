@@ -27,8 +27,8 @@ pub use catalogue::{CATALOGUE, NodeInfo, NodeSettings, NodeSettingsError, node_i
 pub use error::{FileError, FileErrorCode, LinkError};
 pub use fields::SettingsError;
 pub use file::{
-    Connection, CustomNodeRef, NodePosition, PinnedSetting, Pipeline, PipelineFile, PipelineNode,
-    Requires, Tool, pipeline_file_name,
+    Connection, NodePosition, PinnedSetting, Pipeline, PipelineFile, PipelineNode, Tool,
+    pipeline_file_name,
 };
 pub use items::{ItemFormat, ItemKind, ItemTypeSet};
 pub use link::{decode_link, link_payload, link_url};

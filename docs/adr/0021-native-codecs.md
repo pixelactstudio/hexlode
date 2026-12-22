@@ -41,7 +41,7 @@ HEIC. Nothing is re-encoded to change metadata.
   turns the pixels itself: HEIC by `irot` and `imir` ([ADR 0016](./0016-heic-decoder.md)), JPEG XL
   by its codestream, TIFF by its tag. In those cases the orientation reported is 1, so nothing turns
   the pixels twice.
-- **Untrusted files.** The engine runs on the API server and on people's machines, with files from
+- **Untrusted files.** The engine runs on people's machines and in CI, with files from
   anywhere. Memory-safe decoders shrink what a hostile file can reach. Every size is checked
   against `Limits` before pixels are allocated, each decoder gets a memory budget, AVIF frame sizes
   are read from the AV1 sequence header before rav1d allocates, metadata parsing is bounded in

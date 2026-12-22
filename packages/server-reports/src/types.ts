@@ -15,7 +15,7 @@ export interface ServerReportsSettings {
   key?: string;
   /** The PostHog ingestion host, such as `https://eu.i.posthog.com`. */
   host?: string;
-  /** The service the reports come from, such as `hexlode-api`. */
+  /** The service the reports come from, such as `hexlode-web`. */
   service: string;
   /** The running image's version or revision. */
   version?: string;

@@ -23,6 +23,3 @@ export const WEB_READY = chain(
   ["convert", { format: "webp" }],
   ["output", { destination: "zip" }],
 );
-
-export const SHA = "a".repeat(64);
-export const OTHER_SHA = "b".repeat(64);

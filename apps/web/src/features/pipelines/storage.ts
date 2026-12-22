@@ -115,7 +115,6 @@ export function createPipelineStore(
         pipeline: pipeline.pipeline,
         // What the .hexlode file carries besides the pipeline, kept for the next export.
         ...(pipeline.tool ? { tool: pipeline.tool } : {}),
-        ...(pipeline.requires ? { requires: pipeline.requires } : {}),
         createdAt: existing?.createdAt ?? now(),
         updatedAt: now(),
         ...(existing?.runs ? { runs: existing.runs } : {}),

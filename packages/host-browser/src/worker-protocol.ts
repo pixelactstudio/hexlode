@@ -1,7 +1,7 @@
 /**
  * Messages between the main thread and engine workers. Both sides validate what they receive.
  */
-import { customNodeManifestSchema, MAX_CUSTOM_NODES, pipelineSchema, SHA256_HEX } from "@hexlode/format";
+import { pipelineSchema } from "@hexlode/format";
 import { z } from "zod";
 
 const meta = z.object({
@@ -26,18 +26,6 @@ export const workerRequestSchema = z.discriminatedUnion("type", [
     runId: z.string().min(1),
     pipeline: pipelineSchema,
     stepCache: z.boolean(),
-    /** The modules of the custom nodes the pipeline uses, already checked by the page. */
-    customNodes: z
-      .array(
-        z.object({
-          sha256: z.string().regex(SHA256_HEX),
-          manifest: customNodeManifestSchema,
-          // Any Uint8Array, whatever buffer backs it: the worker copies the bytes before compiling.
-          module: z.custom<Uint8Array>((value) => value instanceof Uint8Array, "Expected a Uint8Array"),
-        }),
-      )
-      .max(MAX_CUSTOM_NODES)
-      .optional(),
   }),
   z.object({
     type: z.literal("source"),

@@ -10,9 +10,9 @@ import {
   validatePipeline,
   validateTool,
 } from "../pipeline-file.ts";
-import type { NamedPipeline, Pipeline } from "../types.ts";
+import type { NamedPipeline } from "../types.ts";
 
-import { chain, node, OTHER_SHA, SHA, WEB_READY } from "./sample.ts";
+import { chain, node, WEB_READY } from "./sample.ts";
 
 const file = (fields: Record<string, unknown>) =>
   JSON.stringify({
@@ -120,7 +120,7 @@ describe("version 1 files", () => {
     expect(JSON.parse(exportPipelineFile(opened)).version).toBe(2);
   });
 
-  it("migrate without gaining a tool or requirements", () => {
+  it("migrate without gaining a tool", () => {
     expect(MIGRATIONS[1]?.({ format: "hexlode-pipeline", version: 1, name: "x" })).toEqual({
       format: "hexlode-pipeline",
       version: 2,
@@ -194,67 +194,11 @@ describe("tool", () => {
   });
 });
 
-describe("custom nodes", () => {
-  const custom = `custom:${SHA}`;
-  const pipeline: Pipeline = {
-    nodes: [node("files", "files"), node("glow", custom, { radius: 4 })],
-    connections: [{ id: "c", source: "files", sourcePort: "out", target: "glow" }],
-  };
-  const requires = { customNodes: [{ id: "@someone/glow@1.0.0", sha256: SHA }] };
-
-  it("opens a pipeline whose custom nodes are all listed, keeping the list", () => {
-    const named: NamedPipeline = { name: "Glow", pipeline, requires };
-    const opened = importPipelineFile(exportPipelineFile(named));
-    expect(opened).toEqual(named);
-  });
-
-  it("lets the tool pin a setting the custom node holds", () => {
-    const named: NamedPipeline = {
-      name: "Glow",
-      pipeline,
-      requires,
-      tool: { title: "Glow", pinned: [{ node: "glow", setting: "radius" }] },
-    };
-    expect(importPipelineFile(exportPipelineFile(named))).toEqual(named);
-    const missing = { ...named, tool: { title: "Glow", pinned: [{ node: "glow", setting: "colour" }] } };
-    expect(() => importPipelineFile(exportPipelineFile(missing))).toThrow(refusal("invalid_pin"));
-  });
-
-  it("refuses a custom node that is not listed in requires", () => {
-    expect(() => importPipelineFile(file({ pipeline }))).toThrow(refusal("unlisted_custom_node"));
-    const other = { customNodes: [{ id: "@someone/other@1.0.0", sha256: OTHER_SHA }] };
-    expect(() => importPipelineFile(file({ pipeline, requires: other }))).toThrow(refusal("unlisted_custom_node"));
-  });
-
-  it.each([
-    ["an uppercase hash", `custom:${"A".repeat(64)}`],
-    ["a short hash", `custom:${"a".repeat(63)}`],
-    ["no hash", "custom:"],
-  ])("treats a custom type with %s as an unknown node", (_case, type) => {
-    const odd = { nodes: [node("files", "files"), node("x", type)], connections: [] };
-    expect(() => importPipelineFile(file({ pipeline: odd, requires }))).toThrow(refusal("unknown_nodes"));
-  });
-
-  it.each([
-    ["a hash that is not hex", { customNodes: [{ id: "x", sha256: "z".repeat(64) }] }],
-    ["an id with spaces", { customNodes: [{ id: "my node", sha256: SHA }] }],
-    [
-      "a module listed twice",
-      {
-        customNodes: [
-          { id: "a", sha256: SHA },
-          { id: "b", sha256: SHA },
-        ],
-      },
-    ],
-    [
-      "too many modules",
-      {
-        customNodes: Array.from({ length: 33 }, (_, i) => ({ id: `n${i}`, sha256: i.toString(16).padStart(64, "0") })),
-      },
-    ],
-  ])("calls requires with %s damaged", (_case, bad) => {
-    expect(() => importPipelineFile(file({ pipeline, requires: bad }))).toThrow(refusal("damaged"));
+describe("keys the format does not know", () => {
+  it("are ignored when a file is opened and left out when it is written", () => {
+    const opened = importPipelineFile(file({ pipeline: WEB_READY, requires: { customNodes: [] } }));
+    expect(opened).not.toHaveProperty("requires");
+    expect(JSON.parse(exportPipelineFile(opened))).not.toHaveProperty("requires");
   });
 });
 

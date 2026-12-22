@@ -48,7 +48,7 @@ function sender(overrides: Partial<LogSenderOptions> = {}) {
   return createLogSender({
     key: "phc_test",
     host: "https://eu.i.posthog.com",
-    service: "hexlode-api",
+    service: "hexlode-web",
     version: "1.4.0",
     environment: "production",
     flushIntervalMs: 60_000,
@@ -88,7 +88,7 @@ describe("log sender", () => {
     expect(request.headers.authorization).toBe("Bearer phc_test");
     expect(request.headers["content-type"]).toBe("application/json");
     expect(attributes(itemAt(request.body.resourceLogs).resource.attributes)).toEqual({
-      "service.name": { stringValue: "hexlode-api" },
+      "service.name": { stringValue: "hexlode-web" },
       "service.version": { stringValue: "1.4.0" },
       "deployment.environment": { stringValue: "production" },
     });

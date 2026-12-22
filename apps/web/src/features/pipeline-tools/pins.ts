@@ -7,7 +7,6 @@ import { z } from "zod";
 import {
   type AnyNodeCatalogueEntry,
   HEX_COLOUR,
-  isCustomNodeType,
   MAX_PIN_LABEL_LENGTH,
   MAX_PINNED_SETTINGS,
   MAX_TOOL_DESCRIPTION_LENGTH,
@@ -115,13 +114,6 @@ function fieldOf(key: string, schema: unknown, value: unknown): SettingField | n
     const maxLength = bound(inner.maxLength);
     return { kind: "text", key, label, ...(maxLength === undefined ? {} : { maxLength }) };
   }
-  if (inner !== undefined) return null;
-  // A custom node's settings have no schema here, so their values say what they are.
-  if (typeof value === "boolean") return { kind: "boolean", key, label };
-  if (typeof value === "number") return { kind: "number", key, label, integer: Number.isInteger(value) };
-  if (typeof value === "string") {
-    return HEX_COLOUR.test(value) ? { kind: "colour", key, label } : { kind: "text", key, label };
-  }
   return null;
 }
 
@@ -139,10 +131,9 @@ export function settingsOf(entry: AnyNodeCatalogueEntry | undefined, node: Pipel
   }
 }
 
-/** The keys a node's settings have: a built-in node's defaults, a custom node's stored settings. */
+/** The keys a node's settings have. */
 function settingKeys(entry: AnyNodeCatalogueEntry | undefined, node: PipelineNode) {
-  if (isCustomNodeType(node.type) || !entry) return Object.keys(node.settings);
-  return Object.keys(entry.defaults);
+  return Object.keys(entry ? entry.defaults : node.settings);
 }
 
 /**

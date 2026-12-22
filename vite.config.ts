@@ -30,65 +30,24 @@ const viteImportPatterns = [{ regex: "^vite(/|$)", message: "Import Vite through
 
 const APP_BOUNDARY_MESSAGE = "Packages never import an app. Move the shared code into a package.";
 
-const appImportPaths = [
-  { name: "@hexlode/web", message: APP_BOUNDARY_MESSAGE },
-  { name: "@hexlode/api", message: APP_BOUNDARY_MESSAGE },
-];
+const appImportPaths = [{ name: "@hexlode/web", message: APP_BOUNDARY_MESSAGE }];
 
 const appImportPatterns = [
-  { group: ["@hexlode/web/*", "@hexlode/api/*"], message: APP_BOUNDARY_MESSAGE },
+  { group: ["@hexlode/web/*"], message: APP_BOUNDARY_MESSAGE },
   { regex: "(^|/)apps/", message: APP_BOUNDARY_MESSAGE },
 ];
-
-const CLIENT_BOUNDARY_MESSAGE = "Backend-only. Talk to the API from the client.";
 
 const SERVER_REPORTS_MESSAGE =
   "Server-only error and log reports. In the web app, only its server modules import it; see WEB_SERVER_FILES.";
 
 /** Server reports, which client code must never pull into a bundle. */
-const serverReportsImportPaths = [
+const clientRestrictedImportPaths = [
   { name: "@hexlode/server-reports", message: SERVER_REPORTS_MESSAGE, allowTypeImports: true },
   { name: "posthog-node", message: SERVER_REPORTS_MESSAGE, allowTypeImports: true },
 ];
 
-const clientRestrictedImportPaths = [
-  ...serverReportsImportPaths,
-  { name: "@hexlode/database", message: CLIENT_BOUNDARY_MESSAGE, allowTypeImports: true },
-  {
-    name: "@hexlode/auth",
-    message: "Backend-only. Import the client helpers from @hexlode/auth/client.",
-    allowTypeImports: true,
-  },
-  {
-    name: "@hexlode/api-contract",
-    message: "The route definitions pull Hono in. Import the schemas from @hexlode/api-contract/client.",
-    allowTypeImports: true,
-  },
-  { name: "drizzle-orm", message: "Backend-only ORM.", allowTypeImports: true },
-  { name: "better-auth", message: "Backend-only. Import the client helpers from @hexlode/auth/client." },
-  { name: "pg", message: CLIENT_BOUNDARY_MESSAGE },
-  { name: "hono", message: CLIENT_BOUNDARY_MESSAGE, allowTypeImports: true },
-  { name: "bun", message: "Backend-only runtime API." },
-];
-
 /** Web app files that run only in the Nitro server, so they may import the server reports. */
 const WEB_SERVER_FILES = ["apps/web/src/server.ts", "apps/web/src/features/usage/server-reports.ts"];
-
-const clientRestrictedImportPatterns = [
-  { group: ["@hexlode/database/*"], message: CLIENT_BOUNDARY_MESSAGE, allowTypeImports: true },
-  {
-    group: ["@hexlode/auth/*", "!@hexlode/auth/client", "!@hexlode/auth/constants"],
-    message: "Backend-only. Import the client helpers from @hexlode/auth/client or @hexlode/auth/constants.",
-    allowTypeImports: true,
-  },
-  {
-    group: ["@hexlode/api-contract/*", "!@hexlode/api-contract/client"],
-    message: "The route definitions pull Hono in. Import the schemas from @hexlode/api-contract/client.",
-    allowTypeImports: true,
-  },
-  { group: ["drizzle-orm/*"], message: "Backend-only ORM.", allowTypeImports: true },
-  { group: ["hono/*"], message: CLIENT_BOUNDARY_MESSAGE, allowTypeImports: true },
-];
 
 const FORMAT_BOUNDARY_MESSAGE =
   "@hexlode/format is the contract both engines read. It imports no other workspace and no app.";
@@ -128,32 +87,6 @@ const hostBrowserImportPatterns = [
   },
   { group: ["react", "react/*", "react-dom", "react-dom/*"], message: HOST_BROWSER_BOUNDARY_MESSAGE },
   { regex: "(^|/)apps/", message: HOST_BROWSER_BOUNDARY_MESSAGE },
-];
-
-const CONTRACT_BOUNDARY_MESSAGE =
-  "The API contract is shared with browsers. Import only zod, @hono/zod-openapi and @hexlode/format.";
-
-const contractImportPatterns = [
-  {
-    group: ["@hexlode/*", "@hexlode/*/**", "!@hexlode/format", "!@hexlode/format/**"],
-    message: CONTRACT_BOUNDARY_MESSAGE,
-  },
-  {
-    group: [
-      "hono",
-      "hono/*",
-      "drizzle-orm",
-      "drizzle-orm/*",
-      "better-auth",
-      "better-auth/*",
-      "react",
-      "react/*",
-      "react-dom",
-      "react-dom/*",
-    ],
-    message: CONTRACT_BOUNDARY_MESSAGE,
-  },
-  { regex: "(^|/)apps/", message: CONTRACT_BOUNDARY_MESSAGE },
 ];
 
 export default defineConfig({
@@ -318,7 +251,7 @@ export default defineConfig({
             "error",
             {
               paths: clientRestrictedImportPaths,
-              patterns: [...clientRestrictedImportPatterns, ...vitestImportPatterns],
+              patterns: vitestImportPatterns,
             },
           ],
           "typescript/array-type": "off",
@@ -344,33 +277,17 @@ export default defineConfig({
       {
         files: WEB_SERVER_FILES,
         rules: {
-          "no-restricted-imports": [
-            "error",
-            {
-              paths: clientRestrictedImportPaths.filter((path) => !serverReportsImportPaths.includes(path)),
-              patterns: [...clientRestrictedImportPatterns, ...vitestImportPatterns],
-            },
-          ],
+          "no-restricted-imports": ["error", { patterns: vitestImportPatterns }],
         },
       },
       {
-        files: [
-          "apps/web/src/routes/**/*.{ts,tsx}",
-          "apps/web/src/integrations/**/*.{ts,tsx}",
-          "apps/web/src/**/__tests__/**/*.{ts,tsx}",
-        ],
+        files: ["apps/web/src/routes/**/*.{ts,tsx}", "apps/web/src/**/__tests__/**/*.{ts,tsx}"],
         rules: {
           "react/only-export-components": "off",
         },
       },
       {
-        files: [
-          "apps/api/**/*",
-          "packages/database/**/*",
-          "packages/auth/**/*",
-          "packages/server-reports/**/*",
-          "packages/testing/**/*",
-        ],
+        files: ["packages/server-reports/**/*"],
         env: {
           node: true,
         },
@@ -396,7 +313,7 @@ export default defineConfig({
             "error",
             {
               paths: [...clientRestrictedImportPaths, ...appImportPaths],
-              patterns: [...clientRestrictedImportPatterns, ...appImportPatterns, ...vitestImportPatterns],
+              patterns: [...appImportPatterns, ...vitestImportPatterns],
             },
           ],
         },
@@ -425,18 +342,6 @@ export default defineConfig({
           "no-restricted-imports": [
             "error",
             { paths: appImportPaths, patterns: [...hostBrowserImportPatterns, ...vitestImportPatterns] },
-          ],
-        },
-      },
-      {
-        files: ["packages/api-contract/src/**/*"],
-        rules: {
-          "no-restricted-imports": [
-            "error",
-            {
-              paths: [{ name: "pg" }, { name: "bun" }, ...appImportPaths],
-              patterns: [...contractImportPatterns, ...vitestImportPatterns],
-            },
           ],
         },
       },

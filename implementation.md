@@ -1,6 +1,6 @@
 # Hexlode implementation plan
 
-> Updated: 2026-12-09
+> Updated: 2026-12-22
 > Product: [idea.md](./idea.md). Vocabulary: [CONTEXT.md](./CONTEXT.md). Decisions: [docs/adr/](./docs/adr/).
 
 ## Goal
@@ -16,11 +16,14 @@ background) was removed in version 3.
 
 Version 3 cuts Hexlode down to two things, the tools and the Studio, and makes the Studio better.
 
-Version 4 turns Hexlode into a platform. A pipeline is designed once in the Studio, and the same
+Version 4 let one pipeline work everywhere. It is designed once in the Studio, and the same
 `.hexlode` file becomes a tool for people, an uploader for websites, a command for developers and
 CI, an action for AI agents, and an automation for a user's own folders.
 
-Active phase: **Version 4**. Phases 1 to 6 and version 3 are built and pass their exit gates.
+Version 5 makes Hexlode a helper website again: the platform parts of version 4 are removed, the SDK
+and the `hexlode` command are published, and the website is redesigned.
+
+Active phase: **Version 5**. Phases 1 to 6 and versions 3 and 4 are built.
 
 ## Phase 1: the application and node batch 1
 
@@ -192,9 +195,10 @@ the node pair matrix passes with HEIC fixtures.
 Exit gate: `pnpm validate` passes, the node pair matrix passes without Remove background, and the
 home page fits a 1440 × 900 screen without scrolling.
 
-## Version 4: the platform
+## Version 4: one pipeline everywhere
 
-Version 4 is delivered by area. Items marked **in progress** are decided but not yet in the tree.
+Version 4 also added an API with accounts, the Hub, Say it, server runs and custom nodes. Version 5
+removed them ([ADR 0031](./docs/adr/0031-a-helper-website-not-a-platform.md)).
 
 ### Monorepo and toolchain
 
@@ -204,21 +208,15 @@ Version 4 is delivered by area. Items marked **in progress** are decided but not
    | Path                                                  | Package                 | What it holds                                                                                |
    | ----------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
    | `apps/web`                                            | `@hexlode/web`          | The TanStack Start app.                                                                      |
-   | `apps/api`                                            | `@hexlode/api`          | Hono on Bun: accounts, the Hub, API keys, Say it, server runs.                               |
    | `apps/action`                                         |                         | The GitHub Action that runs a pipeline with the `hexlode` command.                           |
    | `packages/format`                                     | `@hexlode/format`       | The pipeline file, the node catalogue, the link codec and the JSON Schema. Published to npm. |
-   | `packages/core`                                       | `@hexlode/core`         | The browser engine, node behaviour, images, codecs and the custom node runner.               |
+   | `packages/core`                                       | `@hexlode/core`         | The browser engine, node behaviour, images and codecs.                                       |
    | `packages/host-browser`                               | `@hexlode/host-browser` | The worker pool, the engine worker and the OPFS stores.                                      |
    | `packages/drop`                                       | `@hexlode/drop`         | `<hexlode-drop>`. Published to npm.                                                          |
-   | `packages/api-contract`                               | `@hexlode/api-contract` | The API's routes as zod schemas, shared by the API and the web app.                          |
-   | `packages/database`                                   | `@hexlode/database`     | The Drizzle schema, migrations and client.                                                   |
-   | `packages/auth`                                       | `@hexlode/auth`         | Better Auth's server configuration and client helpers.                                       |
-   | `packages/testing`                                    | `@hexlode/testing`      | Testcontainers Postgres and test helpers.                                                    |
+   | `packages/server-reports`                             | `@hexlode/server-reports` | The web server's error and log reports to PostHog.                                         |
    | `packages/conformance`                                | `@hexlode/conformance`  | The conformance cases and fixtures.                                                          |
    | `tooling/typescript-config`, `tooling/vite-config`    |                         | Shared tsconfig bases and Vitest project helpers.                                            |
    | `crates/hexlode-format`, `-codecs`, `-engine`, `-cli` |                         | The native engine and the `hexlode` command.                                                 |
-   | `crates/hexlode-wasm-host`, `-node-sdk`               |                         | The native custom node host (wasmtime) and the SDK for writing custom nodes in Rust.         |
-   | `crates/hexlode-napi`                                 |                         | The native engine as a Node-API addon, for server runs.                                      |
 
 2. Every check runs in GitHub Actions; nothing runs on a developer's machine and there are no git
    hooks. CI's autofix job formats, fixes lint, regenerates generated files and refreshes the
@@ -226,8 +224,8 @@ Version 4 is delivered by area. Items marked **in progress** are decided but not
    ([ADR 0019](./docs/adr/0019-checks-run-only-in-github-actions.md)).
 3. Renovate replaces Dependabot for npm, Cargo and GitHub Actions, weekly, with a 7-day release
    age. Actions are pinned to commit SHAs.
-4. Release Please releases each component on its own: the web app (`v<version>`), the API
-   (`api-v<version>`), `@hexlode/format` and `@hexlode/drop` to npm, and the `hexlode` binaries for
+4. Release Please releases each component on its own: the web app (`v<version>`),
+   `@hexlode/format` and `@hexlode/drop` to npm, and the `hexlode` binaries for
    Linux (musl), macOS and Windows on x64 and arm64.
 
 ### The native engine and conformance
@@ -246,105 +244,69 @@ Version 4 is delivered by area. Items marked **in progress** are decided but not
    engines run every case whose nodes they support, and fail when `support.json` disagrees with
    their registry.
 
-### The API, accounts and the Hub
-
-9. `apps/api`: Hono on Bun, Better Auth, and Drizzle on PostgreSQL 17
-   ([ADR 0022](./docs/adr/0022-the-api-hono-on-bun-better-auth-and-drizzle.md)). It serves `/v1`,
-   `/api/auth/*`, `/health` and `/openapi.json`. Bun runs it in production; its tests run in
-   Vitest on Node. Every error is `{ error: { code, message,
-   details? } }`, and every response body is parsed through a public schema. Limits live in
-   `packages/api-contract/src/constants.ts` and `apps/api/src/constants.ts`.
-10. Accounts: GitHub and Google sign-in and passkeys. No email and password.
-11. API keys (`/v1/keys`): list, create and revoke, at most 20 per user, from the Account page.
-12. The Hub: pipelines (list with search and a cursor, get, publish, update, archive, star, unstar,
-    fork) and custom nodes (list, get, upload, archive, download the module by its SHA-256). Both
-    lists take `scope=mine` for the caller's own, archived ones included. A Hub pipeline is public
-    or unlisted.
-13. Web: `/hub`, `/hub/$slug` with Star and Fork, `/account` with sign-in, API keys and the
-    person's custom nodes (upload and archive), and Publish to the Hub in the Studio. A Hub
-    pipeline that uses custom nodes shows each by its manifest's name and opens in the Studio or
-    as a tool with its `requires`. Without `VITE_API_URL` the web app hides the Hub, sign-in
-    and Describe, and everything else works on the device as before.
-
-### Custom nodes
-
-14. A custom node is a WebAssembly module with no imports, run through custom node ABI version 1
-    ([ADR 0023](./docs/adr/0023-custom-nodes-are-sandboxed-webassembly.md)). Pipeline file version
-    2 lists the modules it needs under `requires.customNodes`, and a node's type is
-    `custom:<sha256>`. The browser engine runs them, the API checks uploads, and the web app adds
-    Hub custom nodes to the node library and caches their modules in IndexedDB.
-15. `crates/hexlode-wasm-host` runs custom nodes natively with wasmtime, bounded by fuel, a memory
-    limiter and the same size limits as the browser, and `crates/hexlode-node-sdk` writes custom
-    nodes in Rust for `wasm32-unknown-unknown`. The account page uploads and archives custom nodes.
-    The native engine runs `custom:<sha256>` nodes through the host: the CLI takes modules with
-    `--custom-node` or downloads them from a Hub given with `--hub`, checking each against its
-    SHA-256, and server runs read them from the Hub's database. Every host refuses a module whose
-    memory declares no maximum of at most 512 MB.
-
-### Say it
-
-16. `POST /v1/compose` composes a pipeline from a description with Claude and checks the answer
-    with `@hexlode/format` ([ADR 0025](./docs/adr/0025-say-it-composes-pipelines-with-claude.md)).
-    It is off unless `ANTHROPIC_API_KEY` is set, and each user has 30 prompts a day.
-17. The Studio's Describe box sends the description and the open pipeline, and applies the answer
-    as one undoable change.
-
 ### Tool pages
 
-18. Pipeline file version 2, migrated from version 1 on import, has an optional `tool`: a title, a description and pinned settings
+9. Pipeline file version 2, migrated from version 1 on import, has an optional `tool`: a title, a description and pinned settings
     ([ADR 0026](./docs/adr/0026-tool-pages-pin-settings-in-the-pipeline-file.md)). The Studio pins
     settings in the inspector and edits the title and description in the Tool page dialog. Share
     as a tool copies a pipeline link that opens in tool mode.
 
 ### Drop
 
-19. `@hexlode/drop` publishes `<hexlode-drop>`, a form field that runs a pipeline on the visitor's
+10. `@hexlode/drop` publishes `<hexlode-drop>`, a form field that runs a pipeline on the visitor's
     device before upload ([ADR 0027](./docs/adr/0027-drop-processes-images-before-upload.md)). The
-    Studio copies the HTML that embeds the open pipeline with Drop. Drop runs built-in nodes only
-    and needs an Output node, so the Studio's menu item is disabled, with the reason, for any
-    other pipeline.
+    Studio copies the HTML that embeds the open pipeline with Drop. Drop needs an Output node, so
+    the Studio's menu item is disabled, with the reason, for any other pipeline.
 
 ### Autopilot
 
-20. `/autopilot` keeps rules of a source folder, a saved pipeline and an output folder, and runs
+11. `/autopilot` keeps rules of a source folder, a saved pipeline and an output folder, and runs
     new files while the tab is open, in Chromium only
     ([ADR 0028](./docs/adr/0028-autopilot.md)).
 
-### Server runs, watch mode, MCP and the GitHub Action
+### Watch mode, MCP and the GitHub Action
 
-21. Server runs ([ADR 0024](./docs/adr/0024-server-runs-are-opt-in.md)). `POST /v1/runs` takes a
-    pipeline and up to 20 files as multipart and returns a ZIP of the outputs and a `report.json`.
-    It is off unless `HEXLODE_RUNS_ENABLED=true`, needs a session or an API key, and runs the
-    native engine through a Node-API addon (`crates/hexlode-napi`) with two run slots per process,
-    one per caller, a 60-second timeout and an hourly limit per caller. A full pool answers 503
-    with `Retry-After` instead of queueing.
-22. `hexlode watch` runs a pipeline on new and changed files in a folder, the native side of
+12. `hexlode watch` runs a pipeline on new and changed files in a folder, the native side of
     Autopilot. It waits for each file to settle, keeps a state file so a restart does not repeat
     work, and refuses an output folder inside the watched folder unless it is excluded.
-23. `hexlode mcp` is an MCP server inside the CLI, on stdio, so AI agents run the same pipelines
+13. `hexlode mcp` is an MCP server inside the CLI, on stdio, so AI agents run the same pipelines
     ([ADR 0029](./docs/adr/0029-mcp-lives-in-the-cli.md)). It reads and writes only inside the
     folders given with `--allow`. `hexlode inspect` reports an image's format, size, orientation
     and metadata.
-24. The GitHub Action in `apps/action` downloads a released `hexlode` binary, checks its SHA-256
+14. The GitHub Action in `apps/action` downloads a released `hexlode` binary, checks its SHA-256
     and runs a pipeline on files in the repository. **In progress:** a CI test, which needs the
     first CLI release.
 
-25. End-to-end tests against the production build: the home page fits 1440 × 900 without
+15. End-to-end tests against the production build: the home page fits 1440 × 900 without
     scrolling, a quick tool and the Studio run on a fixture and offer the result for download, a
     tool link opens in tool mode with its pinned settings, and the app works offline after one
-    visit. They run without `VITE_API_URL`.
+    visit. 
 
 Exit gate: CI passes on `main` with every job, including the Rust job, both conformance runners and
-both Docker images; the API image starts against an empty Postgres and answers `/health`; the end
-to end tests show that the home page fits 1440 × 900 without scrolling, that a quick tool and the
-Studio run on a fixture, and that a tool link opens in tool mode. The in-progress items close
-before version 4 is released.
+the Docker image; the end to end tests show that the home page fits 1440 × 900 without scrolling, that a quick tool and the
+Studio run on a fixture, and that a tool link opens in tool mode.
+
+## Version 5: a helper website
+
+1. Remove the Hub, accounts, API keys, Say it, server runs and custom nodes, with the API, the
+   database and the packages and crates only they used
+   ([ADR 0031](./docs/adr/0031-a-helper-website-not-a-platform.md)).
+2. Make releases work: correct component versions, no known advisories in what ships, and large
+   JPEG XL images that finish.
+3. Turn Drop into the SDK, `@hexlode/sdk`: the `<hexlode-drop>` element, plus a function that runs a
+   pipeline on files from a site's own code. The element shows a tool's pinned settings.
+4. Publish the SDK, `@hexlode/format` and the `hexlode` command.
+5. Redesign the website: the home page, the tool pages and the Studio.
+
+Exit gate: CI and the nightly pass on `main`, the packages and binaries install from their public
+addresses, the Studio's embed snippet works on a page outside Hexlode, and the redesigned pages pass
+the end-to-end tests on a laptop and a phone size.
 
 ## Engine design
 
 - Hexlode has two engines that read the same pipeline file. The browser engine (`@hexlode/core`
   run by `@hexlode/host-browser`) is the reference and runs the web app and Drop. The native engine
-  (the Rust crates) runs the CLI and, later, server runs. They share data, not code: the pipeline
+  (the Rust crates) runs the CLI. They share data, not code: the pipeline
   file format, the fixtures and the expected outputs of the conformance cases in
   `packages/conformance`. Byte-identical output is not required; a case checks format, size,
   metadata facts and sampled pixels with a tolerance
@@ -426,8 +388,6 @@ removed.
 - Worker, OPFS, codec and ZIP tests run in real browsers through Vitest browser mode, in Chromium.
   `VITEST_BROWSERS` (such as `chromium,firefox,webkit`) picks other engines. Playwright's WebKit
   has no working OPFS, so WebKit skips the OPFS suites listed in each workspace's `vite.config.ts`.
-- Integration tests (`.integration.test.ts`) run the API against a real Postgres 17 that
-  `@hexlode/testing` starts with Testcontainers, with one cloned database per test process.
 - Conformance cases hold the two engines together: `packages/conformance/src/__tests__/` runs them
   through the browser engine in Chromium, and `crates/hexlode-engine/tests/conformance.rs` through
   the native engine. A new native node lands with a case; a new node marks itself browser-only in
@@ -447,12 +407,12 @@ removed.
   ([ADR 0019](./docs/adr/0019-checks-run-only-in-github-actions.md)).
 - `ci.yml` runs on pull requests and pushes to `main`: plan (which jobs the changes need; pull
   requests into `main` run them all), autofix, checks (format, lint, knip, sherif, types, commit
-  messages, generated files, migrations, actionlint, shellcheck, hadolint, secret scan, Semgrep,
-  dependency review), tests (unit, browser, integration), Rust (fmt, clippy, tests, `cargo deny`),
-  conformance in both engines, the end-to-end tests, and both Docker images with a smoke test.
+  messages, generated files, actionlint, shellcheck, hadolint, secret scan, Semgrep,
+  dependency review), tests (unit, browser), Rust (fmt, clippy, tests, `cargo deny`),
+  conformance in both engines, the end-to-end tests, and the Docker image with a smoke test.
   `CI OK` is the one check branch protection requires.
-- `nightly.yml` tests `main`'s head with everything, plus new advisories, a migration replay,
-  full-history scans and the release build of the CLI. CodeQL and PR titles run in their own
+- `nightly.yml` tests `main`'s head with everything, plus new advisories, full-history
+  scans and the release build of the CLI. CodeQL and PR titles run in their own
   workflows.
 - Release Please keeps one release pull request open on `main` for every component with
   releasable Conventional Commits; merging it tags and releases those components (see Deployment).
@@ -468,9 +428,8 @@ removed.
   captures uncaught errors and rejections, and console warnings and errors as logs, with file names,
   paths and URL fragments removed first. The web server reports request and server function errors
   from the global middleware in `apps/web/src/start.ts` and sends its console output to PostHog
-  Logs, from `apps/web/src/server.ts`, with the same key and host. The API reports 5xx errors from
-  its error handler and ships its structured logs, with `POSTHOG_KEY` and `POSTHOG_HOST`. Both
-  servers use `@hexlode/server-reports`: posthog-node for exceptions and a bounded OTLP/HTTP log
+  Logs, from `apps/web/src/server.ts`, with the same key and host. It uses
+  `@hexlode/server-reports`: posthog-node for exceptions and a bounded OTLP/HTTP log
   sender. The web image uploads browser source maps with the PostHog CLI when
   `POSTHOG_CLI_API_KEY` and `POSTHOG_CLI_PROJECT_ID` are set, and never serves a map.
 - The browser reads the public settings from a `hexlode-config` meta tag the root route writes, so
@@ -483,19 +442,14 @@ removed.
 
 ## Deployment
 
-Hexlode is two Docker images. The web app (`ghcr.io/pixelactstudio/hexlode`) serves the Nitro
-build and works alone. The API (`ghcr.io/pixelactstudio/hexlode-api`) runs on Bun, needs
-PostgreSQL 17, applies its migrations when it starts and answers `/health`. The `Release` workflow
-publishes both for x86 and ARM: `main` on every merge to `main`, and `latest` with the version tags
-when that app is released. Production is the only deployment and runs both `main` images: once
-both are built on a push to `main`, the workflow calls the API's Dokploy webhook, then the web
-app's, on the maintainer's VPS. Production sets `HEXLODE_ENVIRONMENT=production`, and PostHog's
-test account filter keeps local runs out of its dashboards. Dokploy pulls the images, sets their
-environment and handles the domains and HTTPS
-([ADR 0008](./docs/adr/0008-one-image-configured-at-runtime.md)).
+Hexlode is one Docker image, `ghcr.io/pixelactstudio/hexlode`, which serves the Nitro build and needs
+no database. The `Release` workflow publishes it for x86 and ARM: `main` on every merge to `main`,
+and `latest` with the version tags when the web app is released. Production is the only deployment
+and runs the `main` image: once it is built, the workflow calls the web app's Dokploy webhook, on
+the maintainer's VPS. Production sets `HEXLODE_ENVIRONMENT=production`, and PostHog's test account
+filter keeps local runs out of its dashboards. Dokploy pulls the image, sets its environment and
+handles the domain and HTTPS ([ADR 0008](./docs/adr/0008-one-image-configured-at-runtime.md)).
 `/api/health` answers the container health check that Dokploy's zero-downtime updates wait for.
-The API reaches its Postgres service on the same VPS through `DATABASE_URL`, and the web app finds
-the API through `VITE_API_URL`. `compose.yaml` runs the web app, the API and Postgres on one machine
-for self-hosting, with settings from a root `.env` (`.env.example` lists them). The npm packages
-and the `hexlode` binaries are published by the same workflow. [DEPLOY.md](./DEPLOY.md) has the
-steps.
+`compose.yaml` runs the image on one machine for self-hosting, with settings from a root `.env`
+(`.env.example` lists them). The npm packages and the `hexlode` binaries are published by the same
+workflow. [DEPLOY.md](./DEPLOY.md) has the steps.

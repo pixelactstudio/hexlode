@@ -11,9 +11,6 @@ site receives and stores only what it asked for.
   The element checks it with `@hexlode/format`, the same contract the Studio and the native engine
   read, so a pipeline made in the Studio runs as it is. Files are fetched with
   `credentials: "omit"` and refused past 2 MB.
-- **Custom nodes are refused for now.** A pipeline that uses one raises `custom_nodes_unsupported`.
-  Running WebAssembly modules from a third-party pipeline inside other people's websites needs its
-  own review of sandboxing, fetching and caching first.
 - **The browser engine runs in one worker, in memory.** The worker runs `@hexlode/core` with an
   inline host, a memory output store and no step cache. host-browser's worker pool and its OPFS
   stores are made for the Studio's long batches and leave files behind in OPFS, which a widget on
@@ -51,5 +48,5 @@ site receives and stores only what it asked for.
   OPFS directly.
 - **A Vite library build.** Library mode inlines every asset as a data URL, which would put the
   codecs' WebAssembly into the JavaScript as base64.
-- **Process on the server.** That is the runs API (ADR 0024). It costs the site upload bandwidth and
+- **Process on the server.** It costs the site upload bandwidth and
   a server, and sends the originals off the device.

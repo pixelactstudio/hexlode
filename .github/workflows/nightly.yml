@@ -1,7 +1,7 @@
 name: Nightly
 
 # Runs everything on main's head once a day, including what is too slow or too noisy for every pull
-# request: newly published advisories, a migration replay, full-history secret and Semgrep scans, a
+# request: newly published advisories, full-history secret and Semgrep scans, a
 # release build of the CLI, and on Sundays the 500-image scale batch. A commit that already passed a
 # nightly run skips everything but the scale batch.
 on:
@@ -74,7 +74,7 @@ jobs:
           overwrite: true
 
   suites:
-    name: Full suites and migration replay
+    name: Full suites
     needs: plan
     if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-24.04
@@ -88,18 +88,6 @@ jobs:
       TURBO_CACHE: ${{ github.ref == 'refs/heads/main' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
       TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
       TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: hexlode
-          POSTGRES_PASSWORD: hexlode
-          POSTGRES_DB: hexlode
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready --username hexlode --dbname hexlode"
-          --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - name: Check out the tested commit with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -128,10 +116,6 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm run test:browser
 
-      - name: Integration tests
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: pnpm run test:integration
-
       - name: Conformance, browser engine
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm --filter @hexlode/conformance test
@@ -139,21 +123,6 @@ jobs:
       - name: Conformance, native engine
         if: ${{ !cancelled() && steps.setup-rust.outcome == 'success' }}
         run: cargo test -p hexlode-engine --test conformance --locked
-
-      # Every committed migration applies in order to an empty database, and together they produce
-      # exactly the current schema.
-      - name: Replay the migrations on an empty database
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        env:
-          DATABASE_URL: postgres://hexlode:hexlode@127.0.0.1:5432/hexlode
-        run: |
-          pnpm --filter @hexlode/database exec drizzle-kit migrate
-          pnpm run db:generate
-          if [ -n "$(git status --porcelain -- packages/database ':!:**/.turbo/**')" ]; then
-            echo "::error::The replayed migrations do not produce the current schema."
-            git status --short -- packages/database
-            exit 1
-          fi
 
   rust:
     name: Rust, advisories and the release build
@@ -173,12 +142,12 @@ jobs:
         uses: ./.github/actions/setup-rust
         with:
           components: clippy
-          targets: wasm32-unknown-unknown x86_64-unknown-linux-musl
+          targets: x86_64-unknown-linux-musl
           cache-key: nightly-rust
 
       - name: Tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: cargo test --workspace --locked --exclude hexlode-napi
+        run: cargo test --workspace --locked
 
       - name: Rust advisories (cargo deny)
         if: ${{ !cancelled() }}

@@ -8,19 +8,11 @@ import { createFlowPlan, type FlowPlan, type SourceItem } from "./flow.ts";
 import { runQueue } from "./queue.ts";
 import type { Delivery, NodeRegistry, Pipeline, RunEvent, RunStatus } from "./types.ts";
 import { createId } from "./create-id.ts";
-import type { LoadedCustomNode } from "../custom-nodes/types.ts";
-import { withCustomNodes } from "../nodes/custom-node.ts";
 
 export interface RunHost {
   /** How many source items may be in flight at once. */
   concurrency: number;
-  /** Custom nodes come with their modules, for hosts that run them somewhere else. */
-  begin: (run: {
-    runId: string;
-    pipeline: Pipeline;
-    plan: FlowPlan;
-    customNodes?: readonly LoadedCustomNode[];
-  }) => Promise<void>;
+  begin: (run: { runId: string; pipeline: Pipeline; plan: FlowPlan }) => Promise<void>;
   runSource: (source: SourceItem, emit: (event: RunEvent) => void, signal: AbortSignal) => Promise<void>;
   runCombining: (nodeId: string, emit: (event: RunEvent) => void, signal: AbortSignal) => Promise<void>;
   deliver: (nodeId: string) => Promise<Delivery>;
@@ -30,8 +22,6 @@ export interface RunHost {
 export interface RunOptions {
   pipeline: Pipeline;
   registry: NodeRegistry;
-  /** The checked modules of the custom nodes the pipeline uses, from `loadCustomNodes`. */
-  customNodes?: readonly LoadedCustomNode[];
   sources: SourceItem[];
   host: RunHost;
   signal?: AbortSignal;
@@ -56,8 +46,7 @@ export async function runPipeline(options: RunOptions): Promise<RunResult> {
   if (options.signal?.aborted) abort();
   const emit = (event: RunEvent) => options.onEvent?.(event);
 
-  const customNodes = options.customNodes ?? [];
-  const plan = createFlowPlan(options.pipeline, withCustomNodes(options.registry, customNodes));
+  const plan = createFlowPlan(options.pipeline, options.registry);
   const deliveries: Delivery[] = [];
   const delivered = new Set<string>();
   const finishedCombining = new Set<string>();
@@ -77,7 +66,7 @@ export async function runPipeline(options: RunOptions): Promise<RunResult> {
 
   emit({ type: "run-started", runId, itemCount: sources.length });
   try {
-    await host.begin({ runId, pipeline: options.pipeline, plan, customNodes });
+    await host.begin({ runId, pipeline: options.pipeline, plan });
     const errors = await runQueue(
       sources,
       host.concurrency,

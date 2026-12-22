@@ -1,5 +1,4 @@
 export * from "./constants.ts";
-export * from "./custom-node.ts";
 export * from "./define-node.ts";
 export * from "./definitions/adjust.ts";
 export * from "./definitions/auto-trim.ts";

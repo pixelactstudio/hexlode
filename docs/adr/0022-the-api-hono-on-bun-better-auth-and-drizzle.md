@@ -1,5 +1,7 @@
 # The API: Hono on Bun, with Better Auth and Drizzle on Postgres
 
+> Superseded (2026-12-22) by [ADR 0031](./0031-a-helper-website-not-a-platform.md): the API, accounts and the Hub were removed.
+
 Version 4 adds accounts and the Hub, so Hexlode gets a server of its own: `apps/api`, a Hono app on
 Bun that serves `/v1` for the Hub and API keys, `/api/auth/*` for Better Auth, `/health` and
 `/openapi.json`. It stores everything in PostgreSQL 17 through Drizzle. The web app stays a

@@ -21,7 +21,6 @@ import { MAX_RULES } from "#/features/autopilot/constants";
 import { openRuleStore } from "#/features/autopilot/rule-store";
 import { createFileRunner } from "#/features/autopilot/run-files";
 import type { RuleStatus, RuleView } from "#/features/autopilot/types";
-import { useCustomNodeLoader } from "#/features/custom-nodes/use-custom-nodes";
 import { canPickFolder } from "#/features/image-input/folder";
 import { pipelineStore } from "#/features/pipelines/storage";
 import type { SavedPipeline } from "#/features/pipelines/types";
@@ -219,10 +218,9 @@ function AutopilotClient() {
   const pipelines = useSyncExternalStore(store.subscribe, store.list, () => NO_PIPELINES);
   const [autopilot, setAutopilot] = useState<Autopilot | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const customNodes = useCustomNodeLoader();
   useEffect(() => {
     let live = true;
-    const runner = createFileRunner(productRegistry, customNodes);
+    const runner = createFileRunner(productRegistry);
     let created: Autopilot | undefined;
     openRuleStore()
       .then((rules) => {
@@ -230,8 +228,7 @@ function AutopilotClient() {
         created = createAutopilot({
           store: rules,
           pipelineOf: (id) => pipelineStore().get(id),
-          runFiles: (ruleId, pipeline, files, output, requires) =>
-            runner.run(ruleId, pipeline, files, output, requires),
+          runFiles: (ruleId, pipeline, files, output) => runner.run(ruleId, pipeline, files, output),
         });
         setAutopilot(created);
         void created.start();
@@ -244,7 +241,7 @@ function AutopilotClient() {
       created?.stop();
       runner.disposeAll();
     };
-  }, [customNodes]);
+  }, []);
   if (problem) return <Banner status="error" title={problem} />;
   if (!autopilot) return null;
   return <Rules autopilot={autopilot} pipelines={pipelines} />;

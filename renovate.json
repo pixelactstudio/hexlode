@@ -51,26 +51,6 @@
       "groupName": "React"
     },
     {
-      "matchPackageNames": ["better-auth", "@better-auth/**"],
-      "minimumReleaseAge": "7 days",
-      "groupName": "Better Auth"
-    },
-    {
-      "matchPackageNames": ["drizzle-orm", "drizzle-kit", "drizzle-zod"],
-      "minimumReleaseAge": "7 days",
-      "groupName": "Drizzle"
-    },
-    {
-      "matchPackageNames": ["hono", "@hono/**"],
-      "minimumReleaseAge": "7 days",
-      "groupName": "Hono"
-    },
-    {
-      "matchPackageNames": ["testcontainers", "@testcontainers/**"],
-      "minimumReleaseAge": "7 days",
-      "groupName": "Testcontainers"
-    },
-    {
       "matchPackageNames": ["@jsquash/**"],
       "minimumReleaseAge": "7 days",
       "groupName": "jSquash codecs"
