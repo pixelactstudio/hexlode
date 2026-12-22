@@ -1,9 +1,9 @@
 name: Nightly
 
 # Runs everything on main's head once a day, including what is too slow or too noisy for every pull
-# request: newly published advisories, full-history secret and Semgrep scans, a
-# release build of the CLI, and on Sundays the 500-image scale batch. A commit that already passed a
-# nightly run skips everything but the scale batch.
+# request: newly published advisories, full-history secret and Semgrep scans, a release build of the
+# CLI, the GitHub Action on every runner it supports, and on Sundays the 500-image scale batch. A
+# commit that already passed a nightly run skips everything but the scale batch.
 on:
   schedule:
     - cron: "30 21 * * *"
@@ -163,6 +163,46 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends musl-tools
           CC_x86_64_unknown_linux_musl=musl-gcc cargo build --release --locked --package hexlode-cli --target x86_64-unknown-linux-musl
+
+  # Runs main's action the way another repository's workflow does. The action downloads the last
+  # released CLI, so this also finds a release without its binaries and a runner GitHub has retired.
+  action:
+    name: GitHub Action (${{ matrix.runner }})
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-2025]
+    steps:
+      - name: Check out the tested commit with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+
+      - name: Convert a JPEG to WebP
+        id: hexlode
+        uses: ./apps/action
+        with:
+          pipeline: packages/conformance/cases/convert-jpeg-to-webp/pipeline.hexlode
+          inputs: packages/core/src/images/__tests__/fixtures/photo.jp*
+          output: delivered
+
+      # An extended WebP file holds its width and height, each minus one, in 3 bytes from byte 24.
+      - name: Check that the delivered file is a 48 × 32 WebP
+        shell: bash
+        env:
+          FILES: ${{ steps.hexlode.outputs.files }}
+          FAILED: ${{ steps.hexlode.outputs.failed }}
+        run: |
+          echo "$FILES, $FAILED failed"
+          [ "$FILES" = '["delivered/photo.webp"]' ]
+          [ "$FAILED" = 0 ]
+          [ "$(od -An -c -j 8 -N 8 delivered/photo.webp | tr -d ' \n')" = WEBPVP8X ]
+          [ "$(od -An -tu1 -j 24 -N 6 delivered/photo.webp | xargs)" = "47 0 0 31 0 0" ]
 
   security:
     name: Advisories and full scans

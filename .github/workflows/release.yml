@@ -16,6 +16,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      cli-version:
+        description: Build and publish the binaries of a CLI version that is already released, such as 0.1.0.
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -40,7 +45,6 @@ jobs:
       format: ${{ steps.release.outputs['packages/format--release_created'] }}
       sdk: ${{ steps.release.outputs['packages/sdk--release_created'] }}
       cli: ${{ steps.release.outputs['crates/hexlode-cli--release_created'] }}
-      cli-tag: ${{ steps.release.outputs['crates/hexlode-cli--tag_name'] }}
       cli-version: ${{ steps.release.outputs['crates/hexlode-cli--version'] }}
       action: ${{ steps.release.outputs['apps/action--release_created'] }}
       action-major: ${{ steps.release.outputs['apps/action--major'] }}
@@ -166,11 +170,14 @@ jobs:
 
   # The CLI is built with a read-only token and no credentials in the checkout, since compiling
   # runs build scripts and procedural macros from every dependency. cli-publish attests and uploads
-  # what it built without compiling anything.
+  # what it built without compiling anything. A release whose build failed gets its binaries from a
+  # run dispatched with cli-version, which compiles the commit that release tagged.
   cli:
     name: CLI (${{ matrix.target }})
     needs: release-please
-    if: github.ref == 'refs/heads/main' && needs.release-please.outputs.cli == 'true'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (needs.release-please.outputs.cli == 'true' || inputs.cli-version != '')
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     permissions:
@@ -186,16 +193,17 @@ jobs:
           - target: x86_64-apple-darwin
             runner: macos-15-intel
           - target: aarch64-apple-darwin
-            runner: macos-14
+            runner: macos-15
           - target: x86_64-pc-windows-msvc
             runner: windows-2025
     defaults:
       run:
         shell: bash
     steps:
-      - name: Check out repository with actions/checkout v7
+      - name: Check out the released commit with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.cli-version && format('refs/tags/hexlode-cli-v{0}', inputs.cli-version) || github.sha }}
           persist-credentials: false
 
       - name: Set up Rust for ${{ matrix.target }}
@@ -224,7 +232,7 @@ jobs:
       - name: Pack the binary with its checksum
         env:
           TARGET: ${{ matrix.target }}
-          VERSION: ${{ needs.release-please.outputs.cli-version }}
+          VERSION: ${{ inputs.cli-version || needs.release-please.outputs.cli-version }}
         run: bash .github/scripts/package-cli.sh "$TARGET" "$VERSION" dist
 
       - name: Upload the archive for the publish job
@@ -240,7 +248,9 @@ jobs:
   cli-publish:
     name: Publish the CLI
     needs: [release-please, cli]
-    if: github.ref == 'refs/heads/main' && needs.release-please.outputs.cli == 'true'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (needs.release-please.outputs.cli == 'true' || inputs.cli-version != '')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -277,7 +287,7 @@ jobs:
       - name: Attach the archives and SHA256SUMS to the release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.release-please.outputs.cli-tag }}
+          TAG: hexlode-cli-v${{ inputs.cli-version || needs.release-please.outputs.cli-version }}
         run: |
           gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
           {
