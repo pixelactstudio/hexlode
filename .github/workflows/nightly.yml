@@ -1,9 +1,9 @@
 name: Nightly
 
 # Runs everything on main's head once a day, including what is too slow or too noisy for every pull
-# request: newly published advisories, full-history secret and Semgrep scans, a release build of the
-# CLI, the GitHub Action on every runner it supports, and on Sundays the 500-image scale batch. A
-# commit that already passed a nightly run skips everything but the scale batch.
+# request: newly published advisories, full-history secret and Semgrep scans, the release
+# builds of the CLI, the GitHub Action on every runner it supports, and on Sundays the 500-image
+# scale batch. A commit that already passed a nightly run skips everything but the scale batch.
 on:
   schedule:
     - cron: "30 21 * * *"
@@ -125,7 +125,7 @@ jobs:
         run: cargo test -p hexlode-engine --test conformance --locked
 
   rust:
-    name: Rust, advisories and the release build
+    name: Rust and its advisories
     needs: plan
     if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-24.04
@@ -142,7 +142,6 @@ jobs:
         uses: ./.github/actions/setup-rust
         with:
           components: clippy
-          targets: x86_64-unknown-linux-musl
           cache-key: nightly-rust
 
       - name: Tests
@@ -155,14 +154,17 @@ jobs:
         with:
           command: check advisories
 
-      # The release workflow builds the same static binary. Building it nightly finds a dependency
-      # that breaks the musl build before a release does.
-      - name: Static release build of the CLI
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends musl-tools
-          CC_x86_64_unknown_linux_musl=musl-gcc cargo build --release --locked --package hexlode-cli --target x86_64-unknown-linux-musl
+  # The build every release runs, on every system the command supports.
+  cli:
+    name: CLI
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/cli.yml
+    with:
+      ref: ${{ needs.plan.outputs.sha }}
+      version: nightly
 
   # Runs main's action the way another repository's workflow does. The action downloads the last
   # released CLI, so this also finds a release without its binaries and a runner GitHub has retired.

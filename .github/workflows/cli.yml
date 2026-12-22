@@ -1,0 +1,90 @@
+name: CLI
+
+# Builds the hexlode command for every system it supports and uploads each archive with its checksum
+# as an artifact. The release publishes them. The nightly only builds them, so a runner image or a
+# compiler that breaks a build is found before a release.
+#
+# It builds with a read-only token and no credentials in the checkout, since compiling runs build
+# scripts and procedural macros from every dependency.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit or tag to build.
+        required: true
+        type: string
+      version:
+        description: The version in the archives' names.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-24.04
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+          - target: aarch64-apple-darwin
+            runner: macos-15
+          - target: x86_64-pc-windows-msvc
+            runner: windows-2025
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the commit to build with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Set up Rust for ${{ matrix.target }}
+        uses: ./.github/actions/setup-rust
+        with:
+          targets: ${{ matrix.target }}
+          cache: "false"
+
+      # Static musl binaries run on any Linux distribution.
+      - name: Install the musl C toolchain
+        if: contains(matrix.target, 'musl')
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends musl-tools
+          target_variable="${TARGET//-/_}"
+          echo "CC_${target_variable}=musl-gcc" >> "$GITHUB_ENV"
+
+      # --locked builds exactly the dependencies Cargo.lock pins. libdeflate-sys 1.27.0 needs C11,
+      # which MSVC does not turn on by itself; 1.27.1 asks for it.
+      - name: Build the release binary
+        env:
+          TARGET: ${{ matrix.target }}
+          CFLAGS_x86_64_pc_windows_msvc: "-std:c11"
+        run: cargo build --release --locked --package hexlode-cli --target "$TARGET"
+
+      - name: Pack the binary with its checksum
+        env:
+          TARGET: ${{ matrix.target }}
+          VERSION: ${{ inputs.version }}
+        run: bash .github/scripts/package-cli.sh "$TARGET" "$VERSION" dist
+
+      - name: Upload the archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cli-${{ matrix.target }}
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error

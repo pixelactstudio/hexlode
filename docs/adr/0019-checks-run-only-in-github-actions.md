@@ -25,16 +25,16 @@ What a hook used to do now happens in CI:
 CI follows pixelactstudio's two tiers (its ADR 0022): pull requests into `main` and pushes to it run
 every job; other branches run the jobs whose area changed, from `scripts/ci-plan.sh`; a push whose
 tree already passed a pull request run skips straight to green. The nightly tests `main`'s head
-with everything, plus newly published advisories, full-history scans, the static CLI build and the
-GitHub Action on every runner it supports. The `CI OK` job is the one check branch protection
-requires.
+with everything, plus newly published advisories, full-history scans, and the CLI's release builds
+and the GitHub Action on every runner they support. The `CI OK` job is the one check branch
+protection requires.
 
 ## Runners
 
 GitHub-hosted runners: `ubuntu-24.04`, `ubuntu-24.04-arm` for native arm64 images and binaries,
 `macos-15` and `macos-15-intel` for the macOS binaries, `windows-2025` for Windows. The repository
-is public, so they cost nothing. GitHub retires these images, and a retired one fails only the
-release job that names it, so the nightly runs on each of them. A run of `release.yml` dispatched
+is public, so they cost nothing. GitHub retires these images and changes their compilers, so the
+nightly runs the release's builds on each of them. A run of `release.yml` dispatched
 with a CLI version then publishes the binaries that release lacks. pixelactstudio uses Blacksmith
 runners because it is private and pays per minute; that reason does not apply here. `macos-13`, the
 last free Intel macOS image before `macos-15-intel`, was retired in December 2025, and `macos-14` in

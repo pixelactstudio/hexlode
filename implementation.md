@@ -416,7 +416,7 @@ removed.
   conformance in both engines, the end-to-end tests, and the Docker image with a smoke test.
   `CI OK` is the one check branch protection requires.
 - `nightly.yml` tests `main`'s head with everything, plus new advisories, full-history
-  scans and the release build of the CLI. CodeQL and PR titles run in their own
+  scans, the release builds of the CLI and the GitHub Action. CodeQL and PR titles run in their own
   workflows.
 - Release Please keeps one release pull request open on `main` for every component with
   releasable Conventional Commits; merging it tags and releases those components (see Deployment).
