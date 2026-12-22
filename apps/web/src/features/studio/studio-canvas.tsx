@@ -205,13 +205,14 @@ export function StudioCanvas({
   // stays in view through both, unless the user chose a view of their own. A run changes the nodes
   // too often to follow, so the view waits for its end.
   useEffect(() => {
-    if (running || size.width === 0) return;
+    const isReady = size.width > 0 && size.height > 0 && Object.keys(measured).length > 0;
+    if (running || !isReady) return;
     const timer = setTimeout(() => {
       if (!framed.current || tidying.current) return;
       void flow.fitView({ ...FIT_VIEW, duration: prefersLessMotion() ? 0 : FIT_VIEW_DURATION_MS });
     }, FIT_VIEW_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [flow, size, measured, running]);
+  }, [flow, size.width, size.height, measured, running]);
 
   // Each node and connection keeps its object while it is unchanged, so dragging one node or a
   // run updating one node's numbers re-renders only that node.

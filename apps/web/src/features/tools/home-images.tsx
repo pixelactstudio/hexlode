@@ -35,8 +35,7 @@ function PiledImage({ file }: { file: File }) {
  */
 export function HomeImages() {
   const images = useSyncExternalStore(imageTray.subscribe, imageTray.get, imageTray.get);
-  const add = (files: Parameters<typeof imageTray.add>[0]) => imageTray.add(files);
-  if (images.length === 0) return <FileDrop size="hero" onFiles={add} />;
+  if (images.length === 0) return <FileDrop size="hero" onFiles={imageTray.add} />;
   const bytes = images.reduce((sum, { file }) => sum + file.size, 0);
   const more = images.length - SHOWN;
   return (
@@ -71,7 +70,7 @@ export function HomeImages() {
               </span>
             </HStack>
           </HStack>
-          <FileDrop size="slim" onFiles={add} />
+          <FileDrop size="slim" onFiles={imageTray.add} />
         </VStack>
       </Card>
     </motion.div>
