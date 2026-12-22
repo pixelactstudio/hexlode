@@ -59,5 +59,6 @@ untrusted.
 - The settings schemas carry types and defaults but not the limits and choices the format checks,
   so a pipeline an agent writes can still be refused; `validate_pipeline` says why.
 - The server answers one run at a time.
-- `rmcp` releases often and changes between major versions. The CLI uses only its server
+- `rmcp` releases often and changes between major versions, so the manifest pins one minor version.
+  The CLI uses only its server
   handler, its model types and the stdio transport, without macros, to keep upgrades small.
