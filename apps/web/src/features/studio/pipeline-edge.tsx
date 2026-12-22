@@ -51,7 +51,7 @@ export function PipelineEdgeView(props: EdgeProps<PipelineFlowEdge>) {
         ? `${formatCount(stats.items)} ${formatsLabel(stats)}`
         : formatCount(stats.items),
     );
-    if (saved > 0) parts.push(`−${formatBytes(saved)}`);
+    if (saved > 0 && roomy) parts.push(`−${formatBytes(saved)}`);
   }
   if (passing.active && passing.rate > 0 && roomy) parts.push(formatRate(passing.rate));
   // A short connection's label would cover its moving dots; the nodes show the counts meanwhile.
@@ -96,7 +96,12 @@ export function PipelineEdgeView(props: EdgeProps<PipelineFlowEdge>) {
             style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
           >
             <HStack gap={1} vAlign="center">
-              {labelled ? <Badge label={parts.join(" · ")} variant={variant} /> : null}
+              {labelled ? (
+                // Badges are see-through in dark mode; this keeps the connection from showing in it.
+                <span className="bg-body flex rounded-full">
+                  <Badge label={parts.join(" · ")} variant={variant} />
+                </span>
+              ) : null}
               {selected && !data?.running ? (
                 <IconButton
                   label="Delete connection"
