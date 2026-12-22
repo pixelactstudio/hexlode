@@ -1,6 +1,6 @@
 {
   "name": "@hexlode/sdk",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Runs Hexlode image pipelines on your visitors' devices: a runPipeline function and the <hexlode-drop> form field.",
   "license": "Apache-2.0",
   "type": "module",
