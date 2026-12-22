@@ -6,8 +6,10 @@ import {
   encodeImage,
   encodeWithQuality,
   FORMAT_NAMES,
+  pixelsOf,
   replaceExtension,
 } from "../../images/image-item.ts";
+import { formatsThatFit } from "../../images/encode-limits.ts";
 import type { ImageItem } from "../../images/types.ts";
 import { encodeCost, predictedSize } from "../../engine/cost.ts";
 import { defineNode } from "../define-node.ts";
@@ -53,7 +55,8 @@ export const bestFormatNode = defineNode(bestFormatEntry, {
         ? item.payload.encoded.byteLength
         : undefined;
     if (original !== undefined) sizes.original = original;
-    for (const format of uniqueFormats(settings)) {
+    const { width, height } = await pixelsOf(item, codecs);
+    for (const format of formatsThatFit(uniqueFormats(settings), width * height)) {
       const warnings: NodeWarning[] = [];
       const encoded = await encodeImage(item, encodeWithQuality(format, settings.quality), codecs, (warning) =>
         warnings.push(warning),
