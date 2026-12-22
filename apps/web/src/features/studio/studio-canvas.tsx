@@ -269,9 +269,7 @@ export function StudioCanvas({
 
   const edges = useMemo<PipelineFlowEdge[]>(() => {
     const selected = new Set(selectedEdges);
-    const toneById = new Map(
-      studio.pipeline.nodes.map((node) => [node.id, toneOf(registry.get(node.type)?.category)]),
-    );
+    const toneById = new Map(studio.pipeline.nodes.map((node) => [node.id, toneOf(registry.get(node.type)?.category)]));
     return stableEdges(
       studio.pipeline.connections.map((connection) => ({
         id: connection.id,

@@ -41,9 +41,7 @@ function QuickToolSteps<T extends QuickTool>({ tool }: { tool: T }) {
 
   return (
     <ToolColumns
-      start={
-        <FilesSection controller={controller} state={state} outputNodeId={OUTPUT_NODE_ID} surface="quick-tool" />
-      }
+      start={<FilesSection controller={controller} state={state} outputNodeId={OUTPUT_NODE_ID} surface="quick-tool" />}
       end={
         <ToolPanel
           title="Settings"
