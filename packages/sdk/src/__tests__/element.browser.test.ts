@@ -6,7 +6,7 @@ import { chain, fixtureBytes } from "@hexlode/core/testing";
 import { exportPipelineFile } from "@hexlode/format";
 
 import { ERROR_EVENT, INLINE_PIPELINE_TYPE, PROCESSED_EVENT } from "#/constants";
-import { type DropErrorDetail, type DropProcessedDetail, HexlodeDropElement } from "#/index";
+import { type HexlodeErrorDetail, type DropProcessedDetail, HexlodeDropElement } from "#/index";
 
 /** Narrower than the 48 by 32 pixel photo fixture: Resize shrinks images but does not enlarge them. */
 const WIDTH = 24;
@@ -114,11 +114,43 @@ describe("<hexlode-drop>", () => {
     expect(form.checkValidity()).toBe(false);
   });
 
+  it("shows the settings the pipeline's tool pins, and runs the images again when one changes", async () => {
+    const pinned = exportPipelineFile({
+      name: "Resize to WebP",
+      pipeline: chain(["resize", { mode: "width", width: WIDTH }], ["convert", { format: "webp" }]),
+      tool: { title: "Web photos", pinned: [{ node: "resize-1", setting: "width", label: "Width in pixels" }] },
+    });
+    const { drop } = mount(pinned, { name: "photos" });
+    const { file } = await photo();
+    await drop.process([file]);
+    const settings = drop.shadowRoot?.querySelector("fieldset");
+    const input = settings?.querySelector("input");
+    if (!input) throw new Error("The pinned setting has no field.");
+    expect(settings?.textContent).toBe("Width in pixels");
+    expect(input.value).toBe(String(WIDTH));
+
+    const processed = nextEvent<DropProcessedDetail>(drop, PROCESSED_EVENT);
+    input.value = "12";
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    await processed;
+    expect((await decodeWebp(drop.files[0] as File)).width).toBe(12);
+
+    input.value = "0";
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(drop.processing).toBe(false);
+  });
+
+  it("shows no settings for a pipeline that pins none", async () => {
+    const { drop } = mount(RESIZE_TO_WEBP, { name: "photos" });
+    await drop.process([(await photo()).file]);
+    expect(drop.shadowRoot?.querySelector("fieldset")?.hidden).toBe(true);
+  });
+
   it("refuses a file over max-file-size with an error event", async () => {
     const { drop } = mount(RESIZE_TO_WEBP, { name: "photos", "max-file-size": MAX_FILE_SIZE });
     const { file } = await photo();
     expect(file.size).toBeGreaterThan(Number(MAX_FILE_SIZE));
-    const error = nextEvent<DropErrorDetail>(drop, ERROR_EVENT);
+    const error = nextEvent<HexlodeErrorDetail>(drop, ERROR_EVENT);
 
     await expect(drop.process([file])).rejects.toMatchObject({ code: "file_too_large" });
 
@@ -137,7 +169,7 @@ describe("<hexlode-drop>", () => {
 
   it("refuses a file that is not an accepted type", async () => {
     const { drop } = mount(RESIZE_TO_WEBP, { name: "photos" });
-    const error = nextEvent<DropErrorDetail>(drop, ERROR_EVENT);
+    const error = nextEvent<HexlodeErrorDetail>(drop, ERROR_EVENT);
     const notes = new File(["just text"], "notes.txt", { type: "text/plain" });
 
     await expect(drop.process([notes])).rejects.toMatchObject({ code: "file_type" });
@@ -146,7 +178,7 @@ describe("<hexlode-drop>", () => {
 
   it("refuses a file whose contents are not an image, whatever its name says", async () => {
     const { drop } = mount(RESIZE_TO_WEBP, { name: "photos" });
-    const error = nextEvent<DropErrorDetail>(drop, ERROR_EVENT);
+    const error = nextEvent<HexlodeErrorDetail>(drop, ERROR_EVENT);
     const fake = new File(["not a picture at all"], "fake.png", { type: "image/png" });
 
     await expect(drop.process([fake])).rejects.toMatchObject({ code: "file_type" });
@@ -164,7 +196,7 @@ describe("<hexlode-drop>", () => {
         connections: [],
       },
     });
-    const error = nextEvent<DropErrorDetail>(document.body, ERROR_EVENT);
+    const error = nextEvent<HexlodeErrorDetail>(document.body, ERROR_EVENT);
 
     const { drop } = mount(broken, { name: "photos" });
 
@@ -176,7 +208,7 @@ describe("<hexlode-drop>", () => {
   });
 
   it("reports text that is not a pipeline file", async () => {
-    const error = nextEvent<DropErrorDetail>(document.body, ERROR_EVENT);
+    const error = nextEvent<HexlodeErrorDetail>(document.body, ERROR_EVENT);
 
     mount("{ this is not json", { name: "photos" });
 
@@ -184,7 +216,7 @@ describe("<hexlode-drop>", () => {
   });
 
   it("refuses pipelines with node types Hexlode does not have", async () => {
-    const error = nextEvent<DropErrorDetail>(document.body, ERROR_EVENT);
+    const error = nextEvent<HexlodeErrorDetail>(document.body, ERROR_EVENT);
 
     mount(exportPipelineFile({ name: "Unknown", pipeline: chain(["sparkle", {}]) }), { name: "photos" });
 

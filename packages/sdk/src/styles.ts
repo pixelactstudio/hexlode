@@ -1,6 +1,6 @@
 /**
  * The element's styles. Pages restyle it through these custom properties on the element and its
- * parts (`::part(zone)`, `button`, `hint`, `list`, `file`, `status`, `error`).
+ * parts (`::part(zone)`, `button`, `hint`, `settings`, `setting`, `list`, `file`, `status`, `error`).
  */
 export const STYLES = `
 :host {
@@ -95,6 +95,60 @@ export const STYLES = `
   margin: 0;
   font-size: 0.875em;
   color: var(--hexlode-drop-error);
+}
+
+.settings {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--hexlode-drop-gap);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 0.875em;
+  text-align: start;
+}
+
+.settings[hidden] {
+  display: none;
+}
+
+.setting {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.setting.boolean {
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.setting select,
+.setting input:not([type="checkbox"]) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--hexlode-drop-border);
+  border-radius: calc(var(--hexlode-drop-radius) / 2);
+  background: var(--hexlode-drop-background);
+  color: inherit;
+  font: inherit;
+}
+
+.setting input[type="color"] {
+  padding: 4px;
+}
+
+.setting select:focus-visible,
+.setting input:focus-visible {
+  outline: 3px solid var(--hexlode-drop-focus);
+  outline-offset: 2px;
 }
 
 .error:empty,

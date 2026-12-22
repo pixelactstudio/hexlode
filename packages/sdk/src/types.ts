@@ -1,7 +1,7 @@
-import type { DROP_ERROR_CODES } from "#/constants";
+import type { ERROR_CODES } from "#/constants";
 
-/** Why the element refused a pipeline or files, or could not process them. */
-export type DropErrorCode = (typeof DROP_ERROR_CODES)[number];
+/** Why a pipeline or files were refused, or could not be processed. */
+export type HexlodeErrorCode = (typeof ERROR_CODES)[number];
 
 /** One file the pipeline wrote, as `hexlode-drop:processed` describes it. */
 export interface DropFileSummary {
@@ -30,7 +30,7 @@ export interface DropProcessedDetail {
 }
 
 /** `hexlode-drop:error`. The message is for people; the code is for code. Never carries file contents. */
-export interface DropErrorDetail {
-  code: DropErrorCode;
+export interface HexlodeErrorDetail {
+  code: HexlodeErrorCode;
   message: string;
 }

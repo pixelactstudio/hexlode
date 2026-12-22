@@ -5,7 +5,7 @@ name: Release
 # publishes the main image and deploys it to production on Dokploy. See DEPLOY.md.
 #   web          v<version>          image ghcr.io/<owner>/hexlode
 #   format       format-v<version>   npm @hexlode/format
-#   drop         drop-v<version>     npm @hexlode/drop
+#   sdk          sdk-v<version>      npm @hexlode/sdk
 #   hexlode-cli  hexlode-cli-v<...>  binaries and checksums on the GitHub release
 #   action       action-v<version>   moves the action-v<major> tag
 #
@@ -38,7 +38,7 @@ jobs:
       web: ${{ steps.release.outputs['apps/web--release_created'] }}
       web-version: ${{ steps.release.outputs['apps/web--version'] }}
       format: ${{ steps.release.outputs['packages/format--release_created'] }}
-      drop: ${{ steps.release.outputs['packages/drop--release_created'] }}
+      sdk: ${{ steps.release.outputs['packages/sdk--release_created'] }}
       cli: ${{ steps.release.outputs['crates/hexlode-cli--release_created'] }}
       cli-tag: ${{ steps.release.outputs['crates/hexlode-cli--tag_name'] }}
       cli-version: ${{ steps.release.outputs['crates/hexlode-cli--version'] }}
@@ -96,7 +96,7 @@ jobs:
     needs: release-please
     if: >-
       github.ref == 'refs/heads/main' &&
-      (needs.release-please.outputs.format == 'true' || needs.release-please.outputs.drop == 'true')
+      (needs.release-please.outputs.format == 'true' || needs.release-please.outputs.sdk == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -109,18 +109,18 @@ jobs:
           - package: "@hexlode/format"
             directory: packages/format
             component: format
-          - package: "@hexlode/drop"
-            directory: packages/drop
-            component: drop
+          - package: "@hexlode/sdk"
+            directory: packages/sdk
+            component: sdk
     steps:
       - name: Decide whether ${{ matrix.package }} was released
         id: released
         env:
           COMPONENT: ${{ matrix.component }}
           FORMAT: ${{ needs.release-please.outputs.format }}
-          DROP: ${{ needs.release-please.outputs.drop }}
+          SDK: ${{ needs.release-please.outputs.sdk }}
         run: |
-          if { [ "$COMPONENT" = format ] && [ "$FORMAT" = true ]; } || { [ "$COMPONENT" = drop ] && [ "$DROP" = true ]; }; then
+          if { [ "$COMPONENT" = format ] && [ "$FORMAT" = true ]; } || { [ "$COMPONENT" = sdk ] && [ "$SDK" = true ]; }; then
             echo "value=true" >> "$GITHUB_OUTPUT"
           fi
 

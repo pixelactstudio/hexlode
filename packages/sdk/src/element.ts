@@ -3,23 +3,25 @@
  * device and becomes a form field holding the files the pipeline wrote. A plain `<form>` then
  * uploads the processed files instead of the originals.
  */
-import type { NamedPipeline } from "@hexlode/format";
+import { type NamedPipeline, NODE_CATALOGUE, type Pipeline, toolFields, withPinnedValue } from "@hexlode/format";
 
 import {
   DEFAULT_ACCEPT,
   DEFAULT_LABEL,
   ERROR_EVENT,
   INLINE_PIPELINE_TYPE,
-  MAX_TOTAL_BYTES,
   PROCESSED_EVENT,
   PROCESSING_EVENT,
 } from "#/constants";
-import { DropError, toDropError } from "#/errors";
+import { element } from "#/dom";
+import { HexlodeError, toHexlodeError } from "#/errors";
+import { outputFiles } from "#/output-files";
 import { loadPipeline, type PipelineSource } from "#/pipeline-source";
+import { pinnedControls } from "#/setting-controls";
 import { STYLES } from "#/styles";
-import type { DropErrorDetail, DropFileSummary, DropProcessedDetail, DropProcessingDetail } from "#/types";
-import { describeBytes, matchesAccept, parseByteSize, parseMaxFiles } from "#/validators";
-import { DropWorkerClient } from "#/worker-client";
+import type { HexlodeErrorDetail, DropFileSummary, DropProcessedDetail, DropProcessingDetail } from "#/types";
+import { checkFiles, describeBytes, parseByteSize, parseMaxFiles } from "#/validators";
+import { WorkerClient } from "#/worker-client";
 
 const OBSERVED_ATTRIBUTES = [
   "pipeline",
@@ -71,17 +73,6 @@ function applyStyles(root: ShadowRoot) {
   root.append(style);
 }
 
-function element<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  attributes: Record<string, string>,
-  ...children: Node[]
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-  node.append(...children);
-  return node;
-}
-
 function plural(count: number, one: string, many: string) {
   return `${count} ${count === 1 ? one : many}`;
 }
@@ -98,21 +89,26 @@ export class HexlodeDropElement extends ElementBase {
   readonly #input: HTMLInputElement;
   readonly #button: HTMLButtonElement;
   readonly #hint: HTMLParagraphElement;
+  readonly #settings: HTMLFieldSetElement;
   readonly #list: HTMLUListElement;
   readonly #status: HTMLParagraphElement;
   readonly #error: HTMLParagraphElement;
 
   #files: File[] = [];
+  /** The images behind the value, run again when a pinned setting changes. */
+  #sources: File[] = [];
   #summary: DropFileSummary[] = [];
   #busy = false;
   #formDisabled = false;
   /** Counts calls to `process` and `clear`, so a superseded run does not change the value. */
   #generation = 0;
   #pipeline: { key: string; promise: Promise<NamedPipeline> } | undefined;
+  /** The loaded pipeline with the values its pinned settings have now. */
+  #current: { named: NamedPipeline; pipeline: Pipeline } | undefined;
   /** The pipeline source last loaded on its own, whatever the outcome. */
   #preparedKey: string | undefined;
   #pipelineController: AbortController | undefined;
-  #client: DropWorkerClient | undefined;
+  #client: WorkerClient | undefined;
   #observer: MutationObserver | undefined;
 
   constructor() {
@@ -136,6 +132,10 @@ export class HexlodeDropElement extends ElementBase {
       "aria-describedby": "hint",
     });
     this.#hint = element("p", { id: "hint", class: "hint", part: "hint" });
+    this.#settings = element("fieldset", { class: "settings", part: "settings", "aria-label": "Settings" });
+    this.#settings.hidden = true;
+    // Only the element's own input event, sent when its value changes, may reach the page.
+    this.#settings.addEventListener("input", (event) => event.stopPropagation());
     this.#list = element("ul", { class: "list", part: "list", "aria-label": "Processed files" });
     this.#status = element("p", { class: "status", part: "status", role: "status", "aria-live": "polite" });
     this.#error = element("p", { class: "error", part: "error", role: "alert" });
@@ -145,6 +145,7 @@ export class HexlodeDropElement extends ElementBase {
       this.#input,
       this.#button,
       this.#hint,
+      this.#settings,
       this.#list,
       this.#status,
       this.#error,
@@ -350,7 +351,7 @@ export class HexlodeDropElement extends ElementBase {
 
   /**
    * Runs the pipeline on the files and makes what it wrote the element's value. Resolves with the
-   * processed files; rejects with a DropError, which is also dispatched as `hexlode-drop:error`.
+   * processed files; rejects with a HexlodeError, which is also dispatched as `hexlode-drop:error`.
    * Refused files leave the value as it was.
    */
   async process(input: Iterable<File> | ArrayLike<File>): Promise<File[]> {
@@ -359,24 +360,23 @@ export class HexlodeDropElement extends ElementBase {
     // A new drop replaces the one still being processed.
     if (this.#busy) this.#stopClient();
     const files = Array.from(input);
+    const previousSources = this.#sources;
     try {
       this.#check(files);
+      this.#sources = files;
       this.#setBusy(true);
       this.#showError("");
       this.#showStatus(`Processing ${plural(files.length, "image", "images")}…`);
       this.#dispatch<DropProcessingDetail>(PROCESSING_EVENT, { count: files.length });
       const named = await this.#pipelinePromise();
       this.#assertCurrent(generation);
-      this.#client ??= new DropWorkerClient();
-      const written = await this.#client.run(named.pipeline, files, (done, total) => {
+      this.#client ??= new WorkerClient();
+      const pipeline = this.#current?.named === named ? this.#current.pipeline : named.pipeline;
+      const written = await this.#client.run(pipeline, files, (done, total) => {
         if (generation === this.#generation) this.#showStatus(`Processed ${done} of ${total}…`);
       });
       this.#assertCurrent(generation);
-      if (written.length === 0) {
-        throw new DropError("no_output", "The pipeline wrote no files for these images.");
-      }
-      const lastModified = Date.now();
-      const outputs = written.map((file) => new File([file.bytes], file.name, { type: file.type, lastModified }));
+      const outputs = outputFiles(written);
       this.#summary = written.map((file): DropFileSummary => {
         const source = file.source === undefined ? undefined : files[file.source];
         return {
@@ -398,8 +398,9 @@ export class HexlodeDropElement extends ElementBase {
       this.dispatchEvent(new Event("change", { bubbles: true }));
       return [...outputs];
     } catch (reason) {
-      const error = toDropError(reason, "processing_failed", "The images could not be processed.");
+      const error = toHexlodeError(reason, "processing_failed", "The images could not be processed.");
       if (generation === this.#generation) {
+        this.#sources = previousSources;
         this.#setBusy(false);
         this.#showStatus("");
         this.#report(error);
@@ -413,6 +414,7 @@ export class HexlodeDropElement extends ElementBase {
     this.#generation += 1;
     if (this.#busy) this.#stopClient();
     this.#files = [];
+    this.#sources = [];
     this.#summary = [];
     this.#setBusy(false);
     this.#updateFormValue();
@@ -427,7 +429,7 @@ export class HexlodeDropElement extends ElementBase {
   }
 
   #assertCurrent(generation: number) {
-    if (generation !== this.#generation) throw new DropError("cancelled", "Processing was cancelled.");
+    if (generation !== this.#generation) throw new HexlodeError("cancelled", "Processing was cancelled.");
   }
 
   #stopClient() {
@@ -436,30 +438,8 @@ export class HexlodeDropElement extends ElementBase {
   }
 
   #check(files: File[]) {
-    if (this.#isDisabled()) throw new DropError("disabled", "The element is disabled.");
-    if (files.length === 0) throw new DropError("no_files", "Choose at least one image.");
-    const maxFiles = this.maxFiles;
-    if (files.length > maxFiles) {
-      throw new DropError(
-        "too_many_files",
-        maxFiles === 1 ? "Choose one image." : `Choose up to ${maxFiles} images at a time.`,
-      );
-    }
-    const maxBytes = this.maxFileSize;
-    const accept = this.accept || DEFAULT_ACCEPT;
-    let total = 0;
-    for (const file of files) {
-      if (!matchesAccept(file, accept)) {
-        throw new DropError("file_type", `${file.name}: This type of file is not accepted here.`);
-      }
-      if (file.size > maxBytes) {
-        throw new DropError("file_too_large", `${file.name}: Choose an image up to ${describeBytes(maxBytes)}.`);
-      }
-      total += file.size;
-    }
-    if (total > MAX_TOTAL_BYTES) {
-      throw new DropError("total_too_large", `Choose images that add up to ${describeBytes(MAX_TOTAL_BYTES)} at most.`);
-    }
+    if (this.#isDisabled()) throw new HexlodeError("disabled", "The element is disabled.");
+    checkFiles(files, { maxFiles: this.maxFiles, maxBytes: this.maxFileSize, accept: this.accept || DEFAULT_ACCEPT });
   }
 
   #pipelineSource(): PipelineSource {
@@ -488,9 +468,14 @@ export class HexlodeDropElement extends ElementBase {
     const promise = loadPipeline(source, controller.signal);
     const entry = { key, promise };
     this.#pipeline = entry;
-    void promise.catch(() => {
-      if (this.#pipeline === entry) this.#pipeline = undefined;
-    });
+    void promise.then(
+      (named) => {
+        if (this.#pipeline === entry) this.#renderSettings(named);
+      },
+      () => {
+        if (this.#pipeline === entry) this.#pipeline = undefined;
+      },
+    );
     return promise;
   }
 
@@ -502,16 +487,16 @@ export class HexlodeDropElement extends ElementBase {
         if (!this.#busy) this.#showError("");
       },
       (reason: unknown) => {
-        const error = toDropError(reason, "pipeline_invalid", "The pipeline could not be read.");
+        const error = toHexlodeError(reason, "pipeline_invalid", "The pipeline could not be read.");
         if (error.code !== "cancelled" && this.isConnected) this.#report(error);
       },
     );
   }
 
-  #report(error: DropError) {
+  #report(error: HexlodeError) {
     if (error.code === "cancelled") return;
     this.#showError(error.message);
-    this.#dispatch<DropErrorDetail>(ERROR_EVENT, error.detail);
+    this.#dispatch<HexlodeErrorDetail>(ERROR_EVENT, error.detail);
   }
 
   #dispatch<T>(type: string, detail: T) {
@@ -578,6 +563,7 @@ export class HexlodeDropElement extends ElementBase {
     this.#button.textContent = label;
     this.#button.disabled = disabled;
     this.#input.disabled = disabled;
+    this.#settings.disabled = disabled;
     this.#input.multiple = this.multiple;
     this.#input.accept = this.accept || DEFAULT_ACCEPT;
     this.#zone.toggleAttribute("data-disabled", disabled);
@@ -586,6 +572,22 @@ export class HexlodeDropElement extends ElementBase {
     const maxFiles = this.maxFiles;
     const count = maxFiles === 1 ? "one image" : `up to ${maxFiles} images`;
     this.#hint.textContent = `or drop ${count} here, ${describeBytes(this.maxFileSize)} each at most. They are processed on this device.`;
+  }
+
+  /** A control for each setting the pipeline's tool pins. A change runs the same images again. */
+  #renderSettings(named: NamedPipeline) {
+    const current = { named, pipeline: named.pipeline };
+    this.#current = current;
+    const fields = toolFields(named, NODE_CATALOGUE);
+    this.#settings.hidden = fields.length === 0;
+    this.#settings.replaceChildren(
+      ...fields.flatMap((field) =>
+        pinnedControls(field, (value, child) => {
+          current.pipeline = withPinnedValue(current.pipeline, NODE_CATALOGUE, field.pin, value, child);
+          if (this.#sources.length > 0) this.#processQuietly(this.#sources);
+        }),
+      ),
+    );
   }
 
   #renderList() {

@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 /**
- * The element's engine worker. Runs a pipeline on the dropped files with the browser engine, one
+ * The engine worker. Runs a pipeline on the page's files with the browser engine, one
  * file at a time, keeping everything in memory, and sends back the files the Output nodes wrote.
  * Nothing leaves the visitor's device.
  */
@@ -30,7 +30,7 @@ import {
   MAX_OUTPUT_FILES,
   OUTPUT_MIME_TYPES,
 } from "#/constants";
-import { DropError } from "#/errors";
+import { HexlodeError } from "#/errors";
 import { describeBytes, type WorkerResponse, workerRequestSchema, type WrittenFile } from "#/validators";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
@@ -54,15 +54,15 @@ function refusal({ name, code, reason }: RefusedFile) {
     case "not_accepted":
     case "unsupported_format":
     case "mime_mismatch":
-      return new DropError("file_type", message);
+      return new HexlodeError("file_type", message);
     case "file_too_large":
-      return new DropError("file_too_large", message);
+      return new HexlodeError("file_too_large", message);
     case "invalid_dimensions":
-      return new DropError("image_too_large", message);
+      return new HexlodeError("image_too_large", message);
     case "no_branches":
-      return new DropError("pipeline_invalid", "The pipeline's Files node is not connected to anything.");
+      return new HexlodeError("pipeline_invalid", "The pipeline's Files node is not connected to anything.");
     default:
-      return new DropError("file_unreadable", message);
+      return new HexlodeError("file_unreadable", message);
   }
 }
 
@@ -73,19 +73,19 @@ interface Written {
 }
 
 /** Keeps what Output nodes write, within the limits of one drop. */
-function createDropOutputStore() {
+function createOutputStore() {
   const written = new Map<string, Written[]>();
   let count = 0;
   let bytes = 0;
-  let overflow: DropError | undefined;
+  let overflow: HexlodeError | undefined;
   const store: OutputStore = {
     write(nodeId, name, data, source) {
       count += 1;
       bytes += data.byteLength;
       if (count > MAX_OUTPUT_FILES) {
-        overflow ??= new DropError("too_many_outputs", `The pipeline wrote more than ${MAX_OUTPUT_FILES} files.`);
+        overflow ??= new HexlodeError("too_many_outputs", `The pipeline wrote more than ${MAX_OUTPUT_FILES} files.`);
       } else if (bytes > MAX_OUTPUT_BYTES) {
-        overflow ??= new DropError(
+        overflow ??= new HexlodeError(
           "too_many_outputs",
           `The pipeline wrote more than ${describeBytes(MAX_OUTPUT_BYTES)} of files.`,
         );
@@ -138,7 +138,7 @@ async function sourcesFor(pipeline: Pipeline, files: File[]) {
   try {
     accepts = filesAccepts(pipeline, productRegistry, createFlowPlan(pipeline, productRegistry).filesId);
   } catch {
-    throw new DropError("pipeline_invalid", "The pipeline cannot run in this element.");
+    throw new HexlodeError("pipeline_invalid", "The pipeline cannot run here.");
   }
   const { sources, refused } = await prepareSources(
     files.map((file) => ({ file, relativePath: "" })),
@@ -149,7 +149,7 @@ async function sourcesFor(pipeline: Pipeline, files: File[]) {
   for (const source of sources) {
     const pixels = (source.meta.width ?? 0) * (source.meta.height ?? 0);
     if (pixels > MAX_IMAGE_PIXELS) {
-      throw new DropError(
+      throw new HexlodeError(
         "image_too_large",
         shorten(`${source.meta.name}: Choose an image under ${MAX_IMAGE_PIXELS / 1_000_000} megapixels.`),
       );
@@ -166,7 +166,7 @@ async function sourcesFor(pipeline: Pipeline, files: File[]) {
 
 async function run(id: number, pipeline: Pipeline, files: File[]) {
   const sources = await sourcesFor(pipeline, files);
-  const output = createDropOutputStore();
+  const output = createOutputStore();
   const host = createInlineHost({
     registry: productRegistry,
     output: output.store,
@@ -187,7 +187,7 @@ async function run(id: number, pipeline: Pipeline, files: File[]) {
   const overflow = output.overflow();
   if (overflow) throw overflow;
   if (result.status !== "complete" || failures.length > 0) {
-    throw new DropError(
+    throw new HexlodeError(
       "processing_failed",
       shorten(`The images could not be processed: ${failures[0] ?? result.error ?? "the run failed."}`),
     );
@@ -228,9 +228,9 @@ async function handle(data: unknown) {
     await run(id, parsed.data.pipeline as Pipeline, files);
   } catch (reason) {
     const error =
-      reason instanceof DropError
+      reason instanceof HexlodeError
         ? reason
-        : new DropError("processing_failed", "The images could not be processed on this device.");
+        : new HexlodeError("processing_failed", "The images could not be processed on this device.");
     post({ type: "failed", id, code: error.code, message: shorten(error.message) });
   }
 }

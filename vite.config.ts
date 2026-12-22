@@ -229,7 +229,7 @@ export default defineConfig({
         },
       },
       {
-        files: ["apps/web/**/*", "packages/drop/**/*", "packages/host-browser/**/*"],
+        files: ["apps/web/**/*", "packages/sdk/**/*", "packages/host-browser/**/*"],
         plugins: ["react", "jsx-a11y"],
         env: {
           browser: true,
@@ -238,7 +238,7 @@ export default defineConfig({
         },
       },
       {
-        files: ["apps/web/**/*", "packages/drop/**/*"],
+        files: ["apps/web/**/*", "packages/sdk/**/*"],
         rules: {
           "react/only-export-components": [
             "error",
@@ -306,7 +306,7 @@ export default defineConfig({
         },
       },
       {
-        files: ["packages/drop/src/**/*"],
+        files: ["packages/sdk/src/**/*"],
         rules: {
           "no-restricted-imports": [
             "error",

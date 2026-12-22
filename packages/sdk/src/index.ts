@@ -1,10 +1,11 @@
 /**
- * `@hexlode/drop`: importing this module defines `<hexlode-drop>`, a drop zone that runs a Hexlode
- * pipeline on the visitor's device and submits the processed files with its form.
+ * `@hexlode/sdk` runs Hexlode pipelines on a visitor's device from other websites. `runPipeline`
+ * does it from a site's own code. Importing this module also defines `<hexlode-drop>`, a drop zone
+ * that submits the processed files with its form.
  */
 import { TAG_NAME } from "#/constants";
 import { HexlodeDropElement } from "#/element";
-import type { DropErrorDetail, DropProcessedDetail, DropProcessingDetail } from "#/types";
+import type { HexlodeErrorDetail, DropProcessedDetail, DropProcessingDetail } from "#/types";
 
 export {
   DEFAULT_MAX_FILE_BYTES,
@@ -18,7 +19,8 @@ export {
   TAG_NAME,
 } from "#/constants";
 export { HexlodeDropElement } from "#/element";
-export { DropError } from "#/errors";
+export { HexlodeError } from "#/errors";
+export { runPipeline, type RunPipelineOptions } from "#/run-pipeline";
 export type * from "#/types";
 
 if (typeof customElements !== "undefined" && !customElements.get(TAG_NAME)) {
@@ -33,6 +35,6 @@ declare global {
   interface HTMLElementEventMap {
     "hexlode-drop:processing": CustomEvent<DropProcessingDetail>;
     "hexlode-drop:processed": CustomEvent<DropProcessedDetail>;
-    "hexlode-drop:error": CustomEvent<DropErrorDetail>;
+    "hexlode-drop:error": CustomEvent<HexlodeErrorDetail>;
   }
 }

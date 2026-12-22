@@ -1,6 +1,6 @@
 # Drop processes images before upload
 
-`@hexlode/drop` publishes `<hexlode-drop>`, a custom element any website adds to a form. It takes
+`@hexlode/sdk` publishes `<hexlode-drop>`, a custom element any website adds to a form. It takes
 images from a drop or the file picker, runs a Hexlode pipeline on them in a Web Worker on the
 visitor's device, and becomes a form field whose value is the files the pipeline wrote. A plain
 `<form>` then uploads resized, converted and stripped images instead of the originals, so the
@@ -11,6 +11,13 @@ site receives and stores only what it asked for.
   The element checks it with `@hexlode/format`, the same contract the Studio and the native engine
   read, so a pipeline made in the Studio runs as it is. Files are fetched with
   `credentials: "omit"` and refused past 2 MB.
+- **A function beside the element.** `runPipeline(files, pipeline)` runs the same worker, checks and
+  limits for sites that have their own upload code. Both live in one package, `@hexlode/sdk`, renamed
+  from `@hexlode/drop` before its first release, so a site installs one thing and the engine ships
+  once. The `hexlode` command stays separate: it runs the native engine on local files.
+- **Pinned settings show as fields.** The element shows a plain field for each setting the pipeline's
+  tool pins (ADR 0026), and runs the same images again when one changes. The site's owner decides
+  what visitors may change by pinning it in the Studio.
 - **The browser engine runs in one worker, in memory.** The worker runs `@hexlode/core` with an
   inline host, a memory output store and no step cache. host-browser's worker pool and its OPFS
   stores are made for the Studio's long batches and leave files behind in OPFS, which a widget on
@@ -21,9 +28,9 @@ site receives and stores only what it asked for.
   still processing makes the form invalid, so it cannot be submitted half done. Pages that upload
   with script use `element.files`, `process()` and the `hexlode-drop:*` events instead.
 - **One `dist` folder that bundlers and CDNs both use.** `vp build` bundles the worker with its
-  codecs into `dist/drop.worker.js` and `dist/assets/`, with every URL relative to the file that
+  codecs into `dist/sdk.worker.js` and `dist/assets/`, with every URL relative to the file that
   names it. `vp pack` bundles the element into `dist/index.js` with its type declarations. The
-  element starts the worker with `new Worker(new URL("./drop.worker.js", import.meta.url))`, so
+  element starts the worker with `new Worker(new URL("./sdk.worker.js", import.meta.url))`, so
   Vite, webpack and Parcel bundle the worker and its codecs into the site. Loaded from a CDN, the
   worker module is on another origin, which browsers refuse to start directly; the element then
   starts a same-origin worker from a `blob:` URL that imports it.
@@ -35,7 +42,7 @@ site receives and stores only what it asked for.
   engine it carries.
 - Pages with a Content Security Policy must allow the worker: `worker-src 'self'` when bundled,
   `worker-src blob:` and the CDN in `script-src` and `connect-src` when loaded from a CDN.
-- Vite users exclude `@hexlode/drop` from dependency pre-bundling, as with jSquash itself, because
+- Vite users exclude `@hexlode/sdk` from dependency pre-bundling, as with jSquash itself, because
   pre-bundling breaks `new URL(..., import.meta.url)`.
 - The element processes a whole drop or none of it: one refused file refuses the drop and keeps the
   value it had, so a form never submits a partial set.

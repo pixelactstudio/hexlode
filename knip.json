@@ -45,8 +45,8 @@
       "entry": ["src/**/__tests__/**/*.ts"],
       "project": ["src/**/*.ts"]
     },
-    "packages/drop": {
-      "entry": ["src/index.ts", "src/drop.worker.ts", "src/**/__tests__/**/*.ts"],
+    "packages/sdk": {
+      "entry": ["src/index.ts", "src/sdk.worker.ts", "src/**/__tests__/**/*.ts"],
       "project": ["src/**/*.ts"]
     },
     "packages/*": {

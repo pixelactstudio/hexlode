@@ -6,9 +6,8 @@ import { Switch } from "@astryxdesign/core/Switch";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 
-import type { PinnedSetting } from "@hexlode/format";
+import type { PinnedSetting, SettingField, ToolField } from "@hexlode/format";
 
-import type { SettingField, ToolField } from "#/features/pipeline-tools/pins";
 import { ColourField } from "#/features/studio/settings-fields";
 
 /** A range this short reads best as a slider; longer ones, such as pixel sizes, as a number. */

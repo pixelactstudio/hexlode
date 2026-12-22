@@ -6,9 +6,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { productRegistry } from "@hexlode/core/nodes";
 import { chain, decodeFile, pngInput, run, solidPixels } from "@hexlode/core/testing";
-import { type NamedPipeline, pipelineLinkPayload, readPipelineLink } from "@hexlode/format";
+import { type NamedPipeline, pipelineLinkPayload, readPipelineLink, toolFields, withPinnedValue } from "@hexlode/format";
 
-import { toolFields, withPinnedValue } from "#/features/pipeline-tools/pins";
 
 // Files → Resize → Convert → Output, with ids files-0, resize-1, convert-2 and out.
 const pipeline = chain(["resize", { mode: "width", width: 64 }], ["convert", { format: "webp" }]);

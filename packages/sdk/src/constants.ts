@@ -9,10 +9,10 @@ export const ERROR_EVENT = "hexlode-drop:error";
 /** The type of an inline pipeline: `<script type="application/hexlode+json">`. */
 export const INLINE_PIPELINE_TYPE = "application/hexlode+json";
 
-/** The engine worker's source, beside the element's code, and the file the worker build writes. */
-export const WORKER_SOURCE_FILE = "drop.worker.ts";
-export const WORKER_BUILD_FILE = "drop.worker.js";
-export const WORKER_NAME = "hexlode-drop";
+/** The engine worker's source, beside this module, and the file the worker build writes. */
+export const WORKER_SOURCE_FILE = "sdk.worker.ts";
+export const WORKER_BUILD_FILE = "sdk.worker.js";
+export const WORKER_NAME = "hexlode-sdk";
 
 /** The button text when the page sets no `label`. */
 export const DEFAULT_LABEL = "Choose images";
@@ -64,8 +64,8 @@ export const OUTPUT_MIME_TYPES: Record<string, string> = {
 
 export const FALLBACK_MIME_TYPE = "application/octet-stream";
 
-/** Why the element refused a pipeline or files, or could not process them. */
-export const DROP_ERROR_CODES = [
+/** Why a pipeline or files were refused, or could not be processed. */
+export const ERROR_CODES = [
   "pipeline_missing",
   "pipeline_unavailable",
   "pipeline_too_large",
