@@ -10,8 +10,14 @@ import { X } from "lucide-react";
 import { useState } from "react";
 
 import type { NodeRegistry } from "@hexlode/core/engine";
-import { MAX_TOOL_DESCRIPTION_LENGTH, MAX_TOOL_TITLE_LENGTH, pinField, type Pipeline, type PipelineTool, toolTitleFrom } from "@hexlode/format";
-
+import {
+  MAX_TOOL_DESCRIPTION_LENGTH,
+  MAX_TOOL_TITLE_LENGTH,
+  pinField,
+  type Pipeline,
+  type PipelineTool,
+  toolTitleFrom,
+} from "@hexlode/format";
 
 /**
  * The pipeline as a tool: its title, a description and the settings it pins. Save keeps the

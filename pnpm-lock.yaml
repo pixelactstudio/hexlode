@@ -324,45 +324,6 @@ importers:
         specifier: 'catalog:'
         version: 1.8.0(@types/node@24.13.3)(@vitest/browser-playwright@5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.4)(typescript@7.0.2)(yaml@2.9.1))(playwright@1.63.0)(vitest@5.1.1))(@vitest/coverage-v8@5.1.1(@vitest/browser@5.1.1)(vitest@5.1.1))(@vitest/ui@5.1.1(vitest@5.1.1))(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.63.0)(tsx@4.23.4)(typescript@7.0.2)(yaml@2.9.1)
 
-  packages/drop:
-    devDependencies:
-      '@hexlode/core':
-        specifier: workspace:*
-        version: link:../core
-      '@hexlode/format':
-        specifier: workspace:*
-        version: link:../format
-      '@hexlode/host-browser':
-        specifier: workspace:*
-        version: link:../host-browser
-      '@hexlode/typescript-config':
-        specifier: workspace:*
-        version: link:../../tooling/typescript-config
-      '@hexlode/vite-config':
-        specifier: workspace:*
-        version: link:../../tooling/vite-config
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.13.3
-      '@vitest/browser-playwright':
-        specifier: 'catalog:'
-        version: 5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.4)(typescript@7.0.2)(yaml@2.9.1))(playwright@1.63.0)(vitest@5.1.1)
-      playwright:
-        specifier: 'catalog:'
-        version: 1.63.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: 'catalog:'
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.4)(typescript@7.0.2)(yaml@2.9.1)'
-      vite-plus:
-        specifier: 'catalog:'
-        version: 1.8.0(@types/node@24.13.3)(@vitest/browser-playwright@5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.4)(typescript@7.0.2)(yaml@2.9.1))(playwright@1.63.0)(vitest@5.1.1))(@vitest/coverage-v8@5.1.1(@vitest/browser@5.1.1)(vitest@5.1.1))(@vitest/ui@5.1.1(vitest@5.1.1))(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.63.0)(tsx@4.23.4)(typescript@7.0.2)(yaml@2.9.1)
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.7
-
   packages/format:
     dependencies:
       zod:
@@ -430,6 +391,45 @@ importers:
       vite-plus:
         specifier: 'catalog:'
         version: 1.8.0(@types/node@24.13.3)(@vitest/browser-playwright@5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.4)(typescript@7.0.2)(yaml@2.9.1))(playwright@1.63.0)(vitest@5.1.1))(@vitest/coverage-v8@5.1.1(@vitest/browser@5.1.1)(vitest@5.1.1))(@vitest/ui@5.1.1(vitest@5.1.1))(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.63.0)(tsx@4.23.4)(typescript@7.0.2)(yaml@2.9.1)
+
+  packages/sdk:
+    devDependencies:
+      '@hexlode/core':
+        specifier: workspace:*
+        version: link:../core
+      '@hexlode/format':
+        specifier: workspace:*
+        version: link:../format
+      '@hexlode/host-browser':
+        specifier: workspace:*
+        version: link:../host-browser
+      '@hexlode/typescript-config':
+        specifier: workspace:*
+        version: link:../../tooling/typescript-config
+      '@hexlode/vite-config':
+        specifier: workspace:*
+        version: link:../../tooling/vite-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.13.3
+      '@vitest/browser-playwright':
+        specifier: 'catalog:'
+        version: 5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.4)(typescript@7.0.2)(yaml@2.9.1))(playwright@1.63.0)(vitest@5.1.1)
+      playwright:
+        specifier: 'catalog:'
+        version: 1.63.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite:
+        specifier: 'catalog:'
+        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.4)(typescript@7.0.2)(yaml@2.9.1)'
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.8.0(@types/node@24.13.3)(@vitest/browser-playwright@5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.4)(typescript@7.0.2)(yaml@2.9.1))(playwright@1.63.0)(vitest@5.1.1))(@vitest/coverage-v8@5.1.1(@vitest/browser@5.1.1)(vitest@5.1.1))(@vitest/ui@5.1.1(vitest@5.1.1))(esbuild@0.28.1)(jiti@2.7.0)(playwright@1.63.0)(tsx@4.23.4)(typescript@7.0.2)(yaml@2.9.1)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
 
   packages/server-reports:
     dependencies:

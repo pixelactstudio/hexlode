@@ -6,7 +6,14 @@ import { Pin } from "lucide-react";
 import { useState } from "react";
 
 import type { NodeRegistry } from "@hexlode/core/engine";
-import { findPin, MAX_PIN_LABEL_LENGTH, MAX_PINNED_SETTINGS, pinnableSettings, type PipelineNode, type PipelineTool } from "@hexlode/format";
+import {
+  findPin,
+  MAX_PIN_LABEL_LENGTH,
+  MAX_PINNED_SETTINGS,
+  pinnableSettings,
+  type PipelineNode,
+  type PipelineTool,
+} from "@hexlode/format";
 
 import type { StudioStore } from "#/features/studio/studio-store";
 import { track } from "#/features/usage/usage";

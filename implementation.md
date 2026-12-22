@@ -212,7 +212,7 @@ removed them ([ADR 0031](./docs/adr/0031-a-helper-website-not-a-platform.md)).
    | `packages/format`                                     | `@hexlode/format`         | The pipeline file, the node catalogue, the link codec and the JSON Schema. Published to npm. |
    | `packages/core`                                       | `@hexlode/core`           | The browser engine, node behaviour, images and codecs.                                       |
    | `packages/host-browser`                               | `@hexlode/host-browser`   | The worker pool, the engine worker and the OPFS stores.                                      |
-   | `packages/sdk` | `@hexlode/sdk` | `runPipeline` and `<hexlode-drop>`. Published to npm. |
+   | `packages/sdk`                                        | `@hexlode/sdk`            | `runPipeline` and `<hexlode-drop>`. Published to npm.                                        |
    | `packages/server-reports`                             | `@hexlode/server-reports` | The web server's error and log reports to PostHog.                                           |
    | `packages/conformance`                                | `@hexlode/conformance`    | The conformance cases and fixtures.                                                          |
    | `tooling/typescript-config`, `tooling/vite-config`    |                           | Shared tsconfig bases and Vitest project helpers.                                            |
