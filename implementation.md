@@ -23,7 +23,7 @@ CI, an action for AI agents, and an automation for a user's own folders.
 Version 5 makes Hexlode a helper website again: the platform parts of version 4 are removed, the SDK
 and the `hexlode` command are published, and the website is redesigned.
 
-Active phase: **Version 5**. Phases 1 to 6 and versions 3 and 4 are built.
+Active phase: none. Phases 1 to 6 and versions 3, 4 and 5 are built.
 
 ## Phase 1: the application and node batch 1
 
