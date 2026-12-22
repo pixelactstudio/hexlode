@@ -239,7 +239,7 @@ mod tests {
 
     #[test]
     fn tools_carry_their_schema_title_and_hints() {
-        let server = Server::new(AllowedRoots::default(), None, Duration::from_secs(5));
+        let server = Server::new(AllowedRoots::default(), Duration::from_secs(5));
         let names: Vec<&str> = server.tools.iter().map(|tool| tool.name.as_ref()).collect();
         assert_eq!(
             names,
@@ -278,7 +278,7 @@ mod tests {
             .enable_all()
             .build()
             .unwrap();
-        let server = Server::new(AllowedRoots::default(), None, Duration::from_secs(5));
+        let server = Server::new(AllowedRoots::default(), Duration::from_secs(5));
         let outcome = runtime.block_on(server.run(tools::find("list_nodes").unwrap(), Map::new()));
         assert!(outcome.unwrap()["nodes"].is_array());
         let flag = Arc::new(AtomicBool::new(false));
