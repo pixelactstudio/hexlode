@@ -2,6 +2,7 @@
  * jSquash codecs. Each codec's WebAssembly downloads the first time a format is used.
  */
 import type { ImageFormat } from "../engine/types.ts";
+import { assertEncodable } from "./encode-limits.ts";
 import type { Codecs, EncodeOptions, Pixels } from "./types.ts";
 
 function toImageData(pixels: Pixels): ImageData {
@@ -71,6 +72,7 @@ async function decodeWith(format: ImageFormat, data: Uint8Array): Promise<Pixels
 }
 
 async function encode(settings: EncodeOptions, pixels: Pixels): Promise<Uint8Array> {
+  assertEncodable(settings.format, pixels.width * pixels.height);
   const image = toImageData(pixels);
   switch (settings.format) {
     case "jpeg": {

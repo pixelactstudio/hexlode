@@ -17,11 +17,11 @@ export const DECODE_MS_PER_MEGAPIXEL: Record<ImageFormat, number> = {
 };
 
 export const ENCODE_MS_PER_MEGAPIXEL: Record<EncodableFormat, number> = {
-  jpeg: 45,
+  jpeg: 100,
   png: 180,
   webp: 120,
-  avif: 700,
-  jxl: 400,
+  avif: 950,
+  jxl: 1000,
   qoi: 8,
 };
 

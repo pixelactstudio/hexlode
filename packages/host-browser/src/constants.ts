@@ -2,6 +2,8 @@
 export const MEMORY_SHARE_FOR_WORKERS = 0.5;
 /** A worker holds the file, its pixels and a resized or encoded copy at once. */
 export const WORKER_MEMORY_PER_DECODED_BYTE = 5;
+/** The same for a run that writes JPEG XL, whose encoder needs about 24 times the decoded size. */
+export const JXL_WORKER_MEMORY_PER_DECODED_BYTE = 25;
 /** Browsers without `navigator.deviceMemory` (Firefox, Safari) are assumed to have this much. */
 export const DEFAULT_DEVICE_MEMORY_GB = 8;
 

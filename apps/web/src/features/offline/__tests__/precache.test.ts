@@ -37,6 +37,18 @@ describe("precacheUrls", () => {
     ).toEqual(["/assets/index-Ab12.js"]);
   });
 
+  it("leaves out the threaded codecs, which no visitor's browser runs", () => {
+    expect(
+      precacheUrls([
+        "assets/avif_enc_mt-Ab12.wasm",
+        "assets/avif_enc_mt.worker-Cd34.js",
+        "assets/jxl_enc_mt_simd-Ef56.js",
+        "assets/jxl_enc-Gh78.wasm",
+        "assets/webp_enc_simd-Ij90.wasm",
+      ]),
+    ).toEqual(["/assets/jxl_enc-Gh78.wasm", "/assets/webp_enc_simd-Ij90.wasm"]);
+  });
+
   it("lists each file once, whichever way its path is written", () => {
     expect(precacheUrls(["assets/a.js", "/assets/a.js", "assets\\b.js"])).toEqual(["/assets/a.js", "/assets/b.js"]);
   });

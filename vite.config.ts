@@ -214,7 +214,6 @@ export default defineConfig({
           "apps/web/src/features/offline/register.ts",
           "apps/web/src/features/usage/public-config.ts",
           "apps/web/src/features/usage/usage.ts",
-          "apps/web/src/routes/__root.tsx",
           "apps/web/src/routes/api/health.ts",
           "apps/web/src/routes/robots*txt.ts",
         ],

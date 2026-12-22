@@ -19,6 +19,7 @@ import {
   deviceProfile,
   type FolderTarget,
   type StepCacheIndex,
+  writesJxl,
 } from "@hexlode/host-browser";
 import { FORMAT_NAMES, type InputFile, prepareSources, type RefusedFile } from "@hexlode/core/images";
 import { sameGraph } from "#/features/pipelines/graph";
@@ -194,7 +195,11 @@ export function createRunController(options: {
       const { sources, refused } = await readSources(state.files, accepts);
       if (current !== preparation) return;
       const largest = sources.reduce((most, s) => Math.max(most, (s.meta.width ?? 0) * (s.meta.height ?? 0) * 4), 0);
-      const workers = choosePoolSize(deviceProfile(largest));
+      const jxl = writesJxl(
+        preparing,
+        sources.map((source) => source.meta.format),
+      );
+      const workers = choosePoolSize(deviceProfile(largest, jxl));
       const { index } = await engineRuntime();
       let estimate: Estimate | null = null;
       try {
