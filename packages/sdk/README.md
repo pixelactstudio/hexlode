@@ -16,8 +16,16 @@ Or load it from a CDN, with no build step:
 <script type="module" src="https://cdn.jsdelivr.net/npm/@hexlode/sdk/dist/index.js"></script>
 ```
 
-Vite users: add `optimizeDeps: { exclude: ["@hexlode/sdk"] }`, because pre-bundling breaks how the
-package finds its worker and codecs.
+With Vite, add two settings to `vite.config.js`. The package runs in a worker that loads each codec
+when it needs it, which Vite's default worker format cannot build, and pre-bundling breaks how the
+package finds that worker.
+
+```js
+export default {
+  worker: { format: "es" },
+  optimizeDeps: { exclude: ["@hexlode/sdk"] },
+};
+```
 
 ## Run a pipeline from your code
 
