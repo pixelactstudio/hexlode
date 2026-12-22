@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.5.0](https://github.com/pixelactstudio/hexlode/compare/v0.4.0...v0.5.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* pipeline files no longer carry custom nodes. A requires key is ignored, and a node type starting custom: is an unknown node. The hexlode command drops --custom-node and --hub.
+
+### Features
+
+* Hexlode version 4, the image platform ([#46](https://github.com/pixelactstudio/hexlode/issues/46)) ([660aac2](https://github.com/pixelactstudio/hexlode/commit/660aac23b6f3edd59855d08107dd081696b8f4bb))
+* **sdk:** turn Drop into the SDK, with runPipeline and pinned settings ([#63](https://github.com/pixelactstudio/hexlode/issues/63)) ([da6bf77](https://github.com/pixelactstudio/hexlode/commit/da6bf77e9b7da0616c41af0fb349529fc56a3d34))
+* **web:** redesign the home page, the tool pages and the Studio ([#65](https://github.com/pixelactstudio/hexlode/issues/65)) ([162536a](https://github.com/pixelactstudio/hexlode/commit/162536a700fc0a95a7753d0aa974b9da8654b38b))
+
+
+### Bug Fixes
+
+* make releases, dependencies and large JPEG XL images work ([#62](https://github.com/pixelactstudio/hexlode/issues/62)) ([d632330](https://github.com/pixelactstudio/hexlode/commit/d632330ce18db7d78a9dadaf1208404c311e05e7))
+
+
+### Code Refactoring
+
+* remove the Hub, accounts, server runs and custom nodes ([#55](https://github.com/pixelactstudio/hexlode/issues/55)) ([728fd67](https://github.com/pixelactstudio/hexlode/commit/728fd67ddd8e87c8ae21cbc16b2c5e24f468ec77))
+
 ## [0.4.0](https://github.com/pixelactstudio/hexlode/compare/v0.3.0...v0.4.0) (2026-11-09)
 
 
