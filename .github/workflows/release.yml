@@ -166,7 +166,8 @@ jobs:
           trap 'rm -f "$HOME/.npmrc"' EXIT
           printf '//registry.npmjs.org/:_authToken=%s\n' "$NODE_AUTH_TOKEN" > "$HOME/.npmrc"
           pnpm publish --access public --provenance --no-git-checks
-          echo "Published $PACKAGE@$version to npm." >> "$GITHUB_STEP_SUMMARY"
+          # A stage-only token uploads the version, and npm keeps it private until it is approved.
+          echo "Sent $PACKAGE@$version to npm. If npm staged it, approve it under Staged Packages on npmjs.com." >> "$GITHUB_STEP_SUMMARY"
 
   # The CLI is built with a read-only token and no credentials in the checkout, since compiling
   # runs build scripts and procedural macros from every dependency. cli-publish attests and uploads
