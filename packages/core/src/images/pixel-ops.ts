@@ -53,9 +53,7 @@ export function rotate(pixels: Pixels, degrees: 0 | 90 | 180 | 270) {
 
 export function flip(pixels: Pixels, direction: "horizontal" | "vertical") {
   const { width: w, height: h } = pixels;
-  return direction === "horizontal"
-    ? remap(pixels, w, h, w - 1, -1, w)
-    : remap(pixels, w, h, (h - 1) * w, 1, -w);
+  return direction === "horizontal" ? remap(pixels, w, h, w - 1, -1, w) : remap(pixels, w, h, (h - 1) * w, 1, -w);
 }
 
 /** Turns stored pixels upright according to an EXIF orientation tag. */
