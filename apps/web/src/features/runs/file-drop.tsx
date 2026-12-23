@@ -18,7 +18,7 @@ const AREA = {
  * HEIC is listed by type as well as extension: iPhones hand a page its HEIC photos unconverted
  * only when it names the type.
  */
-const IMAGE_ACCEPT = "image/*,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.avif,.jxl,.qoi,.heic,.heif";
+export const IMAGE_ACCEPT = "image/*,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.avif,.jxl,.qoi,.heic,.heif";
 
 type OnFiles = (files: LocalInputFile[]) => void;
 
