@@ -50,27 +50,27 @@ describe("previewer", () => {
   });
 });
 
+/** A previewer holding a sample, with the workers it started. */
+async function holding(edge: number | null) {
+  vi.useFakeTimers();
+  const workers: FakeWorker[] = [];
+  const previewer = createPreviewer(() => {
+    const worker = new FakeWorker();
+    workers.push(worker);
+    return worker as unknown as Worker;
+  });
+  const sample = previewer.setSample(new Blob(["x"]), "a.jpg", { edge });
+  workers[0].answer("sample");
+  await sample;
+  return { previewer, workers };
+}
+
 describe("a full-size render replaced during a long encode", () => {
   const EMPTY = { nodes: [], connections: [] };
 
   afterEach(() => {
     vi.useRealTimers();
   });
-
-  /** A previewer holding a sample, with the workers it started. */
-  async function holding(edge: number | null) {
-    vi.useFakeTimers();
-    const workers: FakeWorker[] = [];
-    const previewer = createPreviewer(() => {
-      const worker = new FakeWorker();
-      workers.push(worker);
-      return worker as unknown as Worker;
-    });
-    const sample = previewer.setSample(new Blob(["x"]), "a.jpg", { edge });
-    workers[0].answer("sample");
-    await sample;
-    return { previewer, workers };
-  }
 
   it("moves to a new worker, which gets the sample and only the newest render", async () => {
     const { previewer, workers } = await holding(null);

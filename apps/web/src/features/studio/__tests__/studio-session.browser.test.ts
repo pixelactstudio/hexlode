@@ -45,6 +45,10 @@ async function photo(name: string) {
   return { file: new File([bytes], name), relativePath: name };
 }
 
+/** A turn, then a resize to test changing. */
+const turnThenResize = (percent: number) =>
+  chain(["rotate", { rotate: 90 }], ["resize", { mode: "percent", percent }]);
+
 describe("studio session", () => {
   it("runs the pipeline as edited, even right after an edit", async () => {
     session = createStudioSession(productRegistry);
@@ -116,8 +120,7 @@ describe("studio session", () => {
   it("keeps the images of nodes a change does not reach, and replaces the others", async () => {
     session = createStudioSession(productRegistry);
     const { store, runs } = session;
-    const steps = (percent: number) => chain(["rotate", { rotate: 90 }], ["resize", { mode: "percent", percent }]);
-    store.load({ name: "Test", pipeline: steps(50) });
+    store.load({ name: "Test", pipeline: turnThenResize(50) });
     await runs.addFiles([await photo("a.jpg")]);
     await vi.waitFor(() => expect(session?.getPreviews().nodes["resize-2"]?.width).toBe(16), { timeout: 15_000 });
     await vi.waitFor(() => expect(session?.getPreviews().updating.size).toBe(0), { timeout: 15_000 });

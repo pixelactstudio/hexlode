@@ -15,17 +15,18 @@ beforeAll(async () => {
 
 afterAll(() => app?.close());
 
-async function openWithPhoto(path: string) {
+async function openWithPhoto(path: string, photo = "photo.jpg") {
   const page = await app.open(path);
-  await page.locator("input[type=file][accept]").first().setInputFiles(join(FIXTURES, "photo.jpg"));
+  await page.locator("input[type=file][accept]").first().setInputFiles(join(FIXTURES, photo));
   return page;
 }
 
 describe("a tool page with an image", () => {
   it("compares before and after, and the size follows the quality without a run", async () => {
-    const page = await openWithPhoto("/compress");
+    // Compress keeps an image that would grow, as the smallest fixtures would.
+    const page = await openWithPhoto("/compress", "photo-dawn.webp");
     await page.getByRole("slider", { name: "Compare split" }).waitFor();
-    await page.getByRole("img", { name: "photo.jpg after" }).waitFor();
+    await page.getByRole("img", { name: "photo-dawn.webp after" }).waitFor();
     const facts = page.getByRole("group", { name: "Before and after" });
     await facts.getByText("%").waitFor();
     const before = await facts.innerText();

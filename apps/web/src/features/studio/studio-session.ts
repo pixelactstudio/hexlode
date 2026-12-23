@@ -46,6 +46,10 @@ export function viewedNode(pipeline: Pipeline, selectedNodeId: string | null) {
   );
 }
 
+function release(view: PreviewView | undefined) {
+  if (view?.thumbnail) URL.revokeObjectURL(view.thumbnail);
+}
+
 export function createStudioSession(registry: NodeRegistry) {
   const store = createStudioStore(registry);
   const runs = createRunController({ registry, surface: "studio" });
@@ -66,10 +70,6 @@ export function createStudioSession(registry: NodeRegistry) {
   const setPreviews = (changes: Partial<PreviewState>) => {
     previews = { ...previews, ...changes };
     for (const listener of listeners) listener();
-  };
-
-  const release = (view: PreviewView | undefined) => {
-    if (view?.thumbnail) URL.revokeObjectURL(view.thumbnail);
   };
 
   const releaseAll = () => {

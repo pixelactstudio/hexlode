@@ -158,6 +158,11 @@ function imageOf({ key, item }: Made): ShownImage | undefined {
   return item.meta.kind === "image" ? { key, item: asImage(item) } : undefined;
 }
 
+/** Names everything the preview shows, such as a snippet and the image beside it. */
+function addKey(preview: NodePreview, key: string) {
+  preview.key = preview.key ? `${preview.key}+${key}` : key;
+}
+
 async function render(request: RenderRequest, signal: AbortSignal): Promise<NodePreview[]> {
   if (!sample) return [];
   const current = sample;
@@ -177,10 +182,6 @@ async function render(request: RenderRequest, signal: AbortSignal): Promise<Node
     const { meta } = image.item;
     images.set(nodeId, { output: image, input });
     Object.assign(entry(nodeId), { format: meta.format, size: meta.size, ...displaySize(meta) });
-  };
-  /** Names everything the preview shows, such as a snippet and the image beside it. */
-  const addKey = (preview: NodePreview, key: string) => {
-    preview.key = preview.key ? `${preview.key}+${key}` : key;
   };
   const emit: FlowDeps["emit"] = (event) => {
     if (event.type === "node-item" && (event.status === "skipped" || event.status === "failed")) {

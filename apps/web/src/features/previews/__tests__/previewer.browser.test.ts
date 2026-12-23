@@ -45,6 +45,13 @@ function halfSizeWebp(quality: number) {
   );
 }
 
+/** A long line of steps, so there is a render to stop once its first step is in. */
+const longChain = (percent: number) =>
+  chain(...Array.from({ length: 12 }, (): [string, Record<string, unknown>] => ["sharpen-blur", {}]), [
+    "resize",
+    { mode: "percent", percent },
+  ]);
+
 describe("live previews", () => {
   it("renders every node for the sample and rerenders only what changed", async () => {
     const previewer = createPreviewer(createWorker);
@@ -225,18 +232,12 @@ describe("live previews", () => {
     const previewer = createPreviewer(createWorker);
     const { bytes } = await pngInput("noise.png", noisyPixels(1024));
     await previewer.setSample(new Blob([new Uint8Array(bytes)]), "noise.png");
-    // A long line of steps, so there is a render to stop once its first step is in.
-    const steps = (last: number) =>
-      chain(...Array.from({ length: 12 }, (): [string, Record<string, unknown>] => ["sharpen-blur", {}]), [
-        "resize",
-        { mode: "percent", percent: last },
-      ]);
     const newer: ReturnType<typeof previewer.render>[] = [];
     const seen: string[] = [];
-    const older = await previewer.render(steps(50), {
+    const older = await previewer.render(longChain(50), {
       onNode({ nodeId }) {
         seen.push(nodeId);
-        if (nodeId === "sharpen-blur-1") newer.push(previewer.render(steps(25)));
+        if (nodeId === "sharpen-blur-1") newer.push(previewer.render(longChain(25)));
       },
     });
     expect(older).toBeNull();

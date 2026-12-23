@@ -19,10 +19,10 @@ const compress = quickToolPipeline("compress", QUICK_TOOL_DEFINITIONS.compress.d
 const avif = quickToolPipeline("convert", { format: "avif", quality: 60, lossless: false });
 const stepSettings = (pipeline: typeof compress) => pipeline.nodes.find((node) => node.id === "step")?.settings;
 
-describe("the size a preview works at", () => {
-  /** One second per million pixels. */
-  const slow = (meta: ItemMeta) => ((meta.width ?? 0) * (meta.height ?? 0)) / 1000;
+/** One second per million pixels. */
+const slow = (meta: ItemMeta) => ((meta.width ?? 0) * (meta.height ?? 0)) / 1000;
 
+describe("the size a preview works at", () => {
   it("is the file's own when that is quick enough", () => {
     expect(chooseEdge({ ...PHOTO, width: 1600, height: 1200 }, slow)).toBeNull();
   });

@@ -32,12 +32,12 @@ function useDeliveryFile(delivery: Delivery, place: number) {
   const [read, setRead] = useState<{ delivery: Delivery; place: number; file: Blob | null } | null>(null);
   useEffect(() => {
     let current = true;
-    const done = (file: Blob | null) => {
+    const keep = (file: Blob | null) => {
       if (current) setRead({ delivery, place, file });
     };
     deliveryFile(delivery, place).then(
-      (file) => done(file ?? null),
-      () => done(null),
+      (file) => keep(file ?? null),
+      () => keep(null),
     );
     return () => {
       current = false;

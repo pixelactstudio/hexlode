@@ -37,6 +37,8 @@ export function pageLayout(settings: ImagesToPdfSettings, image: { width: number
   return { ...page, box: { x: (page.width - width) / 2, y: (page.height - height) / 2, width, height } };
 }
 
+const millimetres = (points: number) => Math.round(points / POINTS_PER_MILLIMETRE);
+
 const PAPER_NAMES = { a4: "A4", letter: "Letter" };
 
 /** "A4, landscape", or the page's size in millimetres when it follows the image. */
@@ -44,6 +46,5 @@ export function describePage(settings: ImagesToPdfSettings, page: PageLayout) {
   if (settings.pageSize !== "image") {
     return `${PAPER_NAMES[settings.pageSize]}, ${page.width > page.height ? "landscape" : "portrait"}`;
   }
-  const millimetres = (points: number) => Math.round(points / POINTS_PER_MILLIMETRE);
   return `${millimetres(page.width)} × ${millimetres(page.height)} mm`;
 }
