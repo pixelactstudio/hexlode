@@ -125,7 +125,7 @@ const webpPipeline = (quality: number) =>
 /** One image large enough to be worth encoding on another worker, sent to Output by five paths. */
 async function branchyRun() {
   const { name, bytes } = await pngInput("noise.png", noisyPixels(400));
-  const file = new File([bytes], name, { lastModified: 1 });
+  const file = new File([bytes as Uint8Array<ArrayBuffer>], name, { lastModified: 1 });
   const { meta } = await loadImageItem(bytes, name);
   const source: SourceItem = { index: 0, key: fileKey(file), meta, file };
   const connections = [
@@ -415,14 +415,14 @@ describe("worker pool", () => {
     const controller = new AbortController();
     const { create } = countLent(createWorker, () => controller.abort());
     const host = createWorkerPoolHost({ size: 3, createWorker: create, index: null });
-    const run = runPipeline({
+    const running = runPipeline({
       pipeline,
       registry: productRegistry,
       sources: [source],
       host,
       signal: controller.signal,
     });
-    const outcome = await settlesWithin(run, 20_000);
+    const outcome = await settlesWithin(running, 20_000);
     host.dispose();
     expect(outcome).toMatchObject({ settled: "resolved", value: { status: "cancelled" } });
   });
