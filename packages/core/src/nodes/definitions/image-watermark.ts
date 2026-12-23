@@ -3,7 +3,7 @@ import { drawOver } from "../../images/compose.ts";
 import { asImage, codecsOf, uprightMeta, uprightPixelsOf, withUprightPixels } from "../../images/image-item.ts";
 import type { Codecs, Pixels } from "../../images/types.ts";
 import { base64ToBytes, imageWatermarkEntry, type Logo } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost.ts";
+import { NO_COST, PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost.ts";
 import { defineNode } from "../define-node.ts";
 import { placeAt } from "./crop.ts";
 
@@ -21,7 +21,7 @@ function logoPixels(logo: Logo, codecs: Codecs) {
 
 export const imageWatermarkNode = defineNode(imageWatermarkEntry, {
   simulate: (settings, meta) => [{ port: "out", meta: settings.logo ? uprightMeta(meta) : meta }],
-  cost: (_settings, meta) => pixelCost(meta, PIXEL_OP_MS_PER_MEGAPIXEL),
+  cost: (settings, meta) => (settings.logo ? pixelCost(meta, PIXEL_OP_MS_PER_MEGAPIXEL) : NO_COST),
   async run(input, settings, context) {
     if (input.mode !== "each") throw new Error("Image watermark runs per item.");
     const item = asImage(input.item);

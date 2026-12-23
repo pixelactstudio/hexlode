@@ -4,7 +4,7 @@ import { asImage, codecsOf, uprightMeta, uprightPixelsOf, withUprightPixels } fr
 import { textOf, type TextRenderer } from "../../images/text.ts";
 import type { Pixels } from "../../images/types.ts";
 import { textWatermarkEntry, type TextWatermarkSettings } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost.ts";
+import { NO_COST, PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost.ts";
 import { defineNode } from "../define-node.ts";
 import { placeAt } from "./crop.ts";
 
@@ -48,7 +48,7 @@ function watermark(pixels: Pixels, settings: TextWatermarkSettings, text: TextRe
 
 export const textWatermarkNode = defineNode(textWatermarkEntry, {
   simulate: (settings, meta) => [{ port: "out", meta: settings.text.trim() ? uprightMeta(meta) : meta }],
-  cost: (_settings, meta) => pixelCost(meta, PIXEL_OP_MS_PER_MEGAPIXEL),
+  cost: (settings, meta) => (settings.text.trim() ? pixelCost(meta, PIXEL_OP_MS_PER_MEGAPIXEL) : NO_COST),
   async run(input, settings, context) {
     if (input.mode !== "each") throw new Error("Text watermark runs per item.");
     const item = asImage(input.item);

@@ -1,7 +1,9 @@
 /**
  * Runs flows in a pool of engine workers. Each worker carries one source item at a time through
  * the whole pipeline, so the number of items held in memory is bounded by the pool size, not by
- * the batch size.
+ * the batch size. When a run has fewer items than the pool has workers, an idle worker encodes for
+ * a busy one: the busy worker offers the encode, and its pixels move through this thread without
+ * being copied.
  */
 import { ENGINE_CRASHED_MESSAGE, ENGINE_LOAD_FAILED_MESSAGE } from "#/constants";
 import { appDirectory } from "#/opfs/files";
@@ -38,6 +40,12 @@ interface PoolWorker {
   loaded: boolean;
   /** Set once the worker fails to start, for example when its script fails to load. */
   failure?: Error;
+  /** The worker this one encodes for. `started` once it has the pixels. */
+  lent?: { to: PoolWorker; workId: string; started: boolean };
+}
+
+function send(entry: PoolWorker, message: WorkerRequest, transfer: Transferable[] = []) {
+  entry.worker.postMessage(message, transfer);
 }
 
 export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { dispose: () => void } {
@@ -49,6 +57,31 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
   let filesId: string | undefined;
   /** Releases this host's hold on its latest run, whose deliveries may still be downloaded. */
   let releaseRun: (() => void) | undefined;
+
+  /** Answers a worker's offer: an idle worker when there is one that no item waits for. */
+  const lend = (to: PoolWorker, workId: string) => {
+    // A last message of a worker that was stopped, which will not send the pixels.
+    if (!workers.includes(to)) return;
+    const idle = waiting.length === 0 ? workers.find((entry) => !entry.busy && !entry.failure) : undefined;
+    if (idle) {
+      idle.busy = true;
+      idle.lent = { to, workId, started: false };
+    }
+    send(to, { type: idle ? "lent" : "declined", workId });
+  };
+
+  /** Ends the loans of a worker that stopped: what it encoded for another, and what it was lent. */
+  const endLoans = (stopped: PoolWorker) => {
+    const { lent } = stopped;
+    stopped.lent = undefined;
+    if (lent) send(lent.to, { type: "declined", workId: lent.workId });
+    for (const entry of workers) {
+      // One that has the pixels already is freed when it finishes.
+      if (entry.lent?.to !== stopped || entry.lent.started) continue;
+      entry.lent = undefined;
+      release(entry);
+    }
+  };
 
   const onMessage = (entry: PoolWorker) => (event: MessageEvent<unknown>) => {
     const parsed = workerResponseSchema.safeParse(event.data);
@@ -68,6 +101,28 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
       case "output":
         output?.record(message.written);
         break;
+      case "offer":
+        lend(entry, message.workId);
+        break;
+      case "encode": {
+        const helper = workers.find(({ lent }) => lent?.workId === message.workId);
+        if (helper?.lent) {
+          helper.lent.started = true;
+          send(helper, message, [message.pixels.data.buffer as ArrayBuffer]);
+        } else {
+          send(entry, { type: "declined", workId: message.workId });
+        }
+        break;
+      }
+      case "encoded":
+      case "encode-failed": {
+        const { lent } = entry;
+        if (lent?.workId !== message.workId) break;
+        entry.lent = undefined;
+        release(entry);
+        send(lent.to, message, message.type === "encoded" ? [message.bytes.buffer as ArrayBuffer] : []);
+        break;
+      }
       case "done":
         entry.tasks.get(message.taskId)?.resolve();
         entry.tasks.delete(message.taskId);
@@ -104,15 +159,18 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
       event.preventDefault();
       const tasks = [...entry.tasks.values()];
       entry.tasks.clear();
+      const wasLent = entry.lent !== undefined;
+      endLoans(entry);
       // A worker that crashes while working is replaced and only its own items fail. A script
       // that fails to load errors with no message; that worker stays failed until the next run.
-      if (tasks.length > 0 && (entry.loaded || event.message)) {
+      if ((tasks.length > 0 || wasLent) && (entry.loaded || event.message)) {
         replace(entry);
         for (const task of tasks) failCrashed(task);
         return;
       }
       entry.failure = new Error(event.message || ENGINE_LOAD_FAILED_MESSAGE);
       for (const task of tasks) task.reject(entry.failure);
+      if (wasLent) release(entry);
     });
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage takes no target origin.
     if (beginMessage) worker.postMessage(beginMessage);
@@ -202,6 +260,7 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
         runId,
         pipeline,
         stepCache: options.index !== null,
+        workers: options.size,
       };
       filesId = plan?.filesId ?? pipeline.nodes.find((node) => node.type === "files")?.id;
       waiting = [];

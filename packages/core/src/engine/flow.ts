@@ -2,25 +2,32 @@
  * Moves items through a pipeline. One call handles one source item (or one combining node) and
  * carries it depth first through every branch, so pixels stay in the thread that decoded them.
  * Runs inline in tests and inside workers in the app.
+ *
+ * A host with idle threads can lend them to a flow (`FlowDeps.overlap`). The walk then goes on to
+ * the next branch while the last step of a branch runs elsewhere. Files are still written in the
+ * order of the walk, so their order and names do not depend on which step finished first.
  */
 import { settingsOf } from "./compatibility.ts";
 import { itemType, topologicalOrder } from "@hexlode/format";
-import { entryKey, nodeKey, outputKey } from "./keys.ts";
+import { DECODE_MS_PER_MEGAPIXEL, megapixels } from "./cost.ts";
+import { entryKey, nodeKey, outputKey, stableStringify } from "./keys.ts";
+import { payloadBytes } from "./payload.ts";
 import type { StepCache, StepCacheEntry } from "./step-cache.ts";
 import type { SpilledEntry, SpillStore } from "./stores.ts";
 import type {
   AnyNodeDefinition,
   Connection,
   EngineServices,
+  ImageFormat,
   Item,
   ItemKind,
   ItemKindHandler,
   ItemMeta,
   ItemTypeSet,
   NodeContext,
-  NodeInput,
   NodeRegistry,
   NodeResult,
+  NodeWarning,
   Pipeline,
   PipelineNode,
   RunEvent,
@@ -44,6 +51,8 @@ interface PlannedNode {
   key: string;
   accepts: ItemTypeSet;
   outgoing: Map<string, Connection[]>;
+  /** Everything after this node only delivers, so a branch that enters it may overlap the walk. */
+  ending: boolean;
 }
 
 export interface FlowPlan {
@@ -58,6 +67,22 @@ export interface FlowPlan {
 
 export type KindHandlers = Partial<Record<ItemKind, ItemKindHandler>>;
 
+/** What a branch tells the flow about work it gave to another thread. */
+export interface OverlapSignals {
+  /** The work now runs elsewhere, so this thread is free for the next branch. */
+  handedOver: () => void;
+  /** Time the branch spent waiting instead of working, left out of its node's time. */
+  waited: (ms: number) => void;
+}
+
+/** Lets the last steps of branches run at the same time as the walk. */
+export interface FlowOverlap {
+  /** How many branches may be unfinished beside the walk, which bounds the memory they hold. */
+  limit: number;
+  /** The services for one step of such a branch. They run on this thread when no other is idle. */
+  services: (services: EngineServices, signals: OverlapSignals) => EngineServices;
+}
+
 export interface FlowDeps {
   plan: FlowPlan;
   services: EngineServices;
@@ -68,12 +93,50 @@ export interface FlowDeps {
   emit: (event: RunEvent) => void;
   /** Sees every item a node produces. Live previews use it to render thumbnails. */
   observe?: (nodeId: string, port: string, item: Item, status: "processed" | "cached") => Promise<void>;
+  /** Absent on hosts with one thread, where every branch waits for the one before it. */
+  overlap?: FlowOverlap;
+}
+
+/** A delivering node's work on one item, kept to deliver the same item again without redoing it. */
+interface Made {
+  outputs: Described[];
+  writes: { name: string; bytes: Uint8Array }[];
+  warnings: NodeWarning[];
+}
+
+/** What one flow keeps track of while it walks. */
+interface FlowState {
+  /** Names the flow within its run. */
+  origin: string;
+  /** Items this flow sent to combining nodes. */
+  arrivals: number;
+  /** Branches started so far. */
+  started: number;
+  /** Finished and running deliveries, by node type and item key, and the branch each is in. */
+  made: Map<string, { place: number; delivery: Promise<Made | undefined> }>;
+  /** Settles once a step has run and its result is in the step cache, by entry key. */
+  running: Map<string, Promise<void>>;
+  /** Branches running beside the walk. They never reject; what they throw goes to `failures`. */
+  branches: Set<Promise<void>>;
+  /** Settles once every branch started so far has written its files. */
+  turn: Promise<void>;
+  /** Settles once every step cache write started so far has ended. */
+  storing: Promise<void>;
+  failures: unknown[];
+}
+
+interface Walk extends FlowDeps {
+  flow: FlowState;
+  /** Set inside a branch that runs beside the walk. */
+  branch?: { place: number; before: Promise<void>; handedOver: () => void };
 }
 
 interface ItemRef {
   key: string;
   meta: ItemMeta;
   order: number[];
+  /** Rough time to make the item again from the nearest stored result. */
+  rebuildMs: number;
   get: () => Promise<Item>;
   release: () => void;
 }
@@ -113,7 +176,17 @@ export function createFlowPlan(pipeline: Pipeline, registry: NodeRegistry): Flow
       key: nodeKey(definition.type, definition.version, settings),
       accepts: definition.hasInput ? definition.accepts(settings) : new Set(),
       outgoing,
+      ending: false,
     });
+  }
+  const targetsOf = (planned: PlannedNode) =>
+    [...planned.outgoing.values()].flat().map((connection) => nodes.get(connection.target));
+  const isLast = (planned: PlannedNode | undefined) =>
+    planned?.definition.delivers === true && targetsOf(planned).length === 0;
+  for (const planned of nodes.values()) {
+    const targets = targetsOf(planned);
+    planned.ending =
+      planned.definition.mode === "each" && (isLast(planned) || (targets.length > 0 && targets.every(isLast)));
   }
   const starts = pipeline.nodes.filter((node) => !nodes.get(node.id)?.definition.hasInput);
   const [files] = starts;
@@ -131,12 +204,17 @@ export function createFlowPlan(pipeline: Pipeline, registry: NodeRegistry): Flow
   return { nodes, order, filesId: files.id, combining, deliveries };
 }
 
-function createRef(key: string, meta: ItemMeta, order: number[], produce: () => Promise<Item>): ItemRef {
+interface RefSource {
+  key: string;
+  meta: ItemMeta;
+  order: number[];
+  rebuildMs: number;
+}
+
+function createRef(source: RefSource, produce: () => Promise<Item>): ItemRef {
   let pending: Promise<Item> | undefined;
   return {
-    key,
-    meta,
-    order,
+    ...source,
     get: () => {
       pending ??= produce();
       return pending;
@@ -160,55 +238,118 @@ function sumSizes(metas: ItemMeta[]) {
   return total;
 }
 
+/** Settles with the promise, whether it resolves or rejects. */
+function settled(promise: Promise<unknown>): Promise<void> {
+  return promise.then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
 /** What the engine knows about one result of a node, wherever its item comes from. */
 interface Described {
   port: string;
   key: string;
   meta: ItemMeta;
+  rebuildMs: number;
   /** The item the node made, or the index of the combining node's input it passed on. */
   item?: Item;
   input?: number;
+}
+
+/** One run of a node. */
+interface Step {
+  entry: string;
+  run: (context: NodeContext) => Promise<NodeResult[]>;
+  source?: number;
+  bytesIn?: number;
+  /** The node ran to rebuild a result the step cache does not hold. */
+  recomputed: boolean;
+  /** Rough time to make the results again from the nearest stored result. */
+  rebuildMs: number;
+  /** The item given to a per-item node. */
+  given?: { key: string; item: Item; rebuildMs: number };
+  /** The items given to a combining node. */
+  inputs?: SpilledEntry[];
 }
 
 function isPassed(result: NodeResult): result is Extract<NodeResult, { input: number }> {
   return "input" in result;
 }
 
-function describe(results: NodeResult[], entry: string, inputs: SpilledEntry[] | undefined) {
+function reusesPayload(item: Item, step: Step) {
+  return step.given !== undefined && item.payload !== undefined && item.payload === step.given.item.payload;
+}
+
+function describe(results: NodeResult[], step: Step) {
   return results.map((result, index): Described => {
-    if (!isPassed(result)) {
-      return {
-        port: result.port,
-        key: outputKey(entry, index),
-        meta: result.item.meta,
-        item: result.item,
-      };
+    if (isPassed(result)) {
+      const passed = step.inputs?.[result.input];
+      if (!passed) throw new Error("Only combining nodes can pass their inputs on.");
+      return { port: result.port, key: passed.key, meta: passed.meta, rebuildMs: 0, input: result.input };
     }
-    const passed = inputs?.[result.input];
-    if (!passed) throw new Error("Only combining nodes can pass their inputs on.");
-    return { port: result.port, key: passed.key, meta: passed.meta, input: result.input };
+    const { item, port } = result;
+    const { given } = step;
+    // An item that leaves as it came keeps its key, so later nodes find what they made of it.
+    const unchanged =
+      given !== undefined &&
+      reusesPayload(item, step) &&
+      (item.meta === given.item.meta || stableStringify(item.meta) === stableStringify(given.item.meta));
+    return {
+      port,
+      key: unchanged ? given.key : outputKey(step.entry, index),
+      meta: item.meta,
+      rebuildMs: reusesPayload(item, step) ? (given?.rebuildMs ?? 0) : step.rebuildMs,
+      item,
+    };
   });
 }
 
-/** Services for one item: what Output saves is tagged with the source the item came from. */
-function servicesFor(deps: FlowDeps, source: number | undefined) {
-  const output = deps.services.output;
-  if (!output || source === undefined) return deps.services;
+/** What a step did besides returning items. */
+interface StepLog {
+  writes: Made["writes"];
+  warnings: NodeWarning[];
+  waitedMs: number;
+}
+
+/**
+ * Services for one step. What Output saves is tagged with the source the item came from, and
+ * waits until every branch before this one in the walk has written its files.
+ */
+function servicesFor(walk: Walk, source: number | undefined, log: StepLog): EngineServices {
+  const { branch, flow, overlap } = walk;
+  const waited = (ms: number) => {
+    log.waitedMs += Math.max(0, ms);
+  };
+  const services =
+    branch && overlap ? overlap.services(walk.services, { handedOver: branch.handedOver, waited }) : walk.services;
+  const { output } = services;
+  if (!output) return services;
+  const before = branch?.before ?? flow.turn;
   return {
-    ...deps.services,
+    ...services,
     output: {
-      write: (nodeId: string, name: string, bytes: Uint8Array) => output.write(nodeId, name, bytes, source),
+      write: async (nodeId, name, bytes) => {
+        const ready = performance.now();
+        await before;
+        waited(performance.now() - ready);
+        await output.write(nodeId, name, bytes, source);
+        log.writes.push({ name, bytes });
+      },
     },
   };
 }
 
-function contextFor(deps: FlowDeps, nodeId: string, source: number | undefined): NodeContext {
+function contextFor(walk: Walk, nodeId: string, source: number | undefined, log: StepLog): NodeContext {
   return {
     nodeId,
-    signal: deps.signal,
-    services: servicesFor(deps, source),
-    warn: (warning) => deps.emit({ type: "node-warning", nodeId, source, warning }),
-    record: (record) => deps.emit({ type: "node-record", nodeId, source, record }),
+    signal: walk.signal,
+    services: servicesFor(walk, source, log),
+    warn: (warning) => {
+      log.warnings.push(warning);
+      walk.emit({ type: "node-warning", nodeId, source, warning });
+    },
+    record: (record) => walk.emit({ type: "node-record", nodeId, source, record }),
   };
 }
 
@@ -217,145 +358,262 @@ function sourceOf(order: number[]) {
   return order[0] !== undefined && order[0] < COMBINING_ORDER ? order[0] : undefined;
 }
 
-async function runNode(
-  deps: FlowDeps,
-  planned: PlannedNode,
-  input: NodeInput,
-  entry: string,
-  bytesIn: number | undefined,
-  reusable: unknown,
-  recomputed: boolean,
-  source: number | undefined,
-  inputs?: SpilledEntry[],
-) {
+/** Rough time to make a node's results again: the node, a decode it needs, and what came before. */
+function rebuildCost({ definition, settings }: PlannedNode, { meta, rebuildMs }: ItemRef) {
+  const encoded = meta.size !== undefined;
+  const cost = definition.cost?.(settings, meta, { encoded });
+  if (!cost) return rebuildMs;
+  const decodes = cost.needsPixels && encoded && meta.kind === "image";
+  const decodeMs = decodes ? DECODE_MS_PER_MEGAPIXEL[meta.format as ImageFormat] * megapixels(meta) : 0;
+  return rebuildMs + cost.ms + decodeMs;
+}
+
+/**
+ * Puts a step's results in the step cache. The write goes on beside the walk; only a second write
+ * waits for the first, so at most one holds its pixels in memory for longer than the walk does.
+ */
+async function storeStep(walk: Walk, planned: PlannedNode, step: Step, outputs: Described[], cache: StepCache) {
+  const { flow } = walk;
+  const payloads: unknown[] = [];
+  const record: StepCacheEntry = { nodeType: planned.definition.type, outputs: [] };
+  for (const output of outputs) {
+    const { port, key, meta, item, input } = output;
+    const reusesInput = input !== undefined || (item !== undefined && reusesPayload(item, step));
+    let payload: unknown;
+    if (item && !reusesInput) {
+      const handler = walk.kinds?.[meta.kind];
+      payload = handler ? handler.storable(item.payload) : item.payload;
+    }
+    // Without a size the item is raw pixels: large, and often quicker to make again than to read.
+    const rebuild =
+      payload !== undefined &&
+      meta.size === undefined &&
+      cache.keeps !== undefined &&
+      !cache.keeps(payloadBytes(payload), step.rebuildMs);
+    if (payload !== undefined && !rebuild) output.rebuildMs = 0;
+    payloads.push(rebuild ? undefined : payload);
+    record.outputs.push({
+      port,
+      key,
+      meta,
+      reusesInput,
+      ...(input === undefined ? {} : { input }),
+      ...(rebuild ? { rebuild } : {}),
+    });
+  }
+  // The entry is already there, and a rebuilt result that is not stored adds nothing to it.
+  if (step.recomputed && payloads.every((payload) => payload === undefined)) return;
+  const previous = flow.storing;
+  flow.storing = previous
+    .then(() => cache.store(step.entry, record, payloads))
+    .catch((reason: unknown) => {
+      flow.failures.push(reason);
+    });
+  await previous;
+}
+
+async function runNode(walk: Walk, planned: PlannedNode, step: Step): Promise<Made | undefined> {
   const started = performance.now();
   const nodeId = planned.node.id;
+  const { source, bytesIn } = step;
+  const log: StepLog = { writes: [], warnings: [], waitedMs: 0 };
+  const elapsed = () => Math.max(0, performance.now() - started - log.waitedMs);
   let outputs: Described[];
   try {
-    const results = await planned.definition.run(input, planned.settings, contextFor(deps, nodeId, source));
-    outputs = describe(results, entry, inputs);
+    outputs = describe(await step.run(contextFor(walk, nodeId, source, log)), step);
   } catch (reason) {
-    deps.emit({
+    walk.emit({
       type: "node-item",
       nodeId,
       source,
       status: "failed",
       bytesIn,
-      ms: performance.now() - started,
+      ms: elapsed(),
       error: errorMessage(reason),
     });
     return undefined;
   }
-  deps.emit({
+  walk.emit({
     type: "node-item",
     nodeId,
     source,
     status: "processed",
     bytesIn,
     bytesOut: sumSizes(outputs.map((output) => output.meta)),
-    ms: performance.now() - started,
-    ...(recomputed ? { recomputed: true } : {}),
+    ms: elapsed(),
+    ...(step.recomputed ? { recomputed: true } : {}),
   });
-  if (planned.definition.cacheable && deps.cache) {
-    const record: StepCacheEntry = {
-      nodeType: planned.definition.type,
-      outputs: outputs.map((output) => ({
-        port: output.port,
-        key: output.key,
-        meta: output.meta,
-        reusesInput: output.input !== undefined || (reusable !== undefined && output.item?.payload === reusable),
-        ...(output.input !== undefined ? { input: output.input } : {}),
-      })),
-    };
-    const payloads = outputs.map((output, index) => {
-      if (record.outputs[index]?.reusesInput || !output.item) return undefined;
-      const handler = deps.kinds?.[output.item.meta.kind];
-      return handler ? handler.storable(output.item.payload) : output.item.payload;
-    });
-    await deps.cache.store(entry, record, payloads);
-  }
-  return outputs;
+  if (planned.definition.cacheable && walk.cache) await storeStep(walk, planned, step, outputs, walk.cache);
+  return { outputs, writes: log.writes, warnings: log.warnings };
 }
 
-async function forward(deps: FlowDeps, planned: PlannedNode, port: string, ref: ItemRef) {
+/**
+ * Starts the last steps of a branch, and returns once they are finished or run on another thread.
+ */
+async function startBranch(walk: Walk, limit: number, nodeId: string, ref: ItemRef) {
+  const { flow } = walk;
+  while (flow.branches.size >= limit) await Promise.race(flow.branches);
+  const before = flow.turn;
+  flow.started += 1;
+  const place = flow.started;
+  await new Promise<void>((goOn) => {
+    const branch = visit({ ...walk, branch: { place, before, handedOver: goOn } }, nodeId, ref).catch(
+      (reason: unknown) => {
+        flow.failures.push(reason);
+      },
+    );
+    flow.branches.add(branch);
+    const finished = branch.then(() => {
+      flow.branches.delete(branch);
+      goOn();
+    });
+    flow.turn = Promise.all([before, finished]).then(() => undefined);
+  });
+}
+
+async function forward(walk: Walk, planned: PlannedNode, port: string, ref: ItemRef) {
   for (const connection of planned.outgoing.get(port) ?? []) {
-    if (deps.signal.aborted) return;
-    deps.emit({
+    if (walk.signal.aborted) return;
+    walk.emit({
       type: "connection-item",
       connectionId: connection.id,
       format: ref.meta.format,
       bytes: ref.meta.size,
       sourceBytes: ref.meta.source.size,
     });
-    await visit(deps, connection.target, ref);
+    const overlaps = !walk.branch && walk.plan.nodes.get(connection.target)?.ending;
+    if (walk.overlap && overlaps) await startBranch(walk, walk.overlap.limit, connection.target, ref);
+    else await visit(walk, connection.target, ref);
   }
 }
 
-async function forwardOutputs(
-  deps: FlowDeps,
-  planned: PlannedNode,
-  refs: { port: string; ref: ItemRef }[],
-  status: "processed" | "cached",
-) {
+interface PortRef {
+  port: string;
+  ref: ItemRef;
+}
+
+async function forwardOutputs(walk: Walk, planned: PlannedNode, refs: PortRef[], status: "processed" | "cached") {
   for (const { port, ref } of refs) {
-    if (deps.observe) await deps.observe(planned.node.id, port, await ref.get(), status);
-    await forward(deps, planned, port, ref);
+    if (walk.observe) await walk.observe(planned.node.id, port, await ref.get(), status);
+    await forward(walk, planned, port, ref);
     ref.release();
   }
 }
 
+function processedRefs(outputs: Described[], order: number[], passed?: (index: number) => ItemRef): PortRef[] {
+  return outputs.map(({ port, key, meta, rebuildMs, item, input }, index) => ({
+    port,
+    ref:
+      input !== undefined && passed
+        ? passed(input)
+        : createRef({ key, meta, order: [...order, index], rebuildMs }, async () => item as Item),
+  }));
+}
+
 function cachedRefs(
-  deps: FlowDeps,
-  entry: string,
+  walk: Walk,
+  step: Pick<Step, "entry" | "rebuildMs">,
   cached: StepCacheEntry,
   order: number[],
   input: ItemRef | undefined,
-  recompute: () => Promise<Described[] | undefined>,
+  recompute: () => Promise<Made | undefined>,
   passed?: (index: number) => ItemRef,
-) {
-  let recomputed: Promise<Described[] | undefined> | undefined;
+): PortRef[] {
+  let recomputed: Promise<Made | undefined> | undefined;
   return cached.outputs.map((output, index) => {
-    if (output.input !== undefined && passed) return { port: output.port, ref: passed(output.input) };
-    return {
-      port: output.port,
-      ref: createRef(output.key, output.meta, [...order, index], async () => {
-        if (output.reusesInput && input) {
-          const source = await input.get();
-          return { meta: output.meta, payload: source.payload };
-        }
-        const payload = await deps.cache?.load(entry, index);
-        if (payload !== undefined) return { meta: output.meta, payload };
-        recomputed ??= recompute();
-        const outputs = await recomputed;
-        const item = outputs?.[index]?.item;
-        if (!item) throw new Error("An earlier step could not be rebuilt.");
-        return item;
-      }),
+    const { port, key, meta } = output;
+    if (output.input !== undefined && passed) return { port, ref: passed(output.input) };
+    let rebuildMs = output.rebuild ? step.rebuildMs : 0;
+    if (output.reusesInput && input) ({ rebuildMs } = input);
+    const produce = async () => {
+      if (output.reusesInput && input) {
+        const source = await input.get();
+        return { meta, payload: source.payload };
+      }
+      const payload = output.rebuild ? undefined : await walk.cache?.load(step.entry, index);
+      if (payload !== undefined) return { meta, payload };
+      recomputed ??= recompute();
+      const made = await recomputed;
+      const item = made?.outputs[index]?.item;
+      if (!item) throw new Error("An earlier step could not be rebuilt.");
+      return item;
     };
+    return { port, ref: createRef({ key, meta, order: [...order, index], rebuildMs }, produce) };
   });
 }
 
-async function visit(deps: FlowDeps, nodeId: string, ref: ItemRef): Promise<void> {
-  if (deps.signal.aborted) return;
-  const planned = deps.plan.nodes.get(nodeId);
+/** A finished delivery without the pixels, which the items it came from may still hold. */
+function withoutPixels(walk: Walk, made: Made | undefined): Made | undefined {
+  if (!made) return undefined;
+  const outputs = made.outputs.map((output) => {
+    const handler = walk.kinds?.[output.meta.kind];
+    if (!output.item || !handler) return output;
+    return { ...output, item: { meta: output.item.meta, payload: handler.storable(output.item.payload) } };
+  });
+  return { ...made, outputs };
+}
+
+/** Delivers an item once more from what an earlier path to a delivering node made of it. */
+async function deliverAgain(walk: Walk, planned: PlannedNode, made: Made, ref: ItemRef, entry: string) {
+  const again = await runNode(walk, planned, {
+    entry,
+    source: sourceOf(ref.order),
+    bytesIn: ref.meta.size,
+    recomputed: false,
+    rebuildMs: ref.rebuildMs,
+    run: async (context) => {
+      for (const { name, bytes } of made.writes) {
+        await context.services.output?.write(context.nodeId, name, bytes);
+      }
+      for (const warning of made.warnings) context.warn(warning);
+      return made.outputs.flatMap(({ port, item }) => (item ? [{ port, item }] : []));
+    },
+  });
+  if (again) await forwardOutputs(walk, planned, processedRefs(made.outputs, ref.order), "processed");
+}
+
+async function visit(walk: Walk, nodeId: string, ref: ItemRef): Promise<void> {
+  if (walk.signal.aborted) return;
+  const planned = walk.plan.nodes.get(nodeId);
   if (!planned) return;
+  const { branch, flow } = walk;
+  const { definition, settings } = planned;
   const source = sourceOf(ref.order);
   if (!planned.accepts.has(itemType(ref.meta.kind, ref.meta.format))) {
-    deps.emit({ type: "node-item", nodeId, source, status: "skipped", ms: 0 });
+    walk.emit({ type: "node-item", nodeId, source, status: "skipped", ms: 0 });
     return;
   }
-  if (planned.definition.mode === "all") {
-    await deps.spill.put(nodeId, ref.order, ref.key, await ref.get());
+  if (definition.mode === "all") {
+    flow.arrivals += 1;
+    const id = `${flow.origin}-${String(flow.arrivals).padStart(6, "0")}`;
+    await walk.spill.put(nodeId, { id, key: ref.key, order: ref.order }, await ref.get());
     return;
   }
 
   const entry = entryKey(planned.key, [ref.key]);
+  // The settings of a delivering node say where files go, not what they hold.
+  const deliveryKey = entryKey(definition.type, [ref.key]);
+  const place = branch?.place ?? flow.started;
+  if (definition.delivers) {
+    const earlier = flow.made.get(deliveryKey);
+    // A later branch can get here first, but it waits for this one before it writes its files.
+    if (earlier && earlier.place <= place) {
+      branch?.handedOver();
+      const made = await earlier.delivery;
+      if (made) {
+        await deliverAgain(walk, planned, made, ref, entry);
+        return;
+      }
+    }
+  }
+
+  const rebuildMs = walk.cache?.keeps ? rebuildCost(planned, ref) : 0;
   const execute = async (recomputed: boolean) => {
     let item: Item;
     try {
       item = await ref.get();
     } catch (reason) {
-      deps.emit({
+      walk.emit({
         type: "node-item",
         nodeId,
         source,
@@ -365,42 +623,73 @@ async function visit(deps: FlowDeps, nodeId: string, ref: ItemRef): Promise<void
       });
       return undefined;
     }
-    return runNode(deps, planned, { mode: "each", item }, entry, item.meta.size, item.payload, recomputed, source);
+    return runNode(walk, planned, {
+      entry,
+      source,
+      bytesIn: item.meta.size,
+      recomputed,
+      rebuildMs,
+      given: { key: ref.key, item, rebuildMs: ref.rebuildMs },
+      run: (context) => definition.run({ mode: "each", item }, settings, context),
+    });
   };
 
-  const cached = planned.definition.cacheable && deps.cache ? await deps.cache.lookup(entry) : undefined;
+  const cache = definition.cacheable ? walk.cache : undefined;
+  const same = cache && flow.running.get(entry);
+  if (same) {
+    // The same step on the same item is still running or being stored: use its result.
+    branch?.handedOver();
+    await same;
+  }
+  const cached = await cache?.lookup(entry);
   if (cached) {
-    deps.emit({
+    walk.emit({
       type: "node-item",
       nodeId,
       source,
       status: "cached",
       bytesIn: ref.meta.size,
-      bytesOut: cached.outputs.every((output) => output.meta.size !== undefined)
-        ? cached.outputs.reduce((total, output) => total + (output.meta.size ?? 0), 0)
-        : undefined,
+      bytesOut: sumSizes(cached.outputs.map((output) => output.meta)),
       ms: 0,
     });
-    await forwardOutputs(
-      deps,
-      planned,
-      cachedRefs(deps, entry, cached, ref.order, ref, () => execute(true)),
-      "cached",
-    );
+    const refs = cachedRefs(walk, { entry, rebuildMs }, cached, ref.order, ref, () => execute(true));
+    await forwardOutputs(walk, planned, refs, "cached");
     return;
   }
 
-  const outputs = await execute(false);
-  if (!outputs) return;
-  await forwardOutputs(
-    deps,
-    planned,
-    outputs.map((output, index) => ({
-      port: output.port,
-      ref: createRef(output.key, output.meta, [...ref.order, index], async () => output.item as Item),
-    })),
-    "processed",
-  );
+  const running = execute(false);
+  if (cache) flow.running.set(entry, settled(running.then(() => flow.storing)));
+  if (definition.delivers) {
+    const delivery = running.then(
+      (made) => withoutPixels(walk, made),
+      () => undefined,
+    );
+    flow.made.set(deliveryKey, { place, delivery });
+  }
+  const made = await running;
+  if (made) await forwardOutputs(walk, planned, processedRefs(made.outputs, ref.order), "processed");
+}
+
+/** Runs one flow, and ends once its branches and step cache writes have ended too. */
+async function runFlow(deps: FlowDeps, origin: string, work: (walk: Walk) => Promise<void>) {
+  const flow: FlowState = {
+    origin,
+    arrivals: 0,
+    started: 0,
+    made: new Map(),
+    running: new Map(),
+    branches: new Set(),
+    turn: Promise.resolve(),
+    storing: Promise.resolve(),
+    failures: [],
+  };
+  try {
+    await work({ ...deps, flow });
+  } finally {
+    await Promise.all(flow.branches);
+    await flow.storing;
+  }
+  if (flow.failures.length > 0) throw flow.failures[0];
 }
 
 export async function flowSource(deps: FlowDeps, source: SourceItem, load: () => Promise<Item>) {
@@ -413,8 +702,10 @@ export async function flowSource(deps: FlowDeps, source: SourceItem, load: () =>
     bytesOut: source.meta.size,
     ms: 0,
   });
-  const ref = createRef(source.key, source.meta, [source.index], load);
-  for (const [port] of files.outgoing) await forward(deps, files, port, ref);
+  const ref = createRef({ key: source.key, meta: source.meta, order: [source.index], rebuildMs: 0 }, load);
+  await runFlow(deps, `source-${source.index}`, async (walk) => {
+    for (const [port] of files.outgoing) await forward(walk, files, port, ref);
+  });
   ref.release();
 }
 
@@ -427,53 +718,48 @@ export async function flowCombining(deps: FlowDeps, nodeId: string) {
     planned.key,
     entries.map(({ key }) => key),
   );
-  const order = [COMBINING_ORDER + deps.plan.combining.indexOf(nodeId)];
+  const place = deps.plan.combining.indexOf(nodeId);
+  const order = [COMBINING_ORDER + place];
   // A passed input keeps its key and order, so it reuses later step caches and its source.
   const passed = (index: number) => {
     const waiting = entries[index];
     if (!waiting) throw new RangeError(`Combining node ${nodeId} passed an input it was not given.`);
-    return createRef(waiting.key, waiting.meta, waiting.order, () => deps.spill.load(nodeId, waiting.key));
-  };
-  const execute = (recomputed: boolean) => {
-    async function* items() {
-      for (const { key } of entries) yield await deps.spill.load(nodeId, key);
-    }
-    return runNode(
-      deps,
-      planned,
-      { mode: "all", items: items(), count: entries.length },
-      entry,
-      undefined,
-      undefined,
-      recomputed,
-      undefined,
-      entries,
-    );
+    const { id, key, meta } = waiting;
+    return createRef({ key, meta, order: waiting.order, rebuildMs: 0 }, () => deps.spill.load(nodeId, id));
   };
 
-  const cached = planned.definition.cacheable && deps.cache ? await deps.cache.lookup(entry) : undefined;
-  if (cached) {
-    deps.emit({ type: "node-item", nodeId, status: "cached", ms: 0 });
-    await forwardOutputs(
-      deps,
-      planned,
-      cachedRefs(deps, entry, cached, order, undefined, () => execute(true), passed),
-      "cached",
-    );
-    return;
-  }
-  const outputs = await execute(false);
-  if (!outputs) return;
-  await forwardOutputs(
-    deps,
-    planned,
-    outputs.map((output, index) => ({
-      port: output.port,
-      ref:
-        output.input !== undefined
-          ? passed(output.input)
-          : createRef(output.key, output.meta, [...order, index], async () => output.item as Item),
-    })),
-    "processed",
-  );
+  await runFlow(deps, `combining-${place}`, async (walk) => {
+    const execute = (recomputed: boolean) => {
+      async function* items() {
+        for (const { id } of entries) yield await deps.spill.load(nodeId, id);
+      }
+      return runNode(walk, planned, {
+        entry,
+        recomputed,
+        // Every waiting item would have to be read again, so the results are always stored.
+        rebuildMs: Number.POSITIVE_INFINITY,
+        inputs: entries,
+        run: (context) =>
+          planned.definition.run({ mode: "all", items: items(), count: entries.length }, planned.settings, context),
+      });
+    };
+
+    const cached = planned.definition.cacheable ? await deps.cache?.lookup(entry) : undefined;
+    let refs: PortRef[];
+    if (cached) {
+      deps.emit({ type: "node-item", nodeId, status: "cached", ms: 0 });
+      const step = { entry, rebuildMs: 0 };
+      refs = cachedRefs(walk, step, cached, order, undefined, () => execute(true), passed);
+    } else {
+      const made = await execute(false);
+      if (!made) return;
+      refs = processedRefs(made.outputs, order, passed);
+    }
+    for (const ref of refs) {
+      await forwardOutputs(walk, planned, [ref], cached ? "cached" : "processed");
+      // Items after this one are others, so what was made of it is not needed again.
+      walk.flow.made.clear();
+      walk.flow.running.clear();
+    }
+  });
 }

@@ -15,3 +15,9 @@ browser receives it as a file backed by OPFS.
 - The step cache has a 5 GB default budget and deletes the least recently used results when full.
   Caching every node for large batches can need tens of gigabytes, so recomputing from the nearest
   cached node is cheaper than an unbounded cache.
+- Raw pixels are stored only when making them again, from the nearest stored result, takes clearly
+  longer than writing and reading them: 72 MB for a padded 12-megapixel photo costs more than the
+  padding. The entry then records that its result is rebuilt, and a hit that needs the pixels runs
+  the node again. Encoded files and raw results under 1 MB are always stored.
+- A worker goes on with the pipeline while a result is written, with at most one write waiting. An
+  item ends only once its results are on disk, and readers still never see half a file.

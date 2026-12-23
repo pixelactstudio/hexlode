@@ -45,6 +45,16 @@ describe("OPFS step cache", () => {
     expect(await cache.lookup("missing")).toBeUndefined();
   });
 
+  it("stores large raw results only when making them again takes longer than storing them", async () => {
+    const root = await appDirectory();
+    const cache = createOpfsStepCache(root, await createStepCacheIndex(root, 10_000));
+    // 18 megapixels: a watermark on a stored image is cheap to repeat, a blur of a photo is not.
+    const bytes = 18_000_000 * 4;
+    expect(cache.keeps?.(bytes, 110)).toBe(false);
+    expect(cache.keeps?.(bytes, 1_000)).toBe(true);
+    expect(cache.keeps?.(10_000, 0)).toBe(true);
+  });
+
   it("deletes the least recently used results over budget and remembers the rest", async () => {
     const root = await appDirectory();
     const index = await createStepCacheIndex(root, 2_600);
@@ -175,12 +185,24 @@ describe("OPFS spill store", () => {
   it("returns waiting items in pipeline order", async () => {
     const root = await freshRoot();
     const spill = createOpfsSpillStore(root, "run-1", (item) => item.payload);
-    await spill.put("join", [2, 0], "k2", spillItem("two"));
-    await spill.put("join", [0, 1], "k0b", spillItem("zero-b"));
-    await spill.put("join", [0, 0], "k0a", spillItem("zero-a"));
+    await spill.put("join", { id: "s2-1", key: "k2", order: [2, 0] }, spillItem("two"));
+    await spill.put("join", { id: "s0-1", key: "k0b", order: [0, 1] }, spillItem("zero-b"));
+    await spill.put("join", { id: "s0-2", key: "k0a", order: [0, 0] }, spillItem("zero-a"));
     expect((await spill.list("join")).map(({ key }) => key)).toEqual(["k0a", "k0b", "k2"]);
-    const loaded = await spill.load("join", "k2");
+    const loaded = await spill.load("join", "s2-1");
     expect(new TextDecoder().decode((loaded.payload as { bytes: Uint8Array }).bytes)).toBe("two");
+  });
+
+  it("keeps an item that arrives twice as two waiting items, in the order they arrived", async () => {
+    const root = await freshRoot();
+    const spill = createOpfsSpillStore(root, "run-1", (item) => item.payload);
+    await spill.put("join", { id: "s0-2", key: "k", order: [0] }, spillItem("second"));
+    await spill.put("join", { id: "s0-1", key: "k", order: [0] }, spillItem("first"));
+    const waiting = await spill.list("join");
+    expect(waiting.map(({ key, meta }) => [key, meta.name])).toEqual([
+      ["k", "first"],
+      ["k", "second"],
+    ]);
   });
 
   it("skips files still being written and files cut short", async () => {
@@ -192,9 +214,9 @@ describe("OPFS spill store", () => {
       name: "a.png",
       source: { size: 1, format: "png" as const },
     };
-    await spill.put("join", [0], "k0", { meta, payload: { bytes: new Uint8Array(8) } });
+    await spill.put("join", { id: "k0", key: "k0", order: [0] }, { meta, payload: { bytes: new Uint8Array(8) } });
     const folder = (await directoryAt(root, ["runs", "run-1", "spill", "join"])) as FileSystemDirectoryHandle;
-    const { parts } = encodeRecord({ order: [1], meta }, [{ bytes: new Uint8Array(8) }]);
+    const { parts } = encodeRecord({ key: "k1", order: [1], meta }, [{ bytes: new Uint8Array(8) }]);
     await writeFile(folder, "k1.bin.1a2b3c.tmp", parts);
     await writeFile(folder, "k2.bin", parts.slice(0, -1));
     expect((await spill.list("join")).map(({ key }) => key)).toEqual(["k0"]);

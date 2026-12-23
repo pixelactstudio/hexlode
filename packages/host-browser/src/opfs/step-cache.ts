@@ -1,3 +1,4 @@
+import { REBUILD_MS_PER_STORED_BYTE, SMALL_RESULT_BYTES } from "#/constants";
 import {
   directoryAt,
   listNames,
@@ -23,6 +24,10 @@ export interface StepCacheReport {
   stored: (key: string, bytes: number, entry: StepCacheEntry) => void;
 }
 
+function isWorthStoring(bytes: number, rebuildMs: number) {
+  return bytes <= SMALL_RESULT_BYTES || rebuildMs > bytes * REBUILD_MS_PER_STORED_BYTE;
+}
+
 /**
  * Reads and writes step cache files. Used inside workers; the index on the main thread decides
  * what to delete.
@@ -30,6 +35,7 @@ export interface StepCacheReport {
 export function createOpfsStepCache(root: FileSystemDirectoryHandle, report: StepCacheReport): StepCache {
   const directory = directoryAt(root, STEP_CACHE_PATH);
   return {
+    keeps: isWorthStoring,
     async lookup(key) {
       try {
         const read = recordReader((await directory) as FileSystemDirectoryHandle, key);

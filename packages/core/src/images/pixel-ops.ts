@@ -15,13 +15,29 @@ export function crop(pixels: Pixels, x: number, y: number, width: number, height
   return output;
 }
 
-/** Maps each output pixel to a source pixel. Used by the rotations and flips below. */
-function remap(pixels: Pixels, width: number, height: number, sourceIndex: (x: number, y: number) => number) {
+/** Quarter turns read down columns, so they go block by block to stay within the processor's cache. */
+const REMAP_BLOCK = 64;
+
+/**
+ * Builds an image by walking the source: the first output pixel comes from `start`, and each step
+ * right or down moves `right` or `down` source pixels on. Used by the rotations and flips below.
+ */
+function remap(pixels: Pixels, width: number, height: number, start: number, right: number, down: number) {
   const output = blank(width, height);
   const source = new Uint32Array(pixels.data.buffer, pixels.data.byteOffset, pixels.width * pixels.height);
   const target = new Uint32Array(output.data.buffer);
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) target[y * width + x] = source[sourceIndex(x, y)] ?? 0;
+  for (let top = 0; top < height; top += REMAP_BLOCK) {
+    const bottom = Math.min(height, top + REMAP_BLOCK);
+    for (let left = 0; left < width; left += REMAP_BLOCK) {
+      const end = Math.min(width, left + REMAP_BLOCK);
+      for (let y = top; y < bottom; y += 1) {
+        let from = start + y * down + left * right;
+        for (let x = left; x < end; x += 1) {
+          target[y * width + x] = source[from] ?? 0;
+          from += right;
+        }
+      }
+    }
   }
   return output;
 }
@@ -29,17 +45,15 @@ function remap(pixels: Pixels, width: number, height: number, sourceIndex: (x: n
 /** Rotates clockwise by a multiple of 90 degrees. */
 export function rotate(pixels: Pixels, degrees: 0 | 90 | 180 | 270) {
   const { width: w, height: h } = pixels;
-  if (degrees === 90) return remap(pixels, h, w, (x, y) => (h - 1 - x) * w + y);
-  if (degrees === 180) return remap(pixels, w, h, (x, y) => (h - 1 - y) * w + (w - 1 - x));
-  if (degrees === 270) return remap(pixels, h, w, (x, y) => x * w + (w - 1 - y));
+  if (degrees === 90) return remap(pixels, h, w, (h - 1) * w, -w, 1);
+  if (degrees === 180) return remap(pixels, w, h, h * w - 1, -1, -w);
+  if (degrees === 270) return remap(pixels, h, w, w - 1, w, -1);
   return pixels;
 }
 
 export function flip(pixels: Pixels, direction: "horizontal" | "vertical") {
   const { width: w, height: h } = pixels;
-  return direction === "horizontal"
-    ? remap(pixels, w, h, (x, y) => y * w + (w - 1 - x))
-    : remap(pixels, w, h, (x, y) => (h - 1 - y) * w + x);
+  return direction === "horizontal" ? remap(pixels, w, h, w - 1, -1, w) : remap(pixels, w, h, (h - 1) * w, 1, -w);
 }
 
 /** Turns stored pixels upright according to an EXIF orientation tag. */

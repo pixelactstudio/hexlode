@@ -5,7 +5,7 @@ import { asImage, codecsOf, uprightMeta, uprightPixelsOf, withUprightPixels } fr
 import { crop, displaySize } from "../../images/pixel-ops.ts";
 import type { Codecs, Pixels } from "../../images/types.ts";
 import { padEntry, type PadSettings } from "@hexlode/format";
-import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost.ts";
+import { NO_COST, PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost.ts";
 import { defineNode } from "../define-node.ts";
 import { placeAt, ratioOf } from "./crop.ts";
 
@@ -62,7 +62,12 @@ export const padNode = defineNode(padEntry, {
     }
     return [{ port: "out", meta: { ...uprightMeta(meta), width: plan.width, height: plan.height } }];
   },
-  cost: (_settings, meta) => pixelCost(meta, PIXEL_OP_MS_PER_MEGAPIXEL * 2),
+  cost: (settings, meta) => {
+    const upright = displaySize(meta);
+    const plan = planPad(settings, upright.width, upright.height);
+    const unchanged = plan.width === upright.width && plan.height === upright.height;
+    return unchanged ? NO_COST : pixelCost(meta, PIXEL_OP_MS_PER_MEGAPIXEL * 2);
+  },
   async run(input, settings, context) {
     if (input.mode !== "each") throw new Error("Pad / Extend runs per item.");
     const item = asImage(input.item);
