@@ -30,12 +30,12 @@ function blendAt(target: Uint8ClampedArray, at: number, red: number, green: numb
   // `at` is a pixel inside `target`, so the `?? 0` never applies.
   const a = alpha / 255;
   const below = (target[at + 3] ?? 0) / 255;
-  const out = a + below * (1 - a);
+  const rest = 1 - a;
+  const out = a + below * rest;
   if (out <= 0) return;
-  const mix = (top: number, bottom: number) => (top * a + bottom * below * (1 - a)) / out;
-  target[at] = mix(red, target[at] ?? 0);
-  target[at + 1] = mix(green, target[at + 1] ?? 0);
-  target[at + 2] = mix(blue, target[at + 2] ?? 0);
+  target[at] = (red * a + (target[at] ?? 0) * below * rest) / out;
+  target[at + 1] = (green * a + (target[at + 1] ?? 0) * below * rest) / out;
+  target[at + 2] = (blue * a + (target[at + 2] ?? 0) * below * rest) / out;
   target[at + 3] = out * 255;
 }
 
@@ -45,20 +45,29 @@ export function drawOver(base: Pixels, top: Pixels, x: number, y: number, opacit
   const right = Math.min(base.width, x + top.width);
   const upper = Math.max(0, y);
   const lower = Math.min(base.height, y + top.height);
+  const { data } = top;
+  const target = base.data;
+  // Clipped to both images, so the `?? 0` never applies.
   for (let row = upper; row < lower; row += 1) {
-    for (let column = left; column < right; column += 1) {
-      const from = ((row - y) * top.width + (column - x)) * 4;
-      const at = (row * base.width + column) * 4;
-      // Clipped to both images, so the `?? 0` never applies.
-      const { data } = top;
-      blendAt(
-        base.data,
-        at,
-        data[from] ?? 0,
-        data[from + 1] ?? 0,
-        data[from + 2] ?? 0,
-        (data[from + 3] ?? 0) * opacity,
-      );
+    const end = ((row - y) * top.width + (right - x)) * 4;
+    let from = ((row - y) * top.width + (left - x)) * 4;
+    let at = (row * base.width + left) * 4;
+    while (from < end) {
+      const alpha = data[from + 3] ?? 0;
+      if (alpha === 255 && opacity >= 1) {
+        // Copies the whole run of opaque pixels at once, which for a photo is the whole row.
+        let stop = from + 4;
+        while (stop < end && data[stop + 3] === 255) stop += 4;
+        target.set(data.subarray(from, stop), at);
+        at += stop - from;
+        from = stop;
+        continue;
+      }
+      if (alpha > 0) {
+        blendAt(target, at, data[from] ?? 0, data[from + 1] ?? 0, data[from + 2] ?? 0, alpha * opacity);
+      }
+      from += 4;
+      at += 4;
     }
   }
   return base;

@@ -4,23 +4,33 @@
  * the step cache, output files and waiting items in OPFS.
  */
 
-import { createFlowPlan, flowCombining, type FlowDeps, flowSource, type RunEvent } from "@hexlode/core/engine";
+import {
+  createFlowPlan,
+  type EngineServices,
+  flowCombining,
+  type FlowDeps,
+  flowSource,
+  type OverlapSignals,
+  type RunEvent,
+} from "@hexlode/core/engine";
+import { createEncodeLending } from "#/encode-lending";
 import { appDirectory } from "#/opfs/files";
 import { createOpfsOutputSink, createOpfsSpillStore } from "#/opfs/run-stores";
 import { createOpfsStepCache } from "#/opfs/step-cache";
 import type { Pipeline } from "@hexlode/format";
-import { type WorkerRequest, workerRequestSchema, type WorkerResponse } from "#/worker-protocol";
+import { type LendingReply, type WorkerRequest, workerRequestSchema, type WorkerResponse } from "#/worker-protocol";
 import { fileKind } from "@hexlode/core/file-items";
 import { jsquashCodecs } from "@hexlode/core/codecs";
-import { imageKind, loadImageItem } from "@hexlode/core/images";
+import { type Codecs, imageKind, loadImageItem } from "@hexlode/core/images";
 import { productRegistry } from "@hexlode/core/nodes";
 import { offscreenTextRenderer } from "#/offscreen-text";
 import { fromOwnerPage } from "#/worker-message";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
-// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage takes no target origin.
-const post = (message: WorkerResponse) => scope.postMessage(message);
+const post = (message: WorkerResponse, transfer: Transferable[] = []) => scope.postMessage(message, transfer);
 const kinds = { image: imageKind, data: fileKind, document: fileKind };
+
+const lending = createEncodeLending(post, jsquashCodecs.encode);
 
 let current: Omit<FlowDeps, "emit" | "signal"> | undefined;
 /** Why the current run could not be set up. Each task of the run fails with it. */
@@ -33,20 +43,27 @@ async function begin(request: BeginRequest) {
   current = undefined;
   beginFailure = undefined;
   try {
-    current = await setUp(request.runId, request.pipeline as Pipeline, request.stepCache);
+    current = await setUp(request);
   } catch (reason) {
     beginFailure = reason instanceof Error ? reason : new Error("The run could not start.");
   }
 }
 
-async function setUp(
-  runId: string,
-  pipeline: Pipeline,
-  stepCache: boolean,
-): Promise<Omit<FlowDeps, "emit" | "signal">> {
+/** Services whose encodes run on an idle worker when there is one. */
+function withLentEncodes(services: EngineServices, signals: OverlapSignals): EngineServices {
+  const codecs: Codecs = { ...jsquashCodecs, encode: lending.encoder(signals) };
+  return { ...services, codecs };
+}
+
+async function setUp({
+  runId,
+  pipeline,
+  stepCache,
+  workers,
+}: BeginRequest): Promise<Omit<FlowDeps, "emit" | "signal">> {
   const root = await appDirectory();
   return {
-    plan: createFlowPlan(pipeline, productRegistry),
+    plan: createFlowPlan(pipeline as Pipeline, productRegistry),
     services: {
       codecs: jsquashCodecs,
       text: offscreenTextRenderer,
@@ -62,6 +79,8 @@ async function setUp(
         })
       : undefined,
     kinds,
+    // One branch per worker: with every other worker encoding, this one encodes the next itself.
+    overlap: workers > 1 ? { limit: workers, services: withLentEncodes } : undefined,
   };
 }
 
@@ -75,9 +94,27 @@ function depsFor(taskId: string): FlowDeps {
   };
 }
 
-async function handle(request: WorkerRequest) {
+type EncodeRequest = Extract<WorkerRequest, { type: "encode" }>;
+
+/** Encodes an image for another worker of the pool. */
+async function encodeForAnother({ workId, settings, pixels }: EncodeRequest) {
+  const started = performance.now();
+  try {
+    const bytes = await jsquashCodecs.encode(settings, pixels);
+    post({ type: "encoded", workId, bytes, ms: performance.now() - started }, [bytes.buffer as ArrayBuffer]);
+  } catch (reason) {
+    const message = reason instanceof Error ? reason.message : "The image could not be encoded.";
+    post({ type: "encode-failed", workId, message });
+  }
+}
+
+async function handle(request: Exclude<WorkerRequest, LendingReply>) {
   if (request.type === "begin") {
     await begin(request);
+    return;
+  }
+  if (request.type === "encode") {
+    await encodeForAnother(request);
     return;
   }
   try {
@@ -105,5 +142,16 @@ scope.addEventListener("message", (event: MessageEvent<unknown>) => {
   if (!fromOwnerPage(event, scope)) return;
   const parsed = workerRequestSchema.safeParse(event.data);
   if (!parsed.success) return;
-  queue = queue.then(() => handle(parsed.data));
+  const request = parsed.data;
+  switch (request.type) {
+    case "lent":
+    case "declined":
+    case "encoded":
+    case "encode-failed":
+      // The flow waiting for this answer holds the queue, so the answer goes past it.
+      lending.receive(request);
+      break;
+    default:
+      queue = queue.then(() => handle(request));
+  }
 });

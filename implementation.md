@@ -327,16 +327,21 @@ the end-to-end tests on a laptop and a phone size.
   pixels between them. Encoding happens at Convert, Compress to size and Optimize PNG, and at
   the nodes that make finished files: Best format, Responsive set, Favicon / App icons and Contact
   sheet. An image that reaches Output without an encoding node keeps its source format, and its
-  original bytes when nothing changed its pixels. HEIC is decoded but never encoded, so a HEIC
+  original bytes when nothing changed its pixels. A PNG written this way uses oxipng's fastest level,
+  since nobody asked to optimise it. HEIC is decoded but never encoded, so a HEIC
   image whose pixels changed is saved as JPEG, or PNG when it has transparency, with a warning
   ([ADR 0016](./docs/adr/0016-heic-decoder.md)).
 - Metadata is rewritten in the container without re-encoding for JPEG, PNG, WebP and JPEG XL.
   AVIF and HEIC metadata is read and can be removed in place but not added; QOI holds none. The run reports
   a warning when a format cannot keep metadata. Encoding to AVIF or QOI, which cannot keep the
   orientation tag, turns the pixels upright first.
-- Each source item travels through the whole pipeline inside one worker, so pixels never cross
-  threads. The pool admits as many items as it has workers, which bounds memory by pool size, not
-  batch size. Combining nodes spill their inputs to OPFS and run after everything upstream is done.
+- Each source item travels through the whole pipeline inside one worker. Pixels cross threads for one
+  reason: when a run has fewer items than the pool has workers, a worker lends its last encodes to
+  idle ones. This covers an Output node, or a node followed only by Output nodes. The worker then
+  goes on with the next branch, and encodes by itself when no worker is idle or the helper crashes.
+  Files are written in the order of the walk, so their order and names never depend on which encode
+  finished first. The pool admits as many items as it has workers, and a lent worker counts as busy,
+  which bounds memory by pool size, not batch size. Combining nodes spill their inputs to OPFS and run after everything upstream is done.
 - Items carry their metadata. Encoders write it back where the format supports it. Strip metadata is
   the only node that removes metadata; when an encoder cannot keep metadata, the run reports a
   warning.
@@ -344,8 +349,12 @@ the end-to-end tests on a laptop and a phone size.
   largest item in flight.
 - An item a node cannot accept skips that branch
   ([ADR 0003](./docs/adr/0003-items-skip-branches-they-cannot-enter.md)).
+- An item that a node passes on with the same data and facts keeps its cache key, so later nodes
+  treat it as the same item. An item that reaches Output by two paths is encoded once and delivered
+  as two files.
 - The step cache stores each node's last results in OPFS, keeping the encoded form of an item
-  instead of its pixels when both exist. Nodes that only change metadata or names store a reference
+  instead of its pixels when both exist. Raw pixels that are quicker to make again than to store are
+  left out, and rebuilt when a later node needs them. Nodes that only change metadata or names store a reference
   to their input instead of a copy. The cache key combines the node's settings
   and the cache keys of its inputs, so a settings change invalidates that node and every node after
   it ([ADR 0004](./docs/adr/0004-opfs-for-outputs-and-step-cache.md)). It also names the app

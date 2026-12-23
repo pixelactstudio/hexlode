@@ -97,6 +97,34 @@ describe("estimateRun", () => {
     expect(again).toMatchObject({ encodes: 0, decodes: 0, cached: 2 });
   });
 
+  it("knows a step that changes nothing keeps the item, so later cached steps count as cached", () => {
+    const convert = chain(["convert", { format: "webp" }]);
+    const base = { registry: productRegistry, sources: sources(1), workers: 1 };
+    const [cachedKey] = estimateRun({ ...base, pipeline: convert }).entryKeys;
+    const lookup = (key: string) => {
+      if (key !== cachedKey) return undefined;
+      const meta: ItemMeta = { ...TWELVE_MP, format: "webp" };
+      return { nodeType: "convert", outputs: [{ port: "out", key: "webp", meta, reusesInput: false }] };
+    };
+    // Background leaves a JPEG alone, and so does Resize when the image is already that size.
+    for (const step of [["background"], ["resize", { mode: "percent", percent: 100 }]] as Parameters<typeof chain>) {
+      const pipeline = chain(step, ["convert", { format: "webp" }]);
+      expect(estimateRun({ ...base, pipeline, lookup })).toMatchObject({ cached: 1, encodes: 0, decodes: 0 });
+    }
+  });
+
+  it("counts one encode for an item that reaches Output twice", () => {
+    const pipeline = chain(["resize", { mode: "percent", percent: 50 }], ["background"]);
+    const direct = { id: "direct", source: "resize-1", sourcePort: "out", target: "out" };
+    const estimate = estimateRun({
+      pipeline: { ...pipeline, connections: [...pipeline.connections, direct] },
+      registry: productRegistry,
+      sources: sources(1),
+      workers: 1,
+    });
+    expect(estimate.encodes).toBe(1);
+  });
+
   it("scales by what this device measured", () => {
     const base = {
       pipeline: chain(["convert", { format: "webp" }]),

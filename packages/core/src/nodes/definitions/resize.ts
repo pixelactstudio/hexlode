@@ -2,7 +2,7 @@ import type { ItemMeta } from "../../engine/types.ts";
 import { asImage, codecsOf, pixelsOf, withPixels } from "../../images/image-item.ts";
 import { crop } from "../../images/pixel-ops.ts";
 import { resizeEntry, type ResizeSettings } from "@hexlode/format";
-import { pixelCost, RESIZE_MS_PER_MEGAPIXEL } from "../../engine/cost.ts";
+import { NO_COST, pixelCost, RESIZE_MS_PER_MEGAPIXEL } from "../../engine/cost.ts";
 import { defineNode } from "../define-node.ts";
 
 export interface ResizePlan {
@@ -78,18 +78,24 @@ function finalSize(plan: ResizePlan) {
   return plan.crop ? { width: plan.crop.width, height: plan.crop.height } : plan;
 }
 
+/** Whether the image already has the planned size, so it passes through as it is. */
+function isUnchanged(plan: ResizePlan, meta: ItemMeta) {
+  return plan.width === meta.width && plan.height === meta.height && !plan.crop;
+}
+
 export const resizeNode = defineNode(resizeEntry, {
   simulate: (settings, meta) => {
-    const size = finalSize(planStoredResize(settings, meta));
-    return [{ port: "out", meta: { ...meta, ...size, size: undefined } }];
+    const plan = planStoredResize(settings, meta);
+    if (isUnchanged(plan, meta)) return [{ port: "out", meta }];
+    return [{ port: "out", meta: { ...meta, ...finalSize(plan), size: undefined } }];
   },
-  cost: (_settings, meta) => pixelCost(meta, RESIZE_MS_PER_MEGAPIXEL),
+  cost: (settings, meta) =>
+    isUnchanged(planStoredResize(settings, meta), meta) ? NO_COST : pixelCost(meta, RESIZE_MS_PER_MEGAPIXEL),
   async run(input, settings, context) {
     if (input.mode !== "each") throw new Error("Resize runs per item.");
     const item = asImage(input.item);
     const plan = planStoredResize(settings, item.meta);
-    const unchanged = plan.width === item.meta.width && plan.height === item.meta.height && !plan.crop;
-    if (unchanged) return [{ port: "out", item }];
+    if (isUnchanged(plan, item.meta)) return [{ port: "out", item }];
     const codecs = codecsOf(context);
     let pixels = await pixelsOf(item, codecs);
     if (plan.width !== pixels.width || plan.height !== pixels.height) {

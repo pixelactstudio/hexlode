@@ -5,7 +5,7 @@ use std::sync::{Arc, OnceLock};
 
 use hexlode_format::ItemFormat;
 use hexlode_format::catalogue::StripMode;
-use hexlode_format::catalogue::output::EncoderSettings;
+use hexlode_format::catalogue::output::{EncoderSettings, PngSettings};
 
 use crate::codec;
 use crate::error::{NodeError, codes};
@@ -60,6 +60,18 @@ pub(crate) fn kept_format(format: ItemFormat, pixels: &Pixels) -> ItemFormat {
     } else {
         ItemFormat::Jpeg
     }
+}
+
+/// Settings for an image that keeps its format and that no node encoded. PNG gets oxipng's fastest
+/// level, since nobody asked to optimise it (`KEPT_PNG`).
+fn kept_settings(format: ItemFormat) -> Option<EncoderSettings> {
+    if format == ItemFormat::Png {
+        return Some(EncoderSettings::Png(PngSettings {
+            optimisation_level: 0,
+            interlace: false,
+        }));
+    }
+    EncoderSettings::default_for(format)
 }
 
 /// Warns that a HEIC image was written in another format (`keptFormatWarning`).
@@ -243,7 +255,7 @@ pub(crate) fn file_of(
     }
     let settings = match &image.encode {
         Some(encode) if encode.format() == kept => encode.clone(),
-        _ => EncoderSettings::default_for(kept).ok_or_else(|| {
+        _ => kept_settings(kept).ok_or_else(|| {
             NodeError::new(
                 codes::UNSUPPORTED_FORMAT,
                 format!("Hexlode cannot write {}.", kept.label()),
@@ -289,6 +301,18 @@ mod tests {
         assert_eq!(
             replace_extension("trip.v2/photo", ItemFormat::Webp),
             "trip.v2/photo.webp"
+        );
+    }
+
+    #[test]
+    fn a_kept_png_is_written_at_the_fastest_level() {
+        let Some(EncoderSettings::Png(png)) = kept_settings(ItemFormat::Png) else {
+            panic!("PNG has settings");
+        };
+        assert_eq!(png.optimisation_level, 0);
+        assert_eq!(
+            kept_settings(ItemFormat::Jpeg),
+            EncoderSettings::default_for(ItemFormat::Jpeg)
         );
     }
 

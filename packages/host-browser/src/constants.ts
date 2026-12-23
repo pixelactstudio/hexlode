@@ -7,6 +7,18 @@ export const JXL_WORKER_MEMORY_PER_DECODED_BYTE = 25;
 /** Browsers without `navigator.deviceMemory` (Firefox, Safari) are assumed to have this much. */
 export const DEFAULT_DEVICE_MEMORY_GB = 8;
 
+/** A smaller image encodes in less time than it is worth sending to another worker. */
+export const MIN_LENT_PIXELS = 100_000;
+
+/** Raw results up to this size are always stored in the step cache. */
+export const SMALL_RESULT_BYTES = 1024 ** 2;
+/**
+ * A larger raw result is stored only when making it again takes longer than this for each byte.
+ * Writing it to disk, flushing it and reading it back take about half as long on a laptop's drive,
+ * and most stored results are never read.
+ */
+export const REBUILD_MS_PER_STORED_BYTE = 10 / 1_000_000;
+
 /** Shown when an engine worker fails without a message, which is how a script load failure looks. */
 export const ENGINE_LOAD_FAILED_MESSAGE =
   "Hexlode could not start its image engine. Check your connection and reload the page.";

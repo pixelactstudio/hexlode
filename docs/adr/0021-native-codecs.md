@@ -51,7 +51,8 @@ HEIC. Nothing is re-encoded to change metadata.
   lockfile. The FFI is one small module, the only one allowed `unsafe`.
 - **oxipng is the PNG optimiser the web app uses.** The browser engine runs oxipng through jSquash
   ([ADR 0002](./0002-jsquash-wasm-codecs.md)), so the native engine uses the same crate and its
-  presets give the same files.
+  presets give the same files. In both engines, a PNG that no node encoded is written at level 0,
+  and Convert and Optimize PNG use their own level.
 - **No CMake.** Every C dependency builds with the `cc` crate. HEIC needs no libheif.
 
 ## Considered options
