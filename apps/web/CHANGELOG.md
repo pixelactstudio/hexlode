@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/pixelactstudio/hexlode/compare/v0.5.0...v0.6.0) (2026-12-23)
+
+
+### Features
+
+* **web:** show live previews on tool pages and polish the Studio ([#70](https://github.com/pixelactstudio/hexlode/issues/70)) ([1197a34](https://github.com/pixelactstudio/hexlode/commit/1197a345f9fd9c7cc7e6be40b93ba114015b2ccd))
+
 ## [0.5.0](https://github.com/pixelactstudio/hexlode/compare/v0.4.0...v0.5.0) (2026-12-22)
 
 

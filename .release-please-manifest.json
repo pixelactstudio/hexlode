@@ -1,5 +1,5 @@
 {
-  "apps/web": "0.5.0",
+  "apps/web": "0.6.0",
   "packages/format": "0.1.0",
   "packages/sdk": "0.1.0",
   "crates/hexlode-cli": "0.1.0",
