@@ -8,10 +8,10 @@ export const PREVIEW_DEBOUNCE_MS = 250;
 export const NODE_DRAG_TYPE = "application/x-hexlode-node";
 /**
  * How the canvas frames a pipeline: never larger than life, small enough to frame a large pipeline
- * whole, and clear of the run dock along the bottom.
+ * whole, and clear of the zoom buttons on the left and the run dock along the bottom.
  */
 export const FIT_VIEW = {
-  padding: { x: 0.06, top: 0.08, bottom: "88px" as const },
+  padding: { left: "64px" as const, right: 0.06, top: 0.08, bottom: "88px" as const },
   maxZoom: 1,
   minZoom: 0.25,
 };

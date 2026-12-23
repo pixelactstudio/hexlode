@@ -11,7 +11,7 @@ type PreviewFacts = Pick<NodePreview, "status" | "format" | "width" | "height" |
 export interface Readout {
   format: string | null;
   dimensions: string | null;
-  /** "−62% · 184.0 KB", or the size alone when the input size is not known. */
+  /** "−62% · 184.0 KB", the size alone when the input size is not known, or empty before encoding. */
   size: string;
   change: "smaller" | "larger" | "same" | null;
 }
@@ -20,7 +20,7 @@ export function readout(preview: PreviewFacts, inputSize: number | undefined): R
   const format = preview.format ? (FORMAT_LABELS[preview.format as ItemFormat] ?? preview.format) : null;
   const dimensions = preview.width && preview.height ? `${preview.width} × ${preview.height}` : null;
   if (preview.size === undefined) {
-    return { format, dimensions, size: "Size set at Output", change: null };
+    return { format, dimensions, size: "", change: null };
   }
   if (!inputSize) return { format, dimensions, size: formatBytes(preview.size), change: null };
   return {

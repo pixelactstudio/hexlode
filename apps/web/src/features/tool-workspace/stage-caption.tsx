@@ -87,7 +87,7 @@ export function StageCaption({
 }) {
   return (
     <div className="border-border flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-4 py-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
         <div role="group" aria-label="Before and after" className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
           {facts.map((fact, index) => (
             <span key={fact.id} className="inline-flex items-baseline gap-2">

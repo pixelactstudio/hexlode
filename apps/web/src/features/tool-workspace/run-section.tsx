@@ -7,7 +7,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { Download } from "lucide-react";
 import { motion } from "motion/react";
 
-import { describeEstimate } from "@hexlode/core/engine";
+import { describeDuration } from "@hexlode/core/engine";
 import { sizeOutcome } from "#/features/runs/run-results";
 import {
   downloadDelivery,
@@ -97,7 +97,7 @@ export function RunSection({
             : count === 0
               ? "Add images to start."
               : state.estimate
-                ? `${plural(count, "image")} ready · ${describeEstimate(state.estimate)}`
+                ? `${plural(count, "image")} ready · ${describeDuration(state.estimate.seconds)}`
                 : `${plural(count, "image")} ready`;
 
   const run = async () => {

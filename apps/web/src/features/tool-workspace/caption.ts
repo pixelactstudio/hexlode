@@ -38,19 +38,15 @@ export function captionFacts(before: FileFacts, after: FileFacts | null): Captio
   const afterSize = after?.size === undefined ? undefined : `${about}${formatBytes(after.size)}`;
   const size = changed(beforeSize, afterSize);
   if (size) {
-    const measured = before.size !== undefined && after?.size !== undefined;
+    // An unchanged size needs no "0%" beside it.
+    const measured = before.size !== undefined && after?.size !== undefined && before.size !== after.size;
     facts.push({
       id: "size",
       text: size,
       ...(measured
         ? {
             change: formatChange(before.size as number, after.size as number),
-            tone:
-              (after.size as number) < (before.size as number)
-                ? "smaller"
-                : (after.size as number) > (before.size as number)
-                  ? "larger"
-                  : undefined,
+            tone: (after.size as number) < (before.size as number) ? "smaller" : "larger",
           }
         : {}),
     });

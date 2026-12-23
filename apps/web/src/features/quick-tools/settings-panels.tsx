@@ -145,6 +145,9 @@ function ConvertPanel({ value, onChange, isDisabled }: PanelProps<ConvertToolSet
       />
       <Switch
         label="Lossless"
+        labelPosition="start"
+        labelSpacing="spread"
+        width="100%"
         description="Keeps every pixel exactly. Files are larger."
         value={canBeLossless ? value.lossless : !hasQuality}
         onChange={(next) => onChange({ ...value, lossless: next })}
@@ -322,6 +325,9 @@ function ResizePanel({ value, onChange, isDisabled }: PanelProps<ResizeToolSetti
       </Field>
       <Switch
         label="Allow enlarging"
+        labelPosition="start"
+        labelSpacing="spread"
+        width="100%"
         description="When off, images smaller than the size are left as they are."
         value={value.allowUpscale}
         onChange={(allowUpscale) => onChange({ ...value, allowUpscale })}
@@ -452,6 +458,9 @@ function RotatePanel({ value, onChange, isDisabled }: PanelProps<RotateToolSetti
     <VStack gap={5}>
       <Switch
         label="Turn upright"
+        labelPosition="start"
+        labelSpacing="spread"
+        width="100%"
         description="Uses the orientation the camera saved with the photo."
         value={value.auto}
         onChange={(auto) => onChange({ ...value, auto })}
@@ -474,12 +483,18 @@ function RotatePanel({ value, onChange, isDisabled }: PanelProps<RotateToolSetti
       <VStack gap={3}>
         <Switch
           label="Flip horizontally"
+          labelPosition="start"
+          labelSpacing="spread"
+          width="100%"
           value={value.flipHorizontal}
           onChange={(flipHorizontal) => onChange({ ...value, flipHorizontal })}
           isDisabled={isDisabled}
         />
         <Switch
           label="Flip vertically"
+          labelPosition="start"
+          labelSpacing="spread"
+          width="100%"
           value={value.flipVertical}
           onChange={(flipVertical) => onChange({ ...value, flipVertical })}
           isDisabled={isDisabled}
@@ -504,6 +519,9 @@ function StripPanel({ value, onChange, isDisabled }: PanelProps<StripToolSetting
       </RadioList>
       <Switch
         label="Keep the colour profile"
+        labelPosition="start"
+        labelSpacing="spread"
+        width="100%"
         description="Removing it can change how colours look."
         value={value.keepColourProfile}
         onChange={(keepColourProfile) => onChange({ ...value, keepColourProfile })}

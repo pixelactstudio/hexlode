@@ -70,7 +70,8 @@ export function ImageStage({
   const { zoom, x, y } = state.view;
   const comparing = state.mode === "compare" && shown.reference !== undefined;
   const diffing = state.mode === "diff" && shown.diff !== undefined;
-  const pixelated = zoom > 1 ? "[image-rendering:pixelated]" : "";
+  // Slightly enlarged, small images look better smooth; further in, the pixels are the point.
+  const pixelated = zoom > 2 ? "[image-rendering:pixelated]" : "";
   const vp = state.frame?.viewport;
   // Where the split falls on the image, as a share of its width.
   const reveal =
@@ -187,8 +188,8 @@ export function ImageStage({
               className={`border-accent bg-surface absolute top-1/2 left-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 shadow-sm transition-transform group-focus-visible:scale-110 ${splitting ? "scale-110" : ""}`}
             >
               <span className="flex gap-0.5">
-                <span className="bg-border-emphasized h-3 w-0.5 rounded-full" />
-                <span className="bg-border-emphasized h-3 w-0.5 rounded-full" />
+                <span className="bg-accent h-3 w-0.5 rounded-full" />
+                <span className="bg-accent h-3 w-0.5 rounded-full" />
               </span>
             </span>
           </div>

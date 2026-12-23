@@ -308,7 +308,7 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
               </Text>
             ) : null}
             {facts && kind !== "none" ? (
-              <HStack gap={2} vAlign="center">
+              <span className="flex shrink-0 items-center gap-2 whitespace-nowrap">
                 {facts.format ? <Token label={facts.format} size="sm" /> : null}
                 {facts.dimensions ? (
                   <Text type="supporting" hasTabularNumbers>
@@ -320,7 +320,7 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
                     {facts.size}
                   </Text>
                 </span>
-              </HStack>
+              </span>
             ) : null}
             {summary ? (
               <Text type="supporting" hasTabularNumbers maxLines={1}>
