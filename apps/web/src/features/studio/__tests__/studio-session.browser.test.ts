@@ -46,8 +46,7 @@ async function photo(name: string) {
 }
 
 /** A turn, then a resize to test changing. */
-const turnThenResize = (percent: number) =>
-  chain(["rotate", { rotate: 90 }], ["resize", { mode: "percent", percent }]);
+const turnThenResize = (percent: number) => chain(["rotate", { rotate: 90 }], ["resize", { mode: "percent", percent }]);
 
 describe("studio session", () => {
   it("runs the pipeline as edited, even right after an edit", async () => {
