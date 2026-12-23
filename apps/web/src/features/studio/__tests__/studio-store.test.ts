@@ -539,14 +539,13 @@ describe("nudging nodes", () => {
 
   it("keeps the tool it was loaded with while the pipeline changes", () => {
     const store = createStudioStore(productRegistry);
-    const template = TEMPLATES.find((candidate) => candidate.id === "blank");
-    if (!template) throw new Error("missing template");
+    const { pipeline } = NEW_PIPELINE;
     const tool = { title: "Blank tool", pinned: [] };
-    store.load({ name: "With tool", pipeline: template.pipeline, tool });
+    store.load({ name: "With tool", pipeline, tool });
     store.addNode("resize", at);
     store.rename("Renamed");
     expect(store.named()).toEqual({ name: "Renamed", pipeline: store.getState().pipeline, tool });
-    store.load({ name: "Plain", pipeline: template.pipeline });
-    expect(store.named()).toEqual({ name: "Plain", pipeline: template.pipeline });
+    store.load({ name: "Plain", pipeline });
+    expect(store.named()).toEqual({ name: "Plain", pipeline });
   });
 });
