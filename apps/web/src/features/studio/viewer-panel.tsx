@@ -14,15 +14,15 @@ import type { NodeRegistry } from "@hexlode/core/engine";
 import type { NodeView } from "#/features/previews/previewer";
 import { VIEWER_CANVAS_MIN_HEIGHT, VIEWER_MIN_HEIGHT } from "#/features/studio/constants";
 import type { PreviewView, StudioSession } from "#/features/studio/studio-session";
-import { formatZoom, type Size, splitAt, wheelFactor } from "#/features/studio/viewer-math";
+import { ImageStage } from "#/features/studio/image-stage";
+import { formatZoom } from "#/features/studio/viewer-math";
 import { inputPreview, readout, viewKind } from "#/features/studio/viewer-readout";
 import type { ViewerMode, ViewerState, ViewerStore } from "#/features/studio/viewer-store";
 
 /** The header's height, which stays when the Viewer is closed. */
 const HEADER_HEIGHT = 44;
-/** How far the arrow keys move the height and the split. */
+/** How far an arrow key moves the height. */
 const HEIGHT_STEP = 24;
-const SPLIT_STEP = 0.05;
 
 interface ShownView extends Omit<NodeView, "image" | "reference" | "diff"> {
   key: string;
@@ -152,182 +152,6 @@ function HeightHandle({
       <span
         className={`group-hover:bg-accent group-focus-visible:bg-accent mx-auto mt-[3px] block h-0.5 w-full transition-colors ${drag ? "bg-accent" : ""}`}
       />
-    </div>
-  );
-}
-
-/** The image, zoomed and panned, with the compare split or the diff over it. */
-function ImageStage({
-  viewer,
-  state,
-  shown,
-  againstLabel,
-}: {
-  viewer: ViewerStore;
-  state: ViewerState;
-  shown: ShownView;
-  againstLabel: string;
-}) {
-  const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
-  const [natural, setNatural] = useState<{ url: string; size: Size } | null>(null);
-  const [pan, setPan] = useState<{ x: number; y: number } | null>(null);
-  const [splitting, setSplitting] = useState(false);
-  const size = natural && natural.url === shown.image ? natural.size : null;
-
-  // Tell the store the image's and the viewport's size, so Fit and the pan limits work.
-  useEffect(() => {
-    if (!viewport || !size) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      viewer.setFrame(size, { width, height });
-    });
-    observer.observe(viewport);
-    return () => observer.disconnect();
-  }, [viewer, viewport, size]);
-
-  // The wheel zooms around the pointer. React's wheel listener is passive, so it cannot stop the
-  // page from scrolling; this one can.
-  useEffect(() => {
-    if (!viewport) return;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const rect = viewport.getBoundingClientRect();
-      viewer.zoomBy(wheelFactor(event.deltaY, event.ctrlKey), {
-        x: event.clientX - rect.left - rect.width / 2,
-        y: event.clientY - rect.top - rect.height / 2,
-      });
-    };
-    viewport.addEventListener("wheel", onWheel, { passive: false });
-    return () => viewport.removeEventListener("wheel", onWheel);
-  }, [viewer, viewport]);
-
-  const { zoom, x, y } = state.view;
-  const comparing = state.mode === "compare" && shown.reference !== undefined;
-  const diffing = state.mode === "diff" && shown.diff !== undefined;
-  const pixelated = zoom > 1 ? "[image-rendering:pixelated]" : "";
-  const vp = state.frame?.viewport;
-  // Where the split falls on the image, as a share of its width.
-  const reveal =
-    size && vp
-      ? Math.min(
-          1,
-          Math.max(0, (state.split * vp.width - (vp.width / 2 + x - (size.width * zoom) / 2)) / (size.width * zoom)),
-        )
-      : state.split;
-
-  return (
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- The application role marks a surface whose pointer gestures the page handles; the toolbar zooms and fits from the keyboard.
-    <div
-      ref={setViewport}
-      role="application"
-      aria-label="Drag to pan, scroll to zoom, double-click to fit"
-      className={`bg-muted relative min-h-0 flex-1 touch-none overflow-hidden select-none ${pan ? "cursor-grabbing" : "cursor-grab"}`}
-      onPointerDown={(event) => {
-        if (event.button !== 0) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        setPan({ x: event.clientX, y: event.clientY });
-      }}
-      onPointerMove={(event) => {
-        if (!pan) return;
-        viewer.panBy(event.clientX - pan.x, event.clientY - pan.y);
-        setPan({ x: event.clientX, y: event.clientY });
-      }}
-      onPointerUp={() => setPan(null)}
-      onPointerCancel={() => setPan(null)}
-      onDoubleClick={() => viewer.fit()}
-    >
-      {shown.image ? (
-        <div
-          className="absolute top-1/2 left-1/2 [transform:translate(-50%,-50%)_translate(var(--x),var(--y))_scale(var(--zoom))] shadow-sm"
-          style={
-            {
-              width: size?.width,
-              height: size?.height,
-              visibility: size ? "visible" : "hidden",
-              "--x": `${x}px`,
-              "--y": `${y}px`,
-              "--zoom": zoom,
-            } as React.CSSProperties
-          }
-        >
-          <img
-            src={shown.image}
-            alt="The sample after this node"
-            draggable={false}
-            className={`absolute inset-0 block h-full w-full ${pixelated} ${diffing ? "opacity-30" : ""}`}
-            onLoad={(event) => {
-              const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
-              setNatural({ url: event.currentTarget.src, size: { width, height } });
-            }}
-          />
-          {comparing ? (
-            <img
-              src={shown.reference}
-              alt={againstLabel}
-              draggable={false}
-              className={`absolute inset-0 block h-full w-full object-contain [clip-path:inset(0_calc(100%-var(--reveal))_0_0)] ${pixelated}`}
-              style={{ "--reveal": `${reveal * 100}%` } as React.CSSProperties}
-            />
-          ) : null}
-          {diffing ? (
-            <img
-              src={shown.diff}
-              alt="Where the pixels changed"
-              draggable={false}
-              className={`absolute inset-0 block h-full w-full ${pixelated}`}
-            />
-          ) : null}
-        </div>
-      ) : null}
-      {comparing ? (
-        <>
-          <span className="pointer-events-none absolute top-3 left-3">
-            <Token label={againstLabel} size="sm" />
-          </span>
-          <span className="pointer-events-none absolute top-3 right-3">
-            <Token label="Output" size="sm" />
-          </span>
-          <div
-            role="slider"
-            aria-label="Compare split"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(state.split * 100)}
-            tabIndex={0}
-            className="group absolute inset-y-0 [left:var(--split)] z-10 -ml-3 w-6 cursor-ew-resize touch-none outline-none"
-            style={{ "--split": `${state.split * 100}%` } as React.CSSProperties}
-            onPointerDown={(event) => {
-              event.stopPropagation();
-              if (event.button !== 0) return;
-              event.currentTarget.setPointerCapture(event.pointerId);
-              setSplitting(true);
-            }}
-            onPointerMove={(event) => {
-              const rect = viewport?.getBoundingClientRect();
-              if (splitting && rect) viewer.setSplit(splitAt(event.clientX, rect));
-            }}
-            onPointerUp={() => setSplitting(false)}
-            onPointerCancel={() => setSplitting(false)}
-            onDoubleClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowLeft") viewer.setSplit(state.split - SPLIT_STEP);
-              else if (event.key === "ArrowRight") viewer.setSplit(state.split + SPLIT_STEP);
-              else return;
-              event.preventDefault();
-            }}
-          >
-            <span className="bg-accent absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 shadow-sm" />
-            <span
-              className={`border-accent bg-surface absolute top-1/2 left-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 shadow-sm transition-transform group-focus-visible:scale-110 ${splitting ? "scale-110" : ""}`}
-            >
-              <span className="flex gap-0.5">
-                <span className="bg-border-emphasized h-3 w-0.5 rounded-full" />
-                <span className="bg-border-emphasized h-3 w-0.5 rounded-full" />
-              </span>
-            </span>
-          </div>
-        </>
-      ) : null}
     </div>
   );
 }
