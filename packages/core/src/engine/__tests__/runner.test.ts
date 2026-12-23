@@ -610,7 +610,7 @@ describe("items that pass through a node unchanged", () => {
       run: async (input) => {
         if (input.mode !== "all") throw new Error("all only");
         let seen = 0;
-        for await (const _item of input.items) seen += 1;
+        for await (const item of input.items) if (item) seen += 1;
         counts.push(seen);
         return [];
       },

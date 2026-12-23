@@ -79,7 +79,8 @@ async function setUp({
         })
       : undefined,
     kinds,
-    overlap: workers > 1 ? { limit: workers - 1, services: withLentEncodes } : undefined,
+    // One branch per worker: with every other worker encoding, this one encodes the next itself.
+    overlap: workers > 1 ? { limit: workers, services: withLentEncodes } : undefined,
   };
 }
 
