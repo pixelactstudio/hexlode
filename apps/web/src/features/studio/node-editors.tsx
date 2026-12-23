@@ -3,11 +3,9 @@ import { Button } from "@astryxdesign/core/Button";
 import { FileInput } from "@astryxdesign/core/FileInput";
 import { Grid } from "@astryxdesign/core/Grid";
 import { NumberInput } from "@astryxdesign/core/NumberInput";
-import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Slider } from "@astryxdesign/core/Slider";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
-import { Switch } from "@astryxdesign/core/Switch";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { type ReactNode, useState } from "react";
@@ -17,46 +15,20 @@ import { AspectFields, Field } from "#/features/quick-tools/settings-panels";
 import { FORMAT_OPTIONS } from "#/features/quick-tools/tool-ui";
 import type { CropToolSettings } from "#/features/quick-tools/tools";
 import { LOGO_ACCEPT, readLogo } from "#/features/studio/logo";
-import { ColourField, type EditorProps, MoreOptions, PositionField } from "#/features/studio/settings-fields";
+import {
+  Chips,
+  Choice,
+  ColourField,
+  type EditorProps,
+  Group,
+  MoreOptions,
+  PositionField,
+  Toggle,
+} from "#/features/studio/settings-fields";
 
 export type Editor = (props: EditorProps) => ReactNode;
 
 const formatLabel = (format: string) => FORMAT_OPTIONS.find((option) => option.value === format)?.label ?? format;
-
-/** A segmented choice with a visible label. */
-function Choice({
-  label,
-  value,
-  options,
-  onChange,
-  isDisabled,
-  disabledMessage,
-  hint,
-}: {
-  label: string;
-  value: unknown;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
-  isDisabled?: boolean;
-  disabledMessage?: string;
-  hint?: string;
-}) {
-  return (
-    <Field label={label} hint={hint}>
-      <SegmentedControl
-        label={label}
-        value={String(value)}
-        onChange={onChange}
-        isDisabled={isDisabled}
-        disabledMessage={disabledMessage}
-      >
-        {options.map((option) => (
-          <SegmentedControlItem key={option.value} value={option.value} label={option.label} />
-        ))}
-      </SegmentedControl>
-    </Field>
-  );
-}
 
 /** A percentage slider that shows its value. */
 function Percent({
@@ -151,7 +123,6 @@ export const AutoTrimEditor: Editor = ({ settings, onChange, isDisabled }) => (
       min={0}
       max={1000}
       isIntegerOnly
-      width={160}
       value={Number(settings.padding)}
       onChange={(padding) => onChange({ padding })}
       isDisabled={isDisabled}
@@ -168,38 +139,42 @@ export const PadEditor: Editor = ({ settings, onChange, isDisabled }) => {
         onChange={(value) => onChange(value as unknown as Record<string, unknown>)}
         isDisabled={isDisabled}
       />
-      <Choice
-        label="Fill"
-        value={settings.fill}
-        options={[
-          { value: "colour", label: "Colour" },
-          { value: "blur", label: "Blurred image" },
-        ]}
-        onChange={(fill) => onChange({ fill })}
-        isDisabled={isDisabled}
-      />
-      <ColourField
-        label="Colour"
-        value={String(settings.colour)}
-        onChange={(colour) => onChange({ colour })}
-        isDisabled={isDisabled || isBlur}
-        disabledMessage="The blurred image fills the space."
-      />
-      <PositionField
-        label="Place the image"
-        value={String(settings.position)}
-        onChange={(position) => onChange({ position })}
-        isDisabled={isDisabled}
-        hint="Photos are turned upright first."
-      />
-      <Percent
-        label="Margin"
-        description="Space on every side, in percent of the image's longer edge."
-        max={50}
-        value={settings.margin}
-        onChange={(margin) => onChange({ margin })}
-        isDisabled={isDisabled}
-      />
+      <Group title="Fill">
+        <Choice
+          label="With"
+          value={settings.fill}
+          options={[
+            { value: "colour", label: "Colour" },
+            { value: "blur", label: "Blurred image" },
+          ]}
+          onChange={(fill) => onChange({ fill })}
+          isDisabled={isDisabled}
+        />
+        <ColourField
+          label="Colour"
+          value={String(settings.colour)}
+          onChange={(colour) => onChange({ colour })}
+          isDisabled={isDisabled || isBlur}
+          disabledMessage="The blurred image fills the space."
+        />
+      </Group>
+      <Group title="Placement">
+        <PositionField
+          label="Place the image"
+          value={String(settings.position)}
+          onChange={(position) => onChange({ position })}
+          isDisabled={isDisabled}
+          hint="Photos are turned upright first."
+        />
+        <Percent
+          label="Margin"
+          description="Space on every side, in percent of the image's longer edge."
+          max={50}
+          value={settings.margin}
+          onChange={(margin) => onChange({ margin })}
+          isDisabled={isDisabled}
+        />
+      </Group>
     </VStack>
   );
 };
@@ -233,7 +208,7 @@ export const PixelArtEditor: Editor = ({ settings, onChange, isDisabled }) => (
 
 export const SplitEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
-    <HStack gap={2}>
+    <Grid columns={2} gap={2}>
       {(["columns", "rows"] as const).map((key) => (
         <NumberInput
           key={key}
@@ -241,13 +216,13 @@ export const SplitEditor: Editor = ({ settings, onChange, isDisabled }) => (
           min={1}
           max={20}
           isIntegerOnly
-          width={120}
+          width="100%"
           value={Number(settings[key])}
           onChange={(value) => onChange({ [key]: value })}
           isDisabled={isDisabled}
         />
       ))}
-    </HStack>
+    </Grid>
     <Text type="supporting">Tiles are numbered left to right, top to bottom. Photos are turned upright first.</Text>
   </VStack>
 );
@@ -309,16 +284,18 @@ export const FiltersEditor: Editor = ({ settings, onChange, isDisabled }) => {
         onChange={(strength) => onChange({ strength })}
         isDisabled={isDisabled}
       />
-      {(["shadows", "highlights"] as const).map((key) => (
-        <ColourField
-          key={key}
-          label={key === "shadows" ? "Shadows" : "Highlights"}
-          value={String(settings[key])}
-          onChange={(value) => onChange({ [key]: value })}
-          isDisabled={isDisabled || !isDuotone}
-          disabledMessage="Only duotone uses these colours."
-        />
-      ))}
+      <Grid columns={2} gap={2}>
+        {(["shadows", "highlights"] as const).map((key) => (
+          <ColourField
+            key={key}
+            label={key === "shadows" ? "Shadows" : "Highlights"}
+            value={String(settings[key])}
+            onChange={(value) => onChange({ [key]: value })}
+            isDisabled={isDisabled || !isDuotone}
+            disabledMessage="Only duotone uses these colours."
+          />
+        ))}
+      </Grid>
     </VStack>
   );
 };
@@ -353,7 +330,6 @@ export const SharpenBlurEditor: Editor = ({ settings, onChange, isDisabled }) =>
         min={0.5}
         max={100}
         step={0.5}
-        width={160}
         value={Number(settings.radius)}
         onChange={(radius) => onChange({ radius })}
         isDisabled={isDisabled}
@@ -366,32 +342,35 @@ export const SharpenBlurEditor: Editor = ({ settings, onChange, isDisabled }) =>
         isDisabled={isDisabled || isBlur}
         disabledMessage="Blur has no amount; change the radius."
       />
-      <Choice
-        label="Apply to"
-        value={settings.region}
-        options={[
-          { value: "whole", label: "Whole image" },
-          { value: "area", label: "An area" },
-        ]}
-        onChange={(region) => onChange({ region })}
-        isDisabled={isDisabled}
-        hint="The area is in percent of the upright image."
-      />
-      <Grid columns={2} gap={2}>
-        {AREA_FIELDS.map(({ key, label }) => (
-          <NumberInput
-            key={key}
-            label={label}
-            units="%"
-            min={0}
-            max={100}
-            value={area[key]}
-            onChange={(value) => onChange({ area: { ...area, [key]: value } })}
-            isDisabled={isDisabled || isWhole}
-            disabledMessage="Choose An area to set it."
-          />
-        ))}
-      </Grid>
+      <Group title="Area">
+        <Choice
+          label="Apply to"
+          value={settings.region}
+          options={[
+            { value: "whole", label: "Whole image" },
+            { value: "area", label: "An area" },
+          ]}
+          onChange={(region) => onChange({ region })}
+          isDisabled={isDisabled}
+          hint="The area is in percent of the upright image."
+        />
+        <Grid columns={2} gap={2}>
+          {AREA_FIELDS.map(({ key, label }) => (
+            <NumberInput
+              key={key}
+              label={label}
+              units="%"
+              min={0}
+              max={100}
+              width="100%"
+              value={area[key]}
+              onChange={(value) => onChange({ area: { ...area, [key]: value } })}
+              isDisabled={isDisabled || isWhole}
+              disabledMessage="Choose An area to set it."
+            />
+          ))}
+        </Grid>
+      </Group>
     </VStack>
   );
 };
@@ -418,40 +397,44 @@ export const TextWatermarkEditor: Editor = ({ settings, onChange, isDisabled }) 
         onChange={(text) => onChange({ text })}
         isDisabled={isDisabled}
       />
-      <Percent
-        label="Size"
-        description="Font size in percent of the image's shorter edge."
-        min={1}
-        max={50}
-        value={settings.size}
-        onChange={(size) => onChange({ size })}
-        isDisabled={isDisabled}
-      />
-      <Percent
-        label="Opacity"
-        value={settings.opacity}
-        onChange={(opacity) => onChange({ opacity })}
-        isDisabled={isDisabled}
-      />
-      <ColourField
-        label="Colour"
-        value={String(settings.colour)}
-        onChange={(colour) => onChange({ colour })}
-        isDisabled={isDisabled}
-      />
-      <Switch
-        label="Repeat across the image"
-        value={isTile}
-        onChange={(tile) => onChange({ tile })}
-        isDisabled={isDisabled}
-      />
-      <PositionField
-        label="Position"
-        value={String(settings.position)}
-        onChange={(position) => onChange({ position })}
-        isDisabled={isDisabled || isTile}
-        hint={isTile ? "Repeated text covers the whole image." : undefined}
-      />
+      <Group title="Look">
+        <Percent
+          label="Size"
+          description="Font size in percent of the image's shorter edge."
+          min={1}
+          max={50}
+          value={settings.size}
+          onChange={(size) => onChange({ size })}
+          isDisabled={isDisabled}
+        />
+        <Percent
+          label="Opacity"
+          value={settings.opacity}
+          onChange={(opacity) => onChange({ opacity })}
+          isDisabled={isDisabled}
+        />
+        <ColourField
+          label="Colour"
+          value={String(settings.colour)}
+          onChange={(colour) => onChange({ colour })}
+          isDisabled={isDisabled}
+        />
+      </Group>
+      <Group title="Placement">
+        <Toggle
+          label="Repeat across the image"
+          value={isTile}
+          onChange={(tile) => onChange({ tile })}
+          isDisabled={isDisabled}
+        />
+        <PositionField
+          label="Position"
+          value={String(settings.position)}
+          onChange={(position) => onChange({ position })}
+          isDisabled={isDisabled || isTile}
+          hint={isTile ? "Repeated text covers the whole image." : undefined}
+        />
+      </Group>
       <MoreOptions>
         <Selector
           label="Font"
@@ -464,7 +447,7 @@ export const TextWatermarkEditor: Editor = ({ settings, onChange, isDisabled }) 
           ]}
           isDisabled={isDisabled}
         />
-        <Switch
+        <Toggle
           label="Bold"
           value={settings.bold === true}
           onChange={(bold) => onChange({ bold })}
@@ -501,19 +484,21 @@ function LogoField({ settings, onChange, isDisabled }: EditorProps) {
   const [isLoading, setLoading] = useState(false);
   if (logo) {
     return (
-      <Field label="Logo">
-        <HStack gap={2} vAlign="center" wrap="wrap">
-          <Text type="body" maxLines={1}>
-            {`${logo.name} · ${logo.width} × ${logo.height}`}
-          </Text>
-          <Button
-            label="Remove"
-            size="sm"
-            variant="ghost"
-            onClick={() => onChange({ logo: null })}
-            isDisabled={isDisabled}
-          />
-        </HStack>
+      <Field label="Logo" isFullWidth>
+        <span className="border-border block rounded-lg border py-1 pr-1 pl-3">
+          <HStack gap={2} vAlign="center" hAlign="between">
+            <Text type="body" maxLines={1}>
+              {`${logo.name} · ${logo.width} × ${logo.height}`}
+            </Text>
+            <Button
+              label="Remove"
+              size="sm"
+              variant="ghost"
+              onClick={() => onChange({ logo: null })}
+              isDisabled={isDisabled}
+            />
+          </HStack>
+        </span>
       </Field>
     );
   }
@@ -602,52 +587,54 @@ export const BorderEditor: Editor = ({ settings, onChange, isDisabled }) => {
             : "Percent of each image’s shorter edge, so mixed sizes look alike."
         }
       />
-      <NumberInput
-        label="Border"
-        units={units}
-        min={0}
-        max={1000}
-        width={160}
-        value={Number(settings.border)}
-        onChange={(border) => onChange({ border })}
-        isDisabled={isDisabled}
-      />
-      <ColourField
-        label="Border colour"
-        value={String(settings.borderColour)}
-        onChange={(borderColour) => onChange({ borderColour })}
-        isDisabled={isDisabled || Number(settings.border) === 0}
-        disabledMessage="Set a border width first."
-      />
-      <NumberInput
-        label="Corner radius"
-        units={units}
-        min={0}
-        max={1000}
-        width={160}
-        value={Number(settings.radius)}
-        onChange={(radius) => onChange({ radius })}
-        isDisabled={isDisabled}
-      />
-      <Choice
-        label="Outside the corners"
-        value={settings.corners}
-        options={[
-          { value: "transparent", label: "Transparent" },
-          { value: "colour", label: "Colour" },
-        ]}
-        onChange={(corners) => onChange({ corners })}
-        isDisabled={isDisabled || Number(settings.radius) === 0}
-        disabledMessage="Set a corner radius first."
-        hint="Transparency needs PNG, WebP, AVIF or JPEG XL; JPEG shows the colour underneath."
-      />
-      <ColourField
-        label="Corner colour"
-        value={String(settings.cornerColour)}
-        onChange={(cornerColour) => onChange({ cornerColour })}
-        isDisabled={isDisabled || settings.corners !== "colour" || Number(settings.radius) === 0}
-        disabledMessage="Choose Colour outside the corners."
-      />
+      <Group title="Frame">
+        <NumberInput
+          label="Width"
+          units={units}
+          min={0}
+          max={1000}
+          value={Number(settings.border)}
+          onChange={(border) => onChange({ border })}
+          isDisabled={isDisabled}
+        />
+        <ColourField
+          label="Colour"
+          value={String(settings.borderColour)}
+          onChange={(borderColour) => onChange({ borderColour })}
+          isDisabled={isDisabled || Number(settings.border) === 0}
+          disabledMessage="Set a border width first."
+        />
+      </Group>
+      <Group title="Corners">
+        <NumberInput
+          label="Radius"
+          units={units}
+          min={0}
+          max={1000}
+          value={Number(settings.radius)}
+          onChange={(radius) => onChange({ radius })}
+          isDisabled={isDisabled}
+        />
+        <Choice
+          label="Outside the corners"
+          value={settings.corners}
+          options={[
+            { value: "transparent", label: "Transparent" },
+            { value: "colour", label: "Colour" },
+          ]}
+          onChange={(corners) => onChange({ corners })}
+          isDisabled={isDisabled || Number(settings.radius) === 0}
+          disabledMessage="Set a corner radius first."
+          hint="Transparency needs PNG, WebP, AVIF or JPEG XL; JPEG shows the colour underneath."
+        />
+        <ColourField
+          label="Corner colour"
+          value={String(settings.cornerColour)}
+          onChange={(cornerColour) => onChange({ cornerColour })}
+          isDisabled={isDisabled || settings.corners !== "colour" || Number(settings.radius) === 0}
+          disabledMessage="Choose Colour outside the corners."
+        />
+      </Group>
     </VStack>
   );
 };
@@ -675,26 +662,17 @@ export const SetCopyrightEditor: Editor = ({ settings, onChange, isDisabled }) =
 );
 
 export const BestFormatEditor: Editor = ({ settings, onChange, isDisabled }) => {
-  const formats = settings.formats as string[];
+  const formats = settings.formats as (typeof CANDIDATE_FORMATS)[number][];
   return (
     <VStack gap={4}>
-      <Field label="Try" hint="Each format is encoded once; the smallest file is kept.">
-        <HStack gap={2} wrap="wrap">
-          {CANDIDATE_FORMATS.map((format) => (
-            <Switch
-              key={format}
-              size="sm"
-              label={formatLabel(format)}
-              value={formats.includes(format)}
-              onChange={(on) => {
-                const next = on ? [...formats, format] : formats.filter((entry) => entry !== format);
-                if (next.length > 0) onChange({ formats: next });
-              }}
-              isDisabled={isDisabled}
-            />
-          ))}
-        </HStack>
-      </Field>
+      <Chips
+        label="Try"
+        hint="Each format is encoded once; the smallest file is kept."
+        options={CANDIDATE_FORMATS.map((format) => ({ value: format, label: formatLabel(format) }))}
+        selected={formats}
+        onChange={(next) => onChange({ formats: next })}
+        isDisabled={isDisabled}
+      />
       <Slider
         label="Quality"
         description="For the lossy formats. PNG is always lossless."
@@ -705,7 +683,7 @@ export const BestFormatEditor: Editor = ({ settings, onChange, isDisabled }) => 
         onChange={(quality: number) => onChange({ quality })}
         isDisabled={isDisabled}
       />
-      <Switch
+      <Toggle
         label="Keep the original when nothing is smaller"
         value={settings.keepOriginal === true}
         onChange={(keepOriginal) => onChange({ keepOriginal })}
@@ -783,20 +761,22 @@ export const ResponsiveSetEditor: Editor = (props) => {
         isDisabled={isDisabled || settings.format === "png"}
         disabledMessage="PNG is lossless."
       />
-      <TextInput
-        label="Sizes"
-        description="How wide the image shows, for the sizes attribute."
-        value={String(settings.sizes)}
-        onChange={(sizes) => onChange({ sizes })}
-        isDisabled={isDisabled}
-      />
-      <TextInput
-        label="Path"
-        description="Put before each file name in the snippet, such as /images/."
-        value={String(settings.path)}
-        onChange={(path) => onChange({ path })}
-        isDisabled={isDisabled}
-      />
+      <Group title="Snippet">
+        <TextInput
+          label="Sizes"
+          description="How wide the image shows, for the sizes attribute."
+          value={String(settings.sizes)}
+          onChange={(sizes) => onChange({ sizes })}
+          isDisabled={isDisabled}
+        />
+        <TextInput
+          label="Path"
+          description="Put before each file name in the snippet, such as /images/."
+          value={String(settings.path)}
+          onChange={(path) => onChange({ path })}
+          isDisabled={isDisabled}
+        />
+      </Group>
     </VStack>
   );
 };
@@ -825,8 +805,8 @@ export const FaviconEditor: Editor = ({ settings, onChange, isDisabled }) => (
       value={String(settings.background)}
       onChange={(background) => onChange({ background })}
       isDisabled={isDisabled}
+      hint="Fills the Apple and maskable icons, which cannot be transparent."
     />
-    <Text type="supporting">The background fills the Apple and maskable icons, which cannot be transparent.</Text>
     <MoreOptions>
       <TextInput
         label="App name"
@@ -882,7 +862,7 @@ export const PlaceholderEditor: Editor = ({ settings, onChange, isDisabled }) =>
         isDisabled={isDisabled || isBlurhash}
         disabledMessage="BlurHash sets its detail with components."
       />
-      <HStack gap={2}>
+      <Grid columns={2} gap={2}>
         {(["componentsX", "componentsY"] as const).map((key) => (
           <NumberInput
             key={key}
@@ -890,14 +870,14 @@ export const PlaceholderEditor: Editor = ({ settings, onChange, isDisabled }) =>
             min={1}
             max={9}
             isIntegerOnly
-            width={120}
+            width="100%"
             value={Number(settings[key])}
             onChange={(value) => onChange({ [key]: value })}
             isDisabled={isDisabled || !isBlurhash}
             disabledMessage="Only BlurHash has components."
           />
         ))}
-      </HStack>
+      </Grid>
     </VStack>
   );
 };
@@ -928,13 +908,13 @@ export const PaletteEditor: Editor = ({ settings, onChange, isDisabled }) => (
 
 export const ContactSheetEditor: Editor = ({ settings, onChange, isDisabled }) => (
   <VStack gap={4}>
-    <HStack gap={2} wrap="wrap">
+    <Grid columns={2} gap={2}>
       <NumberInput
         label="Columns"
         min={1}
         max={20}
         isIntegerOnly
-        width={120}
+        width="100%"
         value={Number(settings.columns)}
         onChange={(columns) => onChange({ columns })}
         isDisabled={isDisabled}
@@ -945,12 +925,12 @@ export const ContactSheetEditor: Editor = ({ settings, onChange, isDisabled }) =
         min={16}
         max={1024}
         isIntegerOnly
-        width={140}
+        width="100%"
         value={Number(settings.cell)}
         onChange={(cell) => onChange({ cell })}
         isDisabled={isDisabled}
       />
-    </HStack>
+    </Grid>
     <Choice
       label="Images"
       value={settings.fit}
@@ -961,28 +941,30 @@ export const ContactSheetEditor: Editor = ({ settings, onChange, isDisabled }) =
       onChange={(fit) => onChange({ fit })}
       isDisabled={isDisabled}
     />
-    <Switch
+    <Toggle
       label="File names under the images"
       value={settings.labels === true}
       onChange={(labels) => onChange({ labels })}
       isDisabled={isDisabled}
     />
-    <Selector
-      label="Format"
-      value={String(settings.format)}
-      onChange={(format) => onChange({ format })}
-      options={["jpeg", "png", "webp"].map((format) => ({
-        value: format,
-        label: formatLabel(format),
-      }))}
-      isDisabled={isDisabled}
-    />
-    <TextInput
-      label="Name"
-      value={String(settings.name)}
-      onChange={(name) => onChange({ name })}
-      isDisabled={isDisabled}
-    />
+    <Group title="File">
+      <Selector
+        label="Format"
+        value={String(settings.format)}
+        onChange={(format) => onChange({ format })}
+        options={["jpeg", "png", "webp"].map((format) => ({
+          value: format,
+          label: formatLabel(format),
+        }))}
+        isDisabled={isDisabled}
+      />
+      <TextInput
+        label="Name"
+        value={String(settings.name)}
+        onChange={(name) => onChange({ name })}
+        isDisabled={isDisabled}
+      />
+    </Group>
     <MoreOptions>
       <NumberInput
         label="Gap"
@@ -990,7 +972,6 @@ export const ContactSheetEditor: Editor = ({ settings, onChange, isDisabled }) =
         min={0}
         max={200}
         isIntegerOnly
-        width={140}
         value={Number(settings.gap)}
         onChange={(gap) => onChange({ gap })}
         isDisabled={isDisabled}
@@ -1007,7 +988,6 @@ export const ContactSheetEditor: Editor = ({ settings, onChange, isDisabled }) =
         min={0}
         max={1000}
         isIntegerOnly
-        width={140}
         value={Number(settings.rows)}
         onChange={(rows) => onChange({ rows })}
         isDisabled={isDisabled}
@@ -1021,40 +1001,41 @@ export const ImagesToPdfEditor: Editor = ({ settings, onChange, isDisabled }) =>
   const isImageSize = settings.pageSize === "image";
   return (
     <VStack gap={4}>
-      <Selector
-        label="Page size"
-        value={String(settings.pageSize)}
-        onChange={(pageSize) => onChange({ pageSize })}
-        options={[
-          { value: "a4", label: "A4" },
-          { value: "letter", label: "Letter" },
-          { value: "image", label: "The size of each image" },
-        ]}
-        isDisabled={isDisabled}
-      />
-      <Choice
-        label="Orientation"
-        value={settings.orientation}
-        options={[
-          { value: "auto", label: "Auto" },
-          { value: "portrait", label: "Portrait" },
-          { value: "landscape", label: "Landscape" },
-        ]}
-        onChange={(orientation) => onChange({ orientation })}
-        isDisabled={isDisabled || isImageSize}
-        disabledMessage="Pages take each image's shape."
-        hint="Auto turns pages sideways for wide images."
-      />
-      <NumberInput
-        label="Margin"
-        units="mm"
-        min={0}
-        max={50}
-        width={140}
-        value={Number(settings.margin)}
-        onChange={(margin) => onChange({ margin })}
-        isDisabled={isDisabled}
-      />
+      <Group title="Page">
+        <Selector
+          label="Size"
+          value={String(settings.pageSize)}
+          onChange={(pageSize) => onChange({ pageSize })}
+          options={[
+            { value: "a4", label: "A4" },
+            { value: "letter", label: "Letter" },
+            { value: "image", label: "The size of each image" },
+          ]}
+          isDisabled={isDisabled}
+        />
+        <Choice
+          label="Orientation"
+          value={settings.orientation}
+          options={[
+            { value: "auto", label: "Auto" },
+            { value: "portrait", label: "Portrait" },
+            { value: "landscape", label: "Landscape" },
+          ]}
+          onChange={(orientation) => onChange({ orientation })}
+          isDisabled={isDisabled || isImageSize}
+          disabledMessage="Pages take each image's shape."
+          hint="Auto turns pages sideways for wide images."
+        />
+        <NumberInput
+          label="Margin"
+          units="mm"
+          min={0}
+          max={50}
+          value={Number(settings.margin)}
+          onChange={(margin) => onChange({ margin })}
+          isDisabled={isDisabled}
+        />
+      </Group>
       <Choice
         label="Images"
         value={settings.compression}

@@ -16,23 +16,19 @@ import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { useToast } from "@astryxdesign/core/Toast";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactFlowInstance, ReactFlowProvider, useReactFlow } from "@xyflow/react";
-import { CircleHelp, Link2, Redo2, Save, Settings, Undo2 } from "lucide-react";
+import { CircleHelp, Download, LayoutTemplate, Link2, Redo2, Save, Settings, Undo2 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { FolderTarget } from "@hexlode/host-browser";
 import { pickOutputFolder } from "#/features/image-input/folder";
 import { productRegistry } from "@hexlode/core/nodes";
-import { useSharePipeline } from "#/features/pipeline-tools/use-share-pipeline";
+import { downloadPipelineFile, useSharePipeline } from "#/features/pipeline-tools/use-share-pipeline";
 import { draftStore, type RecoverableDraft } from "#/features/pipelines/draft";
-import {
-  exportPipelineFile,
-  importPipelineFile,
-  type NamedPipeline,
-  PipelineFileError,
-  pipelineFileName,
-  validatePipeline,
-} from "@hexlode/format";
+import { importPipelineFile, type NamedPipeline, PipelineFileError } from "@hexlode/format";
+import { openingAt } from "#/features/pipelines/opening";
 import { pipelineStore } from "#/features/pipelines/storage";
+import { NEW_PIPELINE } from "#/features/pipelines/templates";
 import type { SavedPipeline } from "#/features/pipelines/types";
 import { QUICK_TOOL_GROUPS } from "#/features/quick-tools/tool-ui";
 import { QUICK_TOOL_DEFINITIONS } from "#/features/quick-tools/tools";
@@ -41,9 +37,14 @@ import { useController, useImageTray, useRunState } from "#/features/runs/use-ru
 import {
   DRAFT_SAVE_DELAY_MS,
   FIT_VIEW,
+  GRID_STEP,
+  INSERT_GAP,
   INSPECTOR_WIDTH,
+  LAYOUT_NODE_HEIGHT,
   LIBRARY_RAIL_WIDTH,
   LIBRARY_WIDTH,
+  PANEL_FADE_SECONDS,
+  PANEL_SPRING,
   STUDIO_MIN_WIDTH,
 } from "#/features/studio/constants";
 import { isForSomethingElse } from "#/features/studio/keyboard";
@@ -65,7 +66,6 @@ import { pipelineShape } from "#/features/usage/pipeline-shape";
 import { track } from "#/features/usage/usage";
 import { usePageView } from "#/features/usage/use-page-view";
 import { useHydrated } from "#/lib/browser-value";
-import { downloadBlob } from "#/lib/download";
 
 const registry = productRegistry;
 const NO_PIPELINES: never[] = [];
@@ -116,31 +116,13 @@ function viewCentre(flow: Pick<ReactFlowInstance, "getViewport">, nodeCount: num
     : { x: offset, y: offset };
 }
 
-/** Whether the Studio can open a pipeline: every node in it is known and its connections fit. */
-function usable(pipeline: Parameters<typeof validatePipeline>[0]) {
-  try {
-    validatePipeline(pipeline);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** The saved pipeline or the draft to open, or null to offer the templates. */
-function initialPipeline(savedPipelineId: string | undefined) {
-  const draft = draftStore().read();
-  const saved = savedPipelineId ? pipelineStore().get(savedPipelineId) : undefined;
-  if (saved) {
-    if (draft?.savedId === saved.id && usable(draft.pipeline)) {
-      const changed = JSON.stringify(draft.pipeline) !== JSON.stringify(saved.pipeline);
-      return { named: draft, savedId: saved.id, dirty: changed || draft.name !== saved.name };
-    }
-    return { named: saved, savedId: saved.id, dirty: false };
-  }
-  if (!savedPipelineId && draft && draft.savedId === null && usable(draft.pipeline)) {
-    return { named: draft, savedId: null, dirty: draft.dirty ?? true };
-  }
-  return null;
+/** What the Studio shows at an address, from this browser's drafts and saved pipelines. */
+function openingFor(savedPipelineId: string | undefined, store: StudioSession["store"]) {
+  return openingAt(savedPipelineId, {
+    drafts: draftStore(),
+    pipelines: pipelineStore(),
+    hasPipeline: store.getState().pipeline.nodes.length > 0,
+  });
 }
 
 /**
@@ -176,23 +158,27 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
   const [nodeRequest, setNodeRequest] = useState<AddNodeRequest | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [libraryCollapsed, setLibraryCollapsed] = useState(false);
+  const spring = useReducedMotion() ? { duration: 0 } : PANEL_SPRING;
 
-  // An address with nothing to open offers the templates, and any unsaved changes from another
-  // tab. The effect below opens what there is.
+  // An address with nothing to open may offer the templates, and any unsaved changes from another
+  // tab. The effect below puts the pipeline on the canvas.
   const [addressSeen, setAddressSeen] = useState<{ id: string | undefined } | null>(null);
   if (addressSeen === null || addressSeen.id !== savedPipelineId) {
     setAddressSeen({ id: savedPipelineId });
-    if (!keepsPipeline(store, savedPipelineId) && !initialPipeline(savedPipelineId)) {
-      setRecovery(draftStore().recoverable());
-      setDialog("templates");
+    if (!keepsPipeline(store, savedPipelineId)) {
+      const { offerTemplates, recovery: found } = openingFor(savedPipelineId, store);
+      if (offerTemplates) {
+        setRecovery(found);
+        setDialog("templates");
+      }
     }
   }
 
   useEffect(() => {
     if (keepsPipeline(store, savedPipelineId)) return;
-    const initial = initialPipeline(savedPipelineId);
-    if (initial) {
-      store.load(initial.named, initial.savedId, { dirty: initial.dirty });
+    const { load } = openingFor(savedPipelineId, store);
+    if (load) {
+      store.load(load, load.savedId, { dirty: load.dirty });
       requestAnimationFrame(() => void flow.fitView(FIT_VIEW));
     }
     session.refresh();
@@ -205,7 +191,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
     const write = () => {
       timer = undefined;
       const { savedId, dirty } = store.getState();
-      draftStore().write({ ...store.named(), savedId, dirty });
+      draftStore().keep({ ...store.named(), savedId, dirty });
     };
     const flush = () => {
       if (timer === undefined) return;
@@ -238,7 +224,14 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
       }
       return;
     }
-    const id = store.addNode(type, position);
+    // An Output added from the canvas hint keeps its place; a pick from the library may join the chain.
+    const id = request
+      ? store.addNode(type, position)
+      : store.addFromLibrary(type, position, {
+          defaultSize: { width: NODE_WIDTH, height: LAYOUT_NODE_HEIGHT },
+          gap: INSERT_GAP,
+          grid: GRID_STEP,
+        });
     if (id) track("node_added", { nodeType: type, method });
   };
 
@@ -310,6 +303,10 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
 
   const hasResults = !run.running && Object.keys(run.stats.deliveries).length > 0;
   const showsResults = hasResults && resultsOpen && !viewerOpen;
+  // A change to the pipeline drops the results, and the Viewer they folded comes back.
+  useEffect(() => {
+    if (!hasResults && !run.running) session.viewer.unfold();
+  }, [hasResults, run.running, session]);
   const selected = studio.pipeline.nodes.find((node) => node.id === studio.selectedNodeId);
   const hasFiles = studio.pipeline.nodes.some((node) => node.type === "files");
   // Drop cannot run every pipeline; the menu says why instead of copying a snippet that fails.
@@ -378,15 +375,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
     if (savedPipelineId !== result.id) void navigate({ to: "/studio", search: { pipeline: result.id }, replace: true });
   };
 
-  const exportFile = () => {
-    const text = exportPipelineFile(store.named());
-    downloadBlob(new Blob([text], { type: "application/json" }), pipelineFileName(studio.name));
-    track("pipeline_file", {
-      action: "export",
-      result: "ok",
-      nodeCount: studio.pipeline.nodes.length,
-    });
-  };
+  const downloadFile = () => downloadPipelineFile(store.named());
 
   const importFile = async (file: File) => {
     try {
@@ -419,16 +408,24 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
             items={[
               { label: "New pipeline…", onClick: startNew },
               { label: "Open saved pipeline…", onClick: () => setDialog("open") },
-              { label: "Save pipeline…", onClick: () => setDialog("save") },
+              { label: "Save in this browser…", onClick: () => setDialog("save") },
               { type: "divider" },
               { label: "Import .hexlode file…", onClick: () => importInput.current?.click() },
-              { label: "Export .hexlode file", onClick: exportFile },
+              { label: "Download .hexlode file", onClick: downloadFile },
               { type: "divider" },
               { label: "Autopilot…", onClick: () => void navigate({ to: "/autopilot" }) },
             ]}
           />
           <PipelineName name={studio.name} onRename={(name) => store.rename(name)} />
           {studio.dirty ? <StatusDot variant="warning" label="Unsaved changes" tooltip="Unsaved changes" /> : null}
+          <Button
+            label="Templates"
+            size="sm"
+            variant="ghost"
+            icon={<Icon icon={LayoutTemplate} size="sm" />}
+            tooltip="Start from a template"
+            onClick={startNew}
+          />
         </HStack>
         <HStack gap={1} vAlign="center">
           <IconButton
@@ -476,13 +473,20 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
             onClick={() => setDialog("settings")}
           />
           <Divider orientation="vertical" />
-          <Button
-            label="Save"
-            size="sm"
-            variant="ghost"
-            icon={<Icon icon={Save} size="sm" />}
-            tooltip={studio.dirty || !studio.savedId ? "Save in this browser" : "Saved in this browser"}
-            onClick={() => setDialog("save")}
+          <DropdownMenu
+            button={{
+              label: "Save",
+              size: "sm",
+              variant: "ghost",
+              icon: <Icon icon={Save} size="sm" />,
+              tooltip: studio.dirty || !studio.savedId ? "Save or download" : "Saved in this browser",
+            }}
+            menuWidth={240}
+            placement="below"
+            items={[
+              { label: "Save in this browser", icon: Save, onClick: () => setDialog("save") },
+              { label: "Download .hexlode file", icon: Download, onClick: downloadFile },
+            ]}
           />
           <DropdownMenu
             button={{ label: "Share", size: "sm", variant: "secondary", icon: <Icon icon={Link2} size="sm" /> }}
@@ -490,6 +494,8 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
             placement="below"
             items={[
               { label: "Copy pipeline link", onClick: () => void share(store.named()) },
+              { label: "Download .hexlode file", onClick: downloadFile },
+              { type: "divider" },
               { label: "Share as a tool", onClick: shareAsTool },
               { label: "Tool page…", onClick: () => setDialog("tool") },
               ...(studio.savedId
@@ -521,46 +527,69 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
         height="fill"
         header={header}
         start={
-          <LayoutPanel
-            width={libraryCollapsed ? LIBRARY_RAIL_WIDTH : LIBRARY_WIDTH}
-            hasDivider
-            padding={libraryCollapsed ? 2 : 3}
-            label="Nodes"
+          <motion.div
+            className="flex shrink-0"
+            initial={false}
+            animate={{ width: libraryCollapsed ? LIBRARY_RAIL_WIDTH : LIBRARY_WIDTH }}
+            transition={spring}
           >
-            <NodeLibrary
-              registry={registry}
-              onAdd={addNode}
-              hasFiles={hasFiles}
-              isCollapsed={libraryCollapsed}
-              onCollapsedChange={setLibraryCollapsed}
-            />
-          </LayoutPanel>
+            <LayoutPanel width="100%" hasDivider padding={0} isScrollable={false} label="Nodes">
+              <NodeLibrary
+                registry={registry}
+                onAdd={addNode}
+                hasFiles={hasFiles}
+                isCollapsed={libraryCollapsed}
+                onCollapsedChange={setLibraryCollapsed}
+              />
+            </LayoutPanel>
+          </motion.div>
         }
         end={
-          selected ? (
-            <LayoutPanel width={INSPECTOR_WIDTH} hasDivider padding={0} label="Inspector">
-              <VStack gap={0}>
-                {run.error || previews.error ? (
-                  <VStack gap={2} padding={4}>
-                    {run.error ? <Banner status="error" title="The run stopped" description={run.error} /> : null}
-                    {previews.error ? (
-                      <Banner status="warning" title="Preview unavailable" description={previews.error} />
+          // While it slides out, the panel keeps showing the node it had.
+          <AnimatePresence initial={false}>
+            {selected ? (
+              <motion.div
+                key="inspector"
+                className="flex shrink-0 overflow-hidden"
+                initial={{ width: 0, opacity: 0 }}
+                animate={{ width: INSPECTOR_WIDTH, opacity: 1 }}
+                exit={{ width: 0, opacity: 0 }}
+                transition={spring}
+              >
+                <LayoutPanel width={INSPECTOR_WIDTH} hasDivider padding={0} isScrollable={false} label="Inspector">
+                  <span className="flex h-full flex-col">
+                    {run.error || previews.error ? (
+                      <span className="block shrink-0">
+                        <VStack gap={2} padding={4}>
+                          {run.error ? <Banner status="error" title="The run stopped" description={run.error} /> : null}
+                          {previews.error ? (
+                            <Banner status="warning" title="Preview unavailable" description={previews.error} />
+                          ) : null}
+                        </VStack>
+                      </span>
                     ) : null}
-                  </VStack>
-                ) : null}
-                <NodeInspector
-                  key={selected.id}
-                  session={session}
-                  registry={registry}
-                  node={selected}
-                  run={run}
-                  previews={previews}
-                  tool={studio.tool}
-                  onClose={() => store.select(null)}
-                />
-              </VStack>
-            </LayoutPanel>
-          ) : undefined
+                    <motion.div
+                      key={selected.id}
+                      className="min-h-0 flex-1"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: PANEL_FADE_SECONDS }}
+                    >
+                      <NodeInspector
+                        session={session}
+                        registry={registry}
+                        node={selected}
+                        run={run}
+                        previews={previews}
+                        tool={studio.tool}
+                        onClose={() => store.select(null)}
+                      />
+                    </motion.div>
+                  </span>
+                </LayoutPanel>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         }
         content={
           <LayoutContent padding={0} isScrollable={false} label="Canvas">
@@ -589,7 +618,8 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
                 isOpen={showsResults}
                 onOpenChange={(open) => {
                   setResultsOpen(open);
-                  if (open) session.viewer.setOpen(false);
+                  if (open) session.viewer.fold();
+                  else session.viewer.unfold();
                 }}
               />
               {/* Results take the strip's room: with both, a laptop has little canvas left. */}
@@ -628,10 +658,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
         onOpenSaved={() => setDialog("open")}
         onChoose={(template) => {
           openInTab(
-            {
-              name: template.id === "blank" ? "Untitled pipeline" : template.name,
-              pipeline: template.pipeline,
-            },
+            template.id === "blank" ? NEW_PIPELINE : { name: template.name, pipeline: template.pipeline },
             null,
           );
           track("template_chosen", { template: template.id });

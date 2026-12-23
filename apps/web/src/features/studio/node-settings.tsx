@@ -1,11 +1,11 @@
 import { Button } from "@astryxdesign/core/Button";
+import { Grid } from "@astryxdesign/core/Grid";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { NumberInput } from "@astryxdesign/core/NumberInput";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Slider } from "@astryxdesign/core/Slider";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
-import { Switch } from "@astryxdesign/core/Switch";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Trash2 } from "lucide-react";
@@ -13,10 +13,10 @@ import { Trash2 } from "lucide-react";
 import type { AnyNodeDefinition } from "@hexlode/core/engine";
 import { type FilterRule, type ImageFormat, RENAME_TOKENS } from "@hexlode/format";
 import { canPickFolder } from "#/features/image-input/folder";
-import { Field, SettingsPanel } from "#/features/quick-tools/settings-panels";
+import { SettingsPanel } from "#/features/quick-tools/settings-panels";
 import { FORMAT_OPTIONS } from "#/features/quick-tools/tool-ui";
 import { LATER_EDITORS } from "#/features/studio/later-editors";
-import { type EditorProps, MoreOptions, type Settings } from "#/features/studio/settings-fields";
+import { Chips, Choice, type EditorProps, MoreOptions, type Settings, Toggle } from "#/features/studio/settings-fields";
 
 function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {
   const format = settings.format as string;
@@ -34,7 +34,7 @@ function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {
     />
   );
   const lossless = (
-    <Switch
+    <Toggle
       label="Lossless"
       value={options.lossless === true}
       onChange={(value) => setOption("lossless", value)}
@@ -54,17 +54,16 @@ function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {
     />
   );
   const subsampling = (
-    <Field label="Colour detail">
-      <SegmentedControl
-        label="Colour detail"
-        value={String(options.chromaSubsampling)}
-        onChange={(value) => setOption("chromaSubsampling", value)}
-        isDisabled={isDisabled}
-      >
-        <SegmentedControlItem value="420" label="Smaller files" />
-        <SegmentedControlItem value="444" label="Full colour" />
-      </SegmentedControl>
-    </Field>
+    <Choice
+      label="Colour detail"
+      value={options.chromaSubsampling}
+      options={[
+        { value: "420", label: "Smaller files" },
+        { value: "444", label: "Full colour" },
+      ]}
+      onChange={(value) => setOption("chromaSubsampling", value)}
+      isDisabled={isDisabled}
+    />
   );
   return (
     <VStack gap={4}>
@@ -76,8 +75,9 @@ function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {
         isDisabled={isDisabled}
       />
       {format === "original" ? (
-        <Switch
-          label="Keep the original when encoding does not make it smaller"
+        <Toggle
+          label="Never grow a file"
+          description="Keeps the original when encoding does not make it smaller."
           value={settings.keepSmaller === true}
           onChange={(value) => onChange({ keepSmaller: value })}
           isDisabled={isDisabled}
@@ -87,7 +87,7 @@ function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {
         <>
           {quality}
           <MoreOptions>
-            <Switch
+            <Toggle
               label="Progressive"
               value={options.progressive === true}
               onChange={(value) => setOption("progressive", value)}
@@ -103,7 +103,7 @@ function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {
           {lossless}
           <MoreOptions>
             {effort(6)}
-            <Switch
+            <Toggle
               label="Sharp colour conversion"
               value={options.sharpYuv === true}
               onChange={(value) => setOption("sharpYuv", value)}
@@ -128,7 +128,7 @@ function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {
           {lossless}
           <MoreOptions>
             {effort(9, 1)}
-            <Switch
+            <Toggle
               label="Progressive"
               value={options.progressive === true}
               onChange={(value) => setOption("progressive", value)}
@@ -205,110 +205,110 @@ function RuleEditor({
       isDisabled={isDisabled}
     />
   );
-  return (
-    <VStack gap={2}>
-      <HStack gap={2} vAlign="end">
-        <Selector
-          label="Rule"
-          value={rule.field}
-          onChange={(field) => onChange(newRule(field, rule.id))}
-          options={RULE_FIELDS}
-          isDisabled={isDisabled}
-          width="100%"
-        />
-        <IconButton
-          label="Remove rule"
-          icon={<Trash2 size={16} />}
-          variant="ghost"
-          onClick={onRemove}
-          isDisabled={isDisabled}
-        />
-      </HStack>
-      {rule.field === "format" ? (
-        <>
-          <Selector
-            label="Match"
-            isLabelHidden
-            value={rule.operator}
-            onChange={(operator) => onChange({ ...rule, operator: operator as "is" })}
-            options={[
-              { value: "is", label: "is one of" },
-              { value: "isNot", label: "is none of" },
-            ]}
-            isDisabled={isDisabled}
-          />
-          <HStack gap={2} wrap="wrap">
-            {FILTER_FORMATS.map((option) => (
-              <Switch
-                key={option.value}
-                size="sm"
-                label={option.label}
-                value={rule.formats.includes(option.value)}
-                onChange={(on) => {
-                  const formats = on
-                    ? [...rule.formats, option.value]
-                    : rule.formats.filter((format) => format !== option.value);
-                  if (formats.length > 0) onChange({ ...rule, formats });
-                }}
-                isDisabled={isDisabled}
-              />
-            ))}
-          </HStack>
-        </>
-      ) : null}
-      {rule.field === "fileSize" ? (
-        <HStack gap={2}>
-          {compare}
-          <NumberInput
-            label="Size"
-            isLabelHidden
-            units="KB"
-            min={0}
-            value={rule.kilobytes}
-            onChange={(kilobytes) => onChange({ ...rule, kilobytes })}
-            isDisabled={isDisabled}
-          />
-        </HStack>
-      ) : null}
-      {rule.field === "width" || rule.field === "height" || rule.field === "longestEdge" ? (
-        <HStack gap={2}>
-          {compare}
-          <NumberInput
-            label="Pixels"
-            isLabelHidden
-            units="px"
-            min={0}
-            isIntegerOnly
-            value={rule.pixels}
-            onChange={(pixels) => onChange({ ...rule, pixels })}
-            isDisabled={isDisabled}
-          />
-        </HStack>
-      ) : null}
-      {rule.field === "orientation" ? (
-        <SegmentedControl
-          label="Orientation"
-          value={rule.orientation}
-          onChange={(orientation) => onChange({ ...rule, orientation: orientation as "landscape" })}
-          isDisabled={isDisabled}
-        >
-          <SegmentedControlItem value="landscape" label="Landscape" />
-          <SegmentedControlItem value="portrait" label="Portrait" />
-          <SegmentedControlItem value="square" label="Square" />
-        </SegmentedControl>
-      ) : null}
+  const match = (
+    <SegmentedControl
+      label="Match"
+      layout="fill"
+      value={String(rule.operator)}
+      onChange={(operator) => onChange({ ...rule, operator } as FilterRule)}
+      isDisabled={isDisabled}
+    >
       {rule.field === "transparency" ? (
-        <SegmentedControl
-          label="Transparency"
-          value={rule.operator}
-          onChange={(operator) => onChange({ ...rule, operator: operator as "has" })}
-          isDisabled={isDisabled}
-        >
+        <>
           <SegmentedControlItem value="has" label="Has transparency" />
           <SegmentedControlItem value="hasNot" label="Fully opaque" />
-        </SegmentedControl>
-      ) : null}
-    </VStack>
+        </>
+      ) : (
+        <>
+          <SegmentedControlItem value="is" label="Is one of" />
+          <SegmentedControlItem value="isNot" label="Is none of" />
+        </>
+      )}
+    </SegmentedControl>
+  );
+  return (
+    <span className="border-border block rounded-lg border p-3">
+      <VStack gap={3}>
+        <HStack gap={2} vAlign="center">
+          <span className="block min-w-0 flex-1">
+            <Selector
+              label="Rule"
+              isLabelHidden
+              value={rule.field}
+              onChange={(field) => onChange(newRule(field, rule.id))}
+              options={RULE_FIELDS}
+              isDisabled={isDisabled}
+              width="100%"
+            />
+          </span>
+          <IconButton
+            label="Remove rule"
+            tooltip="Remove rule"
+            icon={<Trash2 size={16} />}
+            variant="ghost"
+            onClick={onRemove}
+            isDisabled={isDisabled}
+          />
+        </HStack>
+        {rule.field === "format" ? (
+          <>
+            {match}
+            <Chips
+              label="Formats"
+              options={FILTER_FORMATS}
+              selected={rule.formats}
+              onChange={(formats) => onChange({ ...rule, formats })}
+              isDisabled={isDisabled}
+            />
+          </>
+        ) : null}
+        {rule.field === "fileSize" ? (
+          <Grid columns={2} gap={2}>
+            {compare}
+            <NumberInput
+              label="Size"
+              isLabelHidden
+              units="KB"
+              min={0}
+              value={rule.kilobytes}
+              onChange={(kilobytes) => onChange({ ...rule, kilobytes })}
+              isDisabled={isDisabled}
+              width="100%"
+            />
+          </Grid>
+        ) : null}
+        {rule.field === "width" || rule.field === "height" || rule.field === "longestEdge" ? (
+          <Grid columns={2} gap={2}>
+            {compare}
+            <NumberInput
+              label="Pixels"
+              isLabelHidden
+              units="px"
+              min={0}
+              isIntegerOnly
+              value={rule.pixels}
+              onChange={(pixels) => onChange({ ...rule, pixels })}
+              isDisabled={isDisabled}
+              width="100%"
+            />
+          </Grid>
+        ) : null}
+        {rule.field === "orientation" ? (
+          <SegmentedControl
+            label="Orientation"
+            layout="fill"
+            value={rule.orientation}
+            onChange={(orientation) => onChange({ ...rule, orientation: orientation as "landscape" })}
+            isDisabled={isDisabled}
+          >
+            <SegmentedControlItem value="landscape" label="Landscape" />
+            <SegmentedControlItem value="portrait" label="Portrait" />
+            <SegmentedControlItem value="square" label="Square" />
+          </SegmentedControl>
+        ) : null}
+        {rule.field === "transparency" ? match : null}
+      </VStack>
+    </span>
   );
 }
 
@@ -333,14 +333,12 @@ function FilterEditor({ settings, onChange, isDisabled }: EditorProps) {
           onRemove={() => onChange({ rules: rules.filter((_, i) => i !== index) })}
         />
       ))}
-      <HStack>
-        <Button
-          label="Add rule"
-          size="sm"
-          onClick={() => onChange({ rules: [...rules, newRule("format", nextId())] })}
-          isDisabled={isDisabled || rules.length >= 12}
-        />
-      </HStack>
+      <Button
+        label="Add rule"
+        size="sm"
+        onClick={() => onChange({ rules: [...rules, newRule("format", nextId())] })}
+        isDisabled={isDisabled || rules.length >= 12}
+      />
     </VStack>
   );
 }
@@ -352,7 +350,6 @@ function CompressEditor({ settings, onChange, isDisabled }: EditorProps) {
         label="Target size"
         units="KB"
         min={1}
-        width={160}
         value={Number(settings.targetKilobytes)}
         onChange={(targetKilobytes) => onChange({ targetKilobytes })}
         isDisabled={isDisabled}
@@ -388,7 +385,7 @@ function OptimizeEditor({ settings, onChange, isDisabled }: EditorProps) {
         onChange={(level: number) => onChange({ level })}
         isDisabled={isDisabled}
       />
-      <Switch
+      <Toggle
         label="Interlace"
         description="Loads progressively on the web. Usually larger."
         value={settings.interlace === true}
@@ -409,13 +406,13 @@ function RenameEditor({ settings, onChange, isDisabled }: EditorProps) {
         onChange={(template) => onChange({ template })}
         isDisabled={isDisabled}
       />
-      <Switch
+      <Toggle
         label="Lowercase"
         value={settings.lowercase === true}
         onChange={(lowercase) => onChange({ lowercase })}
         isDisabled={isDisabled}
       />
-      <Switch
+      <Toggle
         label="Replace spaces with dashes"
         value={settings.replaceSpaces === true}
         onChange={(replaceSpaces) => onChange({ replaceSpaces })}
@@ -430,8 +427,15 @@ function OutputEditor({ settings, onChange, isDisabled }: EditorProps) {
   const isFolder = settings.destination === "folder";
   return (
     <VStack gap={4}>
-      <Field
+      <Choice
         label="Deliver as"
+        value={settings.destination}
+        options={[
+          { value: "zip", label: "ZIP" },
+          { value: "folder", label: "Folder", isDisabled: !folders },
+        ]}
+        onChange={(destination) => onChange({ destination })}
+        isDisabled={isDisabled}
         hint={
           isFolder
             ? "You choose the folder when the run starts."
@@ -439,17 +443,7 @@ function OutputEditor({ settings, onChange, isDisabled }: EditorProps) {
               ? undefined
               : "This browser cannot save to a folder, so results come as a ZIP."
         }
-      >
-        <SegmentedControl
-          label="Deliver as"
-          value={String(settings.destination)}
-          onChange={(destination) => onChange({ destination })}
-          isDisabled={isDisabled}
-        >
-          <SegmentedControlItem value="zip" label="ZIP" />
-          <SegmentedControlItem value="folder" label="Folder" isDisabled={!folders} />
-        </SegmentedControl>
-      </Field>
+      />
       {isFolder ? null : (
         <>
           <TextInput
@@ -458,7 +452,7 @@ function OutputEditor({ settings, onChange, isDisabled }: EditorProps) {
             onChange={(archiveName) => onChange({ archiveName })}
             isDisabled={isDisabled}
           />
-          <Switch
+          <Toggle
             label="Auto-download"
             description="Downloads the ZIP as soon as it is ready."
             value={settings.autoDownload === true}

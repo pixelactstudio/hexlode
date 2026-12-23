@@ -49,12 +49,20 @@ export function createViewerStore(prefs: ViewerPrefs, persist: (prefs: ViewerPre
     frame: null,
   };
 
+  /** Whether the user wants the Viewer open, while the results have folded it. */
+  let folded = false;
+  /** Whether the Viewer opens on the next visit. */
+  let wanted = prefs.open;
+
   const set = (changes: Partial<ViewerState>) => {
     const next = { ...state, ...changes };
     if (Object.keys(changes).every((key) => next[key as keyof ViewerState] === state[key as keyof ViewerState])) return;
-    const remembered = next.open !== state.open || next.height !== state.height;
+    if (next.open) folded = false;
+    const open = next.open || folded;
+    const remembered = open !== wanted || next.height !== state.height;
+    wanted = open;
     state = next;
-    if (remembered) persist({ open: state.open, height: state.height });
+    if (remembered) persist({ open, height: state.height });
     for (const listener of listeners) listener();
   };
 
@@ -72,8 +80,19 @@ export function createViewerStore(prefs: ViewerPrefs, persist: (prefs: ViewerPre
         listeners.delete(listener);
       };
     },
-    setOpen: (open: boolean) => set({ open }),
-    toggle: () => set({ open: !state.open }),
+    setOpen(open: boolean) {
+      folded = false;
+      set({ open });
+    },
+    toggle: () => store.setOpen(!state.open),
+    /** Makes room for the results without changing what is remembered; `unfold` brings it back. */
+    fold() {
+      folded ||= state.open;
+      set({ open: false });
+    },
+    unfold() {
+      if (folded) set({ open: true });
+    },
     setHeight: (height: number) => set({ height: clampHeight(height) }),
     setMode: (mode: ViewMode) => set({ mode }),
     /** Compare on, or back to the output alone. Opens the viewer when it is closed. */

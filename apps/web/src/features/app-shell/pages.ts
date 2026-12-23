@@ -1,14 +1,13 @@
-import { QUICK_TOOL_DEFINITIONS, type QuickTool } from "#/features/quick-tools/tools";
-import { QUICK_TOOLS } from "#/features/usage/events";
+import { QUICK_TOOL_DEFINITIONS } from "#/features/quick-tools/tools";
 
-export type FramePage = QuickTool | "studio" | "privacy" | "tool" | "home" | "other";
+/** The Studio fills the window, a tool page spans a wide window, and other pages keep a column. */
+export type PageShape = "studio" | "tool" | "column";
 
-/** Which page a path shows, for the top bar's selected item and the frame's shape. */
-export function pageOf(pathname: string): FramePage {
-  const path = pathname.replace(/\/+$/, "") || "/";
-  if (path === "/") return "home";
+const QUICK_TOOL_PATHS = new Set(Object.values(QUICK_TOOL_DEFINITIONS).map((tool) => tool.path));
+
+/** The shape of the page at a path, which the top bar and the footer line up with. */
+export function pageShape(pathname: string): PageShape {
+  const path = pathname.replace(/\/+$/, "");
   if (path === "/studio") return "studio";
-  if (path === "/privacy") return "privacy";
-  if (path.startsWith("/tools/")) return "tool";
-  return QUICK_TOOLS.find((tool) => QUICK_TOOL_DEFINITIONS[tool].path === path) ?? "other";
+  return path.startsWith("/tools/") || QUICK_TOOL_PATHS.has(path) ? "tool" : "column";
 }

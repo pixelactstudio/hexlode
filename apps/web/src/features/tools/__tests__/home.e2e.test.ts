@@ -52,22 +52,29 @@ describe("the home page", () => {
     await page.close();
   });
 
-  it("takes images first and carries them into the tool, and from there into the next one", async () => {
-    const page = await app.open("/");
+  it("has images follow from one tool, by way of the home page, into the next", async () => {
+    const page = await app.open("/resize");
     await page.locator("input[type=file][accept]").first().setInputFiles(join(FIXTURES, "photo.jpg"));
-    await page.getByText("Pick a tool below. Your images come with you.").waitFor();
-    await page.getByRole("navigation", { name: "Tools" }).getByRole("link", { name: "Resize" }).click();
-    await page.waitForURL(/\/resize$/);
-    // The image is there without adding it again, and it runs.
     const resized = await runAndDownload(page, "Resize 1 image");
     expect(inspectImageHeader(resized.slice().buffer)).toMatchObject({ format: "jpeg", width: 48, height: 32 });
 
-    await page.getByRole("link", { name: "Tools", exact: true }).click();
+    await page.getByRole("link", { name: "Hexlode", exact: true }).click();
     await page.waitForURL(/\/$/);
-    await page.getByRole("navigation", { name: "Tools" }).getByRole("link", { name: "Rotate" }).click();
+    // The card's text: its link is for screen readers and keyboards, one pixel wide.
+    await page.getByRole("navigation", { name: "Tools" }).getByText("Rotate", { exact: true }).click();
+    // The image is there without adding it again.
     await page.getByRole("button", { name: "Rotate 1 image" }).waitFor();
     await page.close();
   });
+
+  it.each(["/tools/instagram-no-crop", "/tools/favicon-generator"])(
+    "sends the old address %s to the Studio for good",
+    async (path) => {
+      const answer = await fetch(`${app.base}${path}`, { redirect: "manual" });
+      expect(answer.status).toBe(301);
+      expect(new URL(answer.headers.get("location") ?? "", app.base).pathname).toBe("/studio");
+    },
+  );
 
   it.each(["/", "/convert", "/crop"])("keeps %s inside a phone's width", async (path) => {
     const page = await app.open(path);

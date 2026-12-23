@@ -48,7 +48,7 @@ The path of nodes after one output of a node.
 _Avoid_: route, lane
 
 **Template**:
-A ready-made pipeline offered when the Studio opens.
+A ready-made pipeline the Studio offers to start from.
 _Avoid_: preset, example
 
 **Draft**:
@@ -130,8 +130,8 @@ A node's stored results from its last run, reused when nothing upstream changed.
 _Avoid_: intermediate, snapshot
 
 **Image tray**:
-The images the user is working on, kept while the tab is open so they follow from the home page into
-a tool or the Studio and from one tool to the next.
+The images the user is working on, kept while the tab is open so they follow from one tool to the
+next and into the Studio.
 _Avoid_: clipboard, upload queue, basket
 
 **Sample image**:

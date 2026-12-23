@@ -1,6 +1,6 @@
 export const SAVED_PIPELINES_KEY = "hexlode:pipelines";
 export const SAVE_NOTICE =
-  "Saved in this browser only. Clearing site data deletes it; export a .hexlode file to keep a backup.";
+  "Saved in this browser only. Clearing site data deletes it; download a .hexlode file to keep a copy.";
 /** The pipeline open in this tab's Studio, in session storage, so a reload does not lose it. */
 export const STUDIO_DRAFT_KEY = "hexlode:studio-draft";
 /** Identifies a tab, in its session storage, so it only clears the recovery copy it wrote. */

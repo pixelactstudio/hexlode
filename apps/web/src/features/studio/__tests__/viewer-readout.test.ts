@@ -29,9 +29,9 @@ describe("viewer readout", () => {
     expect(readout(image(188_416), undefined)).toMatchObject({ size: "184.0 KB", change: null });
   });
 
-  it("says when the size is only known at Output", () => {
+  it("leaves the size out until something encodes the image", () => {
     expect(readout(image(undefined), 495_000)).toMatchObject({
-      size: "Size set at Output",
+      size: "",
       change: null,
     });
   });

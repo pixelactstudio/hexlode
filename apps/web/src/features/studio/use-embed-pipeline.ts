@@ -30,7 +30,7 @@ export function useEmbedPipeline() {
     } catch (reason) {
       if (reason instanceof PipelineLinkTooLong) {
         refuse(
-          "This pipeline is too large for a link, so it cannot go in the snippet. Export the .hexlode file, serve it from your website and put its address in the pipeline attribute.",
+          "This pipeline is too large for a link, so it cannot go in the snippet. Download the .hexlode file, serve it from your website and put its address in the pipeline attribute.",
           "too_long",
         );
       } else {

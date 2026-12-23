@@ -3,15 +3,15 @@ export const SETTINGS_UNDO_WINDOW_MS = 800;
 export const MAX_UNDO_STEPS = 100;
 /** Below this width the Studio shows a message instead of the canvas. */
 export const STUDIO_MIN_WIDTH = 1024;
-/** Live previews wait this long after the last change. */
+/** Preparing a run waits this long after the last change. Previews follow sooner. */
 export const PREVIEW_DEBOUNCE_MS = 250;
 export const NODE_DRAG_TYPE = "application/x-hexlode-node";
 /**
  * How the canvas frames a pipeline: never larger than life, small enough to frame a large pipeline
- * whole, and clear of the run dock along the bottom.
+ * whole, and clear of the zoom buttons on the left and the run dock along the bottom.
  */
 export const FIT_VIEW = {
-  padding: { x: 0.06, top: 0.08, bottom: "88px" as const },
+  padding: { left: "64px" as const, right: 0.06, top: 0.08, bottom: "88px" as const },
   maxZoom: 1,
   minZoom: 0.25,
 };
@@ -50,6 +50,11 @@ export const LIBRARY_RAIL_WIDTH = 56;
 
 export const INSPECTOR_WIDTH = 380;
 
+/** How the library folds and the inspector slides in and out. */
+export const PANEL_SPRING = { type: "spring", stiffness: 420, damping: 40 } as const;
+/** How long content takes to fade when the library folds or the inspector changes node. */
+export const PANEL_FADE_SECONDS = 0.15;
+
 /** The Viewer below the canvas: its height when first opened, and how small or tall it may be. */
 export const VIEWER_DEFAULT_HEIGHT = 360;
 export const VIEWER_MIN_HEIGHT = 200;
@@ -81,7 +86,7 @@ export const STRIP_THUMBNAIL_EDGE = 128;
 export const RESULTS_PAGE_SIZE = 60;
 /** The longest edge of a result thumbnail. */
 export const RESULT_THUMBNAIL_EDGE = 320;
-/** The height of the open results drawer, in pixels. */
+/** The least height of the open results drawer, in pixels. It grows with the window. */
 export const RESULTS_DRAWER_HEIGHT = 240;
 
 /** A connection stops animating once no item has passed along it for this long. */

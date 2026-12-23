@@ -83,6 +83,8 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
   let lastSettingsEdit: { nodeId: string; at: number } | null = null;
   /** The text pasted last and how many times, so each paste lands further along. */
   let lastPaste: { text: string; count: number } | null = null;
+  /** The node the library last put before an Output, so the next one picked goes in after it. */
+  let lastChained: string | null = null;
   let counter = 0;
   let state: StudioState = {
     pipeline: EMPTY,
@@ -294,6 +296,18 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
     };
   };
 
+  /** Adds a node with default settings. Returns null for a second Files node. */
+  const addNode = (type: string, position: { x: number; y: number }) => {
+    const definition = registry.get(type);
+    if (!definition) return null;
+    if (!definition.hasInput && state.pipeline.nodes.some(isStart)) return null;
+    const node = newNode(type, position);
+    const { id } = node;
+    change({ ...state.pipeline, nodes: [...state.pipeline.nodes, node] });
+    emit(selectionIn(state.pipeline, [id], id));
+    return id;
+  };
+
   /** `pipeline` with room made around a node just put into a connection. */
   const duplicateNodes = (nodeIds: string[]) => {
     const ids = new Set(nodeIds);
@@ -327,6 +341,7 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
       future = [];
       lastSettingsEdit = null;
       lastPaste = null;
+      lastChained = null;
       emit({
         pipeline,
         name,
@@ -338,16 +353,33 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
         checks: checksOf(pipeline),
       });
     },
-    /** Adds a node with default settings. Returns null for a second Files node. */
-    addNode(type: string, position: { x: number; y: number }) {
-      const definition = registry.get(type);
-      if (!definition) return null;
-      if (!definition.hasInput && state.pipeline.nodes.some(isStart)) return null;
-      const node = newNode(type, position);
-      const { id } = node;
-      change({ ...state.pipeline, nodes: [...state.pipeline.nodes, node] });
-      emit(selectionIn(state.pipeline, [id], id));
-      return id;
+    addNode,
+    /**
+     * Adds a node picked in the library. With one connection into an Output, and nothing selected
+     * or only the node put there last, it goes into that connection, with room made for it, so a
+     * chain grows pick by pick. Otherwise, and when the connection refuses it, it is added at
+     * `position`. Returns its id, or null for a second Files node.
+     */
+    addFromLibrary(type: string, position: { x: number; y: number }, room?: RoomOptions) {
+      const [into, ...more] = state.pipeline.connections.filter((link) =>
+        state.pipeline.nodes.some((node) => node.id === link.target && node.type === "output"),
+      );
+      const free = state.selectedNodeIds.every((id) => id === lastChained);
+      // An Output passes items on, but one in front of another is never what a pick means.
+      if (into && more.length === 0 && free && type !== "output") {
+        const source = state.pipeline.nodes.find((node) => node.id === into.source) as PipelineNode;
+        const target = state.pipeline.nodes.find((node) => node.id === into.target) as PipelineNode;
+        const added = newNode(type, { x: source.position.x, y: target.position.y });
+        const withNode = { ...state.pipeline, nodes: [...state.pipeline.nodes, added] };
+        const { pipeline } = splice(withNode, into.id, added.id);
+        if (pipeline) {
+          change(room ? withRoom(pipeline, added.id, room) : pipeline);
+          emit(selectionIn(state.pipeline, [added.id], added.id));
+          lastChained = added.id;
+          return added.id;
+        }
+      }
+      return addNode(type, position);
     },
     /** Copies a node and its settings next to it. Returns null for Files. */
     duplicateNode(nodeId: string) {

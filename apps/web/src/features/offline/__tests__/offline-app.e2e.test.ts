@@ -58,7 +58,7 @@ describe("offline after one visit", () => {
 
   it("opens the Studio", async () => {
     const page = await app.open("/studio");
-    await waitForText(page, "Web-ready photos");
+    await page.locator('.react-flow__node[data-id="output"]').waitFor();
     await page.close();
   });
 

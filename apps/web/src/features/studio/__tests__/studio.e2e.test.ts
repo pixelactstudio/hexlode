@@ -33,6 +33,22 @@ beforeAll(async () => {
 afterAll(() => app?.close());
 
 describe("the Studio", () => {
+  it("starts with Files and Output, and puts a node picked in the library between them", async () => {
+    const page = await app.open("/studio");
+    // Another test's unsaved pipeline would be offered over the canvas.
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    const node = (id: string) => page.locator(`.react-flow__node[data-id="${id}"]`);
+    await node("files").waitFor();
+    await node("output").waitFor();
+
+    await page.getByRole("button", { name: "Resize", exact: true }).click();
+    await node("resize-1").waitFor();
+    await page.locator('.react-flow__edge[data-id="files-out-resize-1"]').waitFor({ state: "attached" });
+    await page.locator('.react-flow__edge[data-id="resize-1-out-output"]').waitFor({ state: "attached" });
+    await page.close();
+  });
+
   it("runs a pipeline on a photo and offers the result for download", async () => {
     const link = new URL(await pipelineLinkUrl(app.base, QUARTER_TURN));
     const page = await app.open(`${link.pathname}${link.hash}`);

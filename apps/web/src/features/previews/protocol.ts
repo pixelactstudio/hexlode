@@ -11,6 +11,10 @@ export const previewRequestSchema = z.discriminatedUnion("type", [
     requestId: z.number().int(),
     file: z.custom<Blob>((value) => value instanceof Blob),
     name: z.string(),
+    /** Names the sample in step cache keys, the same in a worker that takes over. */
+    key: z.string(),
+    /** The longest edge of the working copy; null keeps the file at full size. */
+    edge: z.number().int().positive().nullable(),
   }),
   z.object({
     type: z.literal("render"),
@@ -19,7 +23,11 @@ export const previewRequestSchema = z.discriminatedUnion("type", [
       nodes: z.array(z.object({ id: z.string(), type: z.string() }).loose()),
       connections: z.array(z.object({ id: z.string() }).loose()),
     }),
+    /** The node to have ready first. */
+    focus: z.string().optional(),
   }),
+  /** Answered at once, unless the worker is inside a long step. */
+  z.object({ type: z.literal("ping"), requestId: z.number().int() }),
   /** One node's output from the last render, at the size of the sample, for the Viewer. */
   z.object({
     type: z.literal("view"),
@@ -36,6 +44,8 @@ const blob = z.custom<Blob>((value) => value instanceof Blob);
 
 export const nodePreviewSchema = z.object({
   nodeId: z.string(),
+  /** Names what the preview shows: the same key means the same output. Absent when nothing came out. */
+  key: z.string().optional(),
   status: z.enum(["processed", "cached", "skipped", "failed"]),
   format: z.string().optional(),
   width: z.number().optional(),
@@ -65,9 +75,10 @@ export const previewResponseSchema = z.discriminatedUnion("type", [
     requestId: z.number(),
     nodes: z.array(nodePreviewSchema),
     error: z.string().optional(),
-    /** A newer render replaced this one before it started. */
-    superseded: z.boolean().optional(),
   }),
+  /** One node of a render in progress. */
+  z.object({ type: z.literal("node"), requestId: z.number(), node: nodePreviewSchema }),
+  z.object({ type: z.literal("ping"), requestId: z.number() }),
   z.object({
     type: z.literal("view"),
     requestId: z.number(),
@@ -85,7 +96,6 @@ export const previewResponseSchema = z.discriminatedUnion("type", [
     /** The reference had another size, so the diff compares a copy scaled to match. */
     scaled: z.boolean().optional(),
     error: z.string().optional(),
-    superseded: z.boolean().optional(),
   }),
 ]);
 

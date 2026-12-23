@@ -1,29 +1,22 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { pageOf } from "#/features/app-shell/pages";
+import { pageShape } from "#/features/app-shell/pages";
 
-describe("pageOf", () => {
-  it("names the fixed pages", () => {
-    expect(pageOf("/")).toBe("home");
-    expect(pageOf("/studio")).toBe("studio");
-    expect(pageOf("/privacy")).toBe("privacy");
+describe("pageShape", () => {
+  it("knows the Studio, with or without a trailing slash", () => {
+    expect(pageShape("/studio")).toBe("studio");
+    expect(pageShape("/studio/")).toBe("studio");
   });
 
-  it("names each quick tool by its path", () => {
-    expect(pageOf("/convert")).toBe("convert");
-    expect(pageOf("/strip-metadata")).toBe("strip-metadata");
+  it("gives every kind of tool page the wide shape", () => {
+    for (const path of ["/convert", "/strip-metadata/", "/tools/jpg-to-pdf", "/tools/shared"]) {
+      expect(pageShape(path), path).toBe("tool");
+    }
   });
 
-  it("treats saved pipelines as tool pages", () => {
-    expect(pageOf("/tools/abc123")).toBe("tool");
-  });
-
-  it("ignores a trailing slash", () => {
-    expect(pageOf("/studio/")).toBe("studio");
-    expect(pageOf("/crop/")).toBe("crop");
-  });
-
-  it("falls back for unknown paths", () => {
-    expect(pageOf("/nowhere")).toBe("other");
+  it("keeps the other pages in the column", () => {
+    for (const path of ["/", "/privacy", "/autopilot", "/studio-notes"]) {
+      expect(pageShape(path), path).toBe("column");
+    }
   });
 });

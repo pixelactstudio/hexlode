@@ -2,6 +2,7 @@ import { HStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 
 import { DAMN_LABS_URL, REPOSITORY_URL } from "#/features/app-shell/constants";
+import type { PageShape } from "#/features/app-shell/pages";
 import { RouterLink } from "#/lib/router-link";
 
 const LINKS = [
@@ -25,10 +26,12 @@ function FooterLink({ href, label }: { href: string; label: string }) {
 }
 
 /** One line: what Hexlode is, who makes it, and the links every page needs. */
-export function SiteFooter() {
+export function SiteFooter({ shape }: { shape: PageShape }) {
   return (
     <footer className="border-border border-t">
-      <span className="mx-auto flex w-full max-w-[calc(1080px_+_48px)] flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <span
+        className={`${shape === "tool" ? "max-w-[1800px]" : "max-w-[calc(1080px_+_48px)]"} mx-auto flex w-full flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6`}
+      >
         <Text type="supporting">
           Open source under the Apache License 2.0. Made by{" "}
           <a

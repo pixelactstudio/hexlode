@@ -1,16 +1,13 @@
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
-import { Card } from "@astryxdesign/core/Card";
 import { Icon } from "@astryxdesign/core/Icon";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
-import { Heading, Text } from "@astryxdesign/core/Text";
+import { Text } from "@astryxdesign/core/Text";
 import { Download } from "lucide-react";
 import { motion } from "motion/react";
-import type { ReactNode } from "react";
 
-import { describeEstimate } from "@hexlode/core/engine";
-import { FileDrop } from "#/features/runs/file-drop";
+import { describeDuration } from "@hexlode/core/engine";
 import { sizeOutcome } from "#/features/runs/run-results";
 import {
   downloadDelivery,
@@ -18,76 +15,10 @@ import {
   type RunControllerState,
   type Surface,
 } from "#/features/runs/run-controller";
-import { SourceList, SourceSummary } from "#/features/runs/source-list";
 import { formatBytes, formatCount, formatDuration } from "#/lib/format";
 
 function plural(count: number, noun: string) {
   return `${formatCount(count)} ${noun}${count === 1 ? "" : "s"}`;
-}
-
-/**
- * A panel of a tool page: a header with its name, the body, and an optional footer for the
- * actions. It fills the height of its row, keeping the footer at the bottom.
- */
-export function ToolPanel({
-  title,
-  end,
-  children,
-  footer,
-}: {
-  title: string;
-  end?: ReactNode;
-  children: ReactNode;
-  footer?: ReactNode;
-}) {
-  return (
-    <Card padding={0} height="100%">
-      <span className="flex h-full flex-col">
-        <span className="border-border block border-b">
-          <HStack gap={3} vAlign="center" hAlign="between" paddingInline={5} paddingBlock={4}>
-            <Heading level={2}>{title}</Heading>
-            {end}
-          </HStack>
-        </span>
-        <span className="flex flex-1 flex-col gap-5 p-5">{children}</span>
-        {footer ? (
-          <span className="border-border block border-t">
-            <VStack gap={4} padding={5}>
-              {footer}
-            </VStack>
-          </span>
-        ) : null}
-      </span>
-    </Card>
-  );
-}
-
-/**
- * The first panel of a tool page: the drop area, then the added images. After a run each image
- * shows its result, so there is one list to read.
- */
-export function FilesSection({
-  controller,
-  state,
-  outputNodeId,
-  surface,
-}: {
-  controller: RunController;
-  state: RunControllerState;
-  outputNodeId: string;
-  surface: Exclude<Surface, "studio">;
-}) {
-  const isEmpty = state.files.length === 0;
-  return (
-    <ToolPanel title="Images" end={<SourceSummary controller={controller} state={state} />}>
-      <FileDrop
-        onFiles={(files) => void controller.addFiles(files)}
-        isDisabled={state.running}
-        size={isEmpty ? "fill" : "slim"}
-      />
-      <SourceList controller={controller} state={state} results={{ outputNodeId, surface }} />
-    </ToolPanel>
-  );
 }
 
 /** What a finished run saved, as a headline with a bar for the size that is left. */
@@ -166,7 +97,7 @@ export function RunSection({
             : count === 0
               ? "Add images to start."
               : state.estimate
-                ? `${plural(count, "image")} ready · ${describeEstimate(state.estimate)}`
+                ? `${plural(count, "image")} ready · ${describeDuration(state.estimate.seconds)}`
                 : `${plural(count, "image")} ready`;
 
   const run = async () => {

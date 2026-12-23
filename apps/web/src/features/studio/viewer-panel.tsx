@@ -4,6 +4,7 @@ import { Divider } from "@astryxdesign/core/Divider";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { HStack } from "@astryxdesign/core/Stack";
+import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { ChevronDown, ChevronUp, Minus, Plus } from "lucide-react";
@@ -13,16 +14,16 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { NodeRegistry } from "@hexlode/core/engine";
 import type { NodeView } from "#/features/previews/previewer";
 import { VIEWER_CANVAS_MIN_HEIGHT, VIEWER_MIN_HEIGHT } from "#/features/studio/constants";
-import type { PreviewView, StudioSession } from "#/features/studio/studio-session";
-import { formatZoom, type Size, splitAt, wheelFactor } from "#/features/studio/viewer-math";
+import { type PreviewView, type StudioSession, viewedNode } from "#/features/studio/studio-session";
+import { ImageStage } from "#/features/studio/image-stage";
+import { formatZoom } from "#/features/studio/viewer-math";
 import { inputPreview, readout, viewKind } from "#/features/studio/viewer-readout";
 import type { ViewerMode, ViewerState, ViewerStore } from "#/features/studio/viewer-store";
 
 /** The header's height, which stays when the Viewer is closed. */
 const HEADER_HEIGHT = 44;
-/** How far the arrow keys move the height and the split. */
+/** How far an arrow key moves the height. */
 const HEIGHT_STEP = 24;
-const SPLIT_STEP = 0.05;
 
 interface ShownView extends Omit<NodeView, "image" | "reference" | "diff"> {
   key: string;
@@ -40,30 +41,31 @@ function languageOf(format: string | undefined, text: string) {
   return "plaintext";
 }
 
-/**
- * Asks the preview worker for the node's output at full preview size whenever the node, the mode
- * or the last render changes. Keeps the previous images until the new ones arrive, so the view
- * does not flash.
- */
 function objectUrlOf(blob: Blob | undefined) {
   return blob ? URL.createObjectURL(blob) : undefined;
 }
 
+/**
+ * Asks the preview worker for the node's output at full preview size whenever the node, the mode
+ * or the node's own output changes. Keeps the previous images until the new ones arrive, so the
+ * view does not flash, and says when what it shows is not yet what was asked for.
+ */
 function useNodeView(
   session: StudioSession,
   request: { nodeId: string; mode: ViewerMode; against: ViewerState["against"] } | null,
-  renderKey: unknown,
+  previewKey: string | undefined,
 ) {
   const [shown, setShown] = useState<ShownView | null>(null);
   const nodeId = request?.nodeId;
   const mode = request?.mode;
   const against = request?.against;
-  const wanted = Boolean(nodeId && mode && against && renderKey);
+  const wanted = Boolean(nodeId && mode && against && previewKey);
+  const key = `${nodeId}:${mode}:${against}:${previewKey}`;
   // Nothing to show: drop the last view, so it does not come back with the next request.
   if (!wanted && shown !== null) setShown(null);
 
   useEffect(() => {
-    if (!nodeId || !mode || !against || !renderKey) return;
+    if (!nodeId || !mode || !against || !previewKey) return;
     let cancelled = false;
     void session
       .view(nodeId, mode, against)
@@ -71,7 +73,7 @@ function useNodeView(
         if (cancelled || !view) return;
         setShown({
           ...view,
-          key: `${nodeId}:${mode}:${against}`,
+          key,
           image: objectUrlOf(view.image),
           reference: objectUrlOf(view.reference),
           diff: objectUrlOf(view.diff),
@@ -80,12 +82,12 @@ function useNodeView(
       .catch((reason: unknown) => {
         if (cancelled) return;
         const error = reason instanceof Error ? reason.message : "The Viewer could not show this.";
-        setShown({ key: `${nodeId}:${mode}:${against}`, nodeId, error });
+        setShown({ key, nodeId, error });
       });
     return () => {
       cancelled = true;
     };
-  }, [session, nodeId, mode, against, renderKey]);
+  }, [session, nodeId, mode, against, previewKey, key]);
 
   // The images of a view go once the next view has replaced it on screen.
   useEffect(
@@ -97,7 +99,7 @@ function useNodeView(
     [shown],
   );
 
-  return shown;
+  return { shown, loading: wanted && shown?.key !== key };
 }
 
 /** The edge above the Viewer, dragged or moved with the arrow keys to change its height. */
@@ -156,182 +158,6 @@ function HeightHandle({
   );
 }
 
-/** The image, zoomed and panned, with the compare split or the diff over it. */
-function ImageStage({
-  viewer,
-  state,
-  shown,
-  againstLabel,
-}: {
-  viewer: ViewerStore;
-  state: ViewerState;
-  shown: ShownView;
-  againstLabel: string;
-}) {
-  const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
-  const [natural, setNatural] = useState<{ url: string; size: Size } | null>(null);
-  const [pan, setPan] = useState<{ x: number; y: number } | null>(null);
-  const [splitting, setSplitting] = useState(false);
-  const size = natural && natural.url === shown.image ? natural.size : null;
-
-  // Tell the store the image's and the viewport's size, so Fit and the pan limits work.
-  useEffect(() => {
-    if (!viewport || !size) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      viewer.setFrame(size, { width, height });
-    });
-    observer.observe(viewport);
-    return () => observer.disconnect();
-  }, [viewer, viewport, size]);
-
-  // The wheel zooms around the pointer. React's wheel listener is passive, so it cannot stop the
-  // page from scrolling; this one can.
-  useEffect(() => {
-    if (!viewport) return;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const rect = viewport.getBoundingClientRect();
-      viewer.zoomBy(wheelFactor(event.deltaY, event.ctrlKey), {
-        x: event.clientX - rect.left - rect.width / 2,
-        y: event.clientY - rect.top - rect.height / 2,
-      });
-    };
-    viewport.addEventListener("wheel", onWheel, { passive: false });
-    return () => viewport.removeEventListener("wheel", onWheel);
-  }, [viewer, viewport]);
-
-  const { zoom, x, y } = state.view;
-  const comparing = state.mode === "compare" && shown.reference !== undefined;
-  const diffing = state.mode === "diff" && shown.diff !== undefined;
-  const pixelated = zoom > 1 ? "[image-rendering:pixelated]" : "";
-  const vp = state.frame?.viewport;
-  // Where the split falls on the image, as a share of its width.
-  const reveal =
-    size && vp
-      ? Math.min(
-          1,
-          Math.max(0, (state.split * vp.width - (vp.width / 2 + x - (size.width * zoom) / 2)) / (size.width * zoom)),
-        )
-      : state.split;
-
-  return (
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- The application role marks a surface whose pointer gestures the page handles; the toolbar zooms and fits from the keyboard.
-    <div
-      ref={setViewport}
-      role="application"
-      aria-label="Drag to pan, scroll to zoom, double-click to fit"
-      className={`bg-muted relative min-h-0 flex-1 touch-none overflow-hidden select-none ${pan ? "cursor-grabbing" : "cursor-grab"}`}
-      onPointerDown={(event) => {
-        if (event.button !== 0) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        setPan({ x: event.clientX, y: event.clientY });
-      }}
-      onPointerMove={(event) => {
-        if (!pan) return;
-        viewer.panBy(event.clientX - pan.x, event.clientY - pan.y);
-        setPan({ x: event.clientX, y: event.clientY });
-      }}
-      onPointerUp={() => setPan(null)}
-      onPointerCancel={() => setPan(null)}
-      onDoubleClick={() => viewer.fit()}
-    >
-      {shown.image ? (
-        <div
-          className="absolute top-1/2 left-1/2 [transform:translate(-50%,-50%)_translate(var(--x),var(--y))_scale(var(--zoom))] shadow-sm"
-          style={
-            {
-              width: size?.width,
-              height: size?.height,
-              visibility: size ? "visible" : "hidden",
-              "--x": `${x}px`,
-              "--y": `${y}px`,
-              "--zoom": zoom,
-            } as React.CSSProperties
-          }
-        >
-          <img
-            src={shown.image}
-            alt="The sample after this node"
-            draggable={false}
-            className={`absolute inset-0 block h-full w-full ${pixelated} ${diffing ? "opacity-30" : ""}`}
-            onLoad={(event) => {
-              const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
-              setNatural({ url: event.currentTarget.src, size: { width, height } });
-            }}
-          />
-          {comparing ? (
-            <img
-              src={shown.reference}
-              alt={againstLabel}
-              draggable={false}
-              className={`absolute inset-0 block h-full w-full object-contain [clip-path:inset(0_calc(100%-var(--reveal))_0_0)] ${pixelated}`}
-              style={{ "--reveal": `${reveal * 100}%` } as React.CSSProperties}
-            />
-          ) : null}
-          {diffing ? (
-            <img
-              src={shown.diff}
-              alt="Where the pixels changed"
-              draggable={false}
-              className={`absolute inset-0 block h-full w-full ${pixelated}`}
-            />
-          ) : null}
-        </div>
-      ) : null}
-      {comparing ? (
-        <>
-          <span className="pointer-events-none absolute top-3 left-3">
-            <Token label={againstLabel} size="sm" />
-          </span>
-          <span className="pointer-events-none absolute top-3 right-3">
-            <Token label="Output" size="sm" />
-          </span>
-          <div
-            role="slider"
-            aria-label="Compare split"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(state.split * 100)}
-            tabIndex={0}
-            className="group absolute inset-y-0 [left:var(--split)] z-10 -ml-3 w-6 cursor-ew-resize touch-none outline-none"
-            style={{ "--split": `${state.split * 100}%` } as React.CSSProperties}
-            onPointerDown={(event) => {
-              event.stopPropagation();
-              if (event.button !== 0) return;
-              event.currentTarget.setPointerCapture(event.pointerId);
-              setSplitting(true);
-            }}
-            onPointerMove={(event) => {
-              const rect = viewport?.getBoundingClientRect();
-              if (splitting && rect) viewer.setSplit(splitAt(event.clientX, rect));
-            }}
-            onPointerUp={() => setSplitting(false)}
-            onPointerCancel={() => setSplitting(false)}
-            onDoubleClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowLeft") viewer.setSplit(state.split - SPLIT_STEP);
-              else if (event.key === "ArrowRight") viewer.setSplit(state.split + SPLIT_STEP);
-              else return;
-              event.preventDefault();
-            }}
-          >
-            <span className="bg-accent absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 shadow-sm" />
-            <span
-              className={`border-accent bg-surface absolute top-1/2 left-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 shadow-sm transition-transform group-focus-visible:scale-110 ${splitting ? "scale-110" : ""}`}
-            >
-              <span className="flex gap-0.5">
-                <span className="bg-border-emphasized h-3 w-0.5 rounded-full" />
-                <span className="bg-border-emphasized h-3 w-0.5 rounded-full" />
-              </span>
-            </span>
-          </div>
-        </>
-      ) : null}
-    </div>
-  );
-}
-
 /** A short line in the middle of the Viewer, for when there is no image to show. */
 function Message({ children }: { children: React.ReactNode }) {
   return (
@@ -377,19 +203,19 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
   }, [section]);
 
   // With nothing selected, the Viewer shows what the pipeline ends with.
-  const node =
-    studio.pipeline.nodes.find((candidate) => candidate.id === studio.selectedNodeId) ??
-    studio.pipeline.nodes.find((candidate) => candidate.type === "output");
+  const node = viewedNode(studio.pipeline, studio.selectedNodeId);
   const definition = node ? registry.get(node.type) : undefined;
   const preview: PreviewView | undefined = node ? previews.nodes[node.id] : undefined;
   const kind = preview ? viewKind(preview) : "none";
   const isImage = kind === "image" && state.open;
-  const shown = useNodeView(
+  const { shown, loading } = useNodeView(
     session,
     node && isImage ? { nodeId: node.id, mode: state.mode, against: state.against } : null,
-    previews.sample ? previews.nodes : null,
+    previews.sample ? preview?.key : undefined,
   );
-  const current = shown && node && shown.nodeId === node.id ? shown : null;
+  /** The last view, once it is the one asked for. Until then its images stay on screen. */
+  const current = loading ? null : shown;
+  const rendering = node !== undefined && previews.updating.has(node.id);
 
   const facts = preview ? readout(preview, inputPreview(studio.pipeline, previews.nodes, node?.id ?? "")?.size) : null;
   const changeTone =
@@ -405,14 +231,15 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
   const sourceLabel = sourceNode ? (registry.get(sourceNode.type)?.label ?? "Input") : "Input";
   const againstLabel = state.against === "sample" ? "Sample" : sourceLabel;
   const bodyHeight = Math.min(state.height, limit);
-  const summary = current && state.mode === "diff" ? diffSummary(current) : null;
+  // The numbers of the last diff stay while the next one is made, so the header does not jump.
+  const summary = shown && shown.nodeId === node?.id && state.mode === "diff" ? diffSummary(shown) : null;
   const noReference = current && state.mode !== "output" && !current.error && !current.reference && current.image;
 
   let body: React.ReactNode;
   if (!node || !definition) {
     body = <Message>Select a node to see its output on the sample image.</Message>;
   } else if (!preview) {
-    body = <Message>Rendering the sample…</Message>;
+    body = <Message>{rendering ? "Rendering the sample…" : `The sample does not reach ${definition.label}.`}</Message>;
   } else if (kind === "none") {
     body = (
       <Message>
@@ -444,8 +271,8 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
     );
   } else if (current?.error && !current.image) {
     body = <Message>{current.error}</Message>;
-  } else if (current) {
-    body = <ImageStage viewer={viewer} state={state} shown={current} againstLabel={againstLabel} />;
+  } else if (shown?.image) {
+    body = <ImageStage viewer={viewer} state={state} shown={shown} againstLabel={againstLabel} />;
   } else {
     body = <Message>Loading the full-size preview…</Message>;
   }
@@ -459,6 +286,7 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
     <section
       ref={setSection}
       aria-label="Viewer"
+      aria-busy={state.open && (loading || rendering)}
       className="border-border bg-surface relative flex shrink-0 flex-col border-t"
     >
       {state.open ? <HeightHandle viewer={viewer} height={bodyHeight} limit={limit} onDragging={setDragging} /> : null}
@@ -473,16 +301,14 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
               size="sm"
               onClick={() => viewer.toggle()}
             />
-            <Text type="label" weight="semibold">
-              Viewer
-            </Text>
+            <Text type="supporting">Viewer</Text>
             {definition ? (
-              <Text type="supporting" maxLines={1}>
+              <Text type="label" weight="semibold" maxLines={1}>
                 {definition.label}
               </Text>
             ) : null}
             {facts && kind !== "none" ? (
-              <HStack gap={2} vAlign="center">
+              <span className="flex shrink-0 items-center gap-2 whitespace-nowrap">
                 {facts.format ? <Token label={facts.format} size="sm" /> : null}
                 {facts.dimensions ? (
                   <Text type="supporting" hasTabularNumbers>
@@ -494,7 +320,7 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
                     {facts.size}
                   </Text>
                 </span>
-              </HStack>
+              </span>
             ) : null}
             {summary ? (
               <Text type="supporting" hasTabularNumbers maxLines={1}>
@@ -506,6 +332,13 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
                 Nothing comes before this node to compare with.
               </Text>
             ) : null}
+            {/* Always in place, so it moves nothing; the delay keeps it away from quick updates. */}
+            <span
+              aria-hidden="true"
+              className={`flex transition-opacity ${state.open && (loading || rendering) ? "opacity-100 delay-150" : "opacity-0"}`}
+            >
+              <StatusDot variant="neutral" label="Updating" isPulsing />
+            </span>
           </HStack>
           {state.open && isImage ? (
             <HStack gap={1} vAlign="center">

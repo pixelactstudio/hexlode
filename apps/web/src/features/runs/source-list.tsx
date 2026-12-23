@@ -1,4 +1,3 @@
-import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Lightbox } from "@astryxdesign/core/Lightbox";
@@ -7,45 +6,17 @@ import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Text } from "@astryxdesign/core/Text";
 import { Thumbnail } from "@astryxdesign/core/Thumbnail";
-import { Download, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import type { SourceItem } from "@hexlode/core/engine";
 import { FORMAT_NAMES } from "@hexlode/core/images";
-import { createThumbnailer, type Thumbnailer } from "#/features/previews/thumbnailer";
-import { createThumbnailWorker } from "#/features/runs/engine-runtime";
-import {
-  downloadResult,
-  type RunController,
-  type RunControllerState,
-  type Surface,
-} from "#/features/runs/run-controller";
-import { RESULT_STATUS } from "#/features/runs/result-status";
-import { type ResultRow, resultRows } from "#/features/runs/run-results";
-import { formatBytes, formatChange, formatCount } from "#/lib/format";
+import { drawnPreview, isBrowserFormat } from "#/features/runs/displayable";
+import type { RunController, RunControllerState } from "#/features/runs/run-controller";
+import { formatBytes, formatCount } from "#/lib/format";
 
 /** Rows shown before "Show all"; thumbnails decode the full image, so long lists stay short. */
 const VISIBLE_ROWS = 8;
-/** Formats every current browser can show in an image element. A worker draws the others. */
-const BROWSER_FORMATS = new Set(["jpeg", "png", "webp", "avif"]);
-/** Drawn previews kept while the page is open, so a list that changes does not draw again. */
-const MAX_DRAWN = 64;
-
-let thumbnailer: Thumbnailer | undefined;
-const drawn = new Map<string, Promise<Blob>>();
-
-/** A preview drawn by a worker, for a file the browser cannot show, such as HEIC. */
-function drawnPreview(key: string, file: Blob, name: string) {
-  let preview = drawn.get(key);
-  if (!preview) {
-    thumbnailer ??= createThumbnailer(createThumbnailWorker);
-    preview = thumbnailer.render(file, name);
-    drawn.set(key, preview);
-    const oldest = drawn.keys().next().value;
-    if (drawn.size > MAX_DRAWN && oldest !== undefined) drawn.delete(oldest);
-  }
-  return preview;
-}
 
 function formatName(format: string | undefined) {
   return FORMAT_NAMES[format as keyof typeof FORMAT_NAMES] ?? format ?? "";
@@ -80,7 +51,7 @@ function createObjectUrls() {
       const created: string[] = [];
       const next = new Map<string, string | null>();
       for (const source of sources) {
-        if (source.file instanceof File && BROWSER_FORMATS.has(String(source.meta.format))) {
+        if (source.file instanceof File && isBrowserFormat(source.meta.format)) {
           const url = URL.createObjectURL(source.file);
           created.push(url);
           next.set(source.key, url);
@@ -90,7 +61,7 @@ function createObjectUrls() {
       for (const source of sources) {
         const { file, key, meta } = source;
         if (!(file instanceof Blob) || next.has(key)) continue;
-        drawnPreview(key, file, meta.name).then(
+        drawnPreview(file, meta.name).then(
           (image) => {
             if (!current) return;
             const url = URL.createObjectURL(image);
@@ -147,21 +118,8 @@ export function SourceSummary({ controller, state }: { controller: RunController
   );
 }
 
-/** An image's facts before a run, or what the run made of it. */
-function describeSource(source: SourceItem, result: ResultRow | undefined, savedAs: string | undefined) {
-  const { width, height, format, size, name } = source.meta;
-  if (result?.status === "failed" || result?.status === "skipped") {
-    return result.detail || (result.status === "failed" ? "The image failed." : "The pipeline left this image out.");
-  }
-  if (result?.status === "done" && result.after !== null) {
-    return [
-      size === undefined ? formatBytes(result.after) : `${formatBytes(size)} → ${formatBytes(result.after)}`,
-      savedAs && savedAs !== name ? savedAs : null,
-      result.detail || null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  }
+/** "JPEG · 4000 × 3000 · 4.2 MB" */
+function describeSource({ meta: { width, height, format, size } }: SourceItem) {
   return [
     formatName(format),
     width && height ? `${width} × ${height}` : null,
@@ -171,42 +129,12 @@ function describeSource(source: SourceItem, result: ResultRow | undefined, saved
     .join(" · ");
 }
 
-/** How a run went for one image: its change in size, or a word for its state. */
-function ResultMark({ result }: { result: ResultRow }) {
-  if (result.status === "done" && result.before !== null && result.after !== null) {
-    return (
-      <Badge
-        variant={result.after <= result.before ? "success" : "warning"}
-        label={formatChange(result.before, result.after)}
-      />
-    );
-  }
-  const { dot, label } = RESULT_STATUS[result.status];
-  return (
-    <HStack gap={1.5} vAlign="center">
-      <StatusDot variant={dot} label={label} isPulsing={result.status === "running"} />
-      <Text type="supporting">{label}</Text>
-    </HStack>
-  );
-}
-
 /**
  * The images added to a run: a thumbnail, the size and format of each, a full-size preview on
- * click, and a remove button per image. Refused files are listed with the reason. Given the Output
- * node to report on, each image also shows how the run went and offers its own file.
+ * click, and a remove button per image. Refused files are listed with the reason.
  */
-export function SourceList({
-  controller,
-  state,
-  results,
-}: {
-  controller: RunController;
-  state: RunControllerState;
-  results?: { outputNodeId: string; surface: Surface };
-}) {
-  const { sources, refused, running, stats } = state;
-  const delivery = results ? stats.deliveries[results.outputNodeId] : undefined;
-  const rows = new Map(results && stats.status !== "idle" ? resultRows(state).map((row) => [row.id, row]) : []);
+export function SourceList({ controller, state }: { controller: RunController; state: RunControllerState }) {
+  const { sources, refused, running } = state;
   const [showAll, setShowAll] = useState(false);
   const [preview, setPreview] = useState<number | null>(null);
   const total = sources.length + refused.length;
@@ -224,19 +152,11 @@ export function SourceList({
         {visible.map((source) => {
           const url = urls.get(source.key);
           const { format, name } = source.meta;
-          const result = rows.get(source.key);
-          // An image that made several files, or shares one, is downloaded with the rest.
-          const places = results ? (stats.sources[source.key]?.files?.[results.outputNodeId] ?? []) : [];
-          const place = delivery?.archive && places.length === 1 ? places[0] : undefined;
           return (
             <ListItem
               key={source.key}
               label={name}
-              description={describeSource(
-                source,
-                result,
-                place === undefined ? undefined : delivery?.files[place]?.name,
-              )}
+              description={describeSource(source)}
               startContent={
                 <Thumbnail
                   src={url ?? undefined}
@@ -246,31 +166,15 @@ export function SourceList({
                 />
               }
               endContent={
-                <HStack gap={1} vAlign="center">
-                  {result ? <ResultMark result={result} /> : null}
-                  {results && delivery && place !== undefined ? (
-                    <IconButton
-                      label={`Download ${name}`}
-                      tooltip="Download"
-                      icon={<Download size={16} />}
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => void downloadResult(delivery, place, results.surface)}
-                    />
-                  ) : null}
-                  {/* A phone has room for one button beside a result, and Download is the one to keep. */}
-                  <span className={place === undefined ? "flex" : "hidden sm:flex"}>
-                    <IconButton
-                      label={`Remove ${name}`}
-                      tooltip="Remove"
-                      icon={<X size={16} />}
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => void controller.removeFile(name)}
-                      isDisabled={running}
-                    />
-                  </span>
-                </HStack>
+                <IconButton
+                  label={`Remove ${name}`}
+                  tooltip="Remove"
+                  icon={<X size={16} />}
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void controller.removeFile(name)}
+                  isDisabled={running}
+                />
               }
             />
           );

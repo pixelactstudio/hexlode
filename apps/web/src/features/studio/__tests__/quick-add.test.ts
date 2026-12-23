@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { productRegistry } from "@hexlode/core/nodes";
-import { TEMPLATES } from "#/features/pipelines/templates";
+import { line } from "#/features/pipelines/templates";
 import { nodeChoices } from "#/features/studio/quick-add";
 import { createStudioStore } from "#/features/studio/studio-store";
 
-function blank() {
+/** A store with only the Files node on the canvas. */
+function filesOnly() {
   const store = createStudioStore(productRegistry);
-  const template = TEMPLATES.find((candidate) => candidate.id === "blank");
-  if (!template) throw new Error("missing template");
-  store.load({ name: "Untitled pipeline", pipeline: template.pipeline });
+  store.load({ name: "Untitled pipeline", pipeline: line([["files", "files"]]) });
   return store;
 }
 
@@ -25,7 +24,7 @@ describe("quick add choices", () => {
   });
 
   it("puts nodes that fit the output first, then those that narrow it, then refused ones", () => {
-    const store = blank();
+    const store = filesOnly();
     const convert = store.addNodeAfter("convert", "files", { x: 0, y: 0 })?.id as string;
     store.updateSettings(convert, { format: "webp" });
     const choices = nodeChoices(definitions, {

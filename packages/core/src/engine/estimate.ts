@@ -173,7 +173,8 @@ export function estimateRun(options: EstimateOptions): Estimate {
 
 const count = new Intl.NumberFormat("en");
 
-function describeDuration(seconds: number) {
+/** "a few seconds", "roughly 12 minutes" */
+export function describeDuration(seconds: number) {
   if (seconds < 20) return "a few seconds";
   if (seconds < 90) return `roughly ${Math.round(seconds / 10) * 10} seconds`;
   const minutes = Math.round(seconds / 60);

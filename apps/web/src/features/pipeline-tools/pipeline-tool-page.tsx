@@ -1,5 +1,4 @@
 import { Button } from "@astryxdesign/core/Button";
-import { Divider } from "@astryxdesign/core/Divider";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
@@ -14,11 +13,11 @@ import { useSharePipeline } from "#/features/pipeline-tools/use-share-pipeline";
 import { useToolOpened } from "#/features/pipeline-tools/use-tool-opened";
 import { pipelineStore } from "#/features/pipelines/storage";
 import { createRunController, type Surface } from "#/features/runs/run-controller";
-import { FilesSection, RunSection, ToolPanel } from "#/features/runs/run-panel";
 import { useController, useImageTray, useRunState } from "#/features/runs/use-run-controller";
 import { NodeSettings } from "#/features/studio/node-settings";
 import { PipelineSteps } from "#/features/studio/pipeline-steps";
-import { ToolColumns, ToolPageFrame } from "#/features/tools/tool-page";
+import { ToolWorkspace } from "#/features/tool-workspace/tool-workspace";
+import { ToolPageFrame } from "#/features/tools/tool-page";
 import { usePageView } from "#/features/usage/use-page-view";
 import { useHydrated } from "#/lib/browser-value";
 
@@ -43,7 +42,7 @@ function withSettings(pipeline: Pipeline, nodeId: string, changes: Record<string
   };
 }
 
-/** The settings of the nodes a tool lets people change, one form per node. */
+/** The settings of the nodes a tool lets people change, one form per node, named when there are several. */
 function AdjustableSettings({
   pipeline,
   nodeIds,
@@ -61,10 +60,11 @@ function AdjustableSettings({
     if (!node || !definition) return null;
     return (
       <VStack key={nodeId} gap={4}>
-        <Divider />
-        <Text type="label" weight="semibold">
-          {definition.label}
-        </Text>
+        {nodeIds.length > 1 ? (
+          <Text type="label" weight="semibold">
+            {definition.label}
+          </Text>
+        ) : null}
         <NodeSettings
           definition={definition}
           settings={definition.parseSettings(node.settings)}
@@ -77,10 +77,9 @@ function AdjustableSettings({
 }
 
 /**
- * The body of every pipeline tool page: images on the left, the pipeline's steps, any settings the
- * tool lets people change and the run button on the right. In tool mode, given
- * the pipeline's `tool`, the right shows only its pinned settings; changes to them last for this
- * page and are never saved.
+ * The body of every pipeline tool page. A built-in tool shows the settings it lets people change,
+ * and someone's own pipeline its steps. In tool mode, given the pipeline's `tool`, the page shows
+ * only its pinned settings; changes to them last for this page and are never saved.
  */
 export function PipelineToolBody({
   pipeline,
@@ -139,39 +138,34 @@ export function PipelineToolBody({
     );
   }
   return (
-    <ToolColumns
-      start={<FilesSection controller={controller} state={state} outputNodeId={outputId} surface={surface} />}
-      end={
-        <ToolPanel
-          title={tool ? "Settings" : adjustable.length > 0 ? "Steps and settings" : "Steps"}
-          footer={
-            <RunSection
-              controller={controller}
-              state={state}
-              outputNodeId={outputId}
-              surface={surface}
-              countRun={countRun}
-              blockedReason={problem?.(current) ?? null}
-              runLabel={count > 0 ? `Run on ${count} image${count === 1 ? "" : "s"}` : "Run"}
-            />
-          }
-        >
-          {tool ? (
-            <ToolSettings pipeline={current} tool={tool} onChange={setCurrent} isDisabled={state.running} />
-          ) : (
-            <VStack gap={4}>
-              <PipelineSteps pipeline={current} registry={productRegistry} />
-              <AdjustableSettings
-                pipeline={current}
-                nodeIds={adjustable}
-                onChange={(nodeId, changes) => setCurrent((previous) => withSettings(previous, nodeId, changes))}
-                isDisabled={state.running}
-              />
-            </VStack>
-          )}
-        </ToolPanel>
-      }
-    />
+    <ToolWorkspace
+      controller={controller}
+      state={state}
+      pipeline={current}
+      outputNodeId={outputId}
+      surface={surface}
+      countRun={countRun}
+      blockedReason={problem?.(current) ?? null}
+      runLabel={count > 0 ? `Run on ${count} image${count === 1 ? "" : "s"}` : "Run"}
+    >
+      {tool ? (
+        <ToolSettings pipeline={current} tool={tool} onChange={setCurrent} isDisabled={state.running} />
+      ) : adjustable.length > 0 ? (
+        <AdjustableSettings
+          pipeline={current}
+          nodeIds={adjustable}
+          onChange={(nodeId, changes) => setCurrent((previous) => withSettings(previous, nodeId, changes))}
+          isDisabled={state.running}
+        />
+      ) : builtInTool ? (
+        <Text type="supporting">Nothing to set. Add images and run.</Text>
+      ) : (
+        <VStack gap={2}>
+          <PipelineSteps pipeline={current} registry={productRegistry} />
+          <Text type="supporting">Change its settings in the Studio.</Text>
+        </VStack>
+      )}
+    </ToolWorkspace>
   );
 }
 

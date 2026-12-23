@@ -3,14 +3,15 @@ import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { pixel, proportional, Table } from "@astryxdesign/core/Table";
 import { Text } from "@astryxdesign/core/Text";
+import type { ReactNode } from "react";
 
 import { RESULT_STATUS } from "#/features/runs/result-status";
 import type { ResultRow } from "#/features/runs/run-results";
 import { formatBytes, formatChange } from "#/lib/format";
 
-export function ResultsTable({ rows }: { rows: ResultRow[] }) {
+export function ResultsTable<T extends ResultRow>({ rows, actions }: { rows: T[]; actions: (row: T) => ReactNode }) {
   return (
-    <Table<ResultRow>
+    <Table<T>
       data={rows}
       idKey="id"
       density="compact"
@@ -84,6 +85,13 @@ export function ResultsTable({ rows }: { rows: ResultRow[] }) {
               <Text type="body">{RESULT_STATUS[row.status].label}</Text>
             </HStack>
           ),
+        },
+        {
+          key: "actions",
+          header: "",
+          width: pixel(112),
+          align: "end",
+          renderCell: actions,
         },
       ]}
     />

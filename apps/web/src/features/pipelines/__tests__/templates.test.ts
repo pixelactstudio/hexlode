@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { productRegistry } from "@hexlode/core/nodes";
 import { exportPipelineFile, importPipelineFile, pipelineLinkUrl, readPipelineLink } from "@hexlode/format";
-import { availableTemplates, TEMPLATES } from "#/features/pipelines/templates";
+import { availableTemplates, NEW_PIPELINE, TEMPLATES } from "#/features/pipelines/templates";
 
 const ORIGIN = "https://hexlode.damnlabs.com";
 
@@ -21,9 +21,16 @@ describe("templates", () => {
     ]);
   });
 
+  it("starts Blank, like a new Studio, with Files connected to Output", () => {
+    const blank = TEMPLATES.find((template) => template.id === "blank");
+    expect(blank?.pipeline).toBe(NEW_PIPELINE.pipeline);
+    expect(NEW_PIPELINE.pipeline.nodes.map((node) => node.type)).toEqual(["files", "output"]);
+    expect(NEW_PIPELINE.pipeline.connections).toMatchObject([{ source: "files", target: "output" }]);
+  });
+
   it("hides templates that need nodes the registry does not have", () => {
     const registry = {
-      get: (type: string) => (type === "files" ? productRegistry.get(type) : undefined),
+      get: (type: string) => (type === "files" || type === "output" ? productRegistry.get(type) : undefined),
       list: () => [],
     };
     expect(availableTemplates(registry).map((template) => template.id)).toEqual(["blank"]);
