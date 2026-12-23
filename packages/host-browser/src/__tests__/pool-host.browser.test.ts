@@ -7,7 +7,7 @@ import { createEngineWorker } from "#/engine-worker";
 import { createWorkerPoolHost } from "#/pool-host";
 import type { Pipeline } from "@hexlode/format";
 import { loadImageItem } from "@hexlode/core/images";
-import { ALL_FORMAT_FIXTURES, chain, decodeFile, fixtureBytes, unzip } from "@hexlode/core/testing";
+import { ALL_FORMAT_FIXTURES, chain, decodeFile, fixtureBytes, noisyPixels, pngInput, unzip } from "@hexlode/core/testing";
 import { productRegistry } from "@hexlode/core/nodes";
 
 const createWorker = createEngineWorker;
@@ -113,6 +113,77 @@ const webpPipeline = (quality: number) =>
     ["strip-metadata", { mode: "copyright" }],
     ["convert", { format: "webp", webp: { quality } }],
   );
+
+/** One image large enough to be worth encoding on another worker, sent to Output by five paths. */
+async function branchyRun() {
+  const { name, bytes } = await pngInput("noise.png", noisyPixels(400));
+  const file = new File([bytes], name, { lastModified: 1 });
+  const { meta } = await loadImageItem(bytes, name);
+  const source: SourceItem = { index: 0, key: fileKey(file), meta, file };
+  const connections = [
+    ["files", "gray"],
+    ["files", "sepia"],
+    ["files", "invert"],
+    ["files", "slow"],
+    ["slow", "out"],
+    ["gray", "out"],
+    ["sepia", "out"],
+    ["invert", "out"],
+    ["files", "out"],
+  ].map(([from, target]) => ({ id: `${from}-${target}`, source: from, sourcePort: "out", target }));
+  const pipeline: Pipeline = {
+    nodes: [
+      pipelineNode("files", "files"),
+      pipelineNode("slow", "convert", { format: "avif" }),
+      pipelineNode("gray", "filters", { filter: "grayscale", strength: 100 }),
+      pipelineNode("sepia", "filters", { filter: "sepia", strength: 100 }),
+      pipelineNode("invert", "filters", { filter: "invert", strength: 100 }),
+      pipelineNode("out", "output"),
+    ],
+    connections,
+  };
+  return { pipeline, source };
+}
+
+/** Counts the encodes sent to workers, to be done for another worker. */
+function countLent(create: () => Worker, onLent = () => {}) {
+  const lent = { count: 0 };
+  const createCounted = () => {
+    const worker = create();
+    const postMessage = worker.postMessage.bind(worker);
+    worker.postMessage = (message: unknown, transfer?: unknown) => {
+      postMessage(message, { transfer: transfer as Transferable[] | undefined });
+      if ((message as { type: string }).type !== "encode") return;
+      lent.count += 1;
+      onLent();
+    };
+    return worker;
+  };
+  return { lent, create: createCounted };
+}
+
+async function runBranchy(size: number, create: () => Worker) {
+  const { pipeline, source } = await branchyRun();
+  const host = createWorkerPoolHost({ size, createWorker: create, index: null });
+  const events: RunEvent[] = [];
+  const outcome = await settlesWithin(
+    runPipeline({
+      pipeline,
+      registry: productRegistry,
+      sources: [source],
+      host,
+      onEvent: (event) => events.push(event),
+    }),
+    50_000,
+  );
+  if (outcome.settled !== "resolved") throw new Error(`The run ${outcome.settled}.`);
+  const { status, deliveries } = outcome.value;
+  // A new run deletes this one's files, so they are read first.
+  const entries = await unzip(deliveries[0].archive as Blob);
+  host.dispose();
+  const failed = events.filter((event) => event.type === "node-item" && event.status === "failed");
+  return { status, files: deliveries[0].files, entries, failed };
+}
 
 describe("worker pool", () => {
   beforeEach(async () => {
@@ -298,6 +369,54 @@ describe("worker pool", () => {
     for (const entry of entries) {
       expect(await decodeFile(entry.bytes)).toMatchObject({ format: "png", width: 48 });
     }
+  });
+
+  it("encodes one image's branches on idle workers and delivers the same files in the same order", async () => {
+    const alone = await runBranchy(1, createWorker);
+    const { lent, create } = countLent(createWorker);
+    const shared = await runBranchy(4, create);
+    expect(lent.count).toBeGreaterThan(0);
+    expect(alone.status).toBe("complete");
+    expect(shared.status).toBe("complete");
+    expect(shared.failed).toEqual([]);
+    expect(shared.files.map(({ name }) => name).toSorted()).toEqual([
+      "noise-2.png",
+      "noise-3.png",
+      "noise-4.png",
+      "noise.avif",
+      "noise.png",
+    ]);
+    // Names are given in the order of the walk, whichever encode finished first.
+    expect(shared.files).toEqual(alone.files);
+    expect(shared.files.every(({ source }) => source === 0)).toBe(true);
+    for (const [index, entry] of shared.entries.entries()) expect(entry.bytes).toEqual(alone.entries[index].bytes);
+  });
+
+  it("encodes on its own when the worker that helps it crashes", async () => {
+    const { lent, create } = countLent(crashingWorkers().create);
+    const { status, files, entries, failed } = await runBranchy(3, create);
+    expect(lent.count).toBeGreaterThan(0);
+    expect(status).toBe("complete");
+    expect(failed).toEqual([]);
+    expect(files).toHaveLength(5);
+    for (const entry of entries) expect(await decodeFile(entry.bytes)).toMatchObject({ width: 400, height: 400 });
+  });
+
+  it("stops at once when a run is cancelled while other workers encode for it", async () => {
+    const { pipeline, source } = await branchyRun();
+    const controller = new AbortController();
+    const { create } = countLent(createWorker, () => controller.abort());
+    const host = createWorkerPoolHost({ size: 3, createWorker: create, index: null });
+    const run = runPipeline({
+      pipeline,
+      registry: productRegistry,
+      sources: [source],
+      host,
+      signal: controller.signal,
+    });
+    const outcome = await settlesWithin(run, 20_000);
+    host.dispose();
+    expect(outcome).toMatchObject({ settled: "resolved", value: { status: "cancelled" } });
   });
 
   it("keeps items on other workers going when one worker crashes", async () => {

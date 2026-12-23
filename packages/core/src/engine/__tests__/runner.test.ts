@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import { createInlineHost } from "../inline-host.ts";
+import { createMemoryOutputStore } from "../memory-output-store.ts";
 import { createMemoryStepCache } from "../memory-step-cache.ts";
-import type { SourceItem } from "../flow.ts";
+import { createFlowPlan, type FlowOverlap, flowSource, type SourceItem } from "../flow.ts";
 import { runPipeline } from "../runner.ts";
-import type { AnyNodeDefinition, ItemType, RunEvent } from "../types.ts";
+import type { AnyNodeDefinition, ItemType, Pipeline, RunEvent } from "../types.ts";
+import { createMemorySpillStore } from "../stores.ts";
 import {
   createTestRegistry,
   defineTestNode,
@@ -508,5 +510,335 @@ describe("runPipeline", () => {
     });
     expect(result.status).toBe("cancelled");
     expect(calls).toEqual(["only:a.png"]);
+  });
+});
+
+/** Passes every item on exactly as it came. */
+const keep = defineTestNode({ type: "keep" });
+
+type Encode = (name: string, bytes: Uint8Array) => Promise<Uint8Array>;
+
+/** An Output node that encodes with `services.codecs`, as the product's Output does for raw pixels. */
+function encodingOutput(encoded: string[]): AnyNodeDefinition {
+  const node = defineTestNode({
+    type: "output",
+    cacheable: false,
+    run: async (input, _settings, context) => {
+      if (input.mode !== "each") throw new Error("each only");
+      const { meta, payload } = input.item;
+      const { bytes } = payload as TestPayload;
+      encoded.push([...bytes].join(","));
+      const encode = context.services.codecs as Encode | undefined;
+      const file = encode ? await encode(meta.name, bytes) : bytes;
+      context.warn({ code: "encoded", message: "Encoded." });
+      await context.services.output?.write(context.nodeId, meta.name, file);
+      return [{ port: "out", item: { meta, payload: { bytes: file } } }];
+    },
+  });
+  return { ...node, delivers: true };
+}
+
+/** Files to `times-2`, `times-3` and `times-5`, each to Output. */
+const threeBranches = pipelineOf(
+  [
+    ["files", "source"],
+    ["x2", "times", { factor: 2 }],
+    ["x3", "times", { factor: 3 }],
+    ["x5", "times", { factor: 5 }],
+    ["out", "output"],
+  ],
+  [
+    ["files", "x2"],
+    ["files", "x3"],
+    ["files", "x5"],
+    ["x2", "out"],
+    ["x3", "out"],
+    ["x5", "out"],
+  ],
+);
+
+describe("items that pass through a node unchanged", () => {
+  /** Files to `work` directly, and through `keep`. */
+  const pipeline = pipelineOf(
+    [
+      ["files", "source"],
+      ["keep", "keep"],
+      ["work", "work"],
+    ],
+    [
+      ["files", "work"],
+      ["files", "keep"],
+      ["keep", "work"],
+    ],
+  );
+
+  it("keep their key, so later nodes reuse what they made of the same item", async () => {
+    const { calls, passthrough } = counter();
+    const registry = createTestRegistry([sourceNode, keep, passthrough("work")]);
+    const host = createInlineHost({ registry, cache: createMemoryStepCache() });
+    const input = sources(["a.png"]);
+    const { events } = await collect({ pipeline, registry, sources: input, host });
+    expect(calls).toEqual(["work:a.png"]);
+    expect(statuses(events, "work")).toEqual(["processed", "cached"]);
+    calls.length = 0;
+    // The cached path forwards the same key as the first run did.
+    const again = await collect({ pipeline, registry, sources: input, host });
+    expect(statuses(again.events, "keep")).toEqual(["cached"]);
+    expect(calls).toEqual([]);
+  });
+
+  it("get a new key when the node changed the name", async () => {
+    const { calls, passthrough } = counter();
+    const rename = defineTestNode({
+      type: "keep",
+      run: async (input) => {
+        if (input.mode !== "each") throw new Error("each only");
+        return [{ port: "out", item: { ...input.item, meta: { ...input.item.meta, name: "b.png" } } }];
+      },
+    });
+    const registry = createTestRegistry([sourceNode, rename, passthrough("work")]);
+    const host = createInlineHost({ registry, cache: createMemoryStepCache() });
+    await collect({ pipeline, registry, sources: sources(["a.png"]), host });
+    expect(calls).toEqual(["work:a.png", "work:b.png"]);
+  });
+
+  it("still count twice at a node that combines items", async () => {
+    const counts: number[] = [];
+    const join = defineTestNode({
+      type: "work",
+      mode: "all",
+      run: async (input) => {
+        if (input.mode !== "all") throw new Error("all only");
+        let seen = 0;
+        for await (const _item of input.items) seen += 1;
+        counts.push(seen);
+        return [];
+      },
+    });
+    const registry = createTestRegistry([sourceNode, keep, join]);
+    await collect({ pipeline, registry, sources: sources(["a.png"]), host: createInlineHost({ registry }) });
+    expect(counts).toEqual([2]);
+  });
+});
+
+describe("Output nodes", () => {
+  it("encode an item that arrives by two paths once, and deliver both files", async () => {
+    const encoded: string[] = [];
+    const registry = createTestRegistry([sourceNode, keep, encodingOutput(encoded)]);
+    const { events, result } = await collect({
+      pipeline: pipelineOf(
+        [
+          ["files", "source"],
+          ["keep", "keep"],
+          ["out", "output"],
+        ],
+        [
+          ["files", "out"],
+          ["files", "keep"],
+          ["keep", "out"],
+        ],
+      ),
+      registry,
+      sources: sources(["a.png"]),
+      host: createInlineHost({ registry }),
+    });
+    expect(encoded).toEqual(["1,7"]);
+    expect(result.deliveries[0].files).toEqual([
+      { name: "a.png", size: 2, source: 0 },
+      { name: "a-2.png", size: 2, source: 0 },
+    ]);
+    expect(statuses(events, "out")).toEqual(["processed", "processed"]);
+    expect(events.filter((event) => event.type === "node-warning")).toHaveLength(2);
+  });
+});
+
+describe("step cache entries of raw results", () => {
+  it("leave out what is quicker to make again, and rebuild it when a later node needs it", async () => {
+    const { calls, passthrough } = counter();
+    const cheap = passthrough("first", {
+      run: async (input) => {
+        if (input.mode !== "each") throw new Error("each only");
+        calls.push("first");
+        const { bytes } = input.item.payload as TestPayload;
+        const meta = { ...input.item.meta, size: undefined };
+        return [{ port: "out", item: { meta, payload: { bytes: bytes.map((value) => value + 1) } } }];
+      },
+    });
+    const registry = createTestRegistry([sourceNode, cheap, passthrough("second"), passthrough("third")]);
+    const cache = { ...createMemoryStepCache(), keeps: () => false };
+    const host = createInlineHost({ registry, cache });
+    const input = sources(["a.png"]);
+    await collect({ pipeline: threeStepPipeline(1), registry, sources: input, host });
+    const outputsOf = (type: string) =>
+      cache.keys().flatMap((key) => {
+        const entry = cache.entryOf(key);
+        return entry?.nodeType === type ? entry.outputs : [];
+      });
+    expect(outputsOf("first")).toMatchObject([{ rebuild: true }]);
+    expect(cache.usedBytes()).toBe(0);
+
+    calls.length = 0;
+    const { events } = await collect({ pipeline: threeStepPipeline(2), registry, sources: input, host });
+    expect(calls).toEqual(["first", "second:a.png", "third:a.png"]);
+    expect(events).toContainEqual(expect.objectContaining({ nodeId: "first", recomputed: true }));
+  });
+});
+
+/** Runs one source with an encoder on "another thread" that finishes when the test says so. */
+function startFlow(pipeline: Pipeline, overlap: Pick<FlowOverlap, "limit">, options: { lends?: boolean } = {}) {
+  const encoded: string[] = [];
+  const { calls, passthrough } = counter();
+  const registry = createTestRegistry([sourceNode, passthrough("times"), encodingOutput(encoded)]);
+  const output = createMemoryOutputStore();
+  const pending: { bytes: string; finish: () => void; fail: () => void }[] = [];
+  const events: RunEvent[] = [];
+  const [source] = sources(["a.png"]);
+  const done = flowSource(
+    {
+      plan: createFlowPlan(pipeline, registry),
+      services: { output },
+      spill: createMemorySpillStore(),
+      signal: new AbortController().signal,
+      emit: (event) => events.push(event),
+      overlap: {
+        ...overlap,
+        services: (services, { handedOver }) => {
+          const encode: Encode = (_name, bytes) =>
+            new Promise((resolve, reject) => {
+              pending.push({
+                bytes: [...bytes].join(","),
+                finish: () => resolve(bytes),
+                fail: () => reject(new Error("The encoder failed.")),
+              });
+              if (options.lends !== false) handedOver();
+            });
+          return { ...services, codecs: encode };
+        },
+      },
+    },
+    source,
+    source.load as NonNullable<SourceItem["load"]>,
+  );
+  const written = () => output.files("out").map(({ bytes }) => [...bytes].join(","));
+  return { calls, done, events, pending, written };
+}
+
+const idle = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+describe("branches that overlap the walk", () => {
+  it("start later branches while earlier ones encode, and write files in the order of the walk", async () => {
+    const flow = startFlow(threeBranches, { limit: 3 });
+    await idle();
+    expect(flow.pending.map(({ bytes }) => bytes)).toEqual(["2,14", "3,21", "5,35"]);
+    flow.pending[2].finish();
+    flow.pending[1].finish();
+    await idle();
+    expect(flow.written()).toEqual([]);
+    flow.pending[0].finish();
+    await flow.done;
+    expect(flow.written()).toEqual(["2,14", "3,21", "5,35"]);
+  });
+
+  it("have no more unfinished branches than the limit", async () => {
+    const flow = startFlow(threeBranches, { limit: 2 });
+    await idle();
+    expect(flow.pending).toHaveLength(2);
+    expect(flow.calls).toHaveLength(2);
+    flow.pending[1].finish();
+    flow.pending[0].finish();
+    await idle();
+    expect(flow.pending).toHaveLength(3);
+    flow.pending[2].finish();
+    await flow.done;
+    expect(flow.written()).toHaveLength(3);
+  });
+
+  it("run one after another when no thread takes the work", async () => {
+    const flow = startFlow(threeBranches, { limit: 3 }, { lends: false });
+    for (const count of [1, 2, 3]) {
+      await idle();
+      expect(flow.pending).toHaveLength(count);
+      flow.pending[count - 1].finish();
+    }
+    await flow.done;
+    expect(flow.written()).toHaveLength(3);
+  });
+
+  it("fail alone, and the flow ends once every branch has", async () => {
+    const flow = startFlow(threeBranches, { limit: 3 });
+    let ended = false;
+    void flow.done.then(() => {
+      ended = true;
+    });
+    await idle();
+    flow.pending[0].fail();
+    flow.pending[1].finish();
+    await idle();
+    expect(ended).toBe(false);
+    flow.pending[2].finish();
+    await flow.done;
+    expect(flow.written()).toEqual(["3,21", "5,35"]);
+    expect(statuses(flow.events, "out").toSorted()).toEqual(["failed", "processed", "processed"]);
+  });
+
+  it("end when a later branch reaches Output with the same item before an earlier one", async () => {
+    // Without a step cache both branches make the same item themselves.
+    const twice = pipelineOf(
+      [
+        ["files", "source"],
+        ["one", "slow", { factor: 2 }],
+        ["two", "slow", { factor: 2 }],
+        ["out", "output"],
+      ],
+      [
+        ["files", "one"],
+        ["files", "two"],
+        ["one", "out"],
+        ["two", "out"],
+      ],
+    );
+    const waits: (() => void)[] = [];
+    const slow = defineTestNode({
+      type: "slow",
+      run: async (input, _settings, context) => {
+        if (input.mode !== "each") throw new Error("each only");
+        const { meta, payload } = input.item;
+        const bytes = await (context.services.codecs as Encode)(meta.name, (payload as TestPayload).bytes);
+        return [{ port: "out", item: { meta, payload: { bytes: bytes.slice() } } }];
+      },
+    });
+    const registry = createTestRegistry([sourceNode, slow, encodingOutput([])]);
+    const output = createMemoryOutputStore();
+    const [source] = sources(["a.png"]);
+    const done = flowSource(
+      {
+        plan: createFlowPlan(twice, registry),
+        services: { output },
+        spill: createMemorySpillStore(),
+        signal: new AbortController().signal,
+        emit: () => {},
+        overlap: {
+          limit: 2,
+          services: (services, { handedOver }) => {
+            const encode: Encode = (_name, bytes) => {
+              // Only the first two encodes, one for each branch, wait for the test.
+              if (waits.length === 2) return Promise.resolve(bytes);
+              handedOver();
+              return new Promise((resolve) => waits.push(() => resolve(bytes)));
+            };
+            return { ...services, codecs: encode };
+          },
+        },
+      },
+      source,
+      source.load as NonNullable<SourceItem["load"]>,
+    );
+    await idle();
+    expect(waits).toHaveLength(2);
+    waits[1]();
+    await idle();
+    waits[0]();
+    await done;
+    expect(output.files("out")).toHaveLength(2);
   });
 });

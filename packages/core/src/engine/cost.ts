@@ -46,6 +46,9 @@ export function encodeCost(meta: ItemMeta, format: EncodableFormat): NodeCost {
   return { ms: ENCODE_MS_PER_MEGAPIXEL[format] * megapixels(meta), encodes: 1, needsPixels: true };
 }
 
+/** The cost of a node that passes an item on as it is. */
+export const NO_COST: NodeCost = { ms: 0, encodes: 0, needsPixels: false };
+
 export function pixelCost(meta: ItemMeta, msPerMegapixel: number): NodeCost {
   return { ms: msPerMegapixel * megapixels(meta), encodes: 0, needsPixels: true };
 }

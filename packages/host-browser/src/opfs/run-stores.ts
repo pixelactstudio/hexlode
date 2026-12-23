@@ -1,7 +1,7 @@
 import { downloadZip } from "client-zip";
 import { RUN_LOCK_PREFIX } from "#/constants";
 import {
-  compareOrder,
+  compareWaiting,
   createNameResolver,
   type Delivery,
   type Item,
@@ -54,6 +54,20 @@ export async function clearRuns(root: FileSystemDirectoryHandle, keep?: string) 
   }
 }
 
+/** Opens each node's folder once, instead of for every file. A failed open is tried again. */
+function nodeDirectories(root: FileSystemDirectoryHandle, path: string[]) {
+  const opened = new Map<string, Promise<FileSystemDirectoryHandle>>();
+  return (nodeId: string) => {
+    let directory = opened.get(nodeId);
+    if (!directory) {
+      directory = directoryAt(root, [...path, nodeId]) as Promise<FileSystemDirectoryHandle>;
+      opened.set(nodeId, directory);
+      directory.catch(() => opened.delete(nodeId));
+    }
+    return directory;
+  };
+}
+
 let sequence = 0;
 
 export interface WrittenOutput {
@@ -71,13 +85,13 @@ export function createOpfsOutputSink(
   runId: string,
   report: (written: WrittenOutput) => void,
 ): OutputSink {
+  const directory = nodeDirectories(root, [...runPath(runId), "output"]);
   const prefix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   return {
     async write(nodeId, name, bytes, source) {
-      const directory = (await directoryAt(root, [...runPath(runId), "output", nodeId])) as FileSystemDirectoryHandle;
       sequence += 1;
       const file = `${prefix}-${sequence}.bin`;
-      const size = await writeFile(directory, file, [bytes]);
+      const size = await writeFile(await directory(nodeId), file, [bytes]);
       report({ nodeId, name, file, size, ...(source === undefined ? {} : { source }) });
     },
   };
@@ -174,6 +188,7 @@ async function copyToFolder(root: FolderTarget, path: string, file: File) {
 }
 
 interface SpillHeader {
+  key: string;
   order: number[];
   meta: ItemMeta;
 }
@@ -184,29 +199,29 @@ export function createOpfsSpillStore(
   runId: string,
   storable: (item: Item) => unknown,
 ): SpillStore {
-  const directory = (nodeId: string) =>
-    directoryAt(root, [...runPath(runId), "spill", nodeId]) as Promise<FileSystemDirectoryHandle>;
+  const directory = nodeDirectories(root, [...runPath(runId), "spill"]);
   return {
-    async put(nodeId, order, key, item) {
-      const { parts } = encodeRecord<SpillHeader>({ order, meta: item.meta }, [storable(item)]);
-      await writeFile(await directory(nodeId), `${key}.bin`, parts);
+    async put(nodeId, { id, key, order }, item) {
+      const { parts } = encodeRecord<SpillHeader>({ key, order, meta: item.meta }, [storable(item)]);
+      await writeFile(await directory(nodeId), `${id}.bin`, parts);
     },
     async list(nodeId) {
       const dir = await directory(nodeId);
       const entries: SpilledEntry[] = [];
       for (const name of await listNames(dir)) {
         if (!name.endsWith(".bin")) continue;
-        const key = name.slice(0, -".bin".length);
-        const read = recordReader(dir, key);
+        const id = name.slice(0, -".bin".length);
+        const read = recordReader(dir, id);
         const record = await decodeHeader<SpillHeader>(read);
         if (!record || !(await isComplete(record, read))) continue;
-        entries.push({ key, order: record.header.order, meta: record.header.meta });
+        const { key, order, meta } = record.header;
+        entries.push({ id, key, order, meta });
       }
-      return entries.toSorted((a, b) => compareOrder(a.order, b.order));
+      return entries.toSorted(compareWaiting);
     },
-    async load(nodeId, key) {
+    async load(nodeId, id) {
       const dir = await directory(nodeId);
-      const read = recordReader(dir, key);
+      const read = recordReader(dir, id);
       const record = await decodeHeader<SpillHeader>(read);
       if (!record) throw new Error("The waiting item is missing.");
       return { meta: record.header.meta, payload: await decodeBlob(record, 0, read) };

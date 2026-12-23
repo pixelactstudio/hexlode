@@ -4,10 +4,10 @@
  */
 import { createFlowPlan } from "./flow.ts";
 import { itemType } from "@hexlode/format";
-import { entryKey, outputKey } from "./keys.ts";
+import { entryKey, outputKey, stableStringify } from "./keys.ts";
 import type { StepCacheEntry } from "./step-cache.ts";
-import type { ImageFormat, ItemMeta, NodeRegistry, Pipeline } from "./types.ts";
-import { DECODE_MS_PER_MEGAPIXEL, megapixels } from "./cost.ts";
+import type { ImageFormat, ItemMeta, NodeCost, NodeRegistry, Pipeline } from "./types.ts";
+import { DECODE_MS_PER_MEGAPIXEL, megapixels, NO_COST } from "./cost.ts";
 
 export interface EstimateOptions {
   pipeline: Pipeline;
@@ -38,10 +38,18 @@ interface State {
   encoded: boolean;
 }
 
+/** A step that takes no time and predicts the same facts passes the item on, which keeps its key. */
+function passesOn(cost: NodeCost, before: ItemMeta, after: ItemMeta) {
+  if (cost.ms > 0 || cost.encodes > 0) return false;
+  return before === after || stableStringify(before) === stableStringify(after);
+}
+
 export function estimateRun(options: EstimateOptions): Estimate {
   const plan = createFlowPlan(options.pipeline, options.registry);
   const totals = { decodes: 0, encodes: 0, skipped: 0, cached: 0, ms: 0 };
   const entryKeys: string[] = [];
+  /** Items an Output node already wrote. It writes the same bytes again without encoding them. */
+  const delivered = new Set<string>();
 
   const visit = (nodeId: string, state: State) => {
     const planned = plan.nodes.get(nodeId);
@@ -65,11 +73,12 @@ export function estimateRun(options: EstimateOptions): Estimate {
       outputs = cached.outputs;
       next = { decoded: false, encoded: cached.outputs.every((o) => o.meta.size !== undefined) };
     } else {
-      const cost = definition.cost?.(settings, state.meta, { encoded: state.encoded }) ?? {
-        ms: 0,
-        encodes: 0,
-        needsPixels: false,
-      };
+      const delivery = entryKey(definition.type, [state.key]);
+      // Part of an item, on one of several ports it may leave by, is not the item arriving again.
+      const encodesHere = definition.delivers === true && !state.encoded && state.weight === 1;
+      const again = encodesHere && delivered.has(delivery);
+      if (encodesHere) delivered.add(delivery);
+      const cost = (again ? undefined : definition.cost?.(settings, state.meta, { encoded: state.encoded })) ?? NO_COST;
       let decoded = state.decoded;
       if (cost.needsPixels && !decoded) {
         totals.decodes += state.weight;
@@ -81,7 +90,10 @@ export function estimateRun(options: EstimateOptions): Estimate {
       const simulated = definition.simulate?.(settings, state.meta);
       const ports = definition.ports(settings);
       outputs = (simulated ?? ports.map((port) => ({ port: port.id, meta: state.meta, share: 1 / ports.length }))).map(
-        (output, index) => ({ ...output, key: outputKey(entry, index) }),
+        (output, index) => ({
+          ...output,
+          key: !again && passesOn(cost, state.meta, output.meta) ? state.key : outputKey(entry, index),
+        }),
       );
       const pixelOnly = outputs.some((output) => output.meta.size === undefined);
       const encodes = cost.encodes > 0;

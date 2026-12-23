@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 import { ALL_IMAGE_TYPES } from "@hexlode/format";
-import { loadImageItem } from "../image-item.ts";
+import { DEFAULT_ENCODE, fileOf, loadImageItem } from "../image-item.ts";
 import { prepareSources } from "../sources.ts";
+import type { Codecs, EncodeOptions, ImageItem } from "../types.ts";
 
 function fixture(name: string) {
   return new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)));
@@ -31,5 +32,34 @@ describe("loadImageItem", () => {
     expect(sources).toHaveLength(1);
     const item = await loadImageItem(bytes, "big.jpg");
     expect(item.meta).toMatchObject({ format: "jpeg", width: 48, height: 32 });
+  });
+});
+
+/** The settings a PNG without an encoded file is written with. */
+async function settingsUsed(encode?: EncodeOptions) {
+  const used: EncodeOptions[] = [];
+  const item: ImageItem = {
+    meta: { kind: "image", format: "png", name: "a.png", width: 1, height: 1, source: { size: 1, format: "png" } },
+    payload: {
+      pixels: { data: new Uint8ClampedArray(4), width: 1, height: 1 },
+      metadata: {},
+      metadataChanged: true,
+      encode,
+    },
+  };
+  const codecs = {
+    encode: async (settings: EncodeOptions) => {
+      used.push(settings);
+      return new Uint8Array(1);
+    },
+  } as unknown as Codecs;
+  await fileOf(item, codecs);
+  return used;
+}
+
+describe("fileOf", () => {
+  it("writes a PNG fast unless an earlier node chose its settings", async () => {
+    expect(await settingsUsed()).toMatchObject([{ format: "png", options: { optimisationLevel: 0 } }]);
+    expect(await settingsUsed(DEFAULT_ENCODE.png)).toEqual([DEFAULT_ENCODE.png]);
   });
 });

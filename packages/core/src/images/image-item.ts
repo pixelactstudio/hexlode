@@ -25,7 +25,7 @@ export const FORMAT_NAMES: Record<ImageFormat, string> = {
   heic: "HEIC",
 };
 
-/** Settings used when an image must be encoded without an encoding node, in its own format. */
+/** Each format's settings where a node or Output has none of its own. Output writes PNG faster. */
 export const DEFAULT_ENCODE: Record<EncodableFormat, EncodeOptions> = {
   jpeg: { format: "jpeg", options: { quality: 90, progressive: true, chromaSubsampling: "420" } },
   webp: {
@@ -40,6 +40,12 @@ export const DEFAULT_ENCODE: Record<EncodableFormat, EncodeOptions> = {
   png: { format: "png", options: { optimisationLevel: 2, interlace: false } },
   qoi: { format: "qoi", options: {} },
 };
+
+/**
+ * Oxipng's fastest level, for a PNG that nobody asked to optimise. It still filters the pixels and
+ * drops unused colour channels, but leaves out the slow search for the smallest compression.
+ */
+const KEPT_PNG: EncodeOptions = { format: "png", options: { optimisationLevel: 0, interlace: false } };
 
 /**
  * The format an image is written in when it keeps its own. Hexlode decodes HEIC but does not
@@ -223,7 +229,8 @@ export async function fileOf(item: ImageItem, codecs: Codecs, warn?: NodeContext
   }
   const kept = keptFormat(format, await pixelsOf(item, codecs));
   if (kept !== format) warn?.(keptFormatWarning(kept));
-  const settings = item.payload.encode?.format === kept ? item.payload.encode : DEFAULT_ENCODE[kept];
+  const unasked = kept === "png" ? KEPT_PNG : DEFAULT_ENCODE[kept];
+  const settings = item.payload.encode?.format === kept ? item.payload.encode : unasked;
   const file = await encodeImage(item, settings, codecs, warn);
   // The item keeps its name, and its pixels unless encoding turned them upright; a HEIC image
   // takes the name of the format it became.
