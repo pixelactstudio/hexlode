@@ -154,7 +154,9 @@ export async function pullPreviews({
     for await (const input of state.inputs) arrived.push(input);
     const [first, ...others] = arrived.toSorted((a, b) => compareOrder(a.path, b.path));
     if (!first) return;
-    for (const input of [first, ...others]) await spill.put(nodeId, input.order, input.key, input.item);
+    for (const [place, { key, order, item }] of [first, ...others].entries()) {
+      await spill.put(nodeId, { id: String(place).padStart(6, "0"), key, order }, item);
+    }
     const waiting = await spill.list(nodeId);
     const entry = entryKey(
       plan.nodes.get(nodeId)?.key ?? "",

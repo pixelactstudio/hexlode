@@ -21,7 +21,8 @@ export interface OutputStore extends OutputSink {
   deliver: (nodeId: string) => Promise<Delivery>;
 }
 
-function compareOrder(a: number[], b: number[]) {
+/** Compares two places in the walk, such as items' orders, step by step. */
+export function compareOrder(a: number[], b: number[]) {
   for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
     const difference = (a[index] ?? -1) - (b[index] ?? -1);
     if (difference !== 0) return difference;
