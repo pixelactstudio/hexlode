@@ -561,9 +561,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
                     {run.error || previews.error ? (
                       <span className="block shrink-0">
                         <VStack gap={2} padding={4}>
-                          {run.error ? (
-                            <Banner status="error" title="The run stopped" description={run.error} />
-                          ) : null}
+                          {run.error ? <Banner status="error" title="The run stopped" description={run.error} /> : null}
                           {previews.error ? (
                             <Banner status="warning" title="Preview unavailable" description={previews.error} />
                           ) : null}

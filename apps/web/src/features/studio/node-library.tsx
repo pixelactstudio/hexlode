@@ -83,7 +83,7 @@ function LibraryRail({
         />
       </span>
       <span className="bg-border mx-auto my-2 block h-px w-6 shrink-0" />
-      <div className="min-h-0 flex-1 overflow-y-auto pb-2 [scrollbar-width:none]">
+      <div className="min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto pb-2">
         <VStack gap={1} hAlign="center">
           {nodes.map((node) => {
             const icon = NODE_ICONS[node.type];

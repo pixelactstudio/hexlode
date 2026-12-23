@@ -116,8 +116,7 @@ describe("studio session", () => {
   it("keeps the images of nodes a change does not reach, and replaces the others", async () => {
     session = createStudioSession(productRegistry);
     const { store, runs } = session;
-    const steps = (percent: number) =>
-      chain(["rotate", { rotate: 90 }], ["resize", { mode: "percent", percent }]);
+    const steps = (percent: number) => chain(["rotate", { rotate: 90 }], ["resize", { mode: "percent", percent }]);
     store.load({ name: "Test", pipeline: steps(50) });
     await runs.addFiles([await photo("a.jpg")]);
     await vi.waitFor(() => expect(session?.getPreviews().nodes["resize-2"]?.width).toBe(16), { timeout: 15_000 });

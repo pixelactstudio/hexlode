@@ -16,14 +16,7 @@ import { canPickFolder } from "#/features/image-input/folder";
 import { SettingsPanel } from "#/features/quick-tools/settings-panels";
 import { FORMAT_OPTIONS } from "#/features/quick-tools/tool-ui";
 import { LATER_EDITORS } from "#/features/studio/later-editors";
-import {
-  Chips,
-  Choice,
-  type EditorProps,
-  MoreOptions,
-  type Settings,
-  Toggle,
-} from "#/features/studio/settings-fields";
+import { Chips, Choice, type EditorProps, MoreOptions, type Settings, Toggle } from "#/features/studio/settings-fields";
 
 function ConvertEditor({ settings, onChange, isDisabled }: EditorProps) {
   const format = settings.format as string;

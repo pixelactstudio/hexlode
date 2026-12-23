@@ -227,10 +227,10 @@ describe("live previews", () => {
     await previewer.setSample(new Blob([new Uint8Array(bytes)]), "noise.png");
     // A long line of steps, so there is a render to stop once its first step is in.
     const steps = (last: number) =>
-      chain(
-        ...Array.from({ length: 12 }, (): [string, Record<string, unknown>] => ["sharpen-blur", {}]),
-        ["resize", { mode: "percent", percent: last }],
-      );
+      chain(...Array.from({ length: 12 }, (): [string, Record<string, unknown>] => ["sharpen-blur", {}]), [
+        "resize",
+        { mode: "percent", percent: last },
+      ]);
     const newer: ReturnType<typeof previewer.render>[] = [];
     const seen: string[] = [];
     const older = await previewer.render(steps(50), {

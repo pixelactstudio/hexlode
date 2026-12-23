@@ -56,13 +56,7 @@ async function decoded(url: string) {
   }
 }
 
-export function createLivePreview({
-  registry,
-  createWorker,
-}: {
-  registry: NodeRegistry;
-  createWorker: () => Worker;
-}) {
+export function createLivePreview({ registry, createWorker }: { registry: NodeRegistry; createWorker: () => Worker }) {
   const listeners = new Set<() => void>();
   let state = NOTHING;
   let previewer: Previewer | null = null;

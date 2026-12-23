@@ -17,7 +17,11 @@ describe("the stage", () => {
   it("lays out the page for a PDF, with the image that reaches the PDF node", () => {
     const pdf = BUILT_IN_TOOLS.find((tool) => tool.slug === "jpg-to-pdf");
     if (!pdf) throw new Error("No PDF tool");
-    expect(stagePlan(pdf.pipeline, "output")).toMatchObject({ kind: "pdf", imageNodeId: "rotate", node: { id: "pdf" } });
+    expect(stagePlan(pdf.pipeline, "output")).toMatchObject({
+      kind: "pdf",
+      imageNodeId: "rotate",
+      node: { id: "pdf" },
+    });
   });
 
   it("compares a crop that is one step of several, as a frame would not show the rest", () => {

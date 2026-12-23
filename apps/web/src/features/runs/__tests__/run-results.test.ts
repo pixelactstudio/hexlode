@@ -112,7 +112,10 @@ describe("output results", () => {
   it("lists a file combined from many images, and does not call those images skipped", () => {
     const run = finishedRun();
     const delivery = { nodeId: "web", bytes: 0, files: [{ name: "images.pdf", size: 900 }] };
-    const results = outputResults({ ...run, stats: { ...run.stats, deliveries: { web: delivery }, sources: {} } }, "web");
+    const results = outputResults(
+      { ...run, stats: { ...run.stats, deliveries: { web: delivery }, sources: {} } },
+      "web",
+    );
     expect(results.map(({ name, status, before, after, place }) => ({ name, status, before, after, place }))).toEqual([
       { name: "images.pdf", status: "done", before: null, after: 900, place: 0 },
       { name: "notes.txt", status: "refused", before: null, after: null, place: undefined },

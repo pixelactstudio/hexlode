@@ -102,7 +102,11 @@ export function previewPipeline(
   if (copy === meta) return pipeline;
   const scale = Math.max(copy.width ?? 1, copy.height ?? 1) / Math.max(meta.width ?? 1, meta.height ?? 1);
   const pixels = (value: number) => Math.max(1, Math.round(value * scale));
-  const change = (from: Pipeline, type: string, settingsFor: (settings: Settings, id: string) => Settings): Pipeline => ({
+  const change = (
+    from: Pipeline,
+    type: string,
+    settingsFor: (settings: Settings, id: string) => Settings,
+  ): Pipeline => ({
     ...from,
     nodes: from.nodes.map((node) => {
       const definition = node.type === type ? registry.get(type) : undefined;

@@ -1,12 +1,7 @@
 import type { Pipeline } from "@hexlode/format";
 
 /** Every built-in tool's slug, as in `/tools/<slug>`. */
-export type BuiltInToolSlug =
-  | "heic-to-jpg"
-  | "webp-to-jpg"
-  | "jpg-to-pdf"
-  | "watermark-photos"
-  | "add-logo-to-photos";
+export type BuiltInToolSlug = "heic-to-jpg" | "webp-to-jpg" | "jpg-to-pdf" | "watermark-photos" | "add-logo-to-photos";
 
 /** A pipeline tool that ships with Hexlode, on its own page. */
 export interface BuiltInTool {
