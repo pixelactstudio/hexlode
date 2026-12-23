@@ -109,6 +109,18 @@ describe("output results", () => {
     expect(results[1]).toMatchObject({ sourceKey: "a", place: 1 });
   });
 
+  it("lists a file combined from many images, and does not call those images skipped", () => {
+    const run = finishedRun();
+    const delivery = { nodeId: "web", bytes: 0, files: [{ name: "images.pdf", size: 900 }] };
+    const results = outputResults({ ...run, stats: { ...run.stats, deliveries: { web: delivery }, sources: {} } }, "web");
+    expect(results.map(({ name, status, before, after, place }) => ({ name, status, before, after, place }))).toEqual([
+      { name: "images.pdf", status: "done", before: null, after: 900, place: 0 },
+      { name: "notes.txt", status: "refused", before: null, after: null, place: undefined },
+    ]);
+    // Its bytes have no one input to be set against.
+    expect(resultCounts(results)).toMatchObject({ done: 1, before: 0, after: 0 });
+  });
+
   it("says which items a cancelled run never reached", () => {
     const results = outputResults(finishedRun("cancelled"), "web");
     expect(results.find((result) => result.name === "d.jpg")).toMatchObject({

@@ -1,0 +1,68 @@
+/**
+ * A tool page shows what the tool does to an added image before anything runs. Run `pnpm build`
+ * first.
+ */
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+
+import { FIXTURES, type ProductionApp, startProductionApp } from "#/lib/__tests__/production-app";
+
+let app: ProductionApp;
+
+beforeAll(async () => {
+  app = await startProductionApp(async () => {}, { installServiceWorker: false });
+});
+
+afterAll(() => app?.close());
+
+async function openWithPhoto(path: string) {
+  const page = await app.open(path);
+  await page.locator("input[type=file][accept]").first().setInputFiles(join(FIXTURES, "photo.jpg"));
+  return page;
+}
+
+describe("a tool page with an image", () => {
+  it("compares before and after, and the size follows the quality without a run", async () => {
+    const page = await openWithPhoto("/compress");
+    await page.getByRole("slider", { name: "Compare split" }).waitFor();
+    await page.getByRole("img", { name: "photo.jpg after" }).waitFor();
+    const facts = page.getByRole("group", { name: "Before and after" });
+    await facts.getByText("%").waitFor();
+    const before = await facts.innerText();
+
+    await page.getByRole("slider", { name: "Quality" }).press("Home");
+    await expect.poll(() => facts.innerText(), { timeout: 30_000 }).not.toBe(before);
+    expect(await facts.innerText()).toMatch(/→.*−\d+%/s);
+
+    // Nothing ran, and the run button is on the screen without scrolling.
+    expect(await page.getByRole("button", { name: "Download", exact: true }).count()).toBe(0);
+    const run = await page.getByRole("button", { name: "Compress 1 image" }).boundingBox();
+    expect((run?.y ?? 900) + (run?.height ?? 0)).toBeLessThanOrEqual(900);
+    await page.close();
+  });
+
+  it("switches between before and after once the shape changes", async () => {
+    const page = await openWithPhoto("/rotate");
+    await page.getByRole("slider", { name: "Compare split" }).waitFor();
+    await page.getByRole("radio", { name: "90°" }).click();
+    await page.getByRole("radio", { name: "Before" }).click();
+    await page.getByRole("img", { name: "photo.jpg", exact: true }).waitFor();
+    expect(await page.getByRole("slider", { name: "Compare split" }).count()).toBe(0);
+    await page.getByText("48 × 32 → 32 × 48").waitFor();
+    await page.close();
+  });
+
+  it("frames what a crop keeps and lists what stripping removes", async () => {
+    const crop = await openWithPhoto("/crop");
+    await crop.getByRole("img", { name: "The crop keeps 32 × 32 pixels" }).waitFor();
+    await crop.getByRole("button", { name: "Shape 16:9" }).click();
+    await crop.getByRole("img", { name: "The crop keeps 48 × 27 pixels" }).waitFor();
+    await crop.close();
+
+    const strip = await openWithPhoto("/strip-metadata");
+    await strip.getByText("5 of 5 removed with this setting.").waitFor();
+    await strip.getByText("Only location", { exact: true }).click();
+    await strip.getByText("1 of 5 removed with this setting.").waitFor();
+    await strip.close();
+  });
+});

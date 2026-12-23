@@ -29,16 +29,15 @@ large batches: photographers, web developers, designers, shop owners and content
 
 ## Home page
 
-Hexlode has two things: the tools and the Studio. The home page starts with the user's images: a
-heading says what Hexlode is (image tools that run in the browser), and under it is one large drop
-area. Once images are in, the area shows them with their count and size, and asks for a tool. Below
-it every tool sits in one of four short groups, each with an icon, its name and a line of a few
-words: Convert, Size and shape, Mark and clean, and For the web. A last row leads to the Studio, for
-jobs that need more than one step. The page is plain and centred and fits one laptop screen without
-scrolling.
+Hexlode has two things: the tools and the Studio. The home page shows both: a heading says what
+Hexlode is (image tools that run in the browser), then every tool sits in one of three short groups,
+Convert, Size and shape, and Mark and clean. Each tool is a card with its icon, its name and a line
+of a few words, and the whole card opens it. A last row leads to the Studio, for jobs that need more
+than one step. The page is plain and centred and fits one laptop screen without scrolling; on a
+narrower screen the groups stack.
 
-Images follow the user while the tab is open: from the home page into a tool or the Studio, and
-from one tool to the next, until they are removed. Nothing is stored; a reload starts empty.
+Images follow the user while the tab is open: from one tool to the next and into the Studio, until
+they are removed. Nothing is stored; a reload starts empty.
 
 Quick tools and built-in tools share the list, because to the person using them both are tools.
 Pipelines saved in this browser follow as Your tools. The groups live in
@@ -46,12 +45,13 @@ Pipelines saved in this browser follow as Your tools. The groups live in
 that do the same job, and a tool's page shows its icon in that colour.
 
 The home page describes what Hexlode can do without absolute promises: it says the work can run on
-the device without uploading, never that nothing is ever uploaded. It has no screenshots, scenes or marketing sections.
+the device without uploading, never that nothing is ever uploaded. It has no screenshots, scenes or
+marketing sections.
 
 Every page shares one frame that stays mounted while pages change. The top bar holds the name,
-Tools (the home page), the Studio, a GitHub link and the colour mode. It is opaque, lines up with
-the 1080-pixel column, and spans the window on the Studio. The footer is one line: the licence, a
-credit to Damn Labs, and links to the privacy page, the codec licences and the repository. The
+which links to the home page, the Studio, a GitHub link and the colour mode. It is opaque, lines up
+with the 1080-pixel column, and spans the window on the Studio. The footer is one line: the licence,
+a credit to Damn Labs, and links to the privacy page, the codec licences and the repository. The
 Studio has no footer.
 
 The colour mode is dark, light or the system's. Dark is the default and is pitch dark. The choice
@@ -73,18 +73,23 @@ default, is opened but never written: a HEIC photo whose pixels change comes out
 when it has transparency, and the results say so. Strip metadata keeps HEIC photos HEIC.
 
 Each quick tool is a fixed pipeline that runs on the same engine as the Studio. A quick tool page
-shows the tool's icon, name and one line, then two panels, Images and Settings, side by side on wide
-screens and stacked on phones. The first holds the drop area
-and the list of added images, with a thumbnail, a full-size preview and a remove button for each.
-After a run the same list holds the results: each image shows its size before and after, the change,
-the reason if it failed or was skipped, and a button that downloads that image alone. There is no
-second list.
-Files the browser cannot show itself, such as HEIC, JPEG XL and QOI, get a preview drawn on the
-device. The second holds the settings for that job and, under them, the run button, progress and
-the download button. After a run it says in large text how much smaller the images got, with a bar
-for the size that is left. The two panels are always the same height; the drop area grows to fill
-its panel, and shrinks to one line once there are images. Crop shows the chosen shape
-and position on a landscape and a portrait photo. The page renders on the server with the tool in
+is a small workspace: the tool's icon, name and one line above a large stage with the settings beside
+it, stacked on phones. The stage starts as a drop area. With images it shows one of them as the tool
+changes it, following the settings live before anything runs, and a line under it gives the format,
+dimensions and file size before and after. Images can be dropped anywhere on the page or pasted.
+
+What the stage shows follows from the pipeline and the shapes of the images. An image that keeps its
+shape is split against its original, and one that changes shape switches between before and after.
+Crop shows the whole original with the part it cuts away dimmed. Strip metadata lists what the file
+holds and which of it goes. JPG to PDF shows the page. The preview works on the file at full size, so
+the size shown is the size a run saves; where that would take longer than about two seconds it works
+on a smaller copy, and says the size is about right. After a run the stage shows the saved file.
+
+A filmstrip under the stage holds every image, however many: a click shows one, and each can be
+removed. After a run each shows its change in size, or that it failed or was skipped, and a button
+that downloads it alone. Refused files are listed with the reason. The run button, progress and the
+download button stay in view under the settings. After a run they say in large text how much smaller
+the images got, with a bar for the size that is left. The page renders on the server with the tool in
 place, so it never waits for scripts before showing the drop area and settings.
 
 Settings keep their place when options change, and the panels keep their height: a setting that
@@ -98,26 +103,23 @@ pipeline once, then drops new images into the simple page whenever they need it.
 ## Built-in tools
 
 A built-in tool is a pipeline tool that ships with Hexlode, on its own page at `/tools/<slug>`.
-It looks like a quick tool page: the drop area and images first, then the pipeline's steps and,
-for a tool that needs them, the settings of one or two of its nodes, such as the watermark text.
+It looks like a quick tool page, with the settings of one or two of its nodes for a tool that needs
+them, such as the watermark text.
 Each page renders on the server, has its own title, description and share card, and offers Open in
 the Studio to change the pipeline.
 
 The list stays short on purpose. A job earns a page only when people search for it by name in large
 numbers, repeat it, and Hexlode does all of it on the device better than a single quick tool. No
-page exists only to catch a search. A tool that follows a platform's rules, such as a marketplace's
-photo requirements, names the guidance its numbers come from and the date they were checked. The
-list and the reason for each entry live in `apps/web/src/features/built-in-tools/`.
+page exists only to catch a search. The list and the reason for each entry live in
+`apps/web/src/features/built-in-tools/`.
 
-| Tool                       | Job                                                                                            |
-| -------------------------- | ---------------------------------------------------------------------------------------------- |
-| HEIC to JPG                | Turns iPhone HEIC photos into JPEG, upright, keeping their date, camera and location.          |
-| WebP to JPG                | Turns WebP images saved from the web into JPEG, with transparency made white.                  |
-| JPG to PDF                 | Puts every image on its own page of one PDF, upright, on A4, Letter or the image size.         |
-| Instagram without cropping | Fits each photo into a 4:5 or square post 1080 pixels wide, with a blurred or plain border.    |
-| Favicon generator          | Makes an ICO file, PNG icons, a web app manifest and the HTML tags from one image.             |
-| Watermark photos           | Writes a text watermark on every photo, in a corner or tiled, keeping each format.             |
-| Add logo to photos         | Places a logo on every photo at the same corner, size and opacity. Runs once a logo is chosen. |
+| Tool               | Job                                                                                            |
+| ------------------ | ---------------------------------------------------------------------------------------------- |
+| HEIC to JPG        | Turns iPhone HEIC photos into JPEG, upright, keeping their date, camera and location.          |
+| WebP to JPG        | Turns WebP images saved from the web into JPEG, with transparency made white.                  |
+| JPG to PDF         | Puts every image on its own page of one PDF, upright, on A4, Letter or the image size.         |
+| Watermark photos   | Writes a text watermark on every photo, in a corner or tiled, keeping each format.             |
+| Add logo to photos | Places a logo on every photo at the same corner, size and opacity. Runs once a logo is chosen. |
 
 The home page lists the built-in tools beside the quick tools, in the same groups.
 
@@ -128,15 +130,20 @@ quick tools.
 
 ### Layout
 
-- A node library lists every node type by category, one line each. The user searches by name or
-  description, narrows the list to one category with the filter button beside the search box, and
-  rests the pointer on a node to read what it does and what it takes. A click adds the node;
-  dragging places it on the canvas. Ctrl K opens the quick add search box. The library folds
+- A node library lists every node type by category, one line each. Its title, search box and filter
+  stay while the list scrolls, and each category's name stays at the top while its nodes scroll.
+  The user searches by name or description, narrows the list to one category with the filter button
+  beside the search box, and rests the pointer on a node to read what it does and what it takes. A
+  click adds the node, and Enter in the search box adds the first match; dragging places it on the
+  canvas. With nothing selected and one connection into an Output node, a click puts the node into
+  that connection, with room made for it in one undo step, so a chain grows click by click; the
+  node it just added may stay selected. Ctrl K opens the quick add search box. The library folds
   into a rail of node icons to give the canvas more room.
-- The header is about the pipeline: its menu (new, open, save, import, export, Autopilot), its name
-  as plain text that a click makes editable, a dot while changes are unsaved, undo and redo, help,
-  settings, Save, and Share with every way to pass the pipeline on. A new pipeline asks first when
-  there are unsaved changes.
+- The header is about the pipeline: its menu (new, open, save, import, download, Autopilot), its name
+  as plain text that a click makes editable, a dot while changes are unsaved, Templates, undo and
+  redo, help, settings, Save, and Share with every way to pass the pipeline on. Save offers "Save in
+  this browser" and "Download .hexlode file", and Share offers the download too. A new pipeline asks
+  first when there are unsaved changes.
 - The run dock floats over the bottom of the canvas and is about the run: add images, how many there
   are and the estimate, Run, progress and Cancel, then Download.
 - The canvas holds the pipeline. Any output can connect to several nodes, so a pipeline branches
@@ -160,7 +167,8 @@ quick tools.
 - Right-clicking a node, a connection or the empty canvas opens a menu: add a node after this one,
   add an Output, duplicate, disconnect, delete, undo, redo, tidy layout, fit to screen and the
   minimap. Shift and right-click opens the browser's own menu.
-- An inspector panel opens when a node is selected. It shows the node's settings, why the sample
+- An inspector panel slides in when a node is selected. The node's name and description stay at the
+  top while the rest scrolls: the node's settings, its tool page pins (folded), why the sample
   skipped or failed it, and the last run as tiles (done, skipped, failed) with the size before and
   after. Options most people never change sit under More options.
 - A Viewer is docked below the canvas. It shows the selected node's output on the sample image at
@@ -172,17 +180,20 @@ quick tools.
   differences lossy encoding makes and solid for real changes, and says what share changed. Data
   nodes show their text, and document nodes what they make. The Viewer folds into a bar, its
   height is dragged, and both are remembered. Keys: V opens or closes it, C compares, 0 fits and 1
-  shows 100%. It appears with the first image and starts folded, so the canvas has the room. With
+  shows 100%. It appears with the first image. After a run it makes room for the results, and comes back when the
+  pipeline changes. With
   nothing selected it shows what reaches the Output node.
 - How the Studio works and its shortcuts are behind a help button, not always on screen.
-- A new Studio opens a template picker: Web-ready photos, Photos for email, Remove location, Square
-  thumbnails, WebP and AVIF, Responsive image set, Watermark and compress, Instagram carousel, and
-  Blank. The picker also imports a `.hexlode` file and opens saved pipelines.
+- A new Studio opens on a canvas with Files connected to Output. Templates in the header, or New
+  pipeline in the menu, opens the template picker: Web-ready photos, Photos for email, Remove
+  location, Square thumbnails, WebP and AVIF, Responsive image set, Watermark and compress,
+  Instagram carousel, and Blank (Files and Output). The picker also imports a `.hexlode` file and
+  opens saved pipelines.
 - Each tab keeps its open pipeline as a draft, so a reload does not lose it, while a new tab or
-  visit to `/studio` starts at the template picker. A saved pipeline opens at
-  `/studio?pipeline=<id>`. For a day, the picker offers to continue the last pipeline with unsaved
-  changes from another tab, in case a tab was closed by mistake. Images are not kept; the user adds
-  them again.
+  visit to `/studio` starts fresh. A new pipeline nobody has changed is not kept. A saved pipeline
+  opens at `/studio?pipeline=<id>`. For a day, a new Studio opens the picker to offer the last
+  pipeline with unsaved changes from another tab, in case a tab was closed by mistake. Images are
+  not kept; the user adds them again.
 - Run stays disabled until the pipeline has images and an Output node, and the canvas offers to add
   the Output node.
 
@@ -207,8 +218,11 @@ The canvas shows real engine data so the user can see the work happening:
   as "PNG only", size saved and, while items pass, the rate. Between nodes placed close together
   the label keeps to the count. With reduced motion the dots stay away and counts change at once.
 - After a run, a results drawer opens under the canvas with each Output node's results: thumbnails
-  with the name and the size before and after, or a table. Results sort by bytes saved and narrow
-  to the images that failed or skipped, each with its reason. Long runs show a page at a time.
+  with the name, format, dimensions and size, or a table, under a heading per source when one image
+  made several files. A result opens large, with its size change, steps to the next and previous
+  one, and compares with its source, split when the shapes match. Each result downloads on its own,
+  and Download all takes the Output's ZIP. Results sort by bytes saved and narrow to the images
+  that failed or skipped, each with its reason. Long runs show a page at a time.
   The drawer takes the sample strip's place while it is open, and folds away to give the canvas its
   room.
 - The React Flow attribution is hidden.
@@ -323,15 +337,15 @@ transparency, and the run warns. Batch numbers match the phases in
 ## Saving and sharing pipelines
 
 - Clicking Save stores the pipeline in the browser. The save dialog always shows one line: "Saved in
-  this browser only. Clearing site data deletes it; export a .hexlode file to keep a backup."
+  this browser only. Clearing site data deletes it; download a .hexlode file to keep a copy."
 - Nothing is stored in the browser until the user clicks Save or starts a run.
 - A pipeline exports to and imports from a `.hexlode` file. The file is versioned JSON, and older
   versions are migrated on import.
 - Share copies a pipeline link: the pipeline file, compressed, after the `#` of a link to Hexlode.
   The part after `#` never reaches the server, so the pipeline is not stored anywhere but the link.
   Opening the link shows the pipeline as a pipeline tool page, with Save and Open in the Studio.
-  A pipeline too large for a link, such as one with a big watermark logo, offers its `.hexlode`
-  file instead. A damaged or unreadable link says so and opens nothing.
+  A pipeline too large for a link says why (usually a watermark logo) and offers to download its
+  `.hexlode` file instead. A damaged or unreadable link says so and opens nothing.
 - Each saved pipeline counts its runs in the browser, and the run event carries that count, so
   Hexlode can see whether people come back to their pipelines.
 

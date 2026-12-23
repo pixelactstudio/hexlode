@@ -4,6 +4,7 @@ import { Divider } from "@astryxdesign/core/Divider";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { HStack } from "@astryxdesign/core/Stack";
+import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { ChevronDown, ChevronUp, Minus, Plus } from "lucide-react";
@@ -13,7 +14,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { NodeRegistry } from "@hexlode/core/engine";
 import type { NodeView } from "#/features/previews/previewer";
 import { VIEWER_CANVAS_MIN_HEIGHT, VIEWER_MIN_HEIGHT } from "#/features/studio/constants";
-import type { PreviewView, StudioSession } from "#/features/studio/studio-session";
+import { type PreviewView, type StudioSession, viewedNode } from "#/features/studio/studio-session";
 import { ImageStage } from "#/features/studio/image-stage";
 import { formatZoom } from "#/features/studio/viewer-math";
 import { inputPreview, readout, viewKind } from "#/features/studio/viewer-readout";
@@ -40,30 +41,31 @@ function languageOf(format: string | undefined, text: string) {
   return "plaintext";
 }
 
-/**
- * Asks the preview worker for the node's output at full preview size whenever the node, the mode
- * or the last render changes. Keeps the previous images until the new ones arrive, so the view
- * does not flash.
- */
 function objectUrlOf(blob: Blob | undefined) {
   return blob ? URL.createObjectURL(blob) : undefined;
 }
 
+/**
+ * Asks the preview worker for the node's output at full preview size whenever the node, the mode
+ * or the node's own output changes. Keeps the previous images until the new ones arrive, so the
+ * view does not flash, and says when what it shows is not yet what was asked for.
+ */
 function useNodeView(
   session: StudioSession,
   request: { nodeId: string; mode: ViewerMode; against: ViewerState["against"] } | null,
-  renderKey: unknown,
+  previewKey: string | undefined,
 ) {
   const [shown, setShown] = useState<ShownView | null>(null);
   const nodeId = request?.nodeId;
   const mode = request?.mode;
   const against = request?.against;
-  const wanted = Boolean(nodeId && mode && against && renderKey);
+  const wanted = Boolean(nodeId && mode && against && previewKey);
+  const key = `${nodeId}:${mode}:${against}:${previewKey}`;
   // Nothing to show: drop the last view, so it does not come back with the next request.
   if (!wanted && shown !== null) setShown(null);
 
   useEffect(() => {
-    if (!nodeId || !mode || !against || !renderKey) return;
+    if (!nodeId || !mode || !against || !previewKey) return;
     let cancelled = false;
     void session
       .view(nodeId, mode, against)
@@ -71,7 +73,7 @@ function useNodeView(
         if (cancelled || !view) return;
         setShown({
           ...view,
-          key: `${nodeId}:${mode}:${against}`,
+          key,
           image: objectUrlOf(view.image),
           reference: objectUrlOf(view.reference),
           diff: objectUrlOf(view.diff),
@@ -80,12 +82,12 @@ function useNodeView(
       .catch((reason: unknown) => {
         if (cancelled) return;
         const error = reason instanceof Error ? reason.message : "The Viewer could not show this.";
-        setShown({ key: `${nodeId}:${mode}:${against}`, nodeId, error });
+        setShown({ key, nodeId, error });
       });
     return () => {
       cancelled = true;
     };
-  }, [session, nodeId, mode, against, renderKey]);
+  }, [session, nodeId, mode, against, previewKey, key]);
 
   // The images of a view go once the next view has replaced it on screen.
   useEffect(
@@ -97,7 +99,7 @@ function useNodeView(
     [shown],
   );
 
-  return shown;
+  return { shown, loading: wanted && shown?.key !== key };
 }
 
 /** The edge above the Viewer, dragged or moved with the arrow keys to change its height. */
@@ -201,19 +203,19 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
   }, [section]);
 
   // With nothing selected, the Viewer shows what the pipeline ends with.
-  const node =
-    studio.pipeline.nodes.find((candidate) => candidate.id === studio.selectedNodeId) ??
-    studio.pipeline.nodes.find((candidate) => candidate.type === "output");
+  const node = viewedNode(studio.pipeline, studio.selectedNodeId);
   const definition = node ? registry.get(node.type) : undefined;
   const preview: PreviewView | undefined = node ? previews.nodes[node.id] : undefined;
   const kind = preview ? viewKind(preview) : "none";
   const isImage = kind === "image" && state.open;
-  const shown = useNodeView(
+  const { shown, loading } = useNodeView(
     session,
     node && isImage ? { nodeId: node.id, mode: state.mode, against: state.against } : null,
-    previews.sample ? previews.nodes : null,
+    previews.sample ? preview?.key : undefined,
   );
-  const current = shown && node && shown.nodeId === node.id ? shown : null;
+  /** The last view, once it is the one asked for. Until then its images stay on screen. */
+  const current = loading ? null : shown;
+  const rendering = node !== undefined && previews.updating.has(node.id);
 
   const facts = preview ? readout(preview, inputPreview(studio.pipeline, previews.nodes, node?.id ?? "")?.size) : null;
   const changeTone =
@@ -229,14 +231,15 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
   const sourceLabel = sourceNode ? (registry.get(sourceNode.type)?.label ?? "Input") : "Input";
   const againstLabel = state.against === "sample" ? "Sample" : sourceLabel;
   const bodyHeight = Math.min(state.height, limit);
-  const summary = current && state.mode === "diff" ? diffSummary(current) : null;
+  // The numbers of the last diff stay while the next one is made, so the header does not jump.
+  const summary = shown && shown.nodeId === node?.id && state.mode === "diff" ? diffSummary(shown) : null;
   const noReference = current && state.mode !== "output" && !current.error && !current.reference && current.image;
 
   let body: React.ReactNode;
   if (!node || !definition) {
     body = <Message>Select a node to see its output on the sample image.</Message>;
   } else if (!preview) {
-    body = <Message>Rendering the sample…</Message>;
+    body = <Message>{rendering ? "Rendering the sample…" : `The sample does not reach ${definition.label}.`}</Message>;
   } else if (kind === "none") {
     body = (
       <Message>
@@ -268,8 +271,8 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
     );
   } else if (current?.error && !current.image) {
     body = <Message>{current.error}</Message>;
-  } else if (current) {
-    body = <ImageStage viewer={viewer} state={state} shown={current} againstLabel={againstLabel} />;
+  } else if (shown?.image) {
+    body = <ImageStage viewer={viewer} state={state} shown={shown} againstLabel={againstLabel} />;
   } else {
     body = <Message>Loading the full-size preview…</Message>;
   }
@@ -283,6 +286,7 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
     <section
       ref={setSection}
       aria-label="Viewer"
+      aria-busy={state.open && (loading || rendering)}
       className="border-border bg-surface relative flex shrink-0 flex-col border-t"
     >
       {state.open ? <HeightHandle viewer={viewer} height={bodyHeight} limit={limit} onDragging={setDragging} /> : null}
@@ -297,11 +301,9 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
               size="sm"
               onClick={() => viewer.toggle()}
             />
-            <Text type="label" weight="semibold">
-              Viewer
-            </Text>
+            <Text type="supporting">Viewer</Text>
             {definition ? (
-              <Text type="supporting" maxLines={1}>
+              <Text type="label" weight="semibold" maxLines={1}>
                 {definition.label}
               </Text>
             ) : null}
@@ -330,6 +332,13 @@ export function ViewerPanel({ session, registry }: { session: StudioSession; reg
                 Nothing comes before this node to compare with.
               </Text>
             ) : null}
+            {/* Always in place, so it moves nothing; the delay keeps it away from quick updates. */}
+            <span
+              aria-hidden="true"
+              className={`flex transition-opacity ${state.open && (loading || rendering) ? "opacity-100 delay-150" : "opacity-0"}`}
+            >
+              <StatusDot variant="neutral" label="Updating" isPulsing />
+            </span>
           </HStack>
           {state.open && isImage ? (
             <HStack gap={1} vAlign="center">

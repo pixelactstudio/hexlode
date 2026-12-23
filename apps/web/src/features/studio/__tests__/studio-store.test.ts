@@ -2,14 +2,13 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { productRegistry } from "@hexlode/core/nodes";
 import { PIPELINE_FILE_FORMAT, PIPELINE_FILE_VERSION } from "@hexlode/format";
-import { TEMPLATES } from "#/features/pipelines/templates";
+import { line, NEW_PIPELINE } from "#/features/pipelines/templates";
 import { createStudioStore } from "#/features/studio/studio-store";
 
-function blank() {
-  const store = createStudioStore(productRegistry);
-  const template = TEMPLATES.find((candidate) => candidate.id === "blank");
-  if (!template) throw new Error("missing template");
-  store.load({ name: "Untitled pipeline", pipeline: template.pipeline });
+/** A store with only the Files node on the canvas. */
+function filesOnly(now?: () => number) {
+  const store = createStudioStore(productRegistry, now);
+  store.load({ name: "Untitled pipeline", pipeline: line([["files", "files"]]) });
   return store;
 }
 
@@ -17,7 +16,7 @@ const at = { x: 0, y: 0 };
 
 describe("studio store", () => {
   it("adds nodes with default settings and allows only one Files node", () => {
-    const store = blank();
+    const store = filesOnly();
     const id = store.addNode("resize", at);
     expect(store.getState().pipeline.nodes.find((node) => node.id === id)?.settings).toEqual({});
     expect(store.addNode("files", at)).toBeNull();
@@ -25,7 +24,7 @@ describe("studio store", () => {
   });
 
   it("connects compatible nodes, labels narrowing ones and refuses the rest", () => {
-    const store = blank();
+    const store = filesOnly();
     const convert = store.addNode("convert", at) as string;
     const optimize = store.addNode("optimize-png", at) as string;
     expect(store.connect({ source: "files", sourcePort: "out", target: convert })).toEqual({
@@ -46,7 +45,7 @@ describe("studio store", () => {
   });
 
   it("removes a node with its connections but never removes Files", () => {
-    const store = blank();
+    const store = filesOnly();
     const resize = store.addNode("resize", at) as string;
     store.connect({ source: "files", sourcePort: "out", target: resize });
     store.removeNodes(["files", resize]);
@@ -55,7 +54,7 @@ describe("studio store", () => {
   });
 
   it("undoes and redoes changes", () => {
-    const store = blank();
+    const store = filesOnly();
     const resize = store.addNode("resize", at) as string;
     store.updateSettings(resize, { mode: "percent", percent: 25 });
     store.undo();
@@ -72,7 +71,7 @@ describe("studio store", () => {
   });
 
   it("folds quick settings edits of one node into one undo step", () => {
-    const store = blank();
+    const store = filesOnly();
     const resize = store.addNode("resize", at) as string;
     store.updateSettings(resize, { percent: 10 });
     store.updateSettings(resize, { percent: 20 });
@@ -82,7 +81,7 @@ describe("studio store", () => {
   });
 
   it("refreshes connection checks when settings change what a node produces", () => {
-    const store = blank();
+    const store = filesOnly();
     const convert = store.addNode("convert", at) as string;
     const optimize = store.addNode("optimize-png", at) as string;
     store.updateSettings(convert, { format: "png" });
@@ -94,7 +93,7 @@ describe("studio store", () => {
   });
 
   it("marks the pipeline dirty until it is saved", () => {
-    const store = blank();
+    const store = filesOnly();
     expect(store.getState().dirty).toBe(false);
     store.addNode("inspect", at);
     expect(store.getState().dirty).toBe(true);
@@ -103,7 +102,7 @@ describe("studio store", () => {
   });
 
   it("duplicates a node with its settings as one undo step, but never Files", () => {
-    const store = blank();
+    const store = filesOnly();
     const resize = store.addNode("resize", { x: 100, y: 40 }) as string;
     store.updateSettings(resize, { mode: "percent", percent: 25 });
     const copy = store.duplicateNode(resize) as string;
@@ -120,7 +119,7 @@ describe("studio store", () => {
   });
 
   it("adds a node connected after another as one undo step", () => {
-    const store = blank();
+    const store = filesOnly();
     const output = store.addNodeAfter("output", "files", { x: 300, y: 0 });
     expect(output).toMatchObject({ check: { status: "ok" } });
     expect(store.getState().pipeline.connections).toEqual([
@@ -132,7 +131,7 @@ describe("studio store", () => {
   });
 
   it("keeps a node added after another unconnected when the connection is refused", () => {
-    const store = blank();
+    const store = filesOnly();
     const convert = store.addNode("convert", at) as string;
     store.updateSettings(convert, { format: "webp" });
     const optimize = store.addNodeAfter("optimize-png", convert, at);
@@ -142,7 +141,7 @@ describe("studio store", () => {
   });
 
   it("disconnects every connection of a node", () => {
-    const store = blank();
+    const store = filesOnly();
     const resize = store.addNode("resize", at) as string;
     const output = store.addNode("output", at) as string;
     store.connect({ source: "files", sourcePort: "out", target: resize });
@@ -154,13 +153,13 @@ describe("studio store", () => {
   });
 
   it("loads a pipeline as unsaved when asked, so a restored draft shows it has changes", () => {
-    const store = blank();
+    const store = filesOnly();
     store.load({ name: "Shop", pipeline: store.getState().pipeline }, "saved-1", { dirty: true });
     expect(store.getState()).toMatchObject({ savedId: "saved-1", dirty: true, canUndo: false });
   });
 
   it("adds a node after a Filter from its first output, or from the output asked for", () => {
-    const store = blank();
+    const store = filesOnly();
     const filter = store.addNodeAfter("filter", "files", at)?.id as string;
     const first = store.addNodeAfter("resize", filter, at);
     expect(first).toMatchObject({ check: { status: "ok" } });
@@ -178,7 +177,7 @@ describe("studio store", () => {
   });
 
   it("removes nodes and connections together as one undo step", () => {
-    const store = blank();
+    const store = filesOnly();
     const resize = store.addNodeAfter("resize", "files", at)?.id as string;
     const output = store.addNodeAfter("output", resize, at)?.id as string;
     const [toResize] = store.getState().pipeline.connections;
@@ -191,7 +190,7 @@ describe("studio store", () => {
   });
 
   it("keeps a selection of several nodes, with the inspector on one of them", () => {
-    const store = blank();
+    const store = filesOnly();
     const a = store.addNode("resize", at) as string;
     const b = store.addNode("convert", at) as string;
     expect(store.getState()).toMatchObject({ selectedNodeIds: [b], selectedNodeId: b });
@@ -208,7 +207,7 @@ describe("studio store", () => {
   });
 
   it("duplicates the selected nodes with the connections between them, as one undo step", () => {
-    const store = blank();
+    const store = filesOnly();
     const resize = store.addNodeAfter("resize", "files", { x: 0, y: 0 })?.id as string;
     const output = store.addNodeAfter("output", resize, { x: 200, y: 0 })?.id as string;
     const copies = store.duplicateNodes(["files", resize, output]);
@@ -227,7 +226,7 @@ describe("studio store", () => {
   });
 
   it("copies the selection as a pipeline file and pastes it with new ids as one undo step", () => {
-    const store = blank();
+    const store = filesOnly();
     const resize = store.addNodeAfter("resize", "files", { x: 0, y: 0 })?.id as string;
     store.updateSettings(resize, { mode: "percent", percent: 25 });
     const output = store.addNodeAfter("output", resize, { x: 200, y: 0 })?.id as string;
@@ -268,7 +267,7 @@ describe("studio store", () => {
   });
 
   it("pastes nothing from text that is not a pipeline file, and drops a pasted Files node", () => {
-    const store = blank();
+    const store = filesOnly();
     expect(store.paste("hello")).toEqual([]);
     expect(store.getState().canUndo).toBe(false);
     const text = JSON.stringify({
@@ -290,7 +289,7 @@ describe("studio store", () => {
   });
 
   it("says which node types each output can feed, for adding a node at the pointer", () => {
-    const store = blank();
+    const store = filesOnly();
     const afterFiles = store.checksAfter("files", "out");
     expect(afterFiles.resize).toEqual({ status: "ok" });
     expect(afterFiles["optimize-png"]).toMatchObject({ status: "narrows", label: "PNG only" });
@@ -308,7 +307,7 @@ describe("studio store", () => {
   });
 
   it("tells the outputs of a Filter apart when it says what they can feed", () => {
-    const store = blank();
+    const store = filesOnly();
     const filter = store.addNodeAfter("filter", "files", at)?.id as string;
     // The first rule passes PNG images only; everything else passes the other formats.
     expect(store.checksAfter(filter, "rule-1")["optimize-png"]).toEqual({ status: "ok" });
@@ -322,7 +321,7 @@ describe("studio store", () => {
   });
 
   it("inserts a node into a connection as one undo step", () => {
-    const store = blank();
+    const store = filesOnly();
     const output = store.addNodeAfter("output", "files", { x: 400, y: 0 })?.id as string;
     const [connection] = store.getState().pipeline.connections;
     const resize = store.addNode("resize", { x: 200, y: 0 }) as string;
@@ -337,7 +336,7 @@ describe("studio store", () => {
   });
 
   it("makes room for an inserted node in the same undo step", () => {
-    const store = blank();
+    const store = filesOnly();
     const output = store.addNodeAfter("output", "files", { x: 300, y: 0 })?.id as string;
     const [connection] = store.getState().pipeline.connections;
     const resize = store.addNode("resize", { x: 150, y: 0 }) as string;
@@ -353,7 +352,7 @@ describe("studio store", () => {
   });
 
   it("inserts a dragged node with its move as one undo step", () => {
-    const store = blank();
+    const store = filesOnly();
     store.addNodeAfter("output", "files", { x: 400, y: 0 });
     const [connection] = store.getState().pipeline.connections;
     const resize = store.addNode("resize", { x: 0, y: 300 }) as string;
@@ -369,7 +368,7 @@ describe("studio store", () => {
   });
 
   it("inserts a Filter from its first output and refuses halves that do not fit", () => {
-    const store = blank();
+    const store = filesOnly();
     const output = store.addNodeAfter("output", "files", at)?.id as string;
     const [toOutput] = store.getState().pipeline.connections;
     const filter = store.addNode("filter", at) as string;
@@ -380,7 +379,7 @@ describe("studio store", () => {
     ]);
 
     // Convert to WebP after Files cannot feed Optimize PNG: nothing changes.
-    const store2 = blank();
+    const store2 = filesOnly();
     const convert = store2.addNodeAfter("convert", "files", at)?.id as string;
     store2.updateSettings(convert, { format: "webp" });
     store2.addNodeAfter("output", convert, at);
@@ -396,7 +395,7 @@ describe("studio store", () => {
   });
 
   it("refuses to insert a node that is already connected, or Files", () => {
-    const store = blank();
+    const store = filesOnly();
     const resize = store.addNodeAfter("resize", "files", at)?.id as string;
     store.addNodeAfter("output", resize, at);
     const [, toOutput] = store.getState().pipeline.connections;
@@ -406,7 +405,7 @@ describe("studio store", () => {
   });
 
   it("adds a new node into a connection as one undo step", () => {
-    const store = blank();
+    const store = filesOnly();
     const output = store.addNodeAfter("output", "files", at)?.id as string;
     const [connection] = store.getState().pipeline.connections;
     const before = store.getState().pipeline;
@@ -422,7 +421,7 @@ describe("studio store", () => {
   });
 
   it("moves nodes to new places as one undo step", () => {
-    const store = blank();
+    const store = filesOnly();
     const resize = store.addNode("resize", at) as string;
     const before = store.getState().pipeline;
     store.placeNodes({ [resize]: { x: 300, y: 40 }, files: { x: 0, y: 40 } });
@@ -438,13 +437,88 @@ describe("studio store", () => {
   });
 });
 
+/** A new Studio: Files connected to Output. */
+function started() {
+  const store = createStudioStore(productRegistry);
+  store.load(NEW_PIPELINE);
+  return store;
+}
+
+const links = (store: ReturnType<typeof started>) =>
+  store.getState().pipeline.connections.map((connection) => [connection.source, connection.target]);
+const placeOf = (store: ReturnType<typeof started>, id: string) =>
+  store.getState().pipeline.nodes.find((node) => node.id === id)?.position;
+
+describe("adding from the library", () => {
+  const room = { defaultSize: { width: 224, height: 80 }, gap: 60, grid: 20 };
+
+  it("puts a node into the one connection to Output, with room made, as one undo step", () => {
+    const store = started();
+    const resize = store.addFromLibrary("resize", at, room) as string;
+    expect(links(store)).toEqual([
+      ["files", resize],
+      [resize, "output"],
+    ]);
+    expect(placeOf(store, resize)).toEqual({ x: 300, y: 0 });
+    expect(placeOf(store, "output")).toEqual({ x: 600, y: 0 });
+    expect(store.getState().selectedNodeIds).toEqual([resize]);
+    store.undo();
+    expect(store.getState().pipeline).toEqual(NEW_PIPELINE.pipeline);
+  });
+
+  it("grows the chain while the node it added stays selected", () => {
+    const store = started();
+    const resize = store.addFromLibrary("resize", at, room) as string;
+    const convert = store.addFromLibrary("convert", at, room) as string;
+    expect(links(store)).toEqual([
+      ["files", resize],
+      [resize, convert],
+      [convert, "output"],
+    ]);
+  });
+
+  it("leaves the node on its own when another node is selected", () => {
+    const store = started();
+    store.select("files");
+    const resize = store.addFromLibrary("resize", { x: 40, y: 200 }, room) as string;
+    expect(links(store)).toEqual([["files", "output"]]);
+    expect(placeOf(store, resize)).toEqual({ x: 40, y: 200 });
+  });
+
+  it("leaves the node on its own when more than one connection leads to an Output", () => {
+    const store = started();
+    store.addNodeAfter("output", "files", { x: 300, y: 200 });
+    store.select(null);
+    store.addFromLibrary("resize", at, room);
+    expect(links(store).filter(([, target]) => target.startsWith("resize"))).toEqual([]);
+    expect(links(store)).toHaveLength(2);
+  });
+
+  it("adds a node the connection refuses where it would have gone otherwise", () => {
+    const store = started();
+    // Optimize PNG cannot take the JPEG files Convert is then set to make.
+    const convert = store.addFromLibrary("convert", at, room) as string;
+    store.updateSettings(convert, { format: "jpeg" });
+    const optimize = store.addFromLibrary("optimize-png", { x: 40, y: 200 }, room) as string;
+    expect(placeOf(store, optimize)).toEqual({ x: 40, y: 200 });
+    expect(links(store)).toEqual([
+      ["files", convert],
+      [convert, "output"],
+    ]);
+  });
+
+  it("never puts an Output in front of an Output", () => {
+    const store = started();
+    store.addFromLibrary("output", { x: 40, y: 200 }, room);
+    expect(links(store)).toEqual([["files", "output"]]);
+    expect(store.getState().pipeline.nodes).toHaveLength(3);
+  });
+});
+
 describe("nudging nodes", () => {
   it("moves nodes by a step and folds quick nudges into one undo step", () => {
     let time = 0;
-    const store = createStudioStore(productRegistry, () => time);
-    const template = TEMPLATES.find((candidate) => candidate.id === "blank");
-    if (!template) throw new Error("missing template");
-    store.load({ name: "Untitled pipeline", pipeline: template.pipeline });
+    const store = filesOnly(() => time);
     const resize = store.addNode("resize", { x: 100, y: 100 }) as string;
     const position = () => store.getState().pipeline.nodes.find((node) => node.id === resize)?.position;
     store.nudgeNodes([resize], { x: 20, y: 0 });

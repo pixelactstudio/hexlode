@@ -2,7 +2,7 @@ import type { ToolGroup } from "#/features/tools/types";
 
 /**
  * The tools list on the home page, grouped by the job people come for. Quick tools and built-in
- * tools sit side by side: to the person using them, both are tools. Four groups of at most four
+ * tools sit side by side: to the person using them, both are tools. Three groups of at most four
  * keep the list on one screen.
  */
 export const TOOL_GROUPS: readonly ToolGroup[] = [
@@ -13,5 +13,4 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
     tone: "orange",
     tools: ["watermark-photos", "add-logo-to-photos", "strip-metadata"],
   },
-  { label: "For the web", tone: "blue", tools: ["instagram-no-crop", "favicon-generator"] },
 ];

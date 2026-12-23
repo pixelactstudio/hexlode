@@ -1,5 +1,6 @@
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
@@ -23,15 +24,19 @@ import type { PreviewState, PreviewView, StudioSession } from "#/features/studio
 import { track } from "#/features/usage/usage";
 import { formatBytes, formatChange, formatCount, formatDuration } from "#/lib/format";
 
-/** A part of the inspector: a small uppercase title, then its content, under a divider. */
-function Section({ title, end, children }: { title: string; end?: React.ReactNode; children: React.ReactNode }) {
+/** A part of the inspector: its name when it needs one, then its content, above a divider. */
+function Section({ title, end, children }: { title?: string; end?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <span className="border-border block border-t">
+    <span className="border-border block border-b last:border-b-0">
       <VStack gap={3} padding={4}>
-        <HStack gap={2} vAlign="center" hAlign="between">
-          <span className="text-secondary text-xs font-semibold tracking-[0.08em] uppercase">{title}</span>
-          {end}
-        </HStack>
+        {title ? (
+          <HStack gap={2} vAlign="center" hAlign="between">
+            <Text type="label" weight="semibold">
+              {title}
+            </Text>
+            {end}
+          </HStack>
+        ) : null}
         {children}
       </VStack>
     </span>
@@ -214,180 +219,193 @@ export function NodeInspector({
   const delivery = run.stats.deliveries[node.id];
   const icon = iconOf(node.type);
   const hasSettings = NODE_TYPES_WITH_SETTINGS.has(node.type);
+  const pinned = tool?.pinned.filter((pin) => pin.node === node.id).length ?? 0;
 
   return (
-    <VStack gap={0}>
-      <VStack gap={2} padding={4}>
-        <HStack gap={2} vAlign="center" hAlign="between">
-          <HStack gap={2} vAlign="center">
-            {icon ? <IconTile icon={icon} tone={toneOf(definition.category)} size="sm" /> : null}
-            <Heading level={3}>{definition.label}</Heading>
-          </HStack>
-          <HStack gap={1} vAlign="center">
-            {definition.hasInput ? (
+    <span className="flex h-full min-h-0 flex-col">
+      <span className="border-border block shrink-0 border-b px-4 py-3">
+        <VStack gap={2}>
+          <HStack gap={2} vAlign="center" hAlign="between">
+            <HStack gap={2} vAlign="center">
+              {icon ? <IconTile icon={icon} tone={toneOf(definition.category)} size="sm" /> : null}
+              <Heading level={3}>{definition.label}</Heading>
+            </HStack>
+            <HStack gap={1} vAlign="center">
+              {definition.hasInput ? (
+                <IconButton
+                  label="Delete node"
+                  tooltip="Delete node"
+                  icon={<Trash2 size={16} />}
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    session.store.removeNodes([node.id]);
+                    track("node_removed", { nodeType: node.type, method: "inspector" });
+                  }}
+                  isDisabled={run.running}
+                />
+              ) : null}
               <IconButton
-                label="Delete node"
-                tooltip="Delete node"
-                icon={<Trash2 size={16} />}
+                label="Close"
+                tooltip="Close"
+                icon={<X size={16} />}
                 size="sm"
                 variant="ghost"
-                onClick={() => {
-                  session.store.removeNodes([node.id]);
-                  track("node_removed", { nodeType: node.type, method: "inspector" });
-                }}
-                isDisabled={run.running}
+                onClick={onClose}
               />
-            ) : null}
-            <IconButton
-              label="Close"
-              tooltip="Close"
-              icon={<X size={16} />}
-              size="sm"
-              variant="ghost"
-              onClick={onClose}
-            />
+            </HStack>
           </HStack>
-        </HStack>
-        <Text type="supporting">{definition.description}</Text>
-      </VStack>
-      {node.type === "files" ? (
-        <Section title="Images">
-          <FilesPanel session={session} run={run} />
-        </Section>
-      ) : hasSettings ? (
-        <Section title="Settings">
-          <NodeSettings
-            definition={definition}
-            settings={settings}
-            onChange={(changes) => session.store.updateSettings(node.id, changes)}
-            isDisabled={run.running}
-          />
-        </Section>
-      ) : null}
-      {node.type === "files" || pinnableSettings(registry, node).length === 0 ? null : (
-        <Section
-          title="Tool"
-          end={
-            tool && tool.pinned.length > 0 ? (
-              <Text type="supporting" hasTabularNumbers>
-                {`${formatCount(tool.pinned.length)} pinned`}
-              </Text>
-            ) : undefined
-          }
-        >
-          <PinSettings store={session.store} registry={registry} node={node} tool={tool} isDisabled={run.running} />
-        </Section>
-      )}
-      {preview && node.type !== "files" ? <SampleNotes preview={preview} /> : null}
-      {node.type === "compare" ? (
-        <Section title="Before and after">
-          <Text type="supporting">
-            The Viewer below the canvas sets the sample after this node against the sample as it entered the pipeline.
-            Press C to compare at any node.
-          </Text>
-          <span className="block">
-            <Button
-              label="Compare in the Viewer"
-              size="sm"
-              icon={<Icon icon={SquareSplitHorizontal} size="sm" />}
-              onClick={() => {
-                session.viewer.setAgainst("sample");
-                session.viewer.setMode("compare");
-                session.viewer.setOpen(true);
-              }}
+          <Text type="supporting">{definition.description}</Text>
+        </VStack>
+      </span>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {node.type === "files" ? (
+          <Section title="Images">
+            <FilesPanel session={session} run={run} />
+          </Section>
+        ) : hasSettings ? (
+          <Section>
+            <NodeSettings
+              definition={definition}
+              settings={settings}
+              onChange={(changes) => session.store.updateSettings(node.id, changes)}
+              isDisabled={run.running}
             />
-          </span>
-        </Section>
-      ) : null}
-      {delivery ? (
-        <Section title="Delivery">
-          <HStack gap={3} vAlign="center" hAlign="between">
-            <Text type="body" hasTabularNumbers>
-              {`${formatCount(delivery.files.length)} file${delivery.files.length === 1 ? "" : "s"} · ${formatBytes(delivery.bytes)}`}
+          </Section>
+        ) : null}
+        {node.type === "files" || pinnableSettings(registry, node).length === 0 ? null : (
+          <Section>
+            <Collapsible
+              defaultIsOpen={false}
+              trigger={
+                <Text type="label" color="secondary">
+                  {pinned > 0 ? `Pin to tool page · ${formatCount(pinned)} pinned` : "Pin to tool page"}
+                </Text>
+              }
+            >
+              <VStack gap={0} paddingBlock={2}>
+                <PinSettings
+                  store={session.store}
+                  registry={registry}
+                  node={node}
+                  tool={tool}
+                  isDisabled={run.running}
+                />
+              </VStack>
+            </Collapsible>
+          </Section>
+        )}
+        {preview && node.type !== "files" ? <SampleNotes preview={preview} /> : null}
+        {node.type === "compare" ? (
+          <Section title="Before and after">
+            <Text type="supporting">
+              The Viewer below the canvas sets the sample after this node against the sample as it entered the pipeline.
+              Press C to compare at any node.
             </Text>
-            {delivery.archive ? (
+            <span className="block">
               <Button
-                label="Download ZIP"
-                variant="primary"
+                label="Compare in the Viewer"
                 size="sm"
-                icon={<Icon icon={Download} size="sm" />}
-                onClick={() => downloadDelivery(delivery, "studio")}
+                icon={<Icon icon={SquareSplitHorizontal} size="sm" />}
+                onClick={() => {
+                  session.viewer.setAgainst("sample");
+                  session.viewer.setMode("compare");
+                  session.viewer.setOpen(true);
+                }}
               />
-            ) : (
-              <Text type="supporting">Saved to the folder you chose.</Text>
-            )}
-          </HStack>
-        </Section>
-      ) : null}
-      {stats ? (
-        <Section
-          title="Last run"
-          end={
-            stats.ms > 0 ? (
-              <Text type="supporting" hasTabularNumbers>
-                {formatDuration(stats.ms)}
+            </span>
+          </Section>
+        ) : null}
+        {delivery ? (
+          <Section title="Delivery">
+            <HStack gap={3} vAlign="center" hAlign="between">
+              <Text type="body" hasTabularNumbers>
+                {`${formatCount(delivery.files.length)} file${delivery.files.length === 1 ? "" : "s"} · ${formatBytes(delivery.bytes)}`}
               </Text>
-            ) : undefined
-          }
-        >
-          <RunStats stats={stats} />
-        </Section>
-      ) : null}
-      {node.type === "inspect" && records.length > 0 ? (
-        <Section title="Items">
-          <RecordsTable
-            records={records}
-            columns={[
-              { key: "format", header: "Format" },
-              { key: "width", header: "Width" },
-              { key: "height", header: "Height" },
-              { key: "size", header: "Size", format: (value) => formatBytes(Number(value)) },
-              { key: "camera", header: "Camera" },
-              { key: "dateTaken", header: "Taken" },
-              { key: "location", header: "Location" },
-              { key: "copyright", header: "Copyright" },
-            ]}
-          />
-        </Section>
-      ) : null}
-      {node.type === "deduplicate" && records.length > 0 ? (
-        <Section title="Duplicates">
-          <RecordsTable records={records} columns={[{ key: "duplicateOf", header: "Same as" }]} />
-        </Section>
-      ) : null}
-      {node.type === "best-format" && records.length > 0 ? (
-        <Section title="Sizes">
-          <RecordsTable
-            records={records}
-            columns={[
-              { key: "format", header: "Kept" },
-              ...["original", "webp", "avif", "jpeg", "jxl", "png"]
-                .filter((key) => records.some((record) => key in record))
-                .map((key) => ({
-                  key,
-                  header: key === "original" ? "Original" : FORMAT_NAMES[key as keyof typeof FORMAT_NAMES],
-                  format: (value: unknown) => formatBytes(Number(value)),
-                })),
-            ]}
-          />
-        </Section>
-      ) : null}
-      {node.type === "compare" && records.length > 0 ? (
-        <Section title="Size difference">
-          <RecordsTable
-            records={records}
-            columns={[
-              {
-                key: "sourceSize",
-                header: "Before",
-                format: (value) => formatBytes(Number(value)),
-              },
-              { key: "size", header: "After", format: (value) => formatBytes(Number(value)) },
-              { key: "savedPercent", header: "Saved", format: (value) => `${value}%` },
-            ]}
-          />
-        </Section>
-      ) : null}
-    </VStack>
+              {delivery.archive ? (
+                <Button
+                  label="Download ZIP"
+                  variant="primary"
+                  size="sm"
+                  icon={<Icon icon={Download} size="sm" />}
+                  onClick={() => downloadDelivery(delivery, "studio")}
+                />
+              ) : (
+                <Text type="supporting">Saved to the folder you chose.</Text>
+              )}
+            </HStack>
+          </Section>
+        ) : null}
+        {stats ? (
+          <Section
+            title="Last run"
+            end={
+              stats.ms > 0 ? (
+                <Text type="supporting" hasTabularNumbers>
+                  {formatDuration(stats.ms)}
+                </Text>
+              ) : undefined
+            }
+          >
+            <RunStats stats={stats} />
+          </Section>
+        ) : null}
+        {node.type === "inspect" && records.length > 0 ? (
+          <Section title="Items">
+            <RecordsTable
+              records={records}
+              columns={[
+                { key: "format", header: "Format" },
+                { key: "width", header: "Width" },
+                { key: "height", header: "Height" },
+                { key: "size", header: "Size", format: (value) => formatBytes(Number(value)) },
+                { key: "camera", header: "Camera" },
+                { key: "dateTaken", header: "Taken" },
+                { key: "location", header: "Location" },
+                { key: "copyright", header: "Copyright" },
+              ]}
+            />
+          </Section>
+        ) : null}
+        {node.type === "deduplicate" && records.length > 0 ? (
+          <Section title="Duplicates">
+            <RecordsTable records={records} columns={[{ key: "duplicateOf", header: "Same as" }]} />
+          </Section>
+        ) : null}
+        {node.type === "best-format" && records.length > 0 ? (
+          <Section title="Sizes">
+            <RecordsTable
+              records={records}
+              columns={[
+                { key: "format", header: "Kept" },
+                ...["original", "webp", "avif", "jpeg", "jxl", "png"]
+                  .filter((key) => records.some((record) => key in record))
+                  .map((key) => ({
+                    key,
+                    header: key === "original" ? "Original" : FORMAT_NAMES[key as keyof typeof FORMAT_NAMES],
+                    format: (value: unknown) => formatBytes(Number(value)),
+                  })),
+              ]}
+            />
+          </Section>
+        ) : null}
+        {node.type === "compare" && records.length > 0 ? (
+          <Section title="Size difference">
+            <RecordsTable
+              records={records}
+              columns={[
+                {
+                  key: "sourceSize",
+                  header: "Before",
+                  format: (value) => formatBytes(Number(value)),
+                },
+                { key: "size", header: "After", format: (value) => formatBytes(Number(value)) },
+                { key: "savedPercent", header: "Saved", format: (value) => `${value}%` },
+              ]}
+            />
+          </Section>
+        ) : null}
+      </div>
+    </span>
   );
 }

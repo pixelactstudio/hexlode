@@ -86,21 +86,31 @@ export function createDraftStore({
     return parsed.success ? parsed.data : null;
   };
 
+  const write = (draft: StudioDraft) => {
+    writeJson(tab, STUDIO_DRAFT_KEY, draft);
+    if (!tab || !browser) return;
+    const id = ownId();
+    if (draft.dirty) {
+      writeJson(browser, STUDIO_RECOVERY_KEY, { ...draft, updatedAt: now(), tabId: id });
+    } else if (readRecovery()?.tabId === id) {
+      remove(browser, STUDIO_RECOVERY_KEY);
+    }
+  };
+
   return {
     /** This tab's draft, or null in a new tab. */
     read(): StudioDraft | null {
       const parsed = studioDraftSchema.safeParse(readJson(tab, STUDIO_DRAFT_KEY));
       return parsed.success ? parsed.data : null;
     },
-    write(draft: StudioDraft) {
-      writeJson(tab, STUDIO_DRAFT_KEY, draft);
-      if (!tab || !browser) return;
-      const id = ownId();
-      if (draft.dirty) {
-        writeJson(browser, STUDIO_RECOVERY_KEY, { ...draft, updatedAt: now(), tabId: id });
-      } else if (readRecovery()?.tabId === id) {
-        remove(browser, STUDIO_RECOVERY_KEY);
-      }
+    write,
+    /**
+     * Writes the open pipeline as it changes. One nobody has changed or saved, such as the Files
+     * and Output a new Studio starts with, has nothing to keep, so a reload starts fresh and
+     * unsaved changes from another tab are still offered.
+     */
+    keep(draft: StudioDraft) {
+      if (draft.dirty || draft.savedId !== null) write(draft);
     },
     clear() {
       remove(tab, STUDIO_DRAFT_KEY);
@@ -121,6 +131,8 @@ export function createDraftStore({
     },
   };
 }
+
+export type DraftStore = ReturnType<typeof createDraftStore>;
 
 /** The draft store for this tab. Empty during server rendering. */
 export function draftStore() {

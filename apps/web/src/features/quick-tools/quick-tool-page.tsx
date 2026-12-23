@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { productRegistry } from "@hexlode/core/nodes";
 import { SettingsPanel } from "#/features/quick-tools/settings-panels";
 import {
@@ -9,9 +9,9 @@ import {
   quickToolPipeline,
 } from "#/features/quick-tools/tools";
 import { createRunController } from "#/features/runs/run-controller";
-import { FilesSection, RunSection, ToolPanel } from "#/features/runs/run-panel";
 import { useController, useImageTray, useRunState } from "#/features/runs/use-run-controller";
-import { ToolColumns, ToolPageFrame } from "#/features/tools/tool-page";
+import { ToolWorkspace } from "#/features/tool-workspace/tool-workspace";
+import { ToolPageFrame } from "#/features/tools/tool-page";
 import { usePageView } from "#/features/usage/use-page-view";
 import { formatCount } from "#/lib/format";
 
@@ -34,31 +34,23 @@ function QuickToolSteps<T extends QuickTool>({ tool }: { tool: T }) {
     }),
   );
   const state = useRunState(controller);
+  const pipeline = useMemo(() => quickToolPipeline(tool, settings), [tool, settings]);
   useEffect(() => {
-    void controller.setPipeline(quickToolPipeline(tool, settings));
-  }, [controller, tool, settings]);
+    void controller.setPipeline(pipeline);
+  }, [controller, pipeline]);
   useImageTray(controller);
 
   return (
-    <ToolColumns
-      start={<FilesSection controller={controller} state={state} outputNodeId={OUTPUT_NODE_ID} surface="quick-tool" />}
-      end={
-        <ToolPanel
-          title="Settings"
-          footer={
-            <RunSection
-              controller={controller}
-              state={state}
-              outputNodeId={OUTPUT_NODE_ID}
-              surface="quick-tool"
-              runLabel={runLabel(tool, state.sources.length)}
-            />
-          }
-        >
-          <SettingsPanel tool={tool} value={settings} onChange={setSettings} isDisabled={state.running} />
-        </ToolPanel>
-      }
-    />
+    <ToolWorkspace
+      controller={controller}
+      state={state}
+      pipeline={pipeline}
+      outputNodeId={OUTPUT_NODE_ID}
+      surface="quick-tool"
+      runLabel={runLabel(tool, state.sources.length)}
+    >
+      <SettingsPanel tool={tool} value={settings} onChange={setSettings} isDisabled={state.running} />
+    </ToolWorkspace>
   );
 }
 

@@ -14,6 +14,7 @@ import {
   type ViewAgainst,
   type ViewMode,
 } from "#/features/previews/previewer";
+import { PREVIEW_PATIENCE_MS, PREVIEW_THROTTLE_MS } from "#/features/previews/constants";
 import { createPreviewWorker } from "#/features/runs/engine-runtime";
 import { createRunController, type StartOptions } from "#/features/runs/run-controller";
 import { readSettings, writeSettings } from "#/features/settings/settings";
@@ -31,7 +32,18 @@ export interface PreviewState {
   sample: SampleInfo | null;
   sampleFile: File | null;
   nodes: Record<string, PreviewView>;
+  /** Nodes the render in progress has not reached yet. */
+  updating: ReadonlySet<string>;
   error: string | null;
+}
+
+const NOT_UPDATING: ReadonlySet<string> = new Set();
+
+/** The node the Viewer shows: the selected one, else what the pipeline ends with. */
+export function viewedNode(pipeline: Pipeline, selectedNodeId: string | null) {
+  return (
+    pipeline.nodes.find((node) => node.id === selectedNodeId) ?? pipeline.nodes.find((node) => node.type === "output")
+  );
 }
 
 export function createStudioSession(registry: NodeRegistry) {
@@ -44,33 +56,36 @@ export function createStudioSession(registry: NodeRegistry) {
   /** What the canvas shows of a run, per connection and node. */
   const watch = createRunWatch(runs);
   const listeners = new Set<() => void>();
-  const urls = new Map<Blob, string>();
   let previewer: Previewer | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let previews: PreviewState = { sample: null, sampleFile: null, nodes: {}, error: null };
+  let previewTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The render in progress, and whether it has shown what the user looks at. */
+  let rendering: { started: number; seen: boolean } | undefined;
+  let previews: PreviewState = { sample: null, sampleFile: null, nodes: {}, updating: NOT_UPDATING, error: null };
 
   const setPreviews = (changes: Partial<PreviewState>) => {
     previews = { ...previews, ...changes };
     for (const listener of listeners) listener();
   };
 
-  const urlOf = (blob: Blob | undefined, keep: Set<Blob>) => {
-    if (!blob) return undefined;
-    keep.add(blob);
-    let url = urls.get(blob);
-    if (!url) {
-      url = URL.createObjectURL(blob);
-      urls.set(blob, url);
-    }
-    return url;
+  const release = (view: PreviewView | undefined) => {
+    if (view?.thumbnail) URL.revokeObjectURL(view.thumbnail);
   };
 
-  const revokeUrls = (keep: Set<Blob> = new Set()) => {
-    for (const [blob, url] of urls) {
-      if (keep.has(blob)) continue;
-      URL.revokeObjectURL(url);
-      urls.delete(blob);
+  const releaseAll = () => {
+    for (const view of Object.values(previews.nodes)) release(view);
+  };
+
+  /** What the canvas shows for a node: the same object, with the same image, while its output is the same. */
+  const viewOf = (preview: NodePreview): PreviewView => {
+    const earlier: PreviewView | undefined = previews.nodes[preview.nodeId];
+    if (!earlier || !preview.key || earlier.key !== preview.key) {
+      release(earlier);
+      return { ...preview, thumbnail: preview.thumbnail && URL.createObjectURL(preview.thumbnail) };
     }
+    // A step from the cache repeats no warnings, so the ones its first run gave stay.
+    if (preview.warnings.length <= earlier.warnings.length && preview.error === earlier.error) return earlier;
+    return { ...preview, thumbnail: earlier.thumbnail };
   };
 
   /** A crashed preview worker is dropped, so the next sample starts a new one. */
@@ -79,33 +94,61 @@ export function createStudioSession(registry: NodeRegistry) {
     if (previewer?.failed) {
       previewer.dispose();
       previewer = null;
-      revokeUrls();
-      setPreviews({ sample: null, sampleFile: null, nodes: {}, error });
+      releaseAll();
+      setPreviews({ sample: null, sampleFile: null, nodes: {}, updating: NOT_UPDATING, error });
     } else {
-      setPreviews({ error });
+      setPreviews({ updating: NOT_UPDATING, error });
     }
   };
 
   const render = async () => {
     const sample = previews.sample;
     if (!previewer || !sample) return;
+    const { pipeline, selectedNodeId } = store.getState();
+    const focus = viewer.getState().open ? viewedNode(pipeline, selectedNodeId)?.id : undefined;
+    const current = { started: performance.now(), seen: false };
+    rendering = current;
+    setPreviews({ updating: new Set(pipeline.nodes.map((node) => node.id)) });
     try {
-      const result = await previewer.render(store.getState().pipeline);
-      // A sample cleared or replaced meanwhile makes this render stale.
-      if (!result || previews.sample !== sample) return;
-      const keep = new Set<Blob>();
-      const nodes: Record<string, PreviewView> = {};
-      for (const preview of result) {
-        nodes[preview.nodeId] = {
-          ...preview,
-          thumbnail: urlOf(preview.thumbnail, keep),
-        };
-      }
-      revokeUrls(keep);
-      setPreviews({ nodes, error: null });
+      const result = await previewer.render(pipeline, {
+        focus,
+        onNode(preview) {
+          // A sample cleared or replaced meanwhile makes this render stale.
+          if (rendering !== current || previews.sample !== sample) return;
+          const { nodeId } = preview;
+          const view = viewOf(preview);
+          // Nothing to draw again, unless the Viewer waits for this node.
+          if (view === previews.nodes[nodeId] && nodeId !== focus) return;
+          if (nodeId === focus) current.seen = true;
+          const updating = new Set(previews.updating);
+          updating.delete(nodeId);
+          setPreviews({ nodes: { ...previews.nodes, [nodeId]: view }, updating });
+        },
+      });
+      if (!result || rendering !== current || previews.sample !== sample) return;
+      const nodes = Object.fromEntries(result.map((preview) => [preview.nodeId, viewOf(preview)]));
+      for (const [nodeId, view] of Object.entries(previews.nodes)) if (!nodes[nodeId]) release(view);
+      setPreviews({ nodes, updating: NOT_UPDATING, error: null });
     } catch (reason) {
       failed(reason, "Preview failed.");
+    } finally {
+      if (rendering === current) rendering = undefined;
     }
+  };
+
+  /**
+   * Renders shortly after a change rather than after the last one, so dragging a slider shows. A
+   * render in progress gets time to show the viewed node before the next one replaces it.
+   */
+  const schedulePreview = (delay = PREVIEW_THROTTLE_MS) => {
+    previewTimer ??= setTimeout(() => {
+      previewTimer = undefined;
+      if (rendering && !rendering.seen && performance.now() - rendering.started < PREVIEW_PATIENCE_MS) {
+        schedulePreview(PREVIEW_THROTTLE_MS / 4);
+      } else {
+        void render();
+      }
+    }, delay);
   };
 
   /** The pipeline last given to the run controller. */
@@ -114,11 +157,12 @@ export function createStudioSession(registry: NodeRegistry) {
   const sendPipeline = () => {
     clearTimeout(timer);
     sentPipeline = store.getState().pipeline;
-    void render();
     return runs.setPipeline(sentPipeline);
   };
 
+  /** Previews follow at once; preparing a run waits until the changes stop. */
   const schedule = () => {
+    schedulePreview();
     clearTimeout(timer);
     timer = setTimeout(() => void sendPipeline(), PREVIEW_DEBOUNCE_MS);
   };
@@ -157,9 +201,9 @@ export function createStudioSession(registry: NodeRegistry) {
     // A sample whose file was removed goes, and the first image takes its place.
     const sampleFile = previews.sampleFile;
     if (sampleFile && !files.some((input) => input.file === sampleFile)) {
-      revokeUrls();
+      releaseAll();
       offered = null;
-      setPreviews({ sample: null, sampleFile: null, nodes: {}, error: null });
+      setPreviews({ sample: null, sampleFile: null, nodes: {}, updating: NOT_UPDATING, error: null });
     }
     // The first usable image becomes the sample until the user picks one.
     const first = sources[0]?.file;
@@ -176,7 +220,7 @@ export function createStudioSession(registry: NodeRegistry) {
     watch,
     getPreviews: () => previews,
     /**
-     * One node's output on the sample at full preview size, from the last render. Resolves to null
+     * One node's output on the sample at full preview size, as last rendered. Resolves to null
      * without a sample, or when a newer view replaced this one.
      */
     async view(nodeId: string, mode: ViewMode, against: ViewAgainst) {
@@ -203,13 +247,16 @@ export function createStudioSession(registry: NodeRegistry) {
     /** Releases workers. The session stays usable, so remounting a component works. */
     dispose() {
       clearTimeout(timer);
+      clearTimeout(previewTimer);
+      previewTimer = undefined;
+      rendering = undefined;
       previewer?.dispose();
       previewer = null;
       runs.dispose();
       watch.dispose();
       if (previews.sampleFile) {
         const file = previews.sampleFile;
-        previews = { ...previews, sampleFile: null, sample: null };
+        previews = { ...previews, sampleFile: null, sample: null, updating: NOT_UPDATING };
         // Recreate the preview worker with the same sample if the page is still shown.
         queueMicrotask(() => {
           if (listeners.size > 0) void setSample(file, "picked");

@@ -19,7 +19,7 @@ export interface KeyValueStorage {
 /** The browser has no room left in local storage for the saved pipelines. */
 export class PipelineStorageFull extends Error {
   constructor() {
-    super("This browser has no room left to save it. Export a .hexlode file instead.");
+    super("This browser has no room left to save it. Download a .hexlode file instead.");
     this.name = "PipelineStorageFull";
   }
 }
@@ -28,7 +28,7 @@ export class PipelineStorageFull extends Error {
 export class PipelineStorageDamaged extends Error {
   constructor() {
     super(
-      "The pipelines saved in this browser cannot be read, so nothing was changed. Export a .hexlode file instead.",
+      "The pipelines saved in this browser cannot be read, so nothing was changed. Download a .hexlode file instead.",
     );
     this.name = "PipelineStorageDamaged";
   }

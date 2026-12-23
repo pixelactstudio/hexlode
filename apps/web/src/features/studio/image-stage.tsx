@@ -6,6 +6,9 @@ import type { ViewerState, ViewerStore } from "#/features/studio/viewer-store";
 
 /** How far an arrow key moves the split. */
 const SPLIT_STEP = 0.05;
+/** Squares behind transparent pixels, the same size on screen at every zoom. */
+const CHECKERBOARD =
+  "bg-surface [background-image:repeating-conic-gradient(var(--color-border)_0_25%,transparent_0_50%)] [background-size:calc(16px/var(--zoom))_calc(16px/var(--zoom))]";
 
 /** Object URLs of what the stage shows: the output, what it is set against, and where they differ. */
 export interface StageImages {
@@ -31,10 +34,11 @@ export function ImageStage({
   alt?: string;
 }) {
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
-  const [natural, setNatural] = useState<{ url: string; size: Size } | null>(null);
+  /** The size of the image last loaded. The browser shows that image until the next one is in. */
+  const [size, setSize] = useState<Size | null>(null);
   const [pan, setPan] = useState<{ x: number; y: number } | null>(null);
   const [splitting, setSplitting] = useState(false);
-  const size = natural && natural.url === shown.image ? natural.size : null;
+  if (!shown.image && size) setSize(null);
 
   // Tell the store the image's and the viewport's size, so Fit and the pan limits work.
   useEffect(() => {
@@ -100,7 +104,7 @@ export function ImageStage({
     >
       {shown.image ? (
         <div
-          className="absolute top-1/2 left-1/2 [transform:translate(-50%,-50%)_translate(var(--x),var(--y))_scale(var(--zoom))] shadow-sm"
+          className={`absolute top-1/2 left-1/2 [transform:translate(-50%,-50%)_translate(var(--x),var(--y))_scale(var(--zoom))] shadow-sm ${diffing ? "" : CHECKERBOARD}`}
           style={
             {
               width: size?.width,
@@ -109,6 +113,7 @@ export function ImageStage({
               "--x": `${x}px`,
               "--y": `${y}px`,
               "--zoom": zoom,
+              "--reveal": `${reveal * 100}%`,
             } as React.CSSProperties
           }
         >
@@ -116,10 +121,10 @@ export function ImageStage({
             src={shown.image}
             alt={alt}
             draggable={false}
-            className={`absolute inset-0 block h-full w-full ${pixelated} ${diffing ? "opacity-30" : ""}`}
+            className={`absolute inset-0 block h-full w-full ${pixelated} ${diffing ? "opacity-30" : ""} ${comparing ? "[clip-path:inset(0_0_0_var(--reveal))]" : ""}`}
             onLoad={(event) => {
               const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
-              setNatural({ url: event.currentTarget.src, size: { width, height } });
+              setSize((last) => (last?.width === width && last.height === height ? last : { width, height }));
             }}
           />
           {comparing ? (
@@ -128,7 +133,6 @@ export function ImageStage({
               alt={againstLabel}
               draggable={false}
               className={`absolute inset-0 block h-full w-full object-contain [clip-path:inset(0_calc(100%-var(--reveal))_0_0)] ${pixelated}`}
-              style={{ "--reveal": `${reveal * 100}%` } as React.CSSProperties}
             />
           ) : null}
           {diffing ? (

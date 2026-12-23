@@ -57,46 +57,6 @@ export const BUILT_IN_TOOLS: BuiltInTool[] = [
     adjustable: ["pdf"],
   },
   {
-    slug: "instagram-no-crop",
-    name: "Instagram without cropping",
-    summary: "The whole photo in a 4:5 post.",
-    heading: "Post the whole photo on Instagram, without cropping",
-    description:
-      "Fits each photo into a 4:5 or square post at 1080 pixels wide, with a blurred or plain border instead of cutting it off.",
-    reason:
-      'Instagram crops photos outside 1.91:1 to 4:5, so people add borders with "no crop" apps that have hundreds of millions of installs. Doing a whole batch at once, at exactly the size Instagram keeps, beats one photo at a time.',
-    guidance: {
-      label: "Instagram Help Center: photo resolution",
-      url: "https://help.instagram.com/1631821640426723",
-      checked: "2026-11-10",
-    },
-    pipeline: line([
-      ["files", "files"],
-      ["rotate", "rotate", { auto: true }],
-      ["pad", "pad", { aspect: "4:5", fill: "blur" }],
-      ["resize", "resize", { mode: "box", width: 1080, height: 1350, fit: "fit" }],
-      ["convert", "convert", { format: "jpeg", jpeg: { quality: 90 } }],
-      ["output", "output", { archiveName: "instagram" }],
-    ]),
-    adjustable: ["pad"],
-  },
-  {
-    slug: "favicon-generator",
-    name: "Favicon generator",
-    summary: "ICO, icons, manifest and tags.",
-    heading: "Favicon generator",
-    description:
-      "Makes every favicon and app icon from one image: an ICO file, PNG icons, a web app manifest and the HTML tags to paste.",
-    reason:
-      "Every website needs a favicon set, and the sizes, the ICO format and the manifest are fiddly enough that a favicon generator is one of the most used web developer tools. One image in, a ready folder out.",
-    pipeline: line([
-      ["files", "files"],
-      ["favicon", "favicon"],
-      ["output", "output", { archiveName: "favicon" }],
-    ]),
-    adjustable: ["favicon"],
-  },
-  {
     slug: "watermark-photos",
     name: "Watermark photos",
     summary: "Text on every photo.",

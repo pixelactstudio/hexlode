@@ -22,7 +22,8 @@ describe("the tools catalogue", () => {
     expect(new Set(grouped).size).toBe(grouped.length);
   });
 
-  it("keeps each group short enough for the home page to fit one screen", () => {
+  it("keeps three short groups, so the home page fits one screen", () => {
+    expect(TOOL_GROUPS).toHaveLength(3);
     for (const group of TOOL_GROUPS) expect(group.tools.length).toBeLessThanOrEqual(4);
   });
 

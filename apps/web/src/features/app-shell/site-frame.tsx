@@ -2,7 +2,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
 
-import { pageOf } from "#/features/app-shell/pages";
+import { isStudioPath } from "#/features/app-shell/pages";
 import { SiteFooter } from "#/features/app-shell/site-footer";
 import { SiteHeader } from "#/features/app-shell/site-header";
 
@@ -12,15 +12,13 @@ import { SiteHeader } from "#/features/app-shell/site-header";
  * Animations follow the system's reduced motion setting.
  */
 export function SiteFrame({ children }: { children: ReactNode }) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const page = pageOf(pathname);
-  const fill = page === "studio";
+  const isStudio = useRouterState({ select: (state) => isStudioPath(state.location.pathname) });
   return (
     <MotionConfig reducedMotion="user">
-      <div className={`bg-surface flex flex-col ${fill ? "h-dvh" : "min-h-dvh"}`}>
-        <SiteHeader page={page} />
-        <main className={`flex flex-1 flex-col ${fill ? "min-h-0" : ""}`}>{children}</main>
-        {fill ? null : <SiteFooter />}
+      <div className={`bg-surface flex flex-col ${isStudio ? "h-dvh" : "min-h-dvh"}`}>
+        <SiteHeader isStudio={isStudio} />
+        <main className={`flex flex-1 flex-col ${isStudio ? "min-h-0" : ""}`}>{children}</main>
+        {isStudio ? null : <SiteFooter />}
       </div>
     </MotionConfig>
   );

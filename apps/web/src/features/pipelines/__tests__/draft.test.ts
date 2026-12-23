@@ -132,6 +132,27 @@ describe("studio draft", () => {
     expect(tab.drafts.recoverable()).toBeNull();
   });
 
+  it("keeps nothing of a pipeline nobody has changed or saved", () => {
+    const b = browser();
+    const other = b.tab();
+    other.drafts.write({ name: "Shop", pipeline, savedId: null, dirty: true });
+    const tab = b.tab();
+    tab.drafts.keep({ name: "Untitled pipeline", pipeline, savedId: null, dirty: false });
+    expect(tab.drafts.read()).toBeNull();
+    expect(tab.drafts.recoverable()?.name).toBe("Shop");
+  });
+
+  it("keeps a pipeline as it changes, and once it is saved", () => {
+    const b = browser();
+    const tab = b.tab();
+    tab.drafts.keep({ name: "Changed", pipeline, savedId: null, dirty: true });
+    expect(tab.drafts.read()?.name).toBe("Changed");
+    expect(b.tab().drafts.recoverable()?.name).toBe("Changed");
+    tab.drafts.keep({ name: "Saved", pipeline, savedId: "abc", dirty: false });
+    expect(tab.drafts.read()?.name).toBe("Saved");
+    expect(b.tab().drafts.recoverable()).toBeNull();
+  });
+
   it("works without storage", () => {
     const drafts = createDraftStore({ tab: undefined, browser: undefined });
     drafts.write({ name: "Shop", pipeline, savedId: null, dirty: true });

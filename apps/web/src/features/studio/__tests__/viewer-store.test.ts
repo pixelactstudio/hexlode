@@ -81,6 +81,24 @@ describe("viewer store", () => {
     expect(viewer.handleKey("x")).toBe(false);
   });
 
+  it("comes back after the results folded it, and remembers it as open", () => {
+    const saved: { open: boolean; height: number }[] = [];
+    const viewer = createViewerStore({ open: true, height: 300 }, (prefs) => saved.push(prefs));
+    viewer.fold();
+    expect(viewer.getState().open).toBe(false);
+    viewer.setHeight(320);
+    expect(saved).toEqual([{ open: true, height: 320 }]);
+    viewer.unfold();
+    expect(viewer.getState().open).toBe(true);
+  });
+
+  it("stays closed after the results when the user had closed it", () => {
+    const viewer = createViewerStore({ open: false, height: 300 }, () => {});
+    viewer.fold();
+    viewer.unfold();
+    expect(viewer.getState().open).toBe(false);
+  });
+
   it("keeps the split inside the image", () => {
     const { viewer } = store();
     viewer.setSplit(1.4);

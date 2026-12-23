@@ -23,7 +23,7 @@ CI, an action for AI agents, and an automation for a user's own folders.
 Version 5 makes Hexlode a helper website again: the platform parts of version 4 are removed, the SDK
 and the `hexlode` command are published, and the website is redesigned.
 
-Active phase: none. Phases 1 to 6 and versions 3, 4 and 5 are built.
+Active phase: the version 5 review round. Phases 1 to 6 and versions 3, 4 and 5 are built.
 
 ## Phase 1: the application and node batch 1
 
@@ -175,8 +175,8 @@ the node pair matrix passes with HEIC fixtures.
 1. Removed: Remove background with its model, ONNX Runtime and `/models/` route (ADR 0017 is
    superseded); the file handlers, the `/open` page and the Android share target; the marketing
    home page with its GSAP scenes (ADR 0009 is superseded).
-2. The home page is a plain list of every tool in four groups (`apps/web/src/features/tools/`), the top bar
-   holds Tools and the Studio, the footer is one line, and tool pages share one frame without tabs,
+2. The home page is a plain list of every tool in groups (`apps/web/src/features/tools/`), the top bar
+   holds the Studio, the footer is one line, and tool pages share one frame without tabs,
    eyebrows or step numbers.
 3. Correctness: step cache files are written whole or not at all and keyed by app and codec
    versions; AVIF and QOI outputs are turned upright; a crashed worker fails only its own items;
@@ -305,6 +305,25 @@ Studio run on a fixture, and that a tool link opens in tool mode.
 Exit gate: CI and the nightly pass on `main`, the packages and binaries install from their public
 addresses, the Studio's embed snippet works on a page outside Hexlode, and the redesigned pages pass
 the end-to-end tests on a laptop and a phone size.
+
+### Version 5, review round
+
+1. Tool pages show the work: every tool opens in one workspace (`apps/web/src/features/tool-workspace/`)
+   with a live before and after of the selected image, a filmstrip and the settings. The preview works
+   on the file at full size, so the size it shows is the size a run saves, and falls back to a smaller
+   copy with an estimated size when a render would take longer than two seconds.
+2. The home page is the tools alone, in three groups: no drop area, and no Instagram or favicon tool,
+   which stay possible with the Studio's nodes. The top bar holds the Studio, and the name leads home.
+3. Studio previews are drawn as each node finishes, the one in the Viewer first, and a newer change
+   stops the render before it. Each node renders once however many paths reach it.
+4. A new Studio starts with Files connected to Output. Side panels animate, node settings share one
+   set of fields, results open large and download one at a time, and the `.hexlode` file downloads
+   from the Save and Share menus.
+5. Runs of a few images use the whole pool: idle workers take encodes, unchanged items keep their
+   key, and cheap steps are rebuilt instead of stored.
+
+Exit gate: CI passes, and the end-to-end tests cover a tool's live preview, a fresh Studio and a
+result opened and downloaded on its own.
 
 ## Engine design
 

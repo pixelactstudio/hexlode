@@ -60,7 +60,7 @@ export function sizeOutcome(before: number, after: number) {
 export interface OutputResult extends ResultRow {
   /** Bytes saved against the input; negative when the file grew. */
   saved: number | null;
-  /** The source file the result came from; absent for refused files. */
+  /** The source file the result came from; absent for refused and combined files. */
   sourceKey?: string;
   /** The file's place in the delivery's file list, to read it back for a thumbnail. */
   place?: number;
@@ -80,6 +80,10 @@ export function outputResults(
   const delivery = stats.deliveries[nodeId];
   const finished = !state.running && stats.status !== "running" && stats.status !== "idle";
   const results: OutputResult[] = [];
+  // A combining node makes files out of many images, so no source claims them.
+  const combined = (delivery?.files ?? []).flatMap((file, place) =>
+    file.source === undefined ? [{ place, file }] : [],
+  );
   for (const source of state.sources) {
     const row = stats.sources[source.key];
     const before = source.meta.size ?? null;
@@ -130,6 +134,8 @@ export function outputResults(
       });
       continue;
     }
+    // It may be part of a combined file, so it is not said to have missed this Output.
+    if (combined.length > 0) continue;
     const notRun = (!row || row.status === "pending") && stats.status === "cancelled";
     results.push({
       ...base,
@@ -139,6 +145,18 @@ export function outputResults(
       after: null,
       saved: null,
       detail: finished ? (notRun ? NOT_RUN : NOT_REACHED) : "",
+    });
+  }
+  for (const { place, file } of combined) {
+    results.push({
+      id: `combined:${place}`,
+      name: file.name,
+      status: "done",
+      before: null,
+      after: file.size,
+      saved: null,
+      detail: "",
+      place,
     });
   }
   for (const refused of state.refused) {
@@ -173,7 +191,10 @@ export function chooseResults(
   return kept.toSorted((a, b) => (b.saved ?? Number.NEGATIVE_INFINITY) - (a.saved ?? Number.NEGATIVE_INFINITY));
 }
 
-/** Totals for the drawer's header: input bytes count once per image that made files. */
+/**
+ * Totals for the drawer's header: input bytes count once per image that made files. Combined
+ * files have no one input, so their bytes stay out of the comparison.
+ */
 export function resultCounts(results: OutputResult[]) {
   const counted = new Set<string>();
   const totals = { done: 0, failed: 0, skipped: 0, before: 0, after: 0 };
@@ -182,8 +203,9 @@ export function resultCounts(results: OutputResult[]) {
     else if (result.status === "skipped") totals.skipped += 1;
     if (result.status !== "done") continue;
     totals.done += 1;
+    if (!result.sourceKey) continue;
     totals.after += result.after ?? 0;
-    if (result.sourceKey && !counted.has(result.sourceKey)) {
+    if (!counted.has(result.sourceKey)) {
       counted.add(result.sourceKey);
       totals.before += result.before ?? 0;
     }

@@ -1,6 +1,6 @@
 /**
- * The images someone is working on, so they follow from the home page into a tool and from one
- * tool to the next. It holds the browser's file references while the tab is open: nothing is read,
+ * The images someone is working on, so they follow from one tool to the next and into the
+ * Studio. It holds the browser's file references while the tab is open: nothing is read,
  * copied or stored, and a reload empties it. Plain TypeScript; pages subscribe.
  */
 import type { LocalInputFile } from "#/features/image-input/folder";

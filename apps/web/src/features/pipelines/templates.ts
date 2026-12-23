@@ -1,5 +1,5 @@
 import type { NodeRegistry } from "@hexlode/core/engine";
-import type { Pipeline, PipelineNode } from "@hexlode/format";
+import type { NamedPipeline, Pipeline, PipelineNode } from "@hexlode/format";
 import type { Template } from "#/features/pipelines/types";
 
 /** Template nodes wrap after this many per row, so a template fits the canvas at full size. */
@@ -48,6 +48,15 @@ function branches(shared: Step[], rows: Step[][]): Pipeline {
     ],
   };
 }
+
+/** What a new Studio starts with, and the Blank template: Files connected to Output. */
+export const NEW_PIPELINE: NamedPipeline = {
+  name: "Untitled pipeline",
+  pipeline: line([
+    ["files", "files"],
+    ["output", "output"],
+  ]),
+};
 
 /** Every template. The picker shows those whose nodes all exist in the registry. */
 export const TEMPLATES: Template[] = [
@@ -164,8 +173,8 @@ export const TEMPLATES: Template[] = [
   {
     id: "blank",
     name: "Blank",
-    description: "Starts with a Files node. Add the nodes you need.",
-    pipeline: line([["files", "files"]]),
+    description: "Starts with Files connected to Output. Add the steps you need between them.",
+    pipeline: NEW_PIPELINE.pipeline,
   },
 ];
 

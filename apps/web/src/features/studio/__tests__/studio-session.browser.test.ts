@@ -112,4 +112,42 @@ describe("studio session", () => {
     await runs.removeFile("a.jpg");
     expect(session.getPreviews()).toMatchObject({ sample: null, sampleFile: null, nodes: {} });
   });
+
+  it("keeps the images of nodes a change does not reach, and replaces the others", async () => {
+    session = createStudioSession(productRegistry);
+    const { store, runs } = session;
+    const steps = (percent: number) =>
+      chain(["rotate", { rotate: 90 }], ["resize", { mode: "percent", percent }]);
+    store.load({ name: "Test", pipeline: steps(50) });
+    await runs.addFiles([await photo("a.jpg")]);
+    await vi.waitFor(() => expect(session?.getPreviews().nodes["resize-2"]?.width).toBe(16), { timeout: 15_000 });
+    await vi.waitFor(() => expect(session?.getPreviews().updating.size).toBe(0), { timeout: 15_000 });
+    const before = session.getPreviews().nodes;
+    store.updateSettings("resize-2", { mode: "percent", percent: 25 });
+    await vi.waitFor(() => expect(session?.getPreviews().nodes["resize-2"]?.width).toBe(8), { timeout: 15_000 });
+    const after = session.getPreviews().nodes;
+    expect(after["rotate-1"]).toBe(before["rotate-1"]);
+    expect(after["files-0"]).toBe(before["files-0"]);
+    expect(after["resize-2"].thumbnail).not.toBe(before["resize-2"].thumbnail);
+  });
+
+  it("previews while changes keep coming, before the last one", async () => {
+    session = createStudioSession(productRegistry);
+    const { store, runs } = session;
+    store.load({ name: "Test", pipeline: chain(["resize", { mode: "percent", percent: 100 }]) });
+    await runs.addFiles([await photo("a.jpg")]);
+    await vi.waitFor(() => expect(session?.getPreviews().nodes["resize-1"]?.width).toBe(48), { timeout: 15_000 });
+    const widths = new Set<number | undefined>();
+    session.subscribePreviews(() => widths.add(session?.getPreviews().nodes["resize-1"]?.width));
+    // Faster than the run controller's delay, as a dragged slider changes.
+    let percent = 100;
+    await vi.waitFor(
+      () => {
+        percent = percent > 20 ? percent - 1 : 100;
+        store.updateSettings("resize-1", { mode: "percent", percent });
+        expect(widths.size).toBeGreaterThan(2);
+      },
+      { timeout: 15_000, interval: PREVIEW_DEBOUNCE_MS / 5 },
+    );
+  });
 });

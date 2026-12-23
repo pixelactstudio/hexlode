@@ -11,7 +11,7 @@ import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import type { ReactNode } from "react";
 
 import { ASPECT_PRESETS } from "@hexlode/format";
-import { AspectShape, CropDiagram } from "#/features/quick-tools/crop-diagram";
+import { AspectShape } from "#/features/quick-tools/aspect-shape";
 import {
   type CompressToolSettings,
   type ConvertToolSettings,
@@ -116,8 +116,8 @@ function ConvertPanel({ value, onChange, isDisabled }: PanelProps<ConvertToolSet
           label="Format"
           value={value.format}
           layout="fill"
-          // Six formats fit a phone only with less room around each.
-          className="max-sm:[&_.astryx-segmented-control-item]:px-1"
+          // Six formats fit the panel only with less room around each.
+          className="[&_.astryx-segmented-control-item]:px-1"
           onChange={(next) => onChange({ ...value, format: next as TargetFormat })}
           isDisabled={isDisabled}
         >
@@ -176,10 +176,12 @@ function CompressPanel({ value, onChange, isDisabled }: PanelProps<CompressToolS
             }}
           />
         }
+        isFullWidth
       >
         <SegmentedControl
           label="Compress by"
           value={value.mode}
+          layout="fill"
           onChange={(mode) => onChange({ ...value, mode: mode as CompressToolSettings["mode"] })}
           isDisabled={isDisabled}
         >
@@ -203,12 +205,12 @@ function CompressPanel({ value, onChange, isDisabled }: PanelProps<CompressToolS
             />
           ),
           target: (
-            <HStack gap={3} vAlign="start" wrap="wrap">
+            <Grid columns={2} gap={3}>
               <NumberInput
-                label="Largest file size"
+                label="Largest size"
                 units="KB"
                 min={1}
-                width={180}
+                width="100%"
                 value={value.targetKilobytes}
                 onChange={(targetKilobytes) => onChange({ ...value, targetKilobytes })}
                 isDisabled={isDisabled}
@@ -216,7 +218,7 @@ function CompressPanel({ value, onChange, isDisabled }: PanelProps<CompressToolS
               <Selector
                 label="Format"
                 value={value.format}
-                width={180}
+                width="100%"
                 onChange={(format) => onChange({ ...value, format: format as CompressToolSettings["format"] })}
                 options={[
                   { value: "original", label: "Keep format" },
@@ -227,7 +229,7 @@ function CompressPanel({ value, onChange, isDisabled }: PanelProps<CompressToolS
                 ]}
                 isDisabled={isDisabled}
               />
-            </HStack>
+            </Grid>
           ),
         }}
       />
@@ -253,7 +255,7 @@ function ResizePanel({ value, onChange, isDisabled }: PanelProps<ResizeToolSetti
       label={label}
       units={units}
       min={1}
-      width={140}
+      width="100%"
       isIntegerOnly={key !== "percent"}
       value={value[key]}
       onChange={(next) => onChange({ ...value, [key]: next })}
@@ -262,37 +264,35 @@ function ResizePanel({ value, onChange, isDisabled }: PanelProps<ResizeToolSetti
   );
   return (
     <VStack gap={5}>
-      <HStack gap={3} vAlign="start" wrap="wrap">
-        <Selector
-          label="Resize by"
-          value={value.mode}
-          width={200}
-          onChange={(mode) => onChange({ ...value, mode: mode as ResizeToolSettings["mode"] })}
-          options={RESIZE_MODES.map(({ value: mode, label }) => ({ value: mode, label }))}
-          renderOption={(option) => (
-            <SelectorOption
-              label={option.label}
-              description={RESIZE_MODES.find((mode) => mode.value === option.value)?.hint}
-            />
-          )}
-          isDisabled={isDisabled}
-        />
-        <Swap
-          active={value.mode}
-          blocks={{
-            longestEdge: number("longestEdge", "Longest edge", "px"),
-            width: number("width", "Width", "px"),
-            height: number("height", "Height", "px"),
-            percent: number("percent", "Scale", "%"),
-            box: (
-              <HStack gap={3} vAlign="start">
-                {number("width", "Width", "px")}
-                {number("height", "Height", "px")}
-              </HStack>
-            ),
-          }}
-        />
-      </HStack>
+      <Selector
+        label="Resize by"
+        value={value.mode}
+        width="100%"
+        onChange={(mode) => onChange({ ...value, mode: mode as ResizeToolSettings["mode"] })}
+        options={RESIZE_MODES.map(({ value: mode, label }) => ({ value: mode, label }))}
+        renderOption={(option) => (
+          <SelectorOption
+            label={option.label}
+            description={RESIZE_MODES.find((mode) => mode.value === option.value)?.hint}
+          />
+        )}
+        isDisabled={isDisabled}
+      />
+      <Swap
+        active={value.mode}
+        blocks={{
+          longestEdge: number("longestEdge", "Longest edge", "px"),
+          width: number("width", "Width", "px"),
+          height: number("height", "Height", "px"),
+          percent: number("percent", "Scale", "%"),
+          box: (
+            <Grid columns={2} gap={3}>
+              {number("width", "Width", "px")}
+              {number("height", "Height", "px")}
+            </Grid>
+          ),
+        }}
+      />
       <Field
         label="Fit"
         hint={
@@ -306,10 +306,12 @@ function ResizePanel({ value, onChange, isDisabled }: PanelProps<ResizeToolSetti
             }}
           />
         }
+        isFullWidth
       >
         <SegmentedControl
           label="Fit"
           value={value.fit}
+          layout="fill"
           onChange={(fit) => onChange({ ...value, fit: fit as ResizeToolSettings["fit"] })}
           isDisabled={isDisabled || value.mode !== "box"}
         >
@@ -328,7 +330,7 @@ function ResizePanel({ value, onChange, isDisabled }: PanelProps<ResizeToolSetti
       <Selector
         label="Resampling"
         value={value.method}
-        width={260}
+        width="100%"
         onChange={(method) => onChange({ ...value, method: method as ResizeToolSettings["method"] })}
         options={[
           { value: "lanczos3", label: "Lanczos (sharpest)" },
@@ -435,14 +437,11 @@ function CropPanel({ value, onChange, isDisabled }: PanelProps<CropToolSettings>
     <VStack gap={5}>
       <AspectFields value={value} onChange={onChange} isDisabled={isDisabled} />
       <Field label="Keep" hint={`${position?.label ?? ""}. Photos are turned upright before cropping.`}>
-        <HStack gap={5} vAlign="center" wrap="wrap">
-          <PositionGrid
-            value={value.position}
-            onChange={(next) => onChange({ ...value, position: next })}
-            isDisabled={isDisabled}
-          />
-          <CropDiagram settings={value} />
-        </HStack>
+        <PositionGrid
+          value={value.position}
+          onChange={(next) => onChange({ ...value, position: next })}
+          isDisabled={isDisabled}
+        />
       </Field>
     </VStack>
   );
@@ -458,9 +457,10 @@ function RotatePanel({ value, onChange, isDisabled }: PanelProps<RotateToolSetti
         onChange={(auto) => onChange({ ...value, auto })}
         isDisabled={isDisabled}
       />
-      <Field label="Then rotate clockwise">
+      <Field label="Then rotate clockwise" isFullWidth>
         <SegmentedControl
           label="Rotate clockwise"
+          layout="fill"
           value={String(value.rotate)}
           onChange={(rotate) => onChange({ ...value, rotate: Number(rotate) as RotateToolSettings["rotate"] })}
           isDisabled={isDisabled}
@@ -471,7 +471,7 @@ function RotatePanel({ value, onChange, isDisabled }: PanelProps<RotateToolSetti
           <SegmentedControlItem value="270" label="270°" />
         </SegmentedControl>
       </Field>
-      <HStack gap={6} wrap="wrap">
+      <VStack gap={3}>
         <Switch
           label="Flip horizontally"
           value={value.flipHorizontal}
@@ -484,7 +484,7 @@ function RotatePanel({ value, onChange, isDisabled }: PanelProps<RotateToolSetti
           onChange={(flipVertical) => onChange({ ...value, flipVertical })}
           isDisabled={isDisabled}
         />
-      </HStack>
+      </VStack>
     </VStack>
   );
 }

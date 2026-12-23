@@ -1,7 +1,24 @@
+import { Button } from "@astryxdesign/core/Button";
 import { useToast } from "@astryxdesign/core/Toast";
+import { createElement } from "react";
 
-import { type NamedPipeline, PipelineLinkTooLong, pipelineLinkUrl } from "@hexlode/format";
+import {
+  exportPipelineFile,
+  type NamedPipeline,
+  pipelineFileName,
+  PipelineLinkTooLong,
+  pipelineLinkUrl,
+} from "@hexlode/format";
+import { linkTooLongMessage } from "#/features/pipelines/link-message";
 import { track } from "#/features/usage/usage";
+import { downloadBlob } from "#/lib/download";
+
+/** Downloads a pipeline as a .hexlode file. */
+export function downloadPipelineFile(named: NamedPipeline) {
+  const text = exportPipelineFile(named);
+  downloadBlob(new Blob([text], { type: "application/json" }), pipelineFileName(named.name));
+  track("pipeline_file", { action: "export", result: "ok", nodeCount: named.pipeline.nodes.length });
+}
 
 /** Copies a pipeline link for a pipeline and says how it went. */
 export function useSharePipeline() {
@@ -13,10 +30,21 @@ export function useSharePipeline() {
       url = await pipelineLinkUrl(window.location.origin, named);
     } catch (reason) {
       const tooLong = reason instanceof PipelineLinkTooLong;
-      showToast({
-        body: tooLong ? reason.message : "The link could not be made.",
+      // An error toast stays until dismissed, so there is time to take the file.
+      const dismiss = showToast({
+        body: tooLong ? linkTooLongMessage(named) : "The link could not be made.",
         type: "error",
         uniqueID: "pipeline-link",
+        endContent: tooLong
+          ? createElement(Button, {
+              label: "Download file",
+              size: "sm",
+              onClick: () => {
+                downloadPipelineFile(named);
+                dismiss();
+              },
+            })
+          : undefined,
       });
       track("pipeline_link", {
         action: "copy",
@@ -30,7 +58,7 @@ export function useSharePipeline() {
       await navigator.clipboard.writeText(url);
     } catch {
       showToast({
-        body: "The browser did not allow copying. Try again, or export the .hexlode file.",
+        body: "The browser did not allow copying. Try again, or download the .hexlode file.",
         type: "error",
         uniqueID: "pipeline-link",
       });

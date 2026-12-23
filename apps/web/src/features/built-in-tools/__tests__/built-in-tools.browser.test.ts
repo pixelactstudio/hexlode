@@ -102,42 +102,6 @@ describe("built-in tools", () => {
     expect(sizes).toContain("32x48");
   });
 
-  it("Instagram without cropping fits the whole photo into 4:5 at 1080 × 1350", async () => {
-    const wide = await pngInput(
-      "wide.png",
-      solidPixels(1500, 1000, (x) => (x < 750 ? [255, 0, 0, 255] : [0, 0, 255, 255])),
-    );
-    const files = await delivered(tool("instagram-no-crop"), [wide, "photo.jpg"]);
-    const post = await decodeFile(files[0].bytes);
-    expect(post).toMatchObject({ format: "jpeg", width: 1080, height: 1350 });
-    // Nothing is cropped: both halves of the photo reach the left and right edges.
-    expect(near(pixelAt(post, 2, 675), [255, 0, 0, 255])).toBe(true);
-    expect(near(pixelAt(post, 1077, 675), [0, 0, 255, 255])).toBe(true);
-    const small = await decodeFile(files[1].bytes);
-    expect(small.width / small.height).toBeCloseTo(4 / 5, 1);
-  });
-
-  it("Instagram without cropping can make square posts instead", async () => {
-    const builtIn = tool("instagram-no-crop");
-    const padId = builtIn.adjustable?.[0] as string;
-    const square = withSettings(builtIn.pipeline, padId, { aspect: "1:1" });
-    const wide = await pngInput("wide.png", solidPixels(1500, 1000, [0, 128, 0, 255]));
-    const files = await delivered(builtIn, [wide], square);
-    expect(await decodeFile(files[0].bytes)).toMatchObject({ width: 1080, height: 1080 });
-  });
-
-  it("Favicon generator makes an ICO file, PNG icons, a manifest and the HTML tags", async () => {
-    const logo = await pngInput("logo.png", solidPixels(512, 512, [255, 22, 22, 255]));
-    const files = await delivered(tool("favicon-generator"), [logo]);
-    const names = files.map(({ name }) => name);
-    expect(names.some((name) => name.endsWith(".ico"))).toBe(true);
-    expect(names.some((name) => name.endsWith(".webmanifest"))).toBe(true);
-    expect(names.some((name) => name.endsWith(".html"))).toBe(true);
-    const pngs = files.filter(({ name }) => name.endsWith(".png"));
-    expect(pngs.length).toBeGreaterThanOrEqual(3);
-    for (const png of pngs) expect((await decodeFile(png.bytes)).format).toBe("png");
-  });
-
   it("Watermark photos writes the text on every photo and keeps each format", async () => {
     const plain = await pngInput("plain.png", solidPixels(400, 300, [20, 20, 20, 255]));
     const builtIn = tool("watermark-photos");
@@ -178,16 +142,5 @@ describe("built-in tools", () => {
     const image = await decodeFile(files[0].bytes);
     expect(near(pixelAt(image, 10, 10), [255, 0, 0, 255])).toBe(true);
     expect(near(pixelAt(image, 390, 290), [0, 0, 255, 255])).toBe(true);
-  });
-
-  it("delivers favicon files that unzip as the HTML tags list them", async () => {
-    const logo = await pngInput("logo.png", solidPixels(256, 256, [0, 0, 0, 255]));
-    const files = await delivered(tool("favicon-generator"), [logo]);
-    const html = files.find(({ name }) => name.endsWith(".html"));
-    const tags = new TextDecoder().decode(html?.bytes);
-    for (const href of tags.match(/href="([^"]+)"/g) ?? []) {
-      const file = href.slice(6, -1).split("/").pop() as string;
-      expect(files.map(({ name }) => name.split("/").pop())).toContain(file);
-    }
   });
 });

@@ -4,23 +4,53 @@ import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { HStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
-import { FolderOpen } from "lucide-react";
-import { useRef } from "react";
+import { FolderOpen, ImagePlus } from "lucide-react";
+import { type RefObject, useRef } from "react";
 
 import { canPickFolder, filesFromInput, type LocalInputFile, pickFolderFiles } from "#/features/image-input/folder";
 
 const AREA = {
   md: "block",
-  slim: "block [&_.astryx-file-input.dropzone]:flex-row [&_.astryx-file-input.dropzone]:py-3",
-  hero: "block [&_.astryx-file-input.dropzone]:min-h-44",
-  fill: "flex min-h-48 flex-1 flex-col lg:min-h-72 [&>*]:flex-1 [&_.astryx-field>div]:flex-1 [&_.astryx-file-input.dropzone]:flex-1",
+  fill: "flex min-h-56 flex-1 flex-col [&>*]:flex-1 [&_.astryx-field>div]:flex-1 [&_.astryx-file-input.dropzone]:flex-1",
 };
 
 /**
  * HEIC is listed by type as well as extension: iPhones hand a page its HEIC photos unconverted
  * only when it names the type.
  */
-export const IMAGE_ACCEPT = "image/*,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.avif,.jxl,.qoi,.heic,.heif";
+const IMAGE_ACCEPT = "image/*,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.avif,.jxl,.qoi,.heic,.heif";
+
+type OnFiles = (files: LocalInputFile[]) => void;
+
+/** Asks for a folder, through the hidden input where the browser has no folder picker. */
+async function addFolder(input: RefObject<HTMLInputElement | null>, onFiles: OnFiles) {
+  if (!canPickFolder()) {
+    input.current?.click();
+    return;
+  }
+  try {
+    onFiles(await pickFolderFiles());
+  } catch (reason) {
+    if (reason instanceof DOMException && reason.name === "AbortError") return;
+    throw reason;
+  }
+}
+
+function FolderInput({ ref, onFiles }: { ref: RefObject<HTMLInputElement | null>; onFiles: OnFiles }) {
+  return (
+    <input
+      ref={ref}
+      type="file"
+      hidden
+      multiple
+      {...{ webkitdirectory: "" }}
+      onChange={(event) => {
+        if (event.target.files) onFiles(filesFromInput(event.target.files));
+        event.target.value = "";
+      }}
+    />
+  );
+}
 
 /** A drop area for images plus a folder picker. Files are handed on, never kept here. */
 export function FileDrop({
@@ -29,32 +59,16 @@ export function FileDrop({
   description = "JPEG, PNG, WebP, AVIF, JPEG XL, QOI or HEIC",
   size,
 }: {
-  onFiles: (files: LocalInputFile[]) => void;
+  onFiles: OnFiles;
   isDisabled?: boolean;
   description?: string;
-  /**
-   * 'hero' is the home page's tall area, 'fill' grows to the height of a tool page's panel, 'md'
-   * fits the Studio inspector and 'slim' is one line, for a panel that already lists images.
-   */
-  size: "hero" | "fill" | "md" | "slim";
+  /** 'fill' takes the room of a tool page's stage, and 'md' fits the Studio inspector. */
+  size: "fill" | "md";
 }) {
   const folderInput = useRef<HTMLInputElement>(null);
-  const addFolder = async () => {
-    if (!canPickFolder()) {
-      folderInput.current?.click();
-      return;
-    }
-    try {
-      onFiles(await pickFolderFiles());
-    } catch (reason) {
-      if (reason instanceof DOMException && reason.name === "AbortError") return;
-      throw reason;
-    }
-  };
-  const isSlim = size === "slim";
   return (
-    <span className={`flex gap-2 ${isSlim ? "items-center" : "flex-col"} ${size === "fill" ? "flex-1" : ""}`}>
-      <span className={`${AREA[size]} ${isSlim ? "min-w-0 flex-1" : ""}`}>
+    <span className={`flex flex-col gap-2 ${size === "fill" ? "min-h-0 flex-1" : ""}`}>
+      <span className={AREA[size]}>
         <FileInput
           label="Images"
           isLabelHidden
@@ -63,46 +77,64 @@ export function FileDrop({
           accept={IMAGE_ACCEPT}
           value={[]}
           isDisabled={isDisabled}
-          placeholder={isSlim ? "Add more images" : "Drop images here or choose files"}
+          placeholder="Drop images here or choose files"
           onChange={(files) => {
             const list = Array.isArray(files) ? files : files ? [files] : [];
             onFiles(list.map((file) => ({ file, relativePath: file.name })));
           }}
         />
       </span>
-      {isSlim ? (
-        <IconButton
+      <HStack gap={2} vAlign="center" hAlign="between" wrap="wrap">
+        <Text type="supporting">{description}</Text>
+        <Button
           label="Add a folder"
-          tooltip="Add a folder"
+          size="sm"
           variant="ghost"
-          icon={<FolderOpen size={16} />}
-          onClick={addFolder}
+          icon={<Icon icon={FolderOpen} size="sm" />}
+          onClick={() => void addFolder(folderInput, onFiles)}
           isDisabled={isDisabled}
         />
-      ) : (
-        <HStack gap={2} vAlign="center" hAlign="between" wrap="wrap">
-          <Text type="supporting">{description}</Text>
-          <Button
-            label="Add a folder"
-            size="sm"
-            variant="ghost"
-            icon={<Icon icon={FolderOpen} size="sm" />}
-            onClick={addFolder}
-            isDisabled={isDisabled}
-          />
-        </HStack>
-      )}
+      </HStack>
+      <FolderInput ref={folderInput} onFiles={onFiles} />
+    </span>
+  );
+}
+
+/** Buttons that add more images or a folder, for a page that already shows some. */
+export function AddImages({ onFiles, isDisabled }: { onFiles: OnFiles; isDisabled?: boolean }) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
+  return (
+    <HStack gap={1} vAlign="center">
+      <Button
+        label="Add images"
+        size="sm"
+        variant="secondary"
+        icon={<Icon icon={ImagePlus} size="sm" />}
+        onClick={() => fileInput.current?.click()}
+        isDisabled={isDisabled}
+      />
+      <IconButton
+        label="Add a folder"
+        tooltip="Add a folder"
+        size="sm"
+        variant="ghost"
+        icon={<FolderOpen size={16} />}
+        onClick={() => void addFolder(folderInput, onFiles)}
+        isDisabled={isDisabled}
+      />
       <input
-        ref={folderInput}
+        ref={fileInput}
         type="file"
         hidden
         multiple
-        {...{ webkitdirectory: "" }}
+        accept={IMAGE_ACCEPT}
         onChange={(event) => {
-          if (event.target.files) onFiles(filesFromInput(event.target.files));
+          onFiles([...(event.target.files ?? [])].map((file) => ({ file, relativePath: file.name })));
           event.target.value = "";
         }}
       />
-    </span>
+      <FolderInput ref={folderInput} onFiles={onFiles} />
+    </HStack>
   );
 }
