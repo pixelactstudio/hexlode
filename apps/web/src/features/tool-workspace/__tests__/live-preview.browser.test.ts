@@ -39,7 +39,8 @@ async function requestFor(name: string, quality: number) {
 describe("a live preview", () => {
   it("shows the size a run saves, and follows a changed setting", async () => {
     const live = createLivePreview({ registry: productRegistry, createWorker });
-    const request = await requestFor("photo.jpg", 60);
+    // Large enough that both qualities save a smaller file; Compress keeps an image that would grow.
+    const request = await requestFor("photo-dawn.webp", 60);
     const sizes: (number | undefined)[] = [];
     for (const quality of [60, 10]) {
       const done = settled(live);
@@ -48,8 +49,8 @@ describe("a live preview", () => {
       const { facts, image, error } = live.getState();
       expect(error).toBeNull();
       expect(image).toMatch(/^blob:/);
-      const saved = (await run(compress(quality), ["photo.jpg"])).files("output")[0].bytes.byteLength;
-      expect(facts).toEqual({ format: "jpeg", width: 48, height: 32, size: saved, approximate: false });
+      const saved = (await run(compress(quality), ["photo-dawn.webp"])).files("output")[0].bytes.byteLength;
+      expect(facts).toEqual({ format: "webp", width: 720, height: 480, size: saved, approximate: false });
       sizes.push(facts?.size);
     }
     expect(sizes[1]).toBeLessThan(sizes[0] ?? 0);
