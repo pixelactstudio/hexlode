@@ -4,6 +4,7 @@
  * plugins are at `@hexlode/host-browser/vite`, and the engine worker starts from
  * `@hexlode/host-browser/engine-worker`, so a worker that imports this module does not bundle it.
  */
+export * from "#/codecs";
 export * from "#/constants";
 export * from "#/display-blob";
 export * from "#/offscreen-text";

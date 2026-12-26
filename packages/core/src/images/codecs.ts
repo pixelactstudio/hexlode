@@ -1,8 +1,13 @@
 /**
  * jSquash codecs. Each codec's WebAssembly downloads the first time a format is used.
  */
+import type { MozJPEGModule } from "@jsquash/jpeg/codec/dec/mozjpeg_dec.js";
 import type { ImageFormat } from "../engine/types.ts";
+import { jpegIsComplete } from "../file-items/pdf.ts";
+import { canvas, drawOver } from "./compose.ts";
 import { assertEncodable } from "./encode-limits.ts";
+import { concatBytes } from "./metadata/bytes.ts";
+import { firstWebpFrame } from "./metadata/webp.ts";
 import type { Codecs, EncodeOptions, Pixels } from "./types.ts";
 
 function toImageData(pixels: Pixels): ImageData {
@@ -24,8 +29,8 @@ const buffer = (data: Uint8Array) =>
     : (data.slice().buffer as ArrayBuffer);
 
 export class DecodeError extends Error {
-  constructor() {
-    super("This image could not be decoded. The file may be damaged or incomplete.");
+  constructor(message = "This image could not be decoded. The file may be damaged or incomplete.") {
+    super(message);
     this.name = "DecodeError";
   }
 }
@@ -33,9 +38,48 @@ export class DecodeError extends Error {
 async function decode(format: ImageFormat, data: Uint8Array): Promise<Pixels> {
   try {
     return await decodeWith(format, data);
-  } catch {
-    throw new DecodeError();
+  } catch (reason) {
+    throw reason instanceof DecodeError ? reason : new DecodeError();
   }
+}
+
+/** libjpeg's warning for image data that stops early. It fills the rest with grey and carries on. */
+const CUT_OFF_WARNING = "premature end of data segment";
+
+let jpegDecoder: Promise<{ module: MozJPEGModule; warnings: string[] }> | undefined;
+
+/** mozjpeg with its warnings collected, since jSquash's own decoder only prints them. */
+function jpegModule() {
+  jpegDecoder ??= (async () => {
+    const [{ default: factory }, { initEmscriptenModule }] = await Promise.all([
+      import("@jsquash/jpeg/codec/dec/mozjpeg_dec.js"),
+      import("@jsquash/jpeg/utils.js"),
+    ]);
+    const warnings: string[] = [];
+    const overrides = { printErr: (line: string) => warnings.push(line) };
+    return { module: await initEmscriptenModule(factory, undefined, overrides as object), warnings };
+  })();
+  // A codec that failed to download is fetched again for the next image.
+  jpegDecoder.catch(() => {
+    jpegDecoder = undefined;
+  });
+  return jpegDecoder;
+}
+
+async function decodeJpeg(data: Uint8Array) {
+  const { module, warnings } = await jpegModule();
+  const complete = jpegIsComplete(data);
+  // With an end marker added, libjpeg reports that the data ran out only when pixels are missing,
+  // so a file that lacks just the marker still opens.
+  const input = complete ? data : concatBytes([data, Uint8Array.of(0xff, 0xd9)]);
+  warnings.length = 0;
+  // `preserveOrientation: false` returns the stored pixels. Rotate / Flip applies the tag. The
+  // call is synchronous, so the warnings are this file's.
+  const image = module.decode(buffer(input), false);
+  if (!complete && warnings.some((line) => line.includes(CUT_OFF_WARNING))) {
+    throw new DecodeError("This image is cut off: part of it is missing.");
+  }
+  return image;
 }
 
 async function decodeWith(format: ImageFormat, data: Uint8Array): Promise<Pixels> {
@@ -44,19 +88,20 @@ async function decodeWith(format: ImageFormat, data: Uint8Array): Promise<Pixels
   let image: ImageData | null;
   switch (format) {
     case "jpeg":
-      // `preserveOrientation: false` returns the stored pixels. Rotate / Flip applies the tag.
-      image = await (
-        await import("@jsquash/jpeg/decode")
-      ).default(input, {
-        preserveOrientation: false,
-      });
+      image = await decodeJpeg(data);
       break;
     case "png":
       image = await (await import("@jsquash/png/decode")).default(input);
       break;
-    case "webp":
-      image = await (await import("@jsquash/webp/decode")).default(input);
+    case "webp": {
+      const frame = firstWebpFrame(data);
+      image = await (await import("@jsquash/webp/decode")).default(frame ? buffer(frame.still) : input);
+      // An animation gives its first frame on the full canvas, as the native engine does.
+      if (frame && image) {
+        return drawOver(canvas(frame.width, frame.height), fromImageData(image), frame.x, frame.y);
+      }
       break;
+    }
     case "avif":
       image = await (await import("@jsquash/avif/decode")).default(input);
       break;

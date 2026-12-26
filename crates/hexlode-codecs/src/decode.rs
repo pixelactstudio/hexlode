@@ -118,7 +118,15 @@ fn jpeg(bytes: &[u8], limits: &Limits) -> Result<Image, CodecError> {
     let mut decoder = zune_jpeg::JpegDecoder::new_with_options(ZCursor::new(bytes), options);
     let samples = decoder
         .decode()
-        .map_err(|error| CodecError::corrupt(Format::Jpeg, error))?;
+        .map_err(|error| {
+            // The two ways zune reports image data that stops early.
+            let cause = error.to_string();
+            if cause.contains("Premature end") || cause.contains("Exhausted data") {
+                CodecError::corrupt(Format::Jpeg, "the image is cut off: part of it is missing")
+            } else {
+                CodecError::corrupt(Format::Jpeg, cause)
+            }
+        })?;
     let info = decoder
         .info()
         .ok_or_else(|| CodecError::corrupt(Format::Jpeg, "the frame header is missing"))?;

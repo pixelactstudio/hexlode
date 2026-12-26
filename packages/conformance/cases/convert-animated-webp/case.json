@@ -1,0 +1,59 @@
+{
+  "description": "An animated WebP gives its first frame on the full canvas.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [
+    {
+      "fixture": "animated.webp",
+      "name": "animated.webp"
+    }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "animated.png",
+        "format": "png",
+        "width": 64,
+        "height": 48,
+        "pixels": [
+          {
+            "x": 4,
+            "y": 4,
+            "rgba": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "tolerance": 0
+          },
+          {
+            "x": 22,
+            "y": 32,
+            "rgba": [
+              255,
+              0,
+              0,
+              255
+            ],
+            "tolerance": 40
+          },
+          {
+            "x": 58,
+            "y": 32,
+            "rgba": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "tolerance": 40
+          }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

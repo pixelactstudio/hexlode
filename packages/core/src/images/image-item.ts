@@ -8,6 +8,7 @@ import type {
 } from "../engine/types.ts";
 import { HEADER_READ_BYTES } from "../image-input/constants.ts";
 import { IMAGE_EXTENSIONS, ImageValidationError, inspectImageHeader } from "../image-input/validators.ts";
+import { ascii } from "./metadata/bytes.ts";
 import { readMetadata, writeMetadata } from "./metadata/containers.ts";
 import { parseExif, setExifOrientation } from "./metadata/exif.ts";
 import { isEmptyMetadata } from "./metadata/strip.ts";
@@ -187,6 +188,8 @@ export async function encodeImage(
   if (settings.format === "jpeg" && hasTransparency(pixels)) pixels = flatten(pixels, [255, 255, 255, 255]);
   let { metadata } = item.payload;
   if (turn && metadata.exif) metadata = { ...metadata, exif: setExifOrientation(metadata.exif, 1) };
+  // A CMYK file decodes to RGB pixels, which its CMYK profile cannot describe.
+  if (metadata.icc && ascii(metadata.icc, 16, 4) === "CMYK") metadata = { ...metadata, icc: undefined };
   let bytes = await codecs.encode(settings, pixels);
   if (!isEmptyMetadata(metadata)) {
     const written = await writeMetadata(settings.format, bytes, metadata);

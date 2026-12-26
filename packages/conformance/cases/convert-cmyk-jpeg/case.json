@@ -1,0 +1,37 @@
+{
+  "description": "A CMYK JPEG converts to RGB.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [
+    {
+      "fixture": "cmyk.jpg",
+      "name": "cmyk.jpg"
+    }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "cmyk.png",
+        "format": "png",
+        "width": 64,
+        "height": 64,
+        "pixels": [
+          {
+            "x": 32,
+            "y": 32,
+            "rgba": [
+              0,
+              255,
+              255,
+              255
+            ],
+            "tolerance": 6
+          }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

@@ -7,7 +7,8 @@ use common::{
     decoded, fixture, pixel, tiff,
 };
 use hexlode_codecs::{
-    CodecError, Format, Limits, can_decode, decode, metadata, orient, read_header, sniff,
+    CodecError, EncodeOptions, Format, Image, Limits, can_decode, decode, encode, metadata, orient,
+    read_header, sniff,
 };
 
 /// Lossy fixtures are compared with this much room per channel.
@@ -337,6 +338,53 @@ fn truncated_files_are_refused() {
     let photo = fixture("photo.png");
     let result = decode(&photo[..photo.len() / 2], &Limits::default());
     assert!(matches!(result, Err(CodecError::Corrupt(_))), "{result:?}");
+}
+
+/// A JPEG of noise, so its image data is long and a part of it can be left out.
+fn noisy_jpeg() -> Vec<u8> {
+    let (width, height) = (256_u32, 256_u32);
+    let mut seed = 7_u32;
+    let pixels = (0..width * height)
+        .flat_map(|_| {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            let [_, red, green, blue] = seed.to_be_bytes();
+            [red, green, blue, 255]
+        })
+        .collect();
+    let image = Image {
+        width,
+        height,
+        pixels,
+    };
+    encode(&image, &EncodeOptions::new(Format::Jpeg)).expect("encodes")
+}
+
+#[test]
+fn a_cut_off_jpeg_is_refused_and_one_without_its_end_marker_opens() {
+    let bytes = noisy_jpeg();
+    let cut = decode(&bytes[..bytes.len() / 3], &Limits::default());
+    assert!(
+        matches!(&cut, Err(CodecError::Corrupt(message)) if message.contains("cut off")),
+        "{cut:?}"
+    );
+    let open = decoded(&bytes[..bytes.len() - 2]);
+    assert_eq!((open.image.width, open.image.height), (256, 256));
+}
+
+#[test]
+fn cmyk_jpeg_decodes_to_rgb() {
+    let decoded = decoded(&fixture("cmyk.jpg"));
+    assert_eq!((decoded.image.width, decoded.image.height), (64, 64));
+    assert_near(&decoded.image, 32, 32, [0, 255, 255, 255], 4);
+}
+
+#[test]
+fn animated_webp_gives_its_first_frame_on_the_canvas() {
+    let decoded = decoded(&fixture("animated.webp"));
+    assert_eq!((decoded.image.width, decoded.image.height), (64, 48));
+    assert_eq!(pixel(&decoded.image, 4, 4)[3], 0);
+    assert_near(&decoded.image, 22, 32, RED, LOSSY);
+    assert_near(&decoded.image, 58, 32, BLUE, LOSSY);
 }
 
 #[test]
