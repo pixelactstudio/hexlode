@@ -47,6 +47,8 @@ export function createPreviewer(createWorker: () => Worker) {
   /** The worker has loaded and answered once, so silence means it is busy. */
   let answering = false;
   let stuckTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The worker could not load a codec and keeps that failure, so the next sample or render gets a new one. */
+  let stale = false;
   /** Set once the worker crashes; every request after that fails with it. */
   let failure: Error | undefined;
 
@@ -65,6 +67,8 @@ export function createPreviewer(createWorker: () => Worker) {
         return;
       }
       waiting.delete(response.requestId);
+      // Only an answer someone waits for, so a new worker's own repeat of the sample cannot loop.
+      if (asked && "stale" in response && response.stale) stale = true;
       asked?.resolve(response);
     });
     // A crashed worker never answers, so the requests it holds fail instead of waiting forever.
@@ -110,10 +114,12 @@ export function createPreviewer(createWorker: () => Worker) {
     return any;
   };
 
-  /** Starts a new worker in place of a stuck one, with its sample and the requests still wanted. */
+  /** Starts a new worker in place of one, with its sample and the requests still wanted. */
   const replaceWorker = () => {
+    clearTimeout(stuckTimer);
     stuckTimer = undefined;
     answering = false;
+    stale = false;
     worker.terminate();
     worker = start();
     supersede("ping");
@@ -157,6 +163,7 @@ export function createPreviewer(createWorker: () => Worker) {
     ): Promise<SampleInfo> {
       const busy = [...waiting.values()].some(({ message }) => message.type === "render");
       const sample = { type: "sample" as const, file, name, key: createId(), edge };
+      if (stale) replaceWorker();
       const response = request(sample);
       const requestId = counter;
       if (busy) checkWorker();
@@ -184,9 +191,11 @@ export function createPreviewer(createWorker: () => Worker) {
       { focus, onNode }: { focus?: string; onNode?: (preview: NodePreview) => void } = {},
     ): Promise<NodePreview[] | null> {
       const replaced = supersede("render");
+      const renewed = stale;
+      if (renewed) replaceWorker();
       const sent = pipeline as unknown as RenderRequest["pipeline"];
       const response = request({ type: "render", pipeline: sent, focus }, onNode);
-      if (replaced) checkWorker();
+      if (replaced && !renewed) checkWorker();
       const result = await response;
       if (result?.type !== "render") return null;
       if (result.fault) reportError(result.fault, { source: "preview" });

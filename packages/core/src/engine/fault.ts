@@ -16,6 +16,8 @@ const FAULT_NAMES = new Set([
   "InternalError",
   // A WebAssembly trap or abort, as from a codec.
   "RuntimeError",
+  // A codec that did not download or start.
+  "CodecLoadError",
   // Storage and workers, as DOMException names.
   "DataCloneError",
   "InvalidStateError",

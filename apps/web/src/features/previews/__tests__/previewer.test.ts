@@ -102,3 +102,23 @@ describe("a full-size render replaced during a long encode", () => {
     expect(small.workers).toHaveLength(1);
   });
 });
+
+describe("a worker that could not load a codec", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is replaced before the next render, which gets the sample again", async () => {
+    const { previewer, workers } = await holding(1024);
+    const first = previewer.render({ nodes: [], connections: [] });
+    workers[0].answer("render", { nodes: [], stale: true });
+    await first;
+    expect(workers).toHaveLength(1);
+
+    const second = previewer.render({ nodes: [], connections: [] });
+    expect(workers[0].terminated).toBe(true);
+    expect(workers[1].posted.map((message) => message.type)).toEqual(["sample", "render"]);
+    workers[1].answer("render", { nodes: [] });
+    expect(await second).toEqual([]);
+  });
+});

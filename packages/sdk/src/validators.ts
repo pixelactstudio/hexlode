@@ -138,6 +138,8 @@ export const workerResponseSchema = z.discriminatedUnion("type", [
     id: requestId,
     code: z.enum(ERROR_CODES),
     message: z.string().max(500),
+    /** Set once a codec failed to load in the worker, which keeps that failure: it needs replacing. */
+    stale: z.boolean().optional(),
   }),
 ]);
 

@@ -4,7 +4,7 @@
  * QOI, one at a time so a long list never holds more than one decoded image.
  */
 
-import { loadImageItem, scaleDown, uprightPixelsOf } from "@hexlode/core/images";
+import { codecLoadFailed, loadImageItem, scaleDown, uprightPixelsOf } from "@hexlode/core/images";
 import { type ThumbnailRequest, type ThumbnailResponse, thumbnailRequestSchema } from "#/features/previews/protocol";
 import { browserCodecs, displayBlob, fromOwnerPage } from "@hexlode/host-browser";
 
@@ -19,7 +19,7 @@ async function draw({ id, file, name, edge }: ThumbnailRequest) {
     const pixels = await scaleDown(await uprightPixelsOf(item, browserCodecs), edge, browserCodecs);
     post({ id, image: await displayBlob(pixels) });
   } catch (reason) {
-    post({ id, error: reason instanceof Error ? reason.message : "The preview failed." });
+    post({ id, error: reason instanceof Error ? reason.message : "The preview failed.", stale: codecLoadFailed() });
   }
 }
 

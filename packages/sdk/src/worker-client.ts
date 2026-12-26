@@ -119,10 +119,7 @@ export class WorkerClient {
       // A worker script refused for its origin fails before it loads; try again through a shim.
       if (!started.loaded && !this.#usesShim && crossOrigin()) {
         this.#usesShim = true;
-        this.#stop();
-        const requests = [...this.#pending.values()].map((entry) => entry.request);
-        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage takes no target origin.
-        for (const request of requests) this.#worker().postMessage(request);
+        this.#restart();
         return;
       }
       this.dispose(new HexlodeError("engine_unavailable", ENGINE_UNAVAILABLE));
@@ -147,9 +144,20 @@ export class WorkerClient {
       case "failed": {
         const entry = this.#pending.get(message.id);
         this.#pending.delete(message.id);
+        // A codec that failed to load stays failed in its worker, so the runs after it get a new one.
+        if (message.stale) this.#restart();
         entry?.reject(new HexlodeError(message.code, message.message));
         return;
       }
+    }
+  }
+
+  /** Stops the worker and sends the runs still going to a new one. */
+  #restart() {
+    this.#stop();
+    for (const { request } of this.#pending.values()) {
+      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage takes no target origin.
+      this.#worker().postMessage(request);
     }
   }
 

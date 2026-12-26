@@ -40,7 +40,18 @@ const encodedMessage = z.object({
   ms: z.number().nonnegative(),
 });
 
-const encodeFailedMessage = z.object({ type: z.literal("encode-failed"), workId, message: z.string() });
+const fault = z.object({ name: z.string(), message: z.string(), stack: z.string().optional() });
+
+/** Set once a codec failed to load in the worker, which keeps that failure: it needs replacing. */
+const stale = z.boolean().optional();
+
+const encodeFailedMessage = z.object({
+  type: z.literal("encode-failed"),
+  workId,
+  message: z.string(),
+  fault: fault.optional(),
+  stale,
+});
 
 const meta = z.object({
   kind: z.enum(["image", "data", "document"]),
@@ -133,12 +144,13 @@ export const workerResponseSchema = z.discriminatedUnion("type", [
   encodeMessage,
   encodedMessage,
   encodeFailedMessage,
-  z.object({ type: z.literal("done"), taskId: z.string() }),
+  z.object({ type: z.literal("done"), taskId: z.string(), stale }),
   z.object({
     type: z.literal("failed"),
     taskId: z.string(),
     message: z.string(),
-    fault: z.object({ name: z.string(), message: z.string(), stack: z.string().optional() }).optional(),
+    fault: fault.optional(),
+    stale,
   }),
 ]);
 
