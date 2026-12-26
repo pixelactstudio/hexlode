@@ -19,7 +19,7 @@
     },
     "generate": {
       "description": "Regenerate committed generated files, such as the web app's route tree.",
-      "outputs": ["src/routeTree.gen.ts", "schema/**"]
+      "outputs": ["src/routeTree.gen.ts", "public/og/**", "schema/**"]
     },
     "check-types": {
       "description": "Type-check one workspace with tsc. Reruns when a dependency's source changes through the transit task.",
@@ -42,7 +42,14 @@
     "test:unit": {
       "description": "Run one workspace's unit tests in Node.",
       "dependsOn": ["transit"],
-      "inputs": ["$TURBO_DEFAULT$", "!**/*.browser.test.ts", "!**/*.e2e.test.ts"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.browser.test.ts",
+        "!**/*.e2e.test.ts",
+        // The docs tests check samples against these.
+        "$TURBO_ROOT$/apps/action/action.yml",
+        "$TURBO_ROOT$/crates/hexlode-cli/src/cli.rs"
+      ],
       "outputs": []
     },
     "test:browser": {

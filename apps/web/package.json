@@ -12,7 +12,7 @@
     "build": "vp build && tsx scripts/finish-build.ts",
     "preview": "vp preview",
     "start": "node scripts/serve.ts",
-    "generate": "tsr generate",
+    "generate": "tsr generate && tsx scripts/seo-build.tsx --missing",
     "theme:build": "astryx theme build src/features/theme/hexlode-theme.ts -o src/features/theme/hexlode-theme.css",
     "seo:build": "tsx scripts/seo-build.tsx",
     "check-types": "tsc --noEmit --checkers 1",

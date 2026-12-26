@@ -6,6 +6,8 @@ import type { PageShape } from "#/features/app-shell/pages";
 import { RouterLink } from "#/lib/router-link";
 
 const LINKS = [
+  { label: "Docs", href: "/docs/sdk" },
+  { label: "Guides", href: "/guides" },
   { label: "Privacy", href: "/privacy" },
   { label: "Codec licences", href: "/licenses/jsquash.txt" },
   { label: "GitHub", href: REPOSITORY_URL },
