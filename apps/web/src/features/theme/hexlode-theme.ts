@@ -104,7 +104,7 @@ export const hexlodeTheme = defineTheme({
 
     // Text
     "--color-text-primary": ["#171717", "#fafafa"],
-    "--color-text-secondary": ["#737373", "#a3a3a3"],
+    "--color-text-secondary": ["#666666", "#a3a3a3"],
     "--color-text-disabled": ["#a3a3a3", "#525252"],
     "--color-text-accent": ["#262626", "#ebebeb"],
     "--color-on-dark": "#ffffff",
