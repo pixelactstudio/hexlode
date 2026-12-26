@@ -23,7 +23,8 @@ Autopilot, `<hexlode-drop>`, the `hexlode` command with its MCP server, and the 
 
 - Pipeline file version 2 stays. A `requires` key in an old file is ignored, and a node type
   starting `custom:` is an unknown node, reported like any other.
-- The web app is the only server. It needs no database and reads only public settings.
+- The web app is the only server. It needs no database and reads only public settings. ADR 0032
+  later made it static files.
 - The API and its database in production outlive this change until the maintainer deletes them. The
   web app no longer calls them.
 - Git history keeps the removed code. Bringing accounts back means a new decision, not a revert.

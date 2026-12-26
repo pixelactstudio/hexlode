@@ -22,21 +22,3 @@ export function parsePublicConfig(env: Record<string, string | undefined>): Publ
       (env.NODE_ENV === "production" ? "production" : "development"),
   });
 }
-
-const publicConfigSchema = z.object({
-  posthogKey: optionalText,
-  posthogHost: optionalUrl,
-  appVersion: optionalText,
-  environment: optionalEnvironment,
-});
-
-/** Reads the settings the server wrote into the page. Anything malformed is left out. */
-export function parsePublicConfigJson(text: string | null | undefined): PublicConfig {
-  if (!text) return {};
-  try {
-    const parsed = publicConfigSchema.safeParse(JSON.parse(text));
-    return parsed.success ? withoutEmpty(parsed.data) : {};
-  } catch {
-    return {};
-  }
-}

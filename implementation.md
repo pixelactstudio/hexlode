@@ -43,9 +43,8 @@ Active phase: the version 5 review round. Phases 1 to 6 and versions 3, 4 and 5 
 5. Replace `node:test` with Vitest, with browser mode on Playwright Chromium for worker, OPFS and
    codec tests.
 6. Set up PostHog as described in Analytics below, and add the privacy page.
-7. Add a Dockerfile and deploy on Dokploy. CI publishes the image to GHCR, and the server reads
-   the public `VITE_POSTHOG_KEY` and `VITE_POSTHOG_HOST` from its environment at runtime
-   ([ADR 0008](./docs/adr/0008-one-image-configured-at-runtime.md)).
+7. Add a Dockerfile and publish the image to GHCR from CI. The hosted site is static files on
+   Cloudflare Pages ([ADR 0032](./docs/adr/0032-a-static-site-on-cloudflare-pages.md)).
 
 ### Engine
 
@@ -139,7 +138,7 @@ by one per run of a saved pipeline.
 1. A service worker caches the built scripts, styles, fonts and codec WASM after the first visit,
    with the main pages. A Vite plugin writes `/sw.js` from the client build, in production builds
    only. Pages load from the network first and fall back to their cached copy offline, or to the
-   app shell, `/app-shell`, a route the server renders without its page. A badge shows when the app
+   app shell, `/app-shell`, a route prerendered without its page. A badge shows when the app
    is offline ([ADR 0015](./docs/adr/0015-service-worker-for-offline-use.md)).
 2. File handlers, the `/open` page and the Android share target shipped in version 2 and were
    removed in version 3: they served few people and special-cased every tool page.
@@ -205,18 +204,17 @@ removed them ([ADR 0031](./docs/adr/0031-a-helper-website-not-a-platform.md)).
 1. One pnpm and Turbo monorepo on Vite+ ([ADR 0018](./docs/adr/0018-a-pnpm-and-turbo-monorepo-on-vite-plus.md)).
    The web app moved from the repository root to `apps/web`. Workspaces:
 
-   | Path                                                  | Package                   | What it holds                                                                                |
-   | ----------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------- |
-   | `apps/web`                                            | `@hexlode/web`            | The TanStack Start app.                                                                      |
-   | `apps/action`                                         |                           | The GitHub Action that runs a pipeline with the `hexlode` command.                           |
-   | `packages/format`                                     | `@hexlode/format`         | The pipeline file, the node catalogue, the link codec and the JSON Schema. Published to npm. |
-   | `packages/core`                                       | `@hexlode/core`           | The browser engine, node behaviour, images and codecs.                                       |
-   | `packages/host-browser`                               | `@hexlode/host-browser`   | The worker pool, the engine worker and the OPFS stores.                                      |
-   | `packages/sdk`                                        | `@hexlode/sdk`            | `runPipeline` and `<hexlode-drop>`. Published to npm.                                        |
-   | `packages/server-reports`                             | `@hexlode/server-reports` | The web server's error and log reports to PostHog.                                           |
-   | `packages/conformance`                                | `@hexlode/conformance`    | The conformance cases and fixtures.                                                          |
-   | `tooling/typescript-config`, `tooling/vite-config`    |                           | Shared tsconfig bases and Vitest project helpers.                                            |
-   | `crates/hexlode-format`, `-codecs`, `-engine`, `-cli` |                           | The native engine and the `hexlode` command.                                                 |
+   | Path                                                  | Package                 | What it holds                                                                                |
+   | ----------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
+   | `apps/web`                                            | `@hexlode/web`          | The TanStack Start app.                                                                      |
+   | `apps/action`                                         |                         | The GitHub Action that runs a pipeline with the `hexlode` command.                           |
+   | `packages/format`                                     | `@hexlode/format`       | The pipeline file, the node catalogue, the link codec and the JSON Schema. Published to npm. |
+   | `packages/core`                                       | `@hexlode/core`         | The browser engine, node behaviour, images and codecs.                                       |
+   | `packages/host-browser`                               | `@hexlode/host-browser` | The worker pool, the engine worker and the OPFS stores.                                      |
+   | `packages/sdk`                                        | `@hexlode/sdk`          | `runPipeline` and `<hexlode-drop>`. Published to npm.                                        |
+   | `packages/conformance`                                | `@hexlode/conformance`  | The conformance cases and fixtures.                                                          |
+   | `tooling/typescript-config`, `tooling/vite-config`    |                         | Shared tsconfig bases and Vitest project helpers.                                            |
+   | `crates/hexlode-format`, `-codecs`, `-engine`, `-cli` |                         | The native engine and the `hexlode` command.                                                 |
 
 2. Every check runs in GitHub Actions; nothing runs on a developer's machine and there are no git
    hooks. CI's autofix job formats, fixes lint, regenerates generated files and refreshes the
@@ -459,15 +457,12 @@ removed.
 - PostHog is also the only error tracking and logs service
   ([ADR 0030](./docs/adr/0030-posthog-for-error-tracking-and-logs.md)). In the browser, posthog-js
   captures uncaught errors and rejections, and console warnings and errors as logs, with file names,
-  paths and URL fragments removed first. The web server reports request and server function errors
-  from the global middleware in `apps/web/src/start.ts` and sends its console output to PostHog
-  Logs, from `apps/web/src/server.ts`, with the same key and host. It uses
-  `@hexlode/server-reports`: posthog-node for exceptions and a bounded OTLP/HTTP log
-  sender. The web image uploads browser source maps with the PostHog CLI when
-  `POSTHOG_CLI_API_KEY` and `POSTHOG_CLI_PROJECT_ID` are set, and never serves a map.
-- The browser reads the public settings from a `hexlode-config` meta tag the root route writes, so
-  PostHog, error tracking included, starts before hydration. posthog-js loads on its own, so a
-  content blocker cannot stop the app.
+  paths and URL fragments removed first. The app also reports the errors it catches that point at
+  a bug or a broken browser: render errors, crashed workers and marked engine faults. The build
+  uploads source maps with the PostHog CLI when `POSTHOG_CLI_API_KEY` and `POSTHOG_CLI_PROJECT_ID`
+  are set, and then deletes them.
+- The build writes the public settings into the app, so PostHog, error tracking included, starts
+  before hydration. posthog-js loads on its own, so a content blocker cannot stop the app.
 - The PostHog project must have cookieless mode enabled and "Discard client IP data" turned on;
   without the first, PostHog ignores cookieless events. The client must not clear `$ip`: PostHog
   hashes it into the daily anonymous ID and drops cookieless events without it.
@@ -475,14 +470,14 @@ removed.
 
 ## Deployment
 
-Hexlode is one Docker image, `ghcr.io/pixelactstudio/hexlode`, which serves the Nitro build and needs
-no database. The `Release` workflow publishes it for x86 and ARM: `main` on every merge to `main`,
-and `latest` with the version tags when the web app is released. Production is the only deployment
-and runs the `main` image: once it is built, the workflow calls the web app's Dokploy webhook, on
-the maintainer's VPS. Production sets `HEXLODE_ENVIRONMENT=production`, and PostHog's test account
-filter keeps local runs out of its dashboards. Dokploy pulls the image, sets its environment and
-handles the domain and HTTPS ([ADR 0008](./docs/adr/0008-one-image-configured-at-runtime.md)).
-`/api/health` answers the container health check that Dokploy's zero-downtime updates wait for.
-`compose.yaml` runs the image on one machine for self-hosting, with settings from a root `.env`
-(`.env.example` lists them). The npm packages and the `hexlode` binaries are published by the same
+The website is static files: the build prerenders every page, and Cloudflare Pages serves them at
+`hexlode.damnlabs.com`, building every push itself, with a preview for every branch
+([ADR 0032](./docs/adr/0032-a-static-site-on-cloudflare-pages.md)). Production builds set
+`HEXLODE_ENVIRONMENT=production` and previews `preview`, and PostHog's test account filter keeps
+previews and local runs out of its dashboards. `/version.json` names the deployed build.
+
+For self-hosting, the `Release` workflow publishes `ghcr.io/pixelactstudio/hexlode`, the same files
+behind nginx, for x86 and ARM: `main` on every merge to `main`, and `latest` with the version tags
+when the web app is released. `compose.yaml` builds and runs it on one machine, with settings from a
+root `.env` (`.env.example` lists them). The npm packages and the `hexlode` binaries are published by the same
 workflow. [DEPLOY.md](./DEPLOY.md) has the steps.

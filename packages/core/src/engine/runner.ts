@@ -4,6 +4,7 @@
  * stream through with bounded concurrency, combining nodes run once everything upstream is done,
  * and each Output node delivers as soon as nothing more can reach it.
  */
+import { type Fault, faultOf } from "./fault.ts";
 import { createFlowPlan, type FlowPlan, type SourceItem } from "./flow.ts";
 import { runQueue } from "./queue.ts";
 import type { Delivery, NodeRegistry, Pipeline, RunEvent, RunStatus } from "./types.ts";
@@ -34,6 +35,8 @@ export interface RunResult {
   ms: number;
   deliveries: Delivery[];
   error?: string;
+  /** Set when `error` is a bug or a broken environment rather than an expected failure. */
+  fault?: Fault;
 }
 
 export async function runPipeline(options: RunOptions): Promise<RunResult> {
@@ -52,6 +55,7 @@ export async function runPipeline(options: RunOptions): Promise<RunResult> {
   const finishedCombining = new Set<string>();
   let status: RunStatus = "complete";
   let error: string | undefined;
+  let fault: Fault | undefined;
 
   const deliverReady = async (force: boolean) => {
     for (const [nodeId, waitsFor] of plan.deliveries) {
@@ -88,16 +92,18 @@ export async function runPipeline(options: RunOptions): Promise<RunResult> {
   } catch (reason) {
     status = controller.signal.aborted ? "cancelled" : "failed";
     error = reason instanceof Error ? reason.message : "The run failed.";
+    fault = status === "failed" ? faultOf(reason) : undefined;
   }
   try {
     await deliverReady(true);
   } catch (reason) {
     status = "failed";
     error = reason instanceof Error ? reason.message : "The delivery failed.";
+    fault = faultOf(reason);
   }
   await host.end(status);
   options.signal?.removeEventListener("abort", abort);
   const ms = performance.now() - started;
   emit({ type: "run-finished", runId, status, ms });
-  return { runId, status, ms, deliveries, error };
+  return { runId, status, ms, deliveries, error, fault };
 }

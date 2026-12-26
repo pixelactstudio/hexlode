@@ -8,8 +8,9 @@
 export const SERVICE_WORKER_PATH = "/sw.js";
 
 /**
- * A page the server renders with only the root route: the frame, with the page left to the
- * browser. Offline, a page that was never cached gets this shell, and the router renders the page.
+ * A page prerendered with only the root route: the frame, with the page left to the browser.
+ * Offline, a page that was never cached gets this shell, and the router renders the page. Online,
+ * the host serves it for a saved pipeline's tool (`public/_redirects`).
  */
 export const APP_SHELL_PATH = "/app-shell";
 
@@ -34,18 +35,20 @@ export const BUILD_FILES_PATH = "/assets/";
  */
 export const EARLIER_BUILD_TABS_KEY = "/.hexlode/earlier-build-tabs";
 
-/** Paths the worker never answers, even for a page load: server routes such as health and auth. */
-export const NETWORK_ONLY_PREFIXES = ["/api/"] as const;
+/** Paths the worker never answers, even for a page load: they say what is deployed now. */
+export const NETWORK_ONLY_PREFIXES = ["/version.json"] as const;
 
 /**
  * Build output the worker does not download: source maps, the share cards only link previews
- * show, hidden files such as Vite's manifest, the worker itself, and the threaded codecs. No
- * browser can run those: the site is not cross-origin isolated, so codecs run on one thread.
+ * show, hidden files such as Vite's manifest, the worker itself, what only the host or a crawler
+ * reads, and the threaded codecs. No browser can run those: the site is not cross-origin isolated, so codecs run on one thread.
  */
 export const PRECACHE_SKIPPED: readonly RegExp[] = [
   /\.map$/,
   /^og\//,
   /(^|\/)\./,
   /^sw\.js$/,
+  /^_(headers|redirects)$/,
+  /^(robots\.txt|sitemap\.xml|version\.json)$/,
   /^assets\/\w+_enc_mt(_simd)?[.-]/,
 ];

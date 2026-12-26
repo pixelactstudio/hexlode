@@ -17,7 +17,7 @@ import {
   PREVIEW_FULL_VIEW_EDGE,
   PREVIEW_VIEW_EDGE,
 } from "#/features/previews/constants";
-import { createFlowPlan, createMemoryStepCache, type FlowDeps } from "@hexlode/core/engine";
+import { createFlowPlan, createMemoryStepCache, faultOf, type FlowDeps } from "@hexlode/core/engine";
 import type { Pipeline } from "@hexlode/format";
 import { fileBytes, fileKind } from "@hexlode/core/file-items";
 import { jsquashCodecs } from "@hexlode/core/codecs";
@@ -190,6 +190,7 @@ async function render(request: RenderRequest, signal: AbortSignal): Promise<Node
         preview.status = event.status;
       }
       if (event.error) preview.error = event.error;
+      if (event.fault) preview.fault = event.fault;
     }
     if (event.type === "node-warning") entry(event.nodeId).warnings.push(event.warning.message);
   };
@@ -308,6 +309,7 @@ async function pump() {
         requestId: request.requestId,
         nodes: [],
         error: reason instanceof Error ? reason.message : "The preview failed.",
+        fault: faultOf(reason),
       });
     }
   } finally {

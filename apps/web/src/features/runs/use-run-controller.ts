@@ -28,7 +28,8 @@ export function useController<T extends { dispose: () => void }>(create: () => T
 export function useImageTray(controller: RunController) {
   useEffect(() => {
     const waiting = imageTray.get();
-    if (waiting.length > 0 && controller.getState().files.length === 0) void controller.addFiles([...waiting]);
+    if (waiting.length > 0 && controller.getState().files.length === 0)
+      void controller.addFiles([...waiting], { carried: true });
     return () => imageTray.set(controller.getState().files);
   }, [controller]);
 }

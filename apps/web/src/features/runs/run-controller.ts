@@ -7,6 +7,7 @@ import {
   type Delivery,
   type Estimate,
   estimateRun,
+  faultOf,
   filesAccepts,
   type NodeRegistry,
   runPipeline,
@@ -30,7 +31,7 @@ import { createEngineWorker, engineRuntime } from "#/features/runs/engine-runtim
 import { createRunStats, type RunSnapshot } from "#/features/runs/run-stats";
 import type { QUICK_TOOLS, SURFACES } from "#/features/usage/events";
 import { pipelineShape } from "#/features/usage/pipeline-shape";
-import { track } from "#/features/usage/usage";
+import { reportError, track } from "#/features/usage/usage";
 import { downloadBlob } from "#/lib/download";
 
 export type Surface = (typeof SURFACES)[number];
@@ -214,6 +215,8 @@ export function createRunController(options: {
       set({ sources, refused, workers, estimate, preparing: false, error: null });
     } catch (reason) {
       if (current !== preparation) return;
+      const fault = faultOf(reason);
+      if (fault) reportError(fault, { source: "run", surface });
       set({
         preparing: false,
         error: reason instanceof Error ? reason.message : "Files could not be read.",
@@ -240,18 +243,23 @@ export function createRunController(options: {
       dropResults();
       await prepare();
     },
-    async addFiles(inputs: InputFile[]) {
+    /** `carried` images came from the page before, where adding them was already counted. */
+    async addFiles(inputs: InputFile[], { carried = false }: { carried?: boolean } = {}) {
       const fresh = inputs.filter((input) => !state.files.some((file) => sameFile(file, input)));
       if (fresh.length > 0) dropResults();
       set({ files: [...state.files, ...fresh] });
       // Without a pipeline yet, as when images come along into the Studio, nothing is read.
       if (!pipeline) return;
       await prepare();
+      if (carried || fresh.length === 0) return;
+      // These files only: the state also holds the ones added before.
+      const added = await readSources(fresh, state.accepts).catch(() => undefined);
+      if (!added) return;
       track("files_added", {
         surface,
-        accepted: state.sources.length,
-        refused: state.refused.length,
-        refusalCodes: [...new Set(state.refused.map((file) => file.code))],
+        accepted: added.sources.length,
+        refused: added.refused.length,
+        refusalCodes: [...new Set(added.refused.map((file) => file.code))],
       });
     },
     async removeFile(relativePath: string) {
@@ -273,6 +281,7 @@ export function createRunController(options: {
         set({ running: false, error: result.error ?? null });
         return result;
       } catch (reason) {
+        reportError(reason, { source: "run", surface });
         set({
           running: false,
           error: reason instanceof Error ? reason.message : "The run failed.",
@@ -312,7 +321,11 @@ export function createRunController(options: {
     if (!host || !samePool(host.settings, settings)) {
       host?.pool.dispose();
       host = {
-        pool: createWorkerPoolHost({ ...settings, createWorker: createEngineWorker }),
+        pool: createWorkerPoolHost({
+          ...settings,
+          createWorker: createEngineWorker,
+          onFault: (fault) => reportError(fault, { source: "worker", surface }),
+        }),
         settings,
       };
     }
@@ -348,12 +361,18 @@ export function createRunController(options: {
       signal: controller.signal,
       onEvent: (event) => {
         stats.apply(event);
-        if (event.type === "delivery-ready" && autoDownload.has(event.nodeId)) {
-          void deliver(event.delivery, true);
+        if (event.type === "node-item" && event.fault) {
+          const nodeType = runPipelineNow.nodes.find((node) => node.id === event.nodeId)?.type;
+          reportError(event.fault, { source: "item", surface, nodeType });
         }
+        if (event.type !== "delivery-ready") return;
+        // A folder delivery was saved as the run wrote it; the others wait for a download.
+        if (startOptions.folders?.has(event.nodeId)) trackFolderDelivery(event.delivery);
+        else if (autoDownload.has(event.nodeId)) void deliver(event.delivery, true);
       },
     });
     stats.flush();
+    if (result.fault) reportError(result.fault, { source: "run", surface });
     const snapshot = stats.snapshot();
     const totals = Object.values(snapshot.nodes);
     const outputs = runPipelineNow.nodes.filter((node) => node.type === "output");
@@ -378,6 +397,17 @@ export function createRunController(options: {
       warningCodes: snapshot.warningCodes,
     });
     return result;
+  }
+
+  function trackFolderDelivery(delivery: Delivery) {
+    if (delivery.files.length === 0) return;
+    track("delivery_downloaded", {
+      surface,
+      destination: "folder",
+      automatic: true,
+      fileCount: delivery.files.length,
+      bytes: delivery.bytes,
+    });
   }
 
   async function deliver(delivery: Delivery, automatic: boolean) {

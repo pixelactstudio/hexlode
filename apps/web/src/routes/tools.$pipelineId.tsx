@@ -1,17 +1,15 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { BuiltInToolPage } from "#/features/built-in-tools/built-in-tool-page";
-import { builtInTool, isBuiltInToolSlug } from "#/features/built-in-tools/tools";
+import { builtInTool, isBuiltInToolSlug, RETIRED_TOOLS } from "#/features/built-in-tools/tools";
 import { PipelineToolPage } from "#/features/pipeline-tools/pipeline-tool-page";
 import { breadcrumbData, pageHead } from "#/features/seo/head";
 
-/** Tools that are gone. The Studio's Pad and Favicon nodes do their jobs, so old links go there. */
-const RETIRED_TOOLS = new Set(["instagram-no-crop", "favicon-generator"]);
-
 export const Route = createFileRoute("/tools/$pipelineId")({
+  // The host redirects these (`public/_redirects`); this covers the app opened offline.
   beforeLoad: ({ params }) => {
-    if (RETIRED_TOOLS.has(params.pipelineId)) {
-      throw redirect({ to: "/studio", search: { pipeline: undefined }, statusCode: 301 });
+    if (RETIRED_TOOLS.includes(params.pipelineId)) {
+      throw redirect({ to: "/studio", search: { pipeline: undefined } });
     }
   },
   head: ({ params }) => {

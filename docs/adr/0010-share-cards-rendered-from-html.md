@@ -7,8 +7,8 @@ renders the template to plain HTML, takes a screenshot of each card in Chromium 
 `apps/web/public/og/<page>.png`, along with the app icons and the favicon. The images are committed, like
 the generated theme files.
 
-Head tags, the sitemap, robots.txt and the web manifest come from the same page list, through
-TypeScript server routes (`apps/web/src/routes/robots[.]txt.ts` and its neighbours). Canonical links and
+Head tags, the sitemap, robots.txt and the web manifest come from the same page list; the build
+writes the last three as files (`apps/web/src/features/seo/build-plugin.ts`). Canonical links and
 card URLs always use the production address, and every other deployment asks crawlers to stay
 away, so a local or self-hosted copy never competes with the real site.
 
@@ -16,7 +16,7 @@ away, so a local or self-hosted copy never competes with the real site.
 
 - **Rendering cards per request with Satori and resvg**, the way Next.js's `ImageResponse` does.
   Satori supports a subset of CSS, needs fonts as TTF or WOFF rather than the WOFF2 the app ships,
-  and resvg adds a native or WebAssembly module to the server image. Hexlode's pages are a fixed
+  and resvg adds a native or WebAssembly module to a server the site does not have. Hexlode's pages are a fixed
   list, so nothing is gained by drawing a card on each request.
 - **Hand-drawn SVG cards.** Social sites do not accept SVG images, and every change means editing
   coordinates instead of layout.

@@ -1,17 +1,9 @@
-import { createServerFn } from "@tanstack/react-start";
-
-import { parsePublicConfig } from "#/features/usage/validators";
-
 /**
- * The public analytics and error tracking settings, read on the server so a deployment sets
- * them in its environment. Values passed as build arguments are the fallback.
+ * The analytics settings the build wrote in (see `vite.config.ts`). A build without them, and the
+ * tests, get none, so nothing is sent.
  */
-export const getPublicConfig = createServerFn({ method: "GET" }).handler(() =>
-  parsePublicConfig({
-    VITE_POSTHOG_KEY: process.env.VITE_POSTHOG_KEY || import.meta.env.VITE_POSTHOG_KEY,
-    VITE_POSTHOG_HOST: process.env.VITE_POSTHOG_HOST || import.meta.env.VITE_POSTHOG_HOST,
-    HEXLODE_VERSION: process.env.HEXLODE_VERSION,
-    HEXLODE_ENVIRONMENT: process.env.HEXLODE_ENVIRONMENT,
-    NODE_ENV: process.env.NODE_ENV,
-  }),
-);
+import type { PublicConfig } from "#/features/usage/types";
+
+declare const HEXLODE_PUBLIC_CONFIG: PublicConfig | undefined;
+
+export const publicConfig: PublicConfig = typeof HEXLODE_PUBLIC_CONFIG === "undefined" ? {} : HEXLODE_PUBLIC_CONFIG;

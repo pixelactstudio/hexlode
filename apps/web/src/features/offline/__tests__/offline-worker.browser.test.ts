@@ -151,9 +151,9 @@ describe("offline", () => {
     expect(await response?.text()).toContain("shell");
   });
 
-  it("answers nothing it has no copy of, such as a server route", async () => {
+  it("answers nothing it has no copy of, such as a file the build does not have", async () => {
     const worker = await installedOffline();
-    expect(await respond(worker, new Request(new URL("/_serverFn/abc", ORIGIN)))).toBeUndefined();
+    expect(await respond(worker, new Request(new URL("/robots.txt", ORIGIN)))).toBeUndefined();
   });
 
   it("serves build files from the cache", async () => {
@@ -191,7 +191,7 @@ describe("online", () => {
   });
 
   it.each([
-    ["a server route page", navigation("/api/auth/callback")],
+    ["the deployed version", navigation("/version.json")],
     ["a model file", new Request(new URL("/models/segment.onnx", ORIGIN))],
     ["another site", new Request("https://us.i.posthog.com/static/array.js")],
     ["an upload", new Request(new URL("/x7k2m9qa", ORIGIN), { method: "POST", body: "{}" })],

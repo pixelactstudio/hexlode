@@ -38,8 +38,7 @@ it in one pull request.
   the browser list from `VITEST_BROWSERS`.
 - **Lint rules and import boundaries** live in the root `vite.config.ts`: packages never import an
   app, `@hexlode/format` imports no other workspace, `@hexlode/core` imports only
-  `@hexlode/format` and no React, and client code never imports `@hexlode/server-reports` or
-  posthog-node.
+  `@hexlode/format` and no React.
 - **TypeScript 7** with shared bases in `tooling/typescript-config`. The web app relaxes the
   stricter checks of the base (unchecked index access, implicit overrides and returns, verbatim
   module syntax, erasable syntax only) because its code was written without them; new packages use
@@ -60,9 +59,9 @@ it in one pull request.
   history is cleared before each test. `@vitest/browser-playwright` and `@vitest/coverage-v8` stay
   at the exact Vitest version Vite+ bundles.
 - The dormant Drizzle and Better Auth code in the web app is deleted (ADR 0006).
-- The web Docker image builds from the repository root with `turbo prune @hexlode/web --docker`,
-  keeping the distroless runtime of ADR 0008. A platform that builds the image itself points at
-  `apps/web/Dockerfile` with the root as its context.
+- The web Docker image builds from the repository root with `turbo prune @hexlode/web --docker`
+  and serves the static site with nginx (ADR 0032). A platform that builds the image itself points
+  at `apps/web/Dockerfile` with the root as its context.
 - A Vite+ minor release can bring a major release of a tool it bundles (1.0 brought Vitest 5), so
   every Vite+ update waits for approval like a major. The `vite` alias points at
   `@voidzero-dev/vite-plus-core`, which has its own version line (8.3.8001 for Vite+ 1.8.0); read

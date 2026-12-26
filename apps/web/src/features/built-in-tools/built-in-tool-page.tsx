@@ -10,7 +10,7 @@ import { PipelineToolBody } from "#/features/pipeline-tools/pipeline-tool-page";
 import { ToolPageFrame } from "#/features/tools/tool-page";
 import { usePageView } from "#/features/usage/use-page-view";
 
-/** A built-in tool at `/tools/<slug>`, rendered on the server with the tool in place. */
+/** A built-in tool at `/tools/<slug>`, prerendered with the tool in place. */
 export function BuiltInToolPage({ tool }: { tool: BuiltInTool }) {
   usePageView({ page: "built-in-tool", builtInTool: tool.slug });
   const navigate = useNavigate();

@@ -19,10 +19,10 @@ When the user changes a decision, update the document that owns it in the same c
 
 ## Layout
 
-- `apps/web` (`@hexlode/web`): the TanStack Start app (React 19, Vite+, Nitro), React Flow, Astryx
-  with Tailwind, Motion, and PostHog for analytics, error tracking and logs. It runs the browser
-  engine from `@hexlode/core` and `@hexlode/host-browser`. Its server reports errors and logs through
-  `@hexlode/server-reports` (ADR 0030).
+- `apps/web` (`@hexlode/web`): the TanStack Start app (React 19, Vite+), React Flow, Astryx with
+  Tailwind, Motion, and PostHog for analytics, error tracking and logs. It runs the browser engine
+  from `@hexlode/core` and `@hexlode/host-browser`. The build prerenders every page into static
+  files for Cloudflare Pages, so it has no server code (ADR 0032).
 - `apps/action`: the GitHub Action, shell scripts that download a released `hexlode` binary, check
   it and run a pipeline.
 - `packages/*`: shared libraries (`@hexlode/<name>`), exported as TypeScript source from
@@ -31,8 +31,7 @@ When the user changes a decision, update the document that owns it in the same c
   project helpers. `crates/*`: the Rust workspace, the native engine and the `hexlode` command.
 - Import boundaries live in the root `vite.config.ts` and lint enforces them: packages never import
   an app, `@hexlode/format` imports no other workspace, `@hexlode/core` imports only
-  `@hexlode/format` and no React, and client code never imports `@hexlode/server-reports` or
-  posthog-node.
+  `@hexlode/format` and no React.
 
 ## Checks run only in CI
 
@@ -49,8 +48,8 @@ CI.
 ## Code
 
 - Each workspace imports its own `src/` with the `#/` prefix, mapped in its `package.json`
-  `imports`, except `packages/core`, `packages/format` and `packages/server-reports`, which import
-  their own files by relative path; `packages/core` and `packages/format` write the `.ts` extension,
+  `imports`, except `packages/core` and `packages/format`, which import their own files by
+  relative path; `packages/core` and `packages/format` write the `.ts` extension,
   since Node also loads them unbundled. Other workspaces are imported by package name.
 - Leave out what cannot be finished, and say so: no TODOs, stubs that pretend to work or
   commented-out code.
@@ -66,7 +65,8 @@ CI.
   parsing in `validators.ts`.
 - Move a helper to `apps/web/src/lib` once two features use it, and into a package once two
   workspaces use it.
-- Read the environment only through the workspace's validated `env.ts`.
+- Read the environment only through the workspace's validated `env.ts`. The web app's is read while
+  building; the app gets its public settings from `features/usage/public-config.ts`.
 - Add a dependency to the `package.json` of the workspace that uses it. Versions shared by several
   workspaces go in the catalog in `pnpm-workspace.yaml`.
 - Send analytics only through the analytics module in `apps/web/src/features/usage/`, with event

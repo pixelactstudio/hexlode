@@ -4,6 +4,7 @@
  */
 import { FILE_PREVIEW_EDGE } from "#/features/previews/constants";
 import { type ThumbnailResponse, thumbnailResponseSchema } from "#/features/previews/protocol";
+import { reportError } from "#/features/usage/usage";
 
 export function createThumbnailer(createWorker: () => Worker, { edge = FILE_PREVIEW_EDGE }: { edge?: number } = {}) {
   let worker: Worker | undefined;
@@ -18,6 +19,10 @@ export function createThumbnailer(createWorker: () => Worker, { edge = FILE_PREV
       if (!parsed.success) return;
       waiting.get(parsed.data.id)?.(parsed.data);
       waiting.delete(parsed.data.id);
+    });
+    worker.addEventListener("error", (event: ErrorEvent) => {
+      event.preventDefault();
+      reportError(new Error(event.message || "The thumbnail worker failed."), { source: "preview" });
     });
     return worker;
   };

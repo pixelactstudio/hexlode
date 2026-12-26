@@ -37,18 +37,6 @@ const appImportPatterns = [
   { regex: "(^|/)apps/", message: APP_BOUNDARY_MESSAGE },
 ];
 
-const SERVER_REPORTS_MESSAGE =
-  "Server-only error and log reports. In the web app, only its server modules import it; see WEB_SERVER_FILES.";
-
-/** Server reports, which client code must never pull into a bundle. */
-const clientRestrictedImportPaths = [
-  { name: "@hexlode/server-reports", message: SERVER_REPORTS_MESSAGE, allowTypeImports: true },
-  { name: "posthog-node", message: SERVER_REPORTS_MESSAGE, allowTypeImports: true },
-];
-
-/** Web app files that run only in the Nitro server, so they may import the server reports. */
-const WEB_SERVER_FILES = ["apps/web/src/server.ts", "apps/web/src/features/usage/server-reports.ts"];
-
 const FORMAT_BOUNDARY_MESSAGE =
   "@hexlode/format is the contract both engines read. It imports no other workspace and no app.";
 
@@ -212,10 +200,7 @@ export default defineConfig({
           "apps/web/scripts/seo-build.tsx",
           "apps/web/src/lib/__tests__/production-app.ts",
           "apps/web/src/features/offline/register.ts",
-          "apps/web/src/features/usage/public-config.ts",
           "apps/web/src/features/usage/usage.ts",
-          "apps/web/src/routes/api/health.ts",
-          "apps/web/src/routes/robots*txt.ts",
         ],
         rules: {
           "no-restricted-properties": "off",
@@ -246,13 +231,6 @@ export default defineConfig({
               allowConstantExport: true,
             },
           ],
-          "no-restricted-imports": [
-            "error",
-            {
-              paths: clientRestrictedImportPaths,
-              patterns: vitestImportPatterns,
-            },
-          ],
           "typescript/array-type": "off",
           "typescript/only-throw-error": [
             "error",
@@ -274,26 +252,9 @@ export default defineConfig({
         },
       },
       {
-        files: WEB_SERVER_FILES,
-        rules: {
-          "no-restricted-imports": ["error", { patterns: vitestImportPatterns }],
-        },
-      },
-      {
         files: ["apps/web/src/routes/**/*.{ts,tsx}", "apps/web/src/**/__tests__/**/*.{ts,tsx}"],
         rules: {
           "react/only-export-components": "off",
-        },
-      },
-      {
-        files: ["packages/server-reports/**/*"],
-        env: {
-          node: true,
-        },
-        globals: {
-          AsyncDisposableStack: "readonly",
-          DisposableStack: "readonly",
-          SuppressedError: "readonly",
         },
       },
       {
@@ -311,7 +272,7 @@ export default defineConfig({
           "no-restricted-imports": [
             "error",
             {
-              paths: [...clientRestrictedImportPaths, ...appImportPaths],
+              paths: appImportPaths,
               patterns: [...appImportPatterns, ...vitestImportPatterns],
             },
           ],

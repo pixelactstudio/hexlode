@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { parsePublicConfig, parsePublicConfigJson } from "#/features/usage/validators";
+import { parsePublicConfig } from "#/features/usage/validators";
 
 describe("public config", () => {
-  it("reads the PostHog settings from the server environment, and nothing else", () => {
+  it("reads the PostHog settings from the build's environment, and nothing else", () => {
     expect(
       parsePublicConfig({
         VITE_POSTHOG_KEY: "phc_live",
@@ -20,8 +20,8 @@ describe("public config", () => {
     });
   });
 
-  // Production leaves HEXLODE_ENVIRONMENT unset; another deployment of the same image may name itself.
-  it("names the environment production in a production server unless told otherwise", () => {
+  // A self-hosted build leaves HEXLODE_ENVIRONMENT unset; a preview names itself.
+  it("names the environment production in a production build unless told otherwise", () => {
     expect(parsePublicConfig({ NODE_ENV: "production" }).environment).toBe("production");
     expect(parsePublicConfig({ NODE_ENV: "development" }).environment).toBe("development");
     expect(parsePublicConfig({}).environment).toBe("development");
@@ -37,18 +37,5 @@ describe("public config", () => {
         VITE_POSTHOG_HOST: "not a url",
       }),
     ).toEqual({ environment: "development" });
-  });
-
-  // The page carries the config so the browser can start PostHog before it hydrates.
-  it("reads the config back from the page, dropping anything unexpected", () => {
-    const config = {
-      posthogKey: "phc_live",
-      appVersion: "1.4.0",
-      environment: "preview",
-    };
-    expect(parsePublicConfigJson(JSON.stringify({ ...config, extra: "x" }))).toEqual(config);
-    expect(parsePublicConfigJson(JSON.stringify({ posthogHost: "not a url" }))).toEqual({});
-    expect(parsePublicConfigJson("{broken")).toEqual({});
-    expect(parsePublicConfigJson(null)).toEqual({});
   });
 });

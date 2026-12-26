@@ -1,5 +1,5 @@
 # The web app on one machine: `docker compose up --build`. Settings come from `.env` beside this
-# file. Only the public settings named below reach the container.
+# file. The site is static, so they are fixed when the image is built: rebuild after changing one.
 name: hexlode
 
 services:
@@ -7,23 +7,10 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        VITE_POSTHOG_KEY: ${VITE_POSTHOG_KEY:-}
+        VITE_POSTHOG_HOST: ${VITE_POSTHOG_HOST:-}
+        HEXLODE_ENVIRONMENT: ${HEXLODE_ENVIRONMENT:-}
     restart: unless-stopped
-    environment:
-      NODE_ENV: production
-      HOST: 0.0.0.0
-      PORT: "3000"
-      VITE_POSTHOG_KEY: ${VITE_POSTHOG_KEY:-}
-      VITE_POSTHOG_HOST: ${VITE_POSTHOG_HOST:-}
-      HEXLODE_ENVIRONMENT: ${HEXLODE_ENVIRONMENT:-}
     ports:
       - "3000:3000"
-    healthcheck:
-      test:
-        - CMD
-        - /nodejs/bin/node
-        - -e
-        - "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
-      interval: 15s
-      timeout: 5s
-      retries: 3
-      start_period: 20s

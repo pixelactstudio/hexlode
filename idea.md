@@ -89,7 +89,7 @@ A filmstrip under the stage holds every image, however many: a click shows one, 
 removed. After a run each shows its change in size, or that it failed or was skipped, and a button
 that downloads it alone. Refused files are listed with the reason. The run button, progress and the
 download button stay in view under the settings. After a run they say in large text how much smaller
-the images got, with a bar for the size that is left. The page renders on the server with the tool in
+the images got, with a bar for the size that is left. The page is prerendered with the tool in
 place, so it never waits for scripts before showing the drop area and settings.
 
 Settings keep their place when options change, and the panels keep their height: a setting that
@@ -105,7 +105,7 @@ pipeline once, then drops new images into the simple page whenever they need it.
 A built-in tool is a pipeline tool that ships with Hexlode, on its own page at `/tools/<slug>`.
 It looks like a quick tool page, with the settings of one or two of its nodes for a tool that needs
 them, such as the watermark text.
-Each page renders on the server, has its own title, description and share card, and offers Open in
+Each page is prerendered, has its own title, description and share card, and offers Open in
 the Studio to change the pipeline.
 
 The list stays short on purpose. A job earns a page only when people search for it by name in large

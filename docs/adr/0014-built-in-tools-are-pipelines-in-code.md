@@ -2,7 +2,7 @@
 
 Built-in tools are pipelines defined in `apps/web/src/features/built-in-tools/tools.ts` and shown with the
 same page as saved pipeline tools, at `/tools/<slug>`. Saved pipelines keep `/tools/<id>` with a
-random UUID, so the two never collide, the page renders on the server for built-in slugs only, and
+random UUID, so the two never collide, the build prerenders the page for built-in slugs only, and
 saved pipeline pages ask not to be indexed because their address means nothing outside one
 browser. A tool can show the settings of chosen nodes, such as the watermark text, and can name
 what must be set before it runs, such as a logo; everything else stays as the pipeline defines it,

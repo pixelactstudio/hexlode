@@ -2,7 +2,6 @@ import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
-import { nitro } from "nitro/vite";
 import { defineConfig, type ViteUserConfig } from "vite-plus";
 
 import { isWebkitOnly } from "@hexlode/vite-config/browsers";
@@ -10,8 +9,13 @@ import { TEST_BROWSERS } from "@hexlode/vite-config/test-browser";
 import { browserProject, testFiles, unitProject } from "@hexlode/vite-config/test-projects";
 
 import { codecLicences, ENGINE_OPTIMIZE_DEPS, engineBuild } from "@hexlode/host-browser/vite";
+import { env } from "#/env";
 import { serviceWorker } from "#/features/offline/build-plugin";
 import { OFFLINE_PAGES } from "#/features/offline/pages";
+import { siteFiles } from "#/features/seo/build-plugin";
+import { PRERENDERED_PATHS } from "#/features/seo/files";
+import { buildPublicConfig } from "#/features/usage/build-config";
+import packageJson from "./package.json" with { type: "json" };
 import { browserMemory, writeReport } from "./vitest.commands.ts";
 
 /**
@@ -32,25 +36,46 @@ const shared = {
   worker: { format: "es" },
 } satisfies ViteUserConfig;
 
-function appConfig(): ViteUserConfig {
+function appConfig(production: boolean): ViteUserConfig {
+  const publicConfig = buildPublicConfig(env, { packageVersion: packageJson.version, production });
   return {
     ...shared,
+    define: { HEXLODE_PUBLIC_CONFIG: JSON.stringify(publicConfig) },
     // The dev server is also opened from other devices on the tailnet, such as the T3 Code preview.
     server: { allowedHosts: [".ts.net"] },
-    // Source maps for PostHog error tracking, with no comment pointing browsers at them. The image
-    // build uploads the client's maps when it has the PostHog secrets, then deletes every map, so
-    // the image never serves one (apps/web/Dockerfile).
+    // The build prerenders through a preview server. An address, not `localhost`, so the server and
+    // the requests to it never pick different loopbacks, as they did inside BuildKit.
+    preview: { host: "127.0.0.1" },
+    // Source maps for PostHog error tracking, with no comment pointing browsers at them.
+    // `scripts/finish-build.ts` uploads them when it has the PostHog key, then deletes every map, so
+    // no deployment serves one.
     build: { sourcemap: "hidden" },
+    // The published site is the client output. The server bundle only renders the pages during the
+    // build (ADR 0032).
+    environments: {
+      client: { build: { outDir: ".output/public" } },
+      ssr: { build: { outDir: ".output/server" } },
+    },
     plugins: [
-      // posthog-node is plain JavaScript, so the server bundle carries it like any other module.
-      nitro(),
       tailwindcss(),
-      tanstackStart(),
+      // Each page as a file at its own address: `/convert` is `convert.html`, served without a
+      // trailing slash.
+      tanstackStart({
+        prerender: {
+          enabled: true,
+          autoSubfolderIndex: false,
+          autoStaticPathsDiscovery: false,
+          crawlLinks: false,
+          failOnError: true,
+        },
+        pages: PRERENDERED_PATHS.map((path) => ({ path })),
+      }),
       viteReact(),
       babel({ presets: [reactCompilerPreset()] }),
       codecLicences(),
       // Names the app and codec versions in step cache keys, so updates never reuse stale results.
       engineBuild(),
+      siteFiles(publicConfig),
       // Writes /sw.js with every build file listed, so the app works offline after one visit.
       serviceWorker({ entry: "src/features/offline/service-worker.ts", pages: OFFLINE_PAGES }),
     ],
@@ -107,4 +132,4 @@ function testConfig(): ViteUserConfig {
   };
 }
 
-export default defineConfig(({ mode }) => (mode === "test" ? testConfig() : appConfig()));
+export default defineConfig(({ mode, command }) => (mode === "test" ? testConfig() : appConfig(command === "build")));

@@ -68,7 +68,7 @@ describe("offline after one visit", () => {
     await page.close();
   });
 
-  it("keeps no copy of server routes", async () => {
+  it("keeps no copy of the deployed version, so it is always asked for again", async () => {
     const page = await app.open("/");
     const cached = await page.evaluate(async () => {
       const urls: string[] = [];
@@ -78,14 +78,14 @@ describe("offline after one visit", () => {
       return urls;
     });
     expect(cached.length).toBeGreaterThan(50);
-    expect(cached.filter((url) => new URL(url).pathname.startsWith("/api/"))).toEqual([]);
-    const health = await page.evaluate(() =>
-      fetch("/api/health").then(
+    expect(cached.filter((url) => new URL(url).pathname === "/version.json")).toEqual([]);
+    const version = await page.evaluate(() =>
+      fetch("/version.json").then(
         (response) => response.status,
         () => "offline",
       ),
     );
-    expect(health).toBe("offline");
+    expect(version).toBe("offline");
     await page.close();
   });
 });

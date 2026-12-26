@@ -42,6 +42,9 @@ export type PreviewRequest = z.infer<typeof previewRequestSchema>;
 
 const blob = z.custom<Blob>((value) => value instanceof Blob);
 
+/** Set when an error is a bug rather than an expected failure, for error reports. */
+const fault = z.object({ name: z.string(), message: z.string(), stack: z.string().optional() }).optional();
+
 export const nodePreviewSchema = z.object({
   nodeId: z.string(),
   /** Names what the preview shows: the same key means the same output. Absent when nothing came out. */
@@ -55,6 +58,7 @@ export const nodePreviewSchema = z.object({
   /** The start of the first data item the node made, such as JSON, CSS or HTML. */
   text: z.string().optional(),
   error: z.string().optional(),
+  fault,
   warnings: z.array(z.string()),
 });
 
@@ -75,6 +79,7 @@ export const previewResponseSchema = z.discriminatedUnion("type", [
     requestId: z.number(),
     nodes: z.array(nodePreviewSchema),
     error: z.string().optional(),
+    fault,
   }),
   /** One node of a render in progress. */
   z.object({ type: z.literal("node"), requestId: z.number(), node: nodePreviewSchema }),

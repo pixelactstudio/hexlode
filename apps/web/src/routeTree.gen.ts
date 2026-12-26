@@ -10,26 +10,28 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SplatRouteImport } from './routes/$'
 import { Route as AppShellRouteImport } from './routes/app-shell'
 import { Route as AutopilotRouteImport } from './routes/autopilot'
 import { Route as CompressRouteImport } from './routes/compress'
 import { Route as ConvertRouteImport } from './routes/convert'
 import { Route as CropRouteImport } from './routes/crop'
-import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResizeRouteImport } from './routes/resize'
-import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as RotateRouteImport } from './routes/rotate'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StripMetadataRouteImport } from './routes/strip-metadata'
 import { Route as StudioRouteImport } from './routes/studio'
-import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ToolsPipelineIdRouteImport } from './routes/tools.$pipelineId'
 import { Route as ToolsSharedRouteImport } from './routes/tools.shared'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SplatRoute = SplatRouteImport.update({
+  id: '/$',
+  path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppShellRoute = AppShellRouteImport.update({
@@ -57,11 +59,6 @@ const CropRoute = CropRouteImport.update({
   path: '/crop',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
-  id: '/manifest.webmanifest',
-  path: '/manifest.webmanifest',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -72,19 +69,9 @@ const ResizeRoute = ResizeRouteImport.update({
   path: '/resize',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
-  id: '/robots.txt',
-  path: '/robots.txt',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const RotateRoute = RotateRouteImport.update({
   id: '/rotate',
   path: '/rotate',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StripMetadataRoute = StripMetadataRouteImport.update({
@@ -95,11 +82,6 @@ const StripMetadataRoute = StripMetadataRouteImport.update({
 const StudioRoute = StudioRouteImport.update({
   id: '/studio',
   path: '/studio',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiHealthRoute = ApiHealthRouteImport.update({
-  id: '/api/health',
-  path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToolsPipelineIdRoute = ToolsPipelineIdRouteImport.update({
@@ -115,59 +97,50 @@ const ToolsSharedRoute = ToolsSharedRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
   '/app-shell': typeof AppShellRoute
   '/autopilot': typeof AutopilotRoute
   '/compress': typeof CompressRoute
   '/convert': typeof ConvertRoute
   '/crop': typeof CropRoute
-  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/privacy': typeof PrivacyRoute
   '/resize': typeof ResizeRoute
-  '/robots.txt': typeof RobotsDottxtRoute
   '/rotate': typeof RotateRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/strip-metadata': typeof StripMetadataRoute
   '/studio': typeof StudioRoute
-  '/api/health': typeof ApiHealthRoute
   '/tools/$pipelineId': typeof ToolsPipelineIdRoute
   '/tools/shared': typeof ToolsSharedRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
   '/app-shell': typeof AppShellRoute
   '/autopilot': typeof AutopilotRoute
   '/compress': typeof CompressRoute
   '/convert': typeof ConvertRoute
   '/crop': typeof CropRoute
-  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/privacy': typeof PrivacyRoute
   '/resize': typeof ResizeRoute
-  '/robots.txt': typeof RobotsDottxtRoute
   '/rotate': typeof RotateRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/strip-metadata': typeof StripMetadataRoute
   '/studio': typeof StudioRoute
-  '/api/health': typeof ApiHealthRoute
   '/tools/$pipelineId': typeof ToolsPipelineIdRoute
   '/tools/shared': typeof ToolsSharedRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
   '/app-shell': typeof AppShellRoute
   '/autopilot': typeof AutopilotRoute
   '/compress': typeof CompressRoute
   '/convert': typeof ConvertRoute
   '/crop': typeof CropRoute
-  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/privacy': typeof PrivacyRoute
   '/resize': typeof ResizeRoute
-  '/robots.txt': typeof RobotsDottxtRoute
   '/rotate': typeof RotateRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/strip-metadata': typeof StripMetadataRoute
   '/studio': typeof StudioRoute
-  '/api/health': typeof ApiHealthRoute
   '/tools/$pipelineId': typeof ToolsPipelineIdRoute
   '/tools/shared': typeof ToolsSharedRoute
 }
@@ -175,78 +148,66 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/$'
     | '/app-shell'
     | '/autopilot'
     | '/compress'
     | '/convert'
     | '/crop'
-    | '/manifest.webmanifest'
     | '/privacy'
     | '/resize'
-    | '/robots.txt'
     | '/rotate'
-    | '/sitemap.xml'
     | '/strip-metadata'
     | '/studio'
-    | '/api/health'
     | '/tools/$pipelineId'
     | '/tools/shared'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/$'
     | '/app-shell'
     | '/autopilot'
     | '/compress'
     | '/convert'
     | '/crop'
-    | '/manifest.webmanifest'
     | '/privacy'
     | '/resize'
-    | '/robots.txt'
     | '/rotate'
-    | '/sitemap.xml'
     | '/strip-metadata'
     | '/studio'
-    | '/api/health'
     | '/tools/$pipelineId'
     | '/tools/shared'
   id:
     | '__root__'
     | '/'
+    | '/$'
     | '/app-shell'
     | '/autopilot'
     | '/compress'
     | '/convert'
     | '/crop'
-    | '/manifest.webmanifest'
     | '/privacy'
     | '/resize'
-    | '/robots.txt'
     | '/rotate'
-    | '/sitemap.xml'
     | '/strip-metadata'
     | '/studio'
-    | '/api/health'
     | '/tools/$pipelineId'
     | '/tools/shared'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SplatRoute: typeof SplatRoute
   AppShellRoute: typeof AppShellRoute
   AutopilotRoute: typeof AutopilotRoute
   CompressRoute: typeof CompressRoute
   ConvertRoute: typeof ConvertRoute
   CropRoute: typeof CropRoute
-  ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   PrivacyRoute: typeof PrivacyRoute
   ResizeRoute: typeof ResizeRoute
-  RobotsDottxtRoute: typeof RobotsDottxtRoute
   RotateRoute: typeof RotateRoute
-  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StripMetadataRoute: typeof StripMetadataRoute
   StudioRoute: typeof StudioRoute
-  ApiHealthRoute: typeof ApiHealthRoute
   ToolsPipelineIdRoute: typeof ToolsPipelineIdRoute
   ToolsSharedRoute: typeof ToolsSharedRoute
 }
@@ -258,6 +219,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$': {
+      id: '/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app-shell': {
@@ -295,13 +263,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CropRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/manifest.webmanifest': {
-      id: '/manifest.webmanifest'
-      path: '/manifest.webmanifest'
-      fullPath: '/manifest.webmanifest'
-      preLoaderRoute: typeof ManifestDotwebmanifestRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -316,25 +277,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResizeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/robots.txt': {
-      id: '/robots.txt'
-      path: '/robots.txt'
-      fullPath: '/robots.txt'
-      preLoaderRoute: typeof RobotsDottxtRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/rotate': {
       id: '/rotate'
       path: '/rotate'
       fullPath: '/rotate'
       preLoaderRoute: typeof RotateRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/strip-metadata': {
@@ -349,13 +296,6 @@ declare module '@tanstack/react-router' {
       path: '/studio'
       fullPath: '/studio'
       preLoaderRoute: typeof StudioRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/health': {
-      id: '/api/health'
-      path: '/api/health'
-      fullPath: '/api/health'
-      preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tools/$pipelineId': {
@@ -377,20 +317,17 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SplatRoute: SplatRoute,
   AppShellRoute: AppShellRoute,
   AutopilotRoute: AutopilotRoute,
   CompressRoute: CompressRoute,
   ConvertRoute: ConvertRoute,
   CropRoute: CropRoute,
-  ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   PrivacyRoute: PrivacyRoute,
   ResizeRoute: ResizeRoute,
-  RobotsDottxtRoute: RobotsDottxtRoute,
   RotateRoute: RotateRoute,
-  SitemapDotxmlRoute: SitemapDotxmlRoute,
   StripMetadataRoute: StripMetadataRoute,
   StudioRoute: StudioRoute,
-  ApiHealthRoute: ApiHealthRoute,
   ToolsPipelineIdRoute: ToolsPipelineIdRoute,
   ToolsSharedRoute: ToolsSharedRoute,
 }
