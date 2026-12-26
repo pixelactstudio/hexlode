@@ -84,19 +84,22 @@ describe("the built site", () => {
     await page.close();
   });
 
-  it.each(["/no-such-page", "/a/b/c", "/guides/no-such-guide"])("answers %s as a page not found, without an error", async (path) => {
-    const served = await (await fetch(`${app.base}${path}`)).text();
-    expect(served).toContain(`<title>${notFoundTitle}</title>`);
-    expect(served).toContain('content="noindex');
+  it.each(["/no-such-page", "/a/b/c", "/guides/no-such-guide"])(
+    "answers %s as a page not found, without an error",
+    async (path) => {
+      const served = await (await fetch(`${app.base}${path}`)).text();
+      expect(served).toContain(`<title>${notFoundTitle}</title>`);
+      expect(served).toContain('content="noindex');
 
-    const { page, errors, status } = await openWatched(path);
-    expect(status).toBe(404);
-    await waitForHeading(page, "Page not found");
-    expect(await page.title()).toBe(notFoundTitle);
-    expect(await page.locator('meta[name="robots"]').first().getAttribute("content")).toContain("noindex");
-    expect(errors).toEqual([]);
-    await page.close();
-  });
+      const { page, errors, status } = await openWatched(path);
+      expect(status).toBe(404);
+      await waitForHeading(page, "Page not found");
+      expect(await page.title()).toBe(notFoundTitle);
+      expect(await page.locator('meta[name="robots"]').first().getAttribute("content")).toContain("noindex");
+      expect(errors).toEqual([]);
+      await page.close();
+    },
+  );
 
   it.each([
     ["/tools/no-such-tool", "Pipeline not found"],
