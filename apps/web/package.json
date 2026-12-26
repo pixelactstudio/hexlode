@@ -9,9 +9,9 @@
   },
   "scripts": {
     "dev": "dotenv -e .env.local -- vp dev --port 3000 --host",
-    "build": "vp build",
+    "build": "vp build && tsx scripts/finish-build.ts",
     "preview": "vp preview",
-    "start": "node .output/server/index.mjs",
+    "start": "node scripts/serve.ts",
     "generate": "tsr generate",
     "theme:build": "astryx theme build src/features/theme/hexlode-theme.ts -o src/features/theme/hexlode-theme.css",
     "seo:build": "tsx scripts/seo-build.tsx",
@@ -21,7 +21,7 @@
     "test:coverage": "vp test --project unit --project browser --coverage",
     "test:scale": "vp test --project scale",
     "test:e2e": "vp test --project e2e",
-    "clean": "git clean -xdf .cache .nitro .output .tanstack .turbo coverage node_modules"
+    "clean": "git clean -xdf .cache .output .tanstack .turbo coverage node_modules"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.2.0",
@@ -29,7 +29,6 @@
     "@hexlode/core": "workspace:*",
     "@hexlode/format": "workspace:*",
     "@hexlode/host-browser": "workspace:*",
-    "@hexlode/server-reports": "workspace:*",
     "@t3-oss/env-core": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@tanstack/react-router": "catalog:",
@@ -39,7 +38,6 @@
     "dotenv-cli": "^11.0.0",
     "lucide-react": "^1.28.0",
     "motion": "^13.4.4",
-    "nitro": "3.0.260610-beta",
     "posthog-js": "^1.444.4",
     "react": "catalog:",
     "react-dom": "catalog:",

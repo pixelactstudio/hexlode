@@ -1,0 +1,9 @@
+# Cloudflare Pages applies these even where a file matches the address.
+
+# Tools that are gone. The Studio's Pad and Favicon nodes do their jobs.
+/tools/instagram-no-crop /studio 301
+/tools/favicon-generator /studio 301
+
+# A saved pipeline's tool. Only one browser knows its id, a UUID, so the app shell renders it. The
+# rule takes four hyphens, more than any built-in tool's address has.
+/tools/:a-:b-:c-:d-:e /app-shell 200

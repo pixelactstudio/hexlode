@@ -2,7 +2,8 @@ name: Release
 
 # Release Please keeps one release pull request open on main for every component with releasable
 # Conventional Commits, and merging it tags and releases those components. Every push to main also
-# publishes the main image and deploys it to production on Dokploy. See DEPLOY.md.
+# publishes the self-hosting image. The website is deployed by Cloudflare Pages, not from here. See
+# DEPLOY.md.
 #   web          v<version>          image ghcr.io/<owner>/hexlode
 #   format       format-v<version>   npm @hexlode/format
 #   sdk          sdk-v<version>      npm @hexlode/sdk
@@ -10,8 +11,7 @@ name: Release
 #   action       action-v<version>   moves the action-v<major> tag
 #
 # Every job runs only on main. A run dispatched on any other branch does nothing, so nothing a
-# branch holds can tag, publish or deploy. The production environment allows only main too
-# (DEPLOY.md).
+# branch holds can tag or publish.
 on:
   push:
     branches: [main]
@@ -70,29 +70,6 @@ jobs:
     uses: ./.github/workflows/image.yml
     with:
       version: ${{ needs.release-please.outputs.web == 'true' && needs.release-please.outputs.web-version || '' }}
-    secrets:
-      POSTHOG_CLI_API_KEY: ${{ secrets.POSTHOG_CLI_API_KEY }}
-
-  # Calls the Dokploy application's deploy webhook, and does nothing until its secret is set.
-  deploy-production:
-    name: Deploy production
-    needs: web-image
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment: production
-    steps:
-      - name: Call the deploy webhook
-        env:
-          WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
-        run: |
-          if [ -z "$WEBHOOK_URL" ]; then
-            echo "::notice::DOKPLOY_WEBHOOK_URL is not set, so the web app was not deployed."
-            exit 0
-          fi
-          curl -fsS --retry 3 --retry-all-errors -X POST "$WEBHOOK_URL"
-          echo
-          echo "Dokploy is deploying the main web image to production." >> "$GITHUB_STEP_SUMMARY"
 
   npm:
     name: Publish ${{ matrix.package }}

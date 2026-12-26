@@ -9,7 +9,7 @@
       "entry": [
         "vite.config.ts",
         "scripts/**/*.{mjs,ts,tsx}",
-        "src/{client,router,server,start}.{ts,tsx}",
+        "src/{client,router}.{ts,tsx}",
         "src/routes/**/*.{ts,tsx}",
         "src/**/*.worker.ts",
         "src/features/offline/service-worker.ts",

@@ -13,6 +13,7 @@ import {
   type ViewAgainst,
   type ViewMode,
 } from "#/features/previews/protocol";
+import { reportError } from "#/features/usage/usage";
 
 export type { NodePreview, NodeView, ViewAgainst, ViewMode } from "#/features/previews/protocol";
 
@@ -58,6 +59,8 @@ export function createPreviewer(createWorker: () => Worker) {
       const response = parsed.data;
       const asked = waiting.get(response.requestId);
       if (response.type === "node") {
+        const { fault } = response.node;
+        if (fault) reportError(fault, { source: "preview" });
         asked?.onNode?.(response.node);
         return;
       }
@@ -69,6 +72,7 @@ export function createPreviewer(createWorker: () => Worker) {
       event.preventDefault();
       clearTimeout(stuckTimer);
       failure = new Error(event.message || PREVIEW_STOPPED_MESSAGE);
+      reportError(failure, { source: "preview" });
       for (const { reject } of waiting.values()) reject(failure);
       waiting.clear();
     });
@@ -185,6 +189,7 @@ export function createPreviewer(createWorker: () => Worker) {
       if (replaced) checkWorker();
       const result = await response;
       if (result?.type !== "render") return null;
+      if (result.fault) reportError(result.fault, { source: "preview" });
       if (result.error) throw new Error(result.error);
       return result.nodes;
     },

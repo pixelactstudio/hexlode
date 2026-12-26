@@ -130,7 +130,12 @@ export const workerResponseSchema = z.discriminatedUnion("type", [
   encodedMessage,
   encodeFailedMessage,
   z.object({ type: z.literal("done"), taskId: z.string() }),
-  z.object({ type: z.literal("failed"), taskId: z.string(), message: z.string() }),
+  z.object({
+    type: z.literal("failed"),
+    taskId: z.string(),
+    message: z.string(),
+    fault: z.object({ name: z.string(), message: z.string(), stack: z.string().optional() }).optional(),
+  }),
 ]);
 
 export type WorkerRequest = z.infer<typeof workerRequestSchema>;

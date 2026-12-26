@@ -1,5 +1,5 @@
 /**
- * The production build for end-to-end tests: the server started the way `pnpm start` starts it,
+ * The production build for end-to-end tests: the static server started the way `pnpm start` starts it,
  * and Chromium, through Playwright, at 1440 × 900. By default after one online visit that
  * installs the service worker, for the offline tests. Run `pnpm build` first.
  */
@@ -11,18 +11,18 @@ import { type Browser, type BrowserContext, chromium, type Page } from "playwrig
 export const ROOT = join(import.meta.dirname, "../../..");
 /** The engine's image fixtures, in `@hexlode/core`. */
 export const FIXTURES = join(ROOT, "../../packages/core/src/images/__tests__/fixtures");
-const SERVER = join(ROOT, ".output/server/index.mjs");
+const BUILT = join(ROOT, ".output/public/index.html");
 
 async function waitForServer(base: string) {
   for (let attempt = 0; attempt < 120; attempt += 1) {
     try {
-      if ((await fetch(`${base}/api/health`)).ok) return;
+      if ((await fetch(`${base}/version.json`)).ok) return;
     } catch {
       // Not listening yet.
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  throw new Error(`The production server did not answer at ${base}.`);
+  throw new Error(`The static server did not answer at ${base}.`);
 }
 
 export interface ProductionApp {
@@ -50,7 +50,7 @@ export async function startProductionApp(
   prepare: (page: Page) => Promise<void> = async () => {},
   { installServiceWorker = true }: ProductionAppOptions = {},
 ): Promise<ProductionApp> {
-  if (!existsSync(SERVER)) throw new Error("Run pnpm build first: this test needs the build.");
+  if (!existsSync(BUILT)) throw new Error("Run pnpm build first: this test needs the build.");
   const port = 41_000 + Math.floor(Math.random() * 2000);
   const base = `http://localhost:${port}`;
   let server: ChildProcess | undefined;
@@ -60,10 +60,7 @@ export async function startProductionApp(
     await browser?.close();
   };
   try {
-    const started = spawn(process.execPath, [".output/server/index.mjs"], {
-      cwd: ROOT,
-      env: { ...process.env, PORT: String(port), NODE_ENV: "production" },
-    });
+    const started = spawn(process.execPath, ["scripts/serve.ts", String(port)], { cwd: ROOT });
     server = started;
     // Even if a timed-out hook never reaches close(), the server ends with the test process.
     process.once("exit", () => started.kill());

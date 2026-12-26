@@ -14,7 +14,8 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": [".output/**", "dist/**"],
-      "env": ["VITE_*", "HEXLODE_VERSION"]
+      "env": ["VITE_*", "HEXLODE_VERSION", "HEXLODE_ENVIRONMENT", "CF_PAGES*", "POSTHOG_CLI_PROJECT_ID"],
+      "passThroughEnv": ["POSTHOG_CLI_API_KEY", "POSTHOG_CLI_HOST"]
     },
     "generate": {
       "description": "Regenerate committed generated files, such as the web app's route tree.",

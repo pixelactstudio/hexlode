@@ -9,7 +9,7 @@ import { ENGINE_CRASHED_MESSAGE, ENGINE_LOAD_FAILED_MESSAGE } from "#/constants"
 import { appDirectory } from "#/opfs/files";
 import { clearRuns, createOpfsOutputStore, type FolderTarget, holdRun } from "#/opfs/run-stores";
 import type { StepCacheIndex } from "#/opfs/step-cache";
-import { createId, type OutputStore, type RunEvent, type RunHost } from "@hexlode/core/engine";
+import { createId, type Fault, type OutputStore, type RunEvent, type RunHost } from "@hexlode/core/engine";
 import { type WorkerRequest, type WorkerResponse, workerResponseSchema } from "#/worker-protocol";
 
 export interface PoolHostOptions {
@@ -21,6 +21,8 @@ export interface PoolHostOptions {
   folders?: Map<string, FolderTarget>;
   archiveNames?: Map<string, string>;
   singleFileAsIs?: boolean;
+  /** Called when a worker crashes or fails to start, for error reports. */
+  onFault?: (fault: Fault) => void;
 }
 
 interface Task {
@@ -128,7 +130,8 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
         entry.tasks.delete(message.taskId);
         break;
       case "failed":
-        entry.tasks.get(message.taskId)?.reject(new Error(message.message));
+        // The worker's error name and stack survive, so the run can tell a bug from a bad file.
+        entry.tasks.get(message.taskId)?.reject(Object.assign(new Error(message.message), message.fault));
         entry.tasks.delete(message.taskId);
         break;
     }
@@ -157,6 +160,12 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
     worker.addEventListener("message", onMessage(entry));
     worker.addEventListener("error", (event) => {
       event.preventDefault();
+      const message = event.message || ENGINE_LOAD_FAILED_MESSAGE;
+      options.onFault?.({
+        name: "WorkerError",
+        message,
+        ...(event.filename ? { stack: `${message}\n    at ${event.filename}:${event.lineno}:${event.colno}` } : {}),
+      });
       const tasks = [...entry.tasks.values()];
       entry.tasks.clear();
       const wasLent = entry.lent !== undefined;

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Starts a freshly built web image and checks that it serves: the home page renders, carries a
-# public key set only on the running container (ADR 0008), and the container reports healthy when the
-# image has a health check. Given the version the image was built with, the health route must report
-# it. The port is read from the image's EXPOSE, so the Dockerfile owns it.
+# Starts a freshly built web image and checks that it serves the static site as Cloudflare Pages
+# does: the home page, an address without .html, the app shell for a saved pipeline's tool, the
+# redirects, a 404, the security headers and, given the version the image was built with,
+# version.json. The container must also report healthy. The port is read from the image's EXPOSE,
+# so the Dockerfile owns it.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -10,7 +11,7 @@ image="${1:?Usage: smoke-image.sh <image> [version]}"
 version="${2:-}"
 app_container="smoke-web-$$"
 host_port=18080
-runtime_key="phc_runtime_check"
+base="http://127.0.0.1:$host_port"
 
 cleanup() {
   docker rm --force "$app_container" >/dev/null 2>&1 || true
@@ -50,23 +51,27 @@ wait_for_url() {
   return 1
 }
 
-# Fails unless the health route reports the version the image was built with, when one was given.
+# Fails unless the path answers with the status and, for a redirect, the location.
+check_answer() {
+  local path="$1" expected="$2" answer
+  answer="$(curl -sS -o /dev/null -w '%{http_code} %header{location}' "$base$path")" \
+    || fail "$path did not answer."
+  [ "${answer% }" = "$expected" ] || fail "$path answered '${answer% }', not '$expected'."
+  echo "$path answers $expected."
+}
+
 check_version() {
   local body reported
   [ -n "$version" ] || return 0
-  body="$(curl -fsS "http://127.0.0.1:$host_port/api/health")" || fail "/api/health did not return 200."
-  reported="$(jq -r '.version // ""' <<<"$body")" || fail "/api/health did not return JSON: $body"
+  body="$(curl -fsS "$base/version.json")" || fail "/version.json did not return 200."
+  reported="$(jq -r '.version // ""' <<<"$body")" || fail "/version.json did not return JSON: $body"
   [ "$reported" = "$version" ] \
-    || fail "/api/health reports version '$reported', not '$version', the version the image was built with."
-  echo "/api/health reports version $version."
+    || fail "/version.json reports version '$reported', not '$version', the version the image was built with."
+  echo "/version.json reports version $version."
 }
 
 wait_for_health() {
   local status="none" attempt
-  if [ "$(docker image inspect --format '{{if .Config.Healthcheck}}yes{{end}}' "$image")" != "yes" ]; then
-    echo "The image has no health check."
-    return 0
-  fi
   for attempt in $(seq 1 45); do
     status="$(docker inspect --format '{{.State.Health.Status}}' "$app_container")"
     [ "$status" = healthy ] && return 0
@@ -77,20 +82,23 @@ wait_for_health() {
 }
 
 main() {
-  local port page
+  local port page headers
   trap cleanup EXIT
   port="$(exposed_port)" || fail "The image exposes no port. Add EXPOSE to apps/web/Dockerfile."
-  docker run --detach --name "$app_container" \
-    --publish "127.0.0.1:$host_port:$port" \
-    --env "VITE_POSTHOG_KEY=$runtime_key" \
-    "$image" >/dev/null
-  wait_for_url "http://127.0.0.1:$host_port/" 90 || fail "The image did not answer / within 90 seconds."
-  page="$(curl -fsS "http://127.0.0.1:$host_port/")" || fail "/ did not return 200."
-  grep -qai 'hexlode' <<<"$page" || fail "/ did not render the Hexlode page."
-  grep -qaF "$runtime_key" <<<"$page" || fail "/ does not carry the PostHog key set on the container, so the server did not read its environment."
+  docker run --detach --name "$app_container" --publish "127.0.0.1:$host_port:$port" "$image" >/dev/null
+  wait_for_url "$base/" 90 || fail "The image did not answer / within 90 seconds."
+  page="$(curl -fsS "$base/")" || fail "/ did not return 200."
+  grep -qai 'hexlode' <<<"$page" || fail "/ did not serve the Hexlode page."
+  headers="$(curl -fsSI "$base/")" || fail "/ did not answer a HEAD request."
+  grep -qi '^x-content-type-options: nosniff' <<<"$headers" || fail "/ has no security headers."
+  check_answer /convert 200
+  check_answer /tools/heic-to-jpg 200
+  check_answer /tools/00000000-0000-4000-8000-000000000000 200
+  check_answer /tools/instagram-no-crop "301 /studio"
+  check_answer /no-such-page 404
   check_version
   wait_for_health || fail "The container never reported healthy."
-  echo "The image serves / and reads its configuration at runtime."
+  echo "The image serves the site."
 }
 
 main

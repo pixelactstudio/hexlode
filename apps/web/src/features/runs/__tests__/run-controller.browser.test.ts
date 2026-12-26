@@ -80,6 +80,17 @@ describe("run controller", () => {
     expect(await runs.start()).toBeUndefined();
   });
 
+  it("counts each added file once, and not the ones carried from the page before", async () => {
+    const runs = create();
+    await runs.setPipeline(chain(["convert", { format: "png" }]));
+    await runs.addFiles([await photo()], { carried: true });
+    const second = await photo("oriented.jpg");
+    await runs.addFiles([second]);
+    await runs.addFiles([second]);
+    const added = tracked.filter(({ event }) => event === "files_added").map(({ properties }) => properties);
+    expect(added).toEqual([{ surface: "studio", accepted: 1, refused: 0, refusalCodes: [] }]);
+  });
+
   it("reports how many times a saved pipeline has run", async () => {
     const runs = create();
     await runs.setPipeline(chain(["convert", { format: "png" }]));

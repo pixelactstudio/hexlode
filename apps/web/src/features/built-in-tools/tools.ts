@@ -99,6 +99,9 @@ export function availableBuiltInTools(registry: NodeRegistry) {
   return BUILT_IN_TOOLS.filter((tool) => tool.pipeline.nodes.every((node) => registry.get(node.type)));
 }
 
+/** Tools that are gone. The Studio's Pad and Favicon nodes do their jobs, so old links go there. */
+export const RETIRED_TOOLS: readonly string[] = ["instagram-no-crop", "favicon-generator"];
+
 export function builtInTool(slug: string) {
   return BUILT_IN_TOOLS.find((tool) => tool.slug === slug) as BuiltInTool | undefined;
 }

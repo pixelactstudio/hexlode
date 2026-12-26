@@ -13,10 +13,6 @@ on:
         required: false
         type: string
         default: ""
-    secrets:
-      POSTHOG_CLI_API_KEY:
-        description: A PostHog personal API key with error tracking write access. Optional.
-        required: false
 
 permissions:
   contents: read
@@ -49,8 +45,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The release name the image reports as HEXLODE_VERSION and files its source maps under: the
-      # version for a release, else the commit.
+      # The version the image reports at /version.json: the released one, else the commit.
       - name: Choose the release name
         id: release-name
         env:
@@ -82,10 +77,6 @@ jobs:
           tags: hexlode-web:scan
           build-args: |
             HEXLODE_VERSION=${{ steps.release-name.outputs.value }}
-            POSTHOG_CLI_PROJECT_ID=${{ vars.POSTHOG_CLI_PROJECT_ID }}
-            POSTHOG_CLI_HOST=${{ vars.POSTHOG_CLI_HOST || 'https://us.posthog.com' }}
-          secrets: |
-            POSTHOG_CLI_API_KEY=${{ secrets.POSTHOG_CLI_API_KEY }}
           cache-from: type=gha,scope=web-${{ matrix.arch }}
           cache-to: type=gha,scope=web-${{ matrix.arch }},mode=max
 
@@ -129,8 +120,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
-      # The same arguments as the check build, so it comes from the cache and the web app's source
-      # maps are uploaded once per platform.
+      # The same arguments as the check build, so it comes from the cache.
       - name: Push the ${{ matrix.arch }} image by digest
         id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -142,10 +132,6 @@ jobs:
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           build-args: |
             HEXLODE_VERSION=${{ steps.release-name.outputs.value }}
-            POSTHOG_CLI_PROJECT_ID=${{ vars.POSTHOG_CLI_PROJECT_ID }}
-            POSTHOG_CLI_HOST=${{ vars.POSTHOG_CLI_HOST || 'https://us.posthog.com' }}
-          secrets: |
-            POSTHOG_CLI_API_KEY=${{ secrets.POSTHOG_CLI_API_KEY }}
           cache-from: type=gha,scope=web-${{ matrix.arch }}
           cache-to: type=gha,scope=web-${{ matrix.arch }},mode=max
           provenance: mode=max

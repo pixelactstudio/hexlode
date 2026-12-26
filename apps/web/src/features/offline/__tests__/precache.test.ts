@@ -37,6 +37,11 @@ describe("precacheUrls", () => {
     ).toEqual(["/assets/index-Ab12.js"]);
   });
 
+  // The host never serves `_headers` or `_redirects`, so downloading one would fail the install.
+  it("leaves out the host's rules, the crawler files and the deployed version", () => {
+    expect(precacheUrls(["_headers", "_redirects", "robots.txt", "sitemap.xml", "version.json"])).toEqual([]);
+  });
+
   it("leaves out the threaded codecs, which no visitor's browser runs", () => {
     expect(
       precacheUrls([

@@ -7,9 +7,11 @@ import { useEffect, useState } from "react";
 import { openInStudio } from "#/features/pipeline-tools/open-in-studio";
 import { Missing, PipelineToolBody } from "#/features/pipeline-tools/pipeline-tool-page";
 import { useToolOpened } from "#/features/pipeline-tools/use-tool-opened";
+import { productRegistry } from "@hexlode/core/nodes";
 import { type NamedPipeline, PipelineFileError, readPipelineLink } from "@hexlode/format";
 import { pipelineStore } from "#/features/pipelines/storage";
 import { ToolPageFrame } from "#/features/tools/tool-page";
+import { pipelineShape } from "#/features/usage/pipeline-shape";
 import { track } from "#/features/usage/usage";
 import { usePageView } from "#/features/usage/use-page-view";
 
@@ -87,6 +89,7 @@ export function SharedPipelineToolPage() {
     try {
       const saved = pipelineStore().save(named);
       setSavedId(saved.id);
+      track("pipeline_saved", { pipeline: pipelineShape(named.pipeline, productRegistry) });
       showToast({ body: `Saved “${saved.name}” in this browser.`, uniqueID: "saved" });
     } catch (reason) {
       const body = reason instanceof Error ? reason.message : "The pipeline could not be saved.";

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { pageShape } from "#/features/app-shell/pages";
 import { SiteFooter } from "#/features/app-shell/site-footer";
 import { SiteHeader } from "#/features/app-shell/site-header";
+import { useHydrated } from "#/lib/browser-value";
 
 /**
  * The frame around every page: the top bar, the page and the footer. It lives in the root route,
@@ -12,11 +13,19 @@ import { SiteHeader } from "#/features/app-shell/site-header";
  * Animations follow the system's reduced motion setting.
  */
 export function SiteFrame({ children }: { children: ReactNode }) {
-  const shape = useRouterState({ select: (state) => pageShape(state.location.pathname) });
+  const current = useRouterState({ select: (state) => pageShape(state.location.pathname) });
+  const hydrated = useHydrated();
+  // The app shell is prerendered for no address in particular and then served for a tool's, so
+  // hydrating repeats the shape the served page has, and only then takes the address's.
+  const served =
+    hydrated || typeof document === "undefined"
+      ? undefined
+      : (document.querySelector<HTMLElement>("[data-page-shape]")?.dataset.pageShape as typeof current | undefined);
+  const shape = served ?? current;
   const isStudio = shape === "studio";
   return (
     <MotionConfig reducedMotion="user">
-      <div className={`bg-surface flex flex-col ${isStudio ? "h-dvh" : "min-h-dvh"}`}>
+      <div data-page-shape={shape} className={`bg-surface flex flex-col ${isStudio ? "h-dvh" : "min-h-dvh"}`}>
         <SiteHeader shape={shape} />
         <main className={`flex flex-1 flex-col ${isStudio ? "min-h-0" : ""}`}>{children}</main>
         {isStudio ? null : <SiteFooter shape={shape} />}

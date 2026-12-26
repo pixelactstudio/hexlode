@@ -26,9 +26,8 @@ describe("robotsTxt", () => {
     expect(crawlable(text, "/tools/heic-to-jpg")).toBe(true);
   });
 
-  it("keeps crawlers away from server routes and the pipeline link page", () => {
+  it("keeps crawlers away from the pipeline link page", () => {
     const text = robotsTxt({ indexable: true });
-    expect(crawlable(text, "/api/usage")).toBe(false);
     expect(crawlable(text, "/tools/shared")).toBe(false);
   });
 

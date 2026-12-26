@@ -2,6 +2,7 @@
  * Engine contracts. The engine is plain TypeScript: no React, no DOM rendering.
  */
 
+import type { Fault } from "./fault.ts";
 import type { ItemFormat, ItemKind, NodeCatalogueEntry } from "@hexlode/format";
 
 export type {
@@ -155,6 +156,8 @@ export type RunEvent =
       bytesOut?: number;
       ms: number;
       error?: string;
+      /** Set when `error` is a bug or a broken environment rather than an expected failure. */
+      fault?: Fault;
       /** The node ran again to rebuild a result deleted from the step cache. */
       recomputed?: boolean;
     }

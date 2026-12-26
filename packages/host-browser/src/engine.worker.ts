@@ -7,6 +7,7 @@
 import {
   createFlowPlan,
   type EngineServices,
+  faultOf,
   flowCombining,
   type FlowDeps,
   flowSource,
@@ -134,6 +135,7 @@ async function handle(request: Exclude<WorkerRequest, LendingReply>) {
       type: "failed",
       taskId: request.taskId,
       message: reason instanceof Error ? reason.message : "The worker failed.",
+      fault: faultOf(reason),
     });
   }
 }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-// The server hands the browser its settings at runtime, so one image works with any keys.
+// The build writes the settings into the app, which starts PostHog with them.
 describe("starting analytics, error tracking and logs", () => {
   afterEach(() => {
     vi.unstubAllGlobals();

@@ -4,6 +4,7 @@ export * from "./cost.ts";
 export * from "./create-id.ts";
 export * from "./delivery-names.ts";
 export * from "./estimate.ts";
+export * from "./fault.ts";
 export * from "./flow.ts";
 export * from "./inline-host.ts";
 export * from "./keys.ts";

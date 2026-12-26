@@ -1,0 +1,44 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vite-plus/test";
+
+import { createId } from "@hexlode/core/engine";
+import { BUILT_IN_TOOLS, RETIRED_TOOLS } from "#/features/built-in-tools/tools";
+import { parseHeaders, parseRedirects, rulePattern } from "#/lib/pages-rules";
+
+const read = (name: string) => readFileSync(join(import.meta.dirname, "../../../public", name), "utf8");
+const redirects = parseRedirects(read("_redirects"));
+const ruleFor = (path: string) => redirects.find(({ from }) => rulePattern(from).test(path));
+
+describe("public/_redirects", () => {
+  it.each(RETIRED_TOOLS)("sends the retired tool %s to the Studio for good", (slug) => {
+    expect(ruleFor(`/tools/${slug}`)).toMatchObject({ to: "/studio", status: 301 });
+  });
+
+  it("serves the app shell for a saved pipeline's tool", () => {
+    expect(ruleFor(`/tools/${createId()}`)).toMatchObject({ to: "/app-shell", status: 200 });
+  });
+
+  // A rule applies even where a file matches, so it would replace a prerendered page.
+  it("leaves every prerendered tool page alone", () => {
+    for (const slug of [...BUILT_IN_TOOLS.map((tool) => tool.slug), "shared"]) {
+      expect(ruleFor(`/tools/${slug}`), slug).toBeUndefined();
+    }
+  });
+});
+
+describe("public/_headers", () => {
+  const rules = parseHeaders(read("_headers"));
+  const headersFor = (path: string) =>
+    Object.fromEntries(rules.filter(({ from }) => rulePattern(from).test(path)).flatMap(({ headers }) => headers));
+
+  it("keeps build files forever and checks the worker every time", () => {
+    expect(headersFor("/assets/index-Ab12.js")["cache-control"]).toContain("immutable");
+    expect(headersFor("/sw.js")["cache-control"]).toBe("no-cache");
+    expect(headersFor("/convert")).toEqual({
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "x-frame-options": "SAMEORIGIN",
+    });
+  });
+});

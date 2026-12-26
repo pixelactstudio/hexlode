@@ -1,14 +1,22 @@
 /**
- * The crawler and install files the server answers at `/robots.txt`, `/sitemap.xml` and
- * `/manifest.webmanifest`. Each is built from the page list in `constants.ts`, so a new page shows
- * up in all of them.
+ * The crawler and install files at `/robots.txt`, `/sitemap.xml` and `/manifest.webmanifest`, and
+ * the pages the build prerenders. Each is built from the page list in `constants.ts`, so a new page
+ * shows up in all of them.
  */
+import { APP_SHELL_PATH } from "#/features/offline/constants";
 import { ICON_SIZES, SEO_PAGES, SITE_NAME, SITE_URL, THEME_COLOUR } from "#/features/seo/constants";
 import { absoluteUrl } from "#/features/seo/head";
 
+/** Every page the build writes as HTML: the listed ones, the pipeline link page, the app shell and 404. */
+export const PRERENDERED_PATHS = [
+  ...Object.values(SEO_PAGES).map(({ path }) => path),
+  "/tools/shared",
+  APP_SHELL_PATH,
+  "/404",
+];
+
 /**
- * Production lets crawlers in, built-in tool pages included, except on server routes and the
- * pipeline link page, whose pipeline lives after the `#` of a shared link. Saved pipeline tools
+ * Production lets crawlers in, built-in tool pages included, except on the pipeline link page, whose pipeline lives after the `#` of a shared link. Saved pipeline tools
  * live in one visitor's browser and render `noindex`. Every other deployment shuts crawlers out.
  */
 export function robotsTxt({ indexable }: { indexable: boolean }) {
@@ -16,7 +24,6 @@ export function robotsTxt({ indexable }: { indexable: boolean }) {
   return [
     "User-agent: *",
     "Allow: /",
-    "Disallow: /api/",
     "Disallow: /tools/shared",
     "",
     `Sitemap: ${SITE_URL}/sitemap.xml`,

@@ -18,21 +18,18 @@ load. It never deletes another cache.
 
 Page loads go to the network first, and the worker keeps a copy of each page that loads only this
 build's scripts. Offline it returns that copy, the same page with another query, or the app shell:
-`/app-shell`, a route with server rendering turned off, so the server renders the root route alone
-and the router renders the requested page in the browser. Build files come from the cache. The
-worker answers nothing else, so `/api/` (health and auth), server functions, PostHog and every
-other origin reach the network untouched.
+`/app-shell`, a route with server rendering turned off, so its prerendered page holds the root route
+alone and the router renders the requested page in the browser. Build files come from the cache. The
+worker answers nothing else, so `/version.json`, PostHog and every other origin reach the network
+untouched.
 
 ## Considered options
 
 - **Workbox or vite-plugin-pwa.** Mature, but a new dependency for a worker of a hundred lines,
-  and both expect a static `index.html` to fall back to. Hexlode renders every page on the server
-  with its deployment's settings (ADR 0008).
-- **TanStack Start's SPA mode for the shell**, which prerenders `/_shell.html` during the build.
-  Nitro lists its static files before the prerender runs, so the server answered 404 for the shell;
-  in the dev server the option renders every page as the shell; and the shell carried the build's
-  settings instead of the deployment's. A route without server rendering gives the same page,
-  rendered on each request.
+  and both expect one static `index.html` to fall back to.
+- **TanStack Start's SPA mode for the shell**, which prerenders `/_shell.html` during the build. In
+  the dev server the option renders every page as the shell. A route without server rendering gives
+  the same page.
 - **Cache first for pages.** Faster, but a deploy would show only on the second load. Network first
   shows a new deploy on the next online load.
 - **Waiting for every tab to close before a new worker takes over**, the default. An installed app

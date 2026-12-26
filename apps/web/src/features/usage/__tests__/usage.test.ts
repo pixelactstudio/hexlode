@@ -10,14 +10,17 @@ function fakePostHog() {
   const captured: { event: string; properties: Record<string, unknown> }[] = [];
   const inits: { key: string; options: Record<string, unknown> }[] = [];
   const registered: Record<string, unknown>[] = [];
+  const exceptions: { error: Error; properties: Record<string, unknown> }[] = [];
   return {
     captured,
     inits,
     registered,
+    exceptions,
     client: {
       init: (key: string, options: Record<string, unknown>) => inits.push({ key, options }),
       capture: (event: string, properties: Record<string, unknown>) => captured.push({ event, properties }),
       register: (properties: Record<string, unknown>) => registered.push(properties),
+      captureException: (error: Error, properties: Record<string, unknown>) => exceptions.push({ error, properties }),
     },
   };
 }
@@ -159,6 +162,14 @@ describe("analytics", () => {
     analytics.track("page_viewed", { page: "quick-tool", tool: "convert" });
     expect(posthog.inits).toHaveLength(0);
     expect(posthog.captured).toHaveLength(0);
+  });
+
+  it("sends an error the app caught to error tracking, with where it came from", () => {
+    const posthog = fakePostHog();
+    const error = new TypeError("x is undefined");
+    createAnalytics({ key: "k", posthog: posthog.client }).report(error, { source: "item", nodeType: "resize" });
+    createAnalytics({ posthog: posthog.client }).report(error, { source: "item" });
+    expect(posthog.exceptions).toEqual([{ error, properties: { source: "item", nodeType: "resize" } }]);
   });
 
   it("sends events with allowed properties", () => {
