@@ -278,9 +278,11 @@ export function createRunController(options: {
     },
     async start(startOptions: StartOptions = {}) {
       if (!pipeline || state.running || state.sources.length === 0) return undefined;
-      set({ running: true, error: null, runKeys: new Set(state.sources.map((source) => source.key)) });
+      // Images added while the engine loads are not part of this run.
+      const { sources } = state;
+      set({ running: true, error: null, runKeys: new Set(sources.map((source) => source.key)) });
       try {
-        const result = await execute(pipeline, startOptions);
+        const result = await execute(pipeline, sources, startOptions);
         set({ running: false, error: result.error ?? null });
         return result;
       } catch (reason) {
@@ -306,7 +308,7 @@ export function createRunController(options: {
     },
   };
 
-  async function execute(runPipelineNow: Pipeline, startOptions: StartOptions) {
+  async function execute(runPipelineNow: Pipeline, sources: SourceItem[], startOptions: StartOptions) {
     const { index } = await engineRuntime();
     controller = new AbortController();
     const settings: PoolSettings = {
@@ -337,7 +339,7 @@ export function createRunController(options: {
       surface,
       tool,
       builtInTool,
-      itemCount: state.sources.length,
+      itemCount: sources.length,
       workers: state.workers,
       estimatedEncodes: estimate?.encodes ?? 0,
       estimatedSeconds: Math.round(estimate?.seconds ?? 0),
@@ -351,7 +353,7 @@ export function createRunController(options: {
     );
     // Several automatic downloads are saved together at the end, as one.
     const together: Delivery[] = [];
-    stats.setSourceKeys(state.sources.map((source) => source.key));
+    stats.setSourceKeys(sources.map((source) => source.key));
     // An item is done once it reaches an Output node: the one a quick tool names, else any.
     stats.setOutputNodes(
       options.outputNodeId
@@ -361,7 +363,7 @@ export function createRunController(options: {
     const result = await runPipeline({
       pipeline: runPipelineNow,
       registry,
-      sources: state.sources,
+      sources,
       host: host.pool,
       signal: controller.signal,
       onEvent: (event) => {
@@ -392,13 +394,13 @@ export function createRunController(options: {
       tool,
       builtInTool,
       status: result.status,
-      itemCount: state.sources.length,
+      itemCount: sources.length,
       processed: outputStats.reduce((sum, node) => sum + node.processed, 0),
       skipped: totals.reduce((sum, node) => sum + node.skipped, 0),
       failed: totals.reduce((sum, node) => sum + node.failed, 0),
       cached: totals.reduce((sum, node) => sum + node.cached, 0),
       durationMs: Math.round(result.ms),
-      inputBytes: state.sources.reduce((sum, source) => sum + (source.meta.size ?? 0), 0),
+      inputBytes: sources.reduce((sum, source) => sum + (source.meta.size ?? 0), 0),
       outputBytes: result.deliveries.reduce((sum, delivery) => sum + delivery.bytes, 0),
       failureCodes: result.error ? ["run_error"] : [],
       warningCodes: snapshot.warningCodes,

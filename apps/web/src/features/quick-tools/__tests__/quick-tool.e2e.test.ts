@@ -69,6 +69,33 @@ describe("a quick tool", () => {
     await page.close();
   });
 
+  it("keeps an image dropped during a run waiting for the next one, and says so", async () => {
+    const page = await app.open(QUICK_TOOL_DEFINITIONS.convert.path);
+    // Enough slow work that the run is still going when the image is dropped.
+    const buffer = readFileSync(join(FIXTURES, "photo-dusk.webp"));
+    const files = Array.from({ length: 120 }, (_, index) => ({
+      name: `photo-${index}.webp`,
+      mimeType: "image/webp",
+      buffer,
+    }));
+    await page.getByRole("radio", { name: "AVIF" }).click();
+    await page.locator("input[type=file][accept]").first().setInputFiles(files);
+    await page.getByRole("button", { name: "Convert 120 images" }).click();
+    await page.getByRole("button", { name: "Cancel" }).waitFor();
+    await page.evaluate(
+      (bytes) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([new Uint8Array(bytes)], "late.jpg", { type: "image/jpeg" }));
+        document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: transfer, bubbles: true, cancelable: true }));
+      },
+      [...readFileSync(join(FIXTURES, "photo.jpg"))],
+    );
+    await page.getByText(/of 120… · 1 image waiting for the next run/).first().waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByText(/can still be downloaded\. 1 image waiting for the next run/).first().waitFor();
+    await page.close();
+  });
+
   it("downloads one image of a batch from its own row", async () => {
     const page = await app.open(QUICK_TOOL_DEFINITIONS.convert.path);
     await page

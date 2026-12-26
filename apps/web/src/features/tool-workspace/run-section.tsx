@@ -8,7 +8,7 @@ import { Download } from "lucide-react";
 import { motion } from "motion/react";
 
 import { describeDuration } from "@hexlode/core/engine";
-import { sizeOutcome } from "#/features/runs/run-results";
+import { isWaiting, sizeOutcome } from "#/features/runs/run-results";
 import {
   downloadDelivery,
   type RunController,
@@ -75,7 +75,9 @@ export function RunSection({
   const { stats, sources, running } = state;
   const delivery = stats.deliveries[outputNodeId];
   const canRun = sources.length > 0 && !running && !state.preparing && !blockedReason;
-  const count = sources.length;
+  // Images added since the run began are not part of it, so its counts leave them out.
+  const waiting = sources.filter((source) => isWaiting(state, source.key)).length;
+  const count = sources.length - waiting;
   const done = stats.status !== "idle" && stats.status !== "running";
   const delivered = delivery?.files.length ?? 0;
   // Only the images that made it count towards what the run saved.
@@ -85,7 +87,7 @@ export function RunSection({
   );
   const isComplete = done && stats.status === "complete" && !blockedReason;
 
-  const status =
+  const outcome =
     blockedReason && !running
       ? blockedReason
       : running
@@ -99,6 +101,8 @@ export function RunSection({
               : state.estimate
                 ? `${plural(count, "image")} ready · ${describeDuration(state.estimate.seconds)}`
                 : `${plural(count, "image")} ready`;
+  const later = waiting > 0 ? `${plural(waiting, "image")} waiting for the next run` : "";
+  const status = [outcome, later].filter(Boolean).join(outcome.endsWith(".") ? " " : " · ");
 
   const run = async () => {
     await controller.start({ singleFileAsIs: true, pipelineRuns: countRun?.() });

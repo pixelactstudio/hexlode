@@ -5,7 +5,7 @@ import { type ReactNode, useState } from "react";
 import type { Pipeline } from "@hexlode/format";
 import { FileDrop } from "#/features/runs/file-drop";
 import type { RunController, RunControllerState, Surface } from "#/features/runs/run-controller";
-import { type ResultRow, resultRows } from "#/features/runs/run-results";
+import { isWaiting, type ResultRow, resultRows } from "#/features/runs/run-results";
 import { Filmstrip, RefusedFiles } from "#/features/tool-workspace/filmstrip";
 import { RunSection } from "#/features/tool-workspace/run-section";
 import { stagePlan } from "#/features/tool-workspace/stage-plan";
@@ -20,7 +20,7 @@ function resultsByKey(state: RunControllerState, outputNodeId: string, hasPages:
   if (state.stats.status === "idle") return new Map<string, ResultRow>();
   const files = state.stats.deliveries[outputNodeId]?.files ?? [];
   const isCombined = hasPages || files.some((file) => file.source === undefined);
-  const rows = resultRows(state).filter((row) => !isCombined || row.status === "failed");
+  const rows = resultRows(state).filter((row) => !isCombined || row.status === "failed" || isWaiting(state, row.id));
   return new Map(rows.map((row) => [row.id, row]));
 }
 
@@ -53,7 +53,7 @@ export function ToolWorkspace({
   children: ReactNode;
 }) {
   const [chosen, setChosen] = useState<string | null>(null);
-  const isDragging = useImageIntake(controller, state.running);
+  const isDragging = useImageIntake(controller);
   const { sources, stats } = state;
   const selected = sources.find((source) => source.key === chosen) ?? sources[0];
   const hasPages = stagePlan(pipeline, outputNodeId).kind === "pdf";
