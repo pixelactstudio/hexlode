@@ -66,4 +66,23 @@ describe("a tool page with an image", () => {
     await strip.getByText("1 of 5 removed with this setting.").waitFor();
     await strip.close();
   });
+
+  it("says when a run could not do what was asked", async () => {
+    const page = await openWithPhoto("/compress", "photo-dawn.webp");
+    await page.getByRole("radio", { name: "File size" }).click();
+    await page.getByLabel("Largest size").fill("1");
+    await page.getByLabel("Largest size").press("Enter");
+    await page.getByRole("button", { name: "Compress 1 image" }).click();
+    await page.getByRole("button", { name: "Download", exact: true }).waitFor();
+    await page.getByText("photo-dawn.webp could not be made smaller than", { exact: false }).waitFor();
+    await page.close();
+  });
+
+  it("cuts pasted text to what the setting holds", async () => {
+    const page = await openWithPhoto("/tools/watermark-photos");
+    const text = page.getByRole("textbox", { name: "Text" });
+    await text.fill("z".repeat(300));
+    await expect.poll(async () => (await text.inputValue()).length).toBe(200);
+    await page.close();
+  });
 });

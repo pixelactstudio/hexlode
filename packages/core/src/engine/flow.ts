@@ -376,10 +376,20 @@ function rebuildCost({ definition, settings }: PlannedNode, { meta, rebuildMs }:
  * Puts a step's results in the step cache. The write goes on beside the walk; only a second write
  * waits for the first, so at most one holds its pixels in memory for longer than the walk does.
  */
-async function storeStep(walk: Walk, planned: PlannedNode, step: Step, outputs: Described[], cache: StepCache) {
+async function storeStep(
+  walk: Walk,
+  planned: PlannedNode,
+  step: Step,
+  { outputs, warnings }: { outputs: Described[]; warnings: NodeWarning[] },
+  cache: StepCache,
+) {
   const { flow } = walk;
   const payloads: unknown[] = [];
-  const record: StepCacheEntry = { nodeType: planned.definition.type, outputs: [] };
+  const record: StepCacheEntry = {
+    nodeType: planned.definition.type,
+    outputs: [],
+    ...(warnings.length ? { warnings } : {}),
+  };
   for (const output of outputs) {
     const { port, key, meta, item, input } = output;
     const reusesInput = input !== undefined || (item !== undefined && reusesPayload(item, step));
@@ -468,7 +478,7 @@ async function runNode(walk: Walk, planned: PlannedNode, step: Step): Promise<Ma
   });
   // A cached step says nothing about the inputs it left out, so such a step runs again.
   if (planned.definition.cacheable && walk.cache && failed.length === 0)
-    await storeStep(walk, planned, step, outputs, walk.cache);
+    await storeStep(walk, planned, step, { outputs, warnings: log.warnings }, walk.cache);
   return { outputs, writes: log.writes, warnings: log.warnings };
 }
 
@@ -678,6 +688,7 @@ async function visit(walk: Walk, nodeId: string, ref: ItemRef): Promise<void> {
       bytesOut: sumSizes(cached.outputs.map((output) => output.meta)),
       ms: 0,
     });
+    for (const warning of cached.warnings ?? []) walk.emit({ type: "node-warning", nodeId, source, warning });
     const refs = cachedRefs(walk, { entry, rebuildMs }, cached, ref.order, ref, () => execute(true));
     await forwardOutputs(walk, planned, refs, "cached");
     return;
@@ -774,6 +785,7 @@ export async function flowCombining(deps: FlowDeps, nodeId: string) {
     let refs: PortRef[];
     if (cached) {
       deps.emit({ type: "node-item", nodeId, status: "cached", ms: 0 });
+      for (const warning of cached.warnings ?? []) deps.emit({ type: "node-warning", nodeId, warning });
       const step = { entry, rebuildMs: 0 };
       refs = cachedRefs(walk, step, cached, order, undefined, () => execute(true), passed);
     } else {

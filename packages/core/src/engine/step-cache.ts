@@ -1,4 +1,4 @@
-import type { ItemMeta } from "./types.ts";
+import type { ItemMeta, NodeWarning } from "./types.ts";
 
 export interface StepCacheOutput {
   port: string;
@@ -18,6 +18,8 @@ export interface StepCacheOutput {
 export interface StepCacheEntry {
   nodeType: string;
   outputs: StepCacheOutput[];
+  /** What the node warned about, which a hit reports again: the result is still affected. */
+  warnings?: NodeWarning[];
 }
 
 /**

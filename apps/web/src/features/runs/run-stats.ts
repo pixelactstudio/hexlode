@@ -7,6 +7,7 @@ import type { ItemFormat } from "@hexlode/format";
 import {
   MAX_MESSAGES_PER_SOURCE,
   MAX_RECORDS_PER_NODE,
+  MAX_RUN_WARNINGS,
   RATE_WINDOW_ITEMS,
   STATS_PUBLISH_MS,
 } from "#/features/runs/constants";
@@ -56,6 +57,8 @@ export interface RunSnapshot {
   records: Record<string, (NodeRecord & { source?: number })[]>;
   deliveries: Record<string, Delivery>;
   warningCodes: string[];
+  /** Each different warning once, for the tool pages. */
+  warningMessages: string[];
   failureMessages: string[];
 }
 
@@ -82,6 +85,7 @@ function emptySnapshot(): RunSnapshot {
     records: {},
     deliveries: {},
     warningCodes: [],
+    warningMessages: [],
     failureMessages: [],
   };
 }
@@ -284,6 +288,11 @@ export function createRunStats(
           state.warningCodes.push(event.warning.code);
           changed.lists = true;
         }
+        const { message } = event.warning;
+        if (state.warningMessages.length < MAX_RUN_WARNINGS && !state.warningMessages.includes(message)) {
+          state.warningMessages.push(message);
+          changed.lists = true;
+        }
         if (event.source !== undefined) {
           const row = source(event.source);
           if (row.warnings.length < MAX_MESSAGES_PER_SOURCE) row.warnings.push(event.warning.message);
@@ -341,7 +350,7 @@ export function createRunStats(
      */
     snapshot(): RunSnapshot {
       if (!dirty) return published;
-      const { nodes, connections, sources, records, deliveries, warningCodes, failureMessages } = state;
+      const { nodes, connections, sources, records, deliveries, warningCodes, warningMessages, failureMessages } = state;
       if (replaced) {
         published = {
           ...state,
@@ -353,6 +362,7 @@ export function createRunStats(
           records: Object.fromEntries(Object.entries(records).map(([id, list]) => [id, [...list]])),
           deliveries: { ...deliveries },
           warningCodes: [...warningCodes],
+          warningMessages: [...warningMessages],
           failureMessages: [...failureMessages],
         };
       } else {
@@ -364,6 +374,7 @@ export function createRunStats(
           records: patch(published.records, records, changed.records, (list) => [...list]),
           deliveries: changed.deliveries ? { ...deliveries } : published.deliveries,
           warningCodes: changed.lists ? [...warningCodes] : published.warningCodes,
+          warningMessages: changed.lists ? [...warningMessages] : published.warningMessages,
           failureMessages: changed.lists ? [...failureMessages] : published.failureMessages,
         };
       }
