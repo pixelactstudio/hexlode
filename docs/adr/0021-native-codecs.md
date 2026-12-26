@@ -105,3 +105,7 @@ HEIC. Nothing is re-encoded to change metadata.
   orientation as upright, where browsers turn such files twice.
 - **Panics.** Caught panics depend on unwinding. A binary built with `panic = "abort"` would end on
   a library panic instead of returning an error, so release profiles keep unwinding.
+- **rav1d from Git.** A panic inside a C-style entry point cannot unwind, and rav1d 1.1.0 has one
+  on any frame that fails to decode with one frame context, as avif-decode runs it. The workspace
+  patches rav1d to a fixed revision of its main branch, which is 1.1.1, the one Git source
+  `deny.toml` allows. The patch goes once 1.1.1 is on crates.io.
