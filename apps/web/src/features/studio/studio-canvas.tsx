@@ -307,7 +307,7 @@ export function StudioCanvas({
     insertTarget,
   ]);
 
-  // Removals arrive through onDelete, as one change, rather than as node and edge changes.
+  // Removals go through removeElements, as one change, rather than as node and edge changes.
   const onNodesChange = (changes: NodeChange<PipelineFlowNode>[]) => {
     const positions: Record<string, { x: number; y: number }> = {};
     const sizes: Record<string, { width: number; height: number }> = {};
@@ -636,7 +636,13 @@ export function StudioCanvas({
       return;
     }
     if (event.shiftKey) return;
-    if (key === "Tab") {
+    // Handled here, not by React Flow, whose delete key stops working once it misses the release
+    // of another key, as after a shortcut.
+    if (key === "Delete" || key === "Backspace") {
+      if (running || (selectedNodeIds.length === 0 && selectedEdges.length === 0)) return;
+      event.preventDefault();
+      removeElements(selectedNodeIds, selectedEdges, "keyboard");
+    } else if (key === "Tab") {
       if (!pointer.current) return;
       event.preventDefault();
       event.stopPropagation();
@@ -799,13 +805,6 @@ export function StudioCanvas({
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
           onConnectEnd={onConnectEnd}
-          onDelete={({ nodes: removed, edges: cut }) =>
-            removeElements(
-              removed.map((node) => node.id),
-              cut.map((edge) => edge.id),
-              "keyboard",
-            )
-          }
           onMoveStart={(event) => {
             // Moves the page makes itself carry no event.
             if (event) framed.current = false;
@@ -844,7 +843,7 @@ export function StudioCanvas({
           }}
           onDragOver={onDragOver}
           onDrop={onDrop}
-          deleteKeyCode={running ? null : ["Backspace", "Delete"]}
+          deleteKeyCode={null}
           multiSelectionKeyCode={["Meta", "Control", "Shift"]}
           fitView
           fitViewOptions={FIT_VIEW}

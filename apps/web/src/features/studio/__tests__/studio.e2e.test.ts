@@ -49,6 +49,26 @@ describe("the Studio", () => {
     await page.close();
   });
 
+  it("deletes a duplicated node, also after a shortcut key's release went missing", async () => {
+    const page = await app.open("/studio");
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.locator('.react-flow__node[data-id="output"]').waitFor();
+    await page.getByRole("button", { name: "Resize", exact: true }).click();
+    const nodes = page.locator(".react-flow__node");
+    await expect.poll(() => nodes.count()).toBe(3);
+    await page.locator('.react-flow__node[data-id="resize-1"]').click();
+
+    // Ctrl+D without the D coming back up, as some systems report shortcuts.
+    await page.keyboard.down("Control");
+    await page.keyboard.down("d");
+    await page.keyboard.up("Control");
+    await expect.poll(() => nodes.count()).toBe(4);
+    await page.keyboard.press("Delete");
+    await expect.poll(() => nodes.count()).toBe(3);
+    await page.close();
+  });
+
   it("runs a pipeline on a photo and offers the result for download", async () => {
     const link = new URL(await pipelineLinkUrl(app.base, QUARTER_TURN));
     const page = await app.open(`${link.pathname}${link.hash}`);
