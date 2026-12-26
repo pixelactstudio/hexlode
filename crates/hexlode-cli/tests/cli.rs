@@ -581,7 +581,10 @@ fn run_turns_a_rotated_jpeg_upright_and_gives_a_cmyk_jpeg_its_colours() {
     };
     // Stored 48 × 32 with orientation 6, so upright it is tall, red above blue.
     let turned = inspect(&out.join("oriented.png"));
-    assert_eq!((turned.width, turned.height, turned.orientation), (32, 48, 1));
+    assert_eq!(
+        (turned.width, turned.height, turned.orientation),
+        (32, 48, 1)
+    );
     near(&turned, 16, 12, [255, 0, 0], 48);
     near(&turned, 16, 36, [0, 0, 255], 48);
 

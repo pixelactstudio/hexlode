@@ -28,7 +28,9 @@ export function useImageIntake(controller: RunController) {
       event.preventDefault();
       setDragging(false);
       if (!event.dataTransfer) return;
-      void droppedFiles(event.dataTransfer).then((files) => (files.length > 0 ? controller.addFiles(files) : undefined));
+      void droppedFiles(event.dataTransfer).then((files) =>
+        files.length > 0 ? controller.addFiles(files) : undefined,
+      );
     };
     const onPaste = (event: ClipboardEvent) => {
       const files = [...(event.clipboardData?.files ?? [])];

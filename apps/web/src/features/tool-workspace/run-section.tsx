@@ -150,7 +150,9 @@ export function RunSection({
           <HStack gap={2}>
             <span className="min-w-0 flex-1">
               <Button
-                label={delivery.files.length === 1 ? "Download" : `Download ZIP of ${formatCount(delivery.files.length)}`}
+                label={
+                  delivery.files.length === 1 ? "Download" : `Download ZIP of ${formatCount(delivery.files.length)}`
+                }
                 variant="primary"
                 size="lg"
                 width="100%"
