@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.6.0](https://github.com/pixelactstudio/hexlode/compare/v0.5.0...v0.6.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **web:** the Docker image takes its settings as build arguments instead of runtime environment variables, and /api/health is replaced by /version.json.
+
+### Features
+
+* **sdk:** take pipelines as files, data or codes, allow full restyling, and add docs and guides ([#74](https://github.com/pixelactstudio/hexlode/issues/74)) ([3e37a13](https://github.com/pixelactstudio/hexlode/commit/3e37a13ffe0bf47236195685192515f5de04e2c0))
+* **web:** build the website as a static site for Cloudflare Pages ([#73](https://github.com/pixelactstudio/hexlode/issues/73)) ([425f68e](https://github.com/pixelactstudio/hexlode/commit/425f68ece2fcf32caff242660411c24df66794cd))
+* **web:** show live previews on tool pages and polish the Studio ([#70](https://github.com/pixelactstudio/hexlode/issues/70)) ([1197a34](https://github.com/pixelactstudio/hexlode/commit/1197a345f9fd9c7cc7e6be40b93ba114015b2ccd))
+
+
+### Bug Fixes
+
+* keep colours apart in Deduplicate, delete duplicated nodes, encode snippet paths ([#77](https://github.com/pixelactstudio/hexlode/issues/77)) ([47ca2b9](https://github.com/pixelactstudio/hexlode/commit/47ca2b9403d9cd9d6df2f3440625b17ce128b731))
+* never replace files in output folders, add dropped folders and report codec load failures ([#80](https://github.com/pixelactstudio/hexlode/issues/80)) ([3987163](https://github.com/pixelactstudio/hexlode/commit/39871631880918500bcdc7bcd01886be0338133f))
+* open CMYK and animated images, refuse cut-off JPEGs and protect saved pipelines and Autopilot files ([#79](https://github.com/pixelactstudio/hexlode/issues/79)) ([e56fda9](https://github.com/pixelactstudio/hexlode/commit/e56fda924cba4bf50ce50936eb81043ccfd3b716))
+* upright and opaque re-encodes, skipped bad inputs and clearer run states ([#76](https://github.com/pixelactstudio/hexlode/issues/76)) ([2b50064](https://github.com/pixelactstudio/hexlode/commit/2b5006411aba2cc33e2369491ed9de55f5bf1890))
+* **web:** keep images chosen or dropped before a tool page is ready ([#75](https://github.com/pixelactstudio/hexlode/issues/75)) ([0cd9254](https://github.com/pixelactstudio/hexlode/commit/0cd925451b203316098eeb2bba6824b6d40d5d42))
+* **web:** take Alpine's security fixes into the self-host image ([#82](https://github.com/pixelactstudio/hexlode/issues/82)) ([6d5f7ef](https://github.com/pixelactstudio/hexlode/commit/6d5f7efc74e09ce7acfe0bed6c98dccc228f6158))
+* work with storage blocked, show run warnings on tool pages and fix snippet names ([#78](https://github.com/pixelactstudio/hexlode/issues/78)) ([dc7e6f8](https://github.com/pixelactstudio/hexlode/commit/dc7e6f877aa68d101f7af4e7e062eeb8a8650afd))
+
 ## [0.5.0](https://github.com/pixelactstudio/hexlode/compare/v0.4.0...v0.5.0) (2026-12-22)
 
 

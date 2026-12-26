@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.0](https://github.com/pixelactstudio/hexlode/compare/sdk-v0.1.0...sdk-v0.2.0) (2026-12-26)
+
+
+### Features
+
+* **sdk:** take pipelines as files, data or codes, allow full restyling, and add docs and guides ([#74](https://github.com/pixelactstudio/hexlode/issues/74)) ([3e37a13](https://github.com/pixelactstudio/hexlode/commit/3e37a13ffe0bf47236195685192515f5de04e2c0))
+
+
+### Bug Fixes
+
+* never replace files in output folders, add dropped folders and report codec load failures ([#80](https://github.com/pixelactstudio/hexlode/issues/80)) ([3987163](https://github.com/pixelactstudio/hexlode/commit/39871631880918500bcdc7bcd01886be0338133f))
+* open CMYK and animated images, refuse cut-off JPEGs and protect saved pipelines and Autopilot files ([#79](https://github.com/pixelactstudio/hexlode/issues/79)) ([e56fda9](https://github.com/pixelactstudio/hexlode/commit/e56fda924cba4bf50ce50936eb81043ccfd3b716))
+
 ## 0.1.0 (2026-12-22)
 
 

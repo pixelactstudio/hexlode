@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.1](https://github.com/pixelactstudio/hexlode/compare/hexlode-cli-v0.1.0...hexlode-cli-v0.1.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **engine:** report a damaged AVIF instead of aborting the whole run ([#81](https://github.com/pixelactstudio/hexlode/issues/81)) ([cdabed5](https://github.com/pixelactstudio/hexlode/commit/cdabed5bd6f4f7d975084ace826ebf6ec3218fa3))
+* never replace files in output folders, add dropped folders and report codec load failures ([#80](https://github.com/pixelactstudio/hexlode/issues/80)) ([3987163](https://github.com/pixelactstudio/hexlode/commit/39871631880918500bcdc7bcd01886be0338133f))
+
 ## 0.1.0 (2026-12-22)
 
 
