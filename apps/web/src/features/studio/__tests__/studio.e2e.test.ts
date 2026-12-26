@@ -33,6 +33,14 @@ beforeAll(async () => {
 
 afterAll(() => app?.close());
 
+async function saveInBrowser(page: Page) {
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Save in this browser" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+}
+
+const addNode = (page: Page, node: string) => page.getByRole("button", { name: node, exact: true }).click();
+
 describe("the Studio", () => {
   it("starts with Files and Output, and puts a node picked in the library between them", async () => {
     const page = await app.open("/studio");
@@ -112,27 +120,21 @@ describe("the Studio", () => {
   });
 
   it("asks before saving over what another tab saved", async () => {
-    const save = async (page: Page) => {
-      await page.getByRole("button", { name: "Save", exact: true }).click();
-      await page.getByRole("menuitem", { name: "Save in this browser" }).click();
-      await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
-    };
-    const add = (page: Page, node: string) => page.getByRole("button", { name: node, exact: true }).click();
     const first = await app.open("/studio");
     await first.evaluate(() => localStorage.clear());
     await first.reload();
     await first.locator('.react-flow__node[data-id="output"]').waitFor();
-    await add(first, "Resize");
-    await save(first);
+    await addNode(first, "Resize");
+    await saveInBrowser(first);
     await first.waitForURL(/pipeline=/);
 
     const url = new URL(first.url());
     const second = await app.open(`${url.pathname}${url.search}`);
     await second.locator('.react-flow__node[data-id="resize-1"]').waitFor();
-    await add(first, "Crop");
-    await save(first);
-    await add(second, "Adjust");
-    await save(second);
+    await addNode(first, "Crop");
+    await saveInBrowser(first);
+    await addNode(second, "Adjust");
+    await saveInBrowser(second);
     await second.getByRole("button", { name: "Save as a copy" }).click();
 
     const stored = () =>

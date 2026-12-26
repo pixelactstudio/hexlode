@@ -52,6 +52,12 @@ function upperRunner() {
   return { runs, runFiles };
 }
 
+/** Two looks: a file runs once it is the same at both. */
+async function look(autopilot: ReturnType<typeof createAutopilot>) {
+  await autopilot.poll();
+  await autopilot.poll();
+}
+
 function setup(pipelineOf: (id: string) => NamedPipeline | undefined = () => PIPELINE) {
   const store = memoryStore();
   const runner = upperRunner();
@@ -66,12 +72,12 @@ describe("autopilot", () => {
     const source = new FakeFolder("Inbox").add("before.txt", "old", 1);
     const output = new FakeFolder("Done");
     await autopilot.add({ pipelineId: "saved", source: source.asHandle(), output: output.asHandle() });
-    await autopilot.poll();
+    await look(autopilot);
     expect(runner.runs).toEqual([]);
 
     source.add("new.txt", "hello", 2);
     tick();
-    await autopilot.poll();
+    await look(autopilot);
     expect(runner.runs).toEqual([["new.txt"]]);
     expect(await output.text("new.txt")).toBe("HELLO");
     expect(autopilot.getState().rules[0]).toMatchObject({
@@ -83,8 +89,8 @@ describe("autopilot", () => {
     });
 
     source.add("new.txt", "hello again", 3);
-    await autopilot.poll();
-    await autopilot.poll();
+    await look(autopilot);
+    await look(autopilot);
     expect(runner.runs).toEqual([["new.txt"], ["new.txt"]]);
     expect(await output.text("new.txt")).toBe("HELLO");
     expect(await output.text("new-1.txt")).toBe("HELLO AGAIN");
@@ -122,9 +128,44 @@ describe("autopilot", () => {
     expect(runner.runs).toEqual([]);
 
     await reloaded.setPaused(rule.id, false);
-    await reloaded.poll();
+    await look(reloaded);
     expect(runner.runs).toEqual([["photo.txt"]]);
     expect((await store.list())[0]?.paused).toBe(false);
+  });
+
+  it("leaves a file alone while it is still being copied in", async () => {
+    const { autopilot, runner } = setup();
+    const source = new FakeFolder("Inbox");
+    await autopilot.add({ pipelineId: "saved", source: source.asHandle(), output: new FakeFolder("Out").asHandle() });
+    source.add("big.txt", "ha", 2);
+    await autopilot.poll();
+    source.add("big.txt", "half", 3);
+    await autopilot.poll();
+    expect(runner.runs).toEqual([]);
+    await autopilot.poll();
+    expect(runner.runs).toEqual([["big.txt"]]);
+  });
+
+  it("takes the files again after a run that failed as a whole", async () => {
+    const results: PassResult[] = [
+      { written: 0, failed: 0, refused: 0, error: "The engine did not load." },
+      { written: 1, failed: 0, refused: 0 },
+    ];
+    const runs: string[][] = [];
+    const autopilot = createAutopilot({
+      store: memoryStore(),
+      pipelineOf: () => PIPELINE,
+      runFiles: async (_ruleId, _pipeline, files) => {
+        runs.push(files.map((file) => file.relativePath));
+        return results.shift() as PassResult;
+      },
+    });
+    const source = new FakeFolder("Inbox");
+    await autopilot.add({ pipelineId: "saved", source: source.asHandle(), output: new FakeFolder("Out").asHandle() });
+    source.add("photo.txt", "x", 5);
+    await look(autopilot);
+    await look(autopilot);
+    expect(runs).toEqual([["photo.txt"], ["photo.txt"]]);
   });
 
   it("stops with a message when its pipeline was deleted", async () => {
