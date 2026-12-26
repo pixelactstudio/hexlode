@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/pixelactstudio/hexlode/compare/action-v1.0.0...action-v1.0.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **action:** install hexlode 0.1.1 by default ([#83](https://github.com/pixelactstudio/hexlode/issues/83)) ([33283ee](https://github.com/pixelactstudio/hexlode/commit/33283ee1b56170d90beba635ab312a847e8adb5d))
+
 ## 1.0.0 (2026-12-22)
 
 
