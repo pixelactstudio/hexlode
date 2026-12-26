@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in Hexlode does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. **Do not attach private photos.** If only a real photo shows the problem,
+        describe it instead: format, pixel size, file size and the device it came from.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen?
+      options:
+        - Tool page
+        - Studio
+        - SDK (@hexlode/sdk)
+        - "The hexlode command"
+        - GitHub Action
+        - Somewhere else
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Browser and version
+      description: >-
+        For the command, the SDK or the Action, give its version and your operating system.
+      placeholder: Firefox 142 on Android 16
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open /compress
+        2. Add a 12 MP JPEG
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened instead
+    validations:
+      required: true
+  - type: textarea
+    id: pipeline
+    attributes:
+      label: The .hexlode file
+      description: >-
+        If a pipeline is involved, paste the file's contents. It holds your settings, including any
+        watermark text and logo image, so remove what you do not want to publish.
+      render: json

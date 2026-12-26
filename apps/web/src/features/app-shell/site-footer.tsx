@@ -9,6 +9,7 @@ const LINKS = [
   { label: "Privacy", href: "/privacy" },
   { label: "Codec licences", href: "/licenses/jsquash.txt" },
   { label: "GitHub", href: REPOSITORY_URL },
+  { label: "Report a problem", href: `${REPOSITORY_URL}/issues/new/choose` },
 ];
 
 function FooterLink({ href, label }: { href: string; label: string }) {
