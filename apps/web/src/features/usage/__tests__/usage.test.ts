@@ -89,10 +89,10 @@ describe("analytics", () => {
       event: "$exception",
       properties: {
         $exception_list: [
-          { type: "Error", value: "Could not decode [file]", stacktrace: { frames } },
+          { type: "Error", value: "[file]", stacktrace: { frames } },
           { type: "TypeError", value: "Failed at https:/[path]" },
         ],
-        $exception_message: "Could not decode [file]",
+        $exception_message: "[file]",
         $current_url: "https://hexlode.app/studio",
       },
     });
@@ -268,6 +268,9 @@ describe("scrub", () => {
     expect(scrubText("photo-2.webp could not be made smaller than 12 KB.")).toBe(
       "[file] could not be made smaller than 12 KB.",
     );
+    // A name with spaces goes whole, and the words before it with it.
+    expect(scrubText("My CANARYSPACE holiday.jpg broke")).toBe("[file] broke");
+    expect(scrubText("Error: summer trip (2).png is too large")).toBe("Error: [file] is too large");
   });
 
   it("removes the part after the # from URLs and paths, and leaves other text alone", () => {
@@ -296,7 +299,7 @@ describe("scrub", () => {
         attributes: { "log.source": "console.warn", "arg.1": "/Users/ada/dog.webp", count: 2 },
       }),
     ).toEqual({
-      body: "Could not read [file] from https:/[path]",
+      body: "[file] from https:/[path]",
       level: "warn",
       attributes: { "log.source": "console.warn", "arg.1": "[path]", count: 2 },
     });
