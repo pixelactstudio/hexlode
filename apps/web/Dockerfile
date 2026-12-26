@@ -29,7 +29,9 @@ RUN pnpm exec turbo run build --filter=@hexlode/web \
 # The official image, run as its `nginx` user, which gets the cache folder and a pid file it can
 # write. The files it serves stay owned by root.
 FROM nginx:1.30.9-alpine-slim
-RUN sed -i -e '/^user /d' -e 's|^pid .*;|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf \
+# Alpine's security fixes come out faster than new nginx images.
+RUN apk upgrade --no-cache \
+    && sed -i -e '/^user /d' -e 's|^pid .*;|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf \
     && chown -R nginx:nginx /var/cache/nginx
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/web/.output/public /usr/share/nginx/html
