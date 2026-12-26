@@ -152,6 +152,10 @@ export function createRunController(options: {
   const stats = createRunStats({ outputNodeId: options.outputNodeId });
   const listeners = new Set<() => void>();
   let pipeline: Pipeline | undefined;
+  let pipelineArrived!: () => void;
+  const firstPipeline = new Promise<void>((resolve) => {
+    pipelineArrived = resolve;
+  });
   let controller: AbortController | undefined;
   let host: { pool: ReturnType<typeof createWorkerPoolHost>; settings: PoolSettings } | undefined;
   let preparation = 0;
@@ -242,6 +246,7 @@ export function createRunController(options: {
     async setPipeline(next: Pipeline) {
       const changed = !pipeline || !sameGraph(pipeline, next);
       pipeline = next;
+      pipelineArrived();
       if (!changed) return;
       dropResults();
       await prepare();
@@ -255,8 +260,9 @@ export function createRunController(options: {
       const fresh = inputs.filter((input) => !state.files.some((file) => sameFile(file, input)));
       if (fresh.length > 0) dropResults();
       set({ files: [...state.files, ...fresh] });
-      // Without a pipeline yet, as when images come along into the Studio, nothing is read.
-      if (!pipeline) return [];
+      // Without a pipeline yet, as when images come along or are dropped as the Studio opens,
+      // nothing can be read until there is one.
+      if (!pipeline && !carried) await firstPipeline;
       await prepare();
       if (carried) return [];
       // These files only: the state also holds the ones added before.

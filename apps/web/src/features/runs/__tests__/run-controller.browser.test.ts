@@ -100,6 +100,15 @@ describe("run controller", () => {
     expect((await adding).map(({ name }) => name)).toEqual(["notes.txt"]);
   });
 
+  it("returns the files it refuses, also when they come before the pipeline", async () => {
+    const runs = create();
+    const notes = { file: new File(["no image"], "notes.txt"), relativePath: "notes.txt" };
+    const adding = runs.addFiles([await photo(), notes]);
+    await runs.setPipeline(chain(["convert", { format: "png" }]));
+    expect((await adding).map(({ name }) => name)).toEqual(["notes.txt"]);
+    expect(runs.getState().sources).toHaveLength(1);
+  });
+
   it("keeps cleared files cleared when they were still being read", async () => {
     const runs = create();
     await runs.setPipeline(chain(["convert", { format: "png" }]));
