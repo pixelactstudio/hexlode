@@ -1,0 +1,59 @@
+/**
+ * No indexable page or tool page is wider than a narrow phone, empty or with an image added.
+ * Run `pnpm build` first.
+ */
+import { join } from "node:path";
+import type { Page } from "playwright";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+
+import { pipelineLinkUrl } from "@hexlode/format";
+
+import { SEO_PAGES } from "#/features/seo/constants";
+import { quickToolPipeline } from "#/features/quick-tools/tools";
+import { FIXTURES, type ProductionApp, startProductionApp } from "#/lib/__tests__/production-app";
+
+const PHONE = { width: 360, height: 780 };
+
+let app: ProductionApp;
+
+beforeAll(async () => {
+  app = await startProductionApp(async () => {}, { installServiceWorker: false });
+});
+
+afterAll(() => app?.close());
+
+/** How many pixels the page scrolls sideways. */
+function overflow(page: Page) {
+  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+}
+
+/** A shared tool that shows a quick tool's settings. */
+async function sharedToolPath() {
+  const pipeline = quickToolPipeline("resize", { mode: "box", width: 800, height: 600 });
+  const link = new URL(await pipelineLinkUrl("https://example.test", { name: "Phone", pipeline, tool: undefined }));
+  return `${link.pathname}${link.hash}`;
+}
+
+async function expectToFit(path: string) {
+  const page = await app.open(path);
+  await page.setViewportSize(PHONE);
+  await page.getByRole("heading").first().waitFor();
+  expect(await overflow(page), "empty").toBe(0);
+  const input = page.locator("input[type=file][multiple][accept]").first();
+  if ((await input.count()) > 0) {
+    await input.setInputFiles(join(FIXTURES, "photo.jpg"));
+    await page.getByRole("region", { name: "Images" }).waitFor();
+    expect(await overflow(page), "with an image").toBe(0);
+  }
+  await page.close();
+}
+
+describe("on a narrow phone", () => {
+  it.each(Object.values(SEO_PAGES).map(({ path }) => path))("is no wider than the screen: %s", async (path) => {
+    await expectToFit(path);
+  });
+
+  it("is no wider than the screen on a shared tool", async () => {
+    await expectToFit(await sharedToolPath());
+  });
+});

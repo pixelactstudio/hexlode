@@ -226,7 +226,7 @@ function CompressPanel({ value, onChange, isDisabled }: PanelProps<CompressToolS
             />
           ),
           target: (
-            <Grid columns={2} gap={3}>
+            <Grid columns={{ minWidth: 120, max: 2 }} gap={3}>
               <RangedNumber
                 label="Largest size"
                 units="KB"
@@ -309,7 +309,7 @@ function ResizePanel({ value, onChange, isDisabled }: PanelProps<ResizeToolSetti
           height: number("height", "Height", "px"),
           percent: number("percent", "Scale", "%"),
           box: (
-            <Grid columns={2} gap={3}>
+            <Grid columns={{ minWidth: 120, max: 2 }} gap={3}>
               {number("width", "Width", "px")}
               {number("height", "Height", "px")}
             </Grid>
