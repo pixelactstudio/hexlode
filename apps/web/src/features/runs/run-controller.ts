@@ -152,6 +152,10 @@ export function createRunController(options: {
   const stats = createRunStats({ outputNodeId: options.outputNodeId });
   const listeners = new Set<() => void>();
   let pipeline: Pipeline | undefined;
+  let pipelineArrived!: () => void;
+  const firstPipeline = new Promise<void>((resolve) => {
+    pipelineArrived = resolve;
+  });
   let controller: AbortController | undefined;
   let host: { pool: ReturnType<typeof createWorkerPoolHost>; settings: PoolSettings } | undefined;
   let preparation = 0;
@@ -242,28 +246,37 @@ export function createRunController(options: {
     async setPipeline(next: Pipeline) {
       const changed = !pipeline || !sameGraph(pipeline, next);
       pipeline = next;
+      pipelineArrived();
       if (!changed) return;
       dropResults();
       await prepare();
     },
-    /** `carried` images came from the page before, where adding them was already counted. */
-    async addFiles(inputs: InputFile[], { carried = false }: { carried?: boolean } = {}) {
+    /**
+     * Adds files and returns those among them that are refused. The state lists them too, but not
+     * yet when a pipeline change overtakes this call. `carried` images came from the page before,
+     * where adding them was already counted.
+     */
+    async addFiles(inputs: InputFile[], { carried = false }: { carried?: boolean } = {}): Promise<RefusedFile[]> {
       const fresh = inputs.filter((input) => !state.files.some((file) => sameFile(file, input)));
       if (fresh.length > 0) dropResults();
       set({ files: [...state.files, ...fresh] });
-      // Without a pipeline yet, as when images come along into the Studio, nothing is read.
-      if (!pipeline) return;
+      // Without a pipeline yet, as when images come along or are dropped as the Studio opens,
+      // nothing can be read until there is one.
+      if (!pipeline && !carried) await firstPipeline;
       await prepare();
-      if (carried || fresh.length === 0) return;
+      if (carried) return [];
       // These files only: the state also holds the ones added before.
       const added = await readSources(fresh, state.accepts).catch(() => undefined);
-      if (!added) return;
-      track("files_added", {
-        surface,
-        accepted: added.sources.length,
-        refused: added.refused.length,
-        refusalCodes: [...new Set(added.refused.map((file) => file.code))],
-      });
+      if (added && fresh.length > 0) {
+        track("files_added", {
+          surface,
+          accepted: added.sources.length,
+          refused: added.refused.length,
+          refusalCodes: [...new Set(added.refused.map((file) => file.code))],
+        });
+      }
+      const given = await readSources(inputs, state.accepts).catch(() => undefined);
+      return given?.refused ?? [];
     },
     async removeFile(relativePath: string) {
       if (state.files.some((file) => file.relativePath === relativePath)) dropResults();
@@ -402,7 +415,7 @@ export function createRunController(options: {
       durationMs: Math.round(result.ms),
       inputBytes: sources.reduce((sum, source) => sum + (source.meta.size ?? 0), 0),
       outputBytes: result.deliveries.reduce((sum, delivery) => sum + delivery.bytes, 0),
-      failureCodes: result.error ? ["run_error"] : [],
+      failureCodes: [...snapshot.failureCodes, ...(result.error ? ["run_error"] : [])],
       warningCodes: snapshot.warningCodes,
     });
     return result;

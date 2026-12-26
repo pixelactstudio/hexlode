@@ -43,6 +43,7 @@ import {
   makesSeveral,
   pageOf,
   resultOutputs,
+  renamedNote,
 } from "#/features/studio/results-view";
 import { createThumbnailQueue, type ThumbnailQueue } from "#/features/studio/thumbnail-queue";
 import type { Size } from "#/features/studio/viewer-math";
@@ -454,7 +455,7 @@ export function ResultsDrawer({
               onClick={() => downloadDelivery(delivery, "studio")}
             />
           ) : delivery && delivery.files.length > 0 ? (
-            <Text type="supporting">Saved to the folder</Text>
+            <Text type="supporting">{["Saved to the folder", renamedNote(delivery)].filter(Boolean).join(". ")}</Text>
           ) : null}
         </HStack>
       </HStack>

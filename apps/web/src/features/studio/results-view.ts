@@ -10,6 +10,7 @@ import type { Pipeline } from "@hexlode/format";
 import type { OutputResult } from "#/features/runs/run-results";
 import type { RunSnapshot } from "#/features/runs/run-stats";
 import type { Size } from "#/features/studio/viewer-math";
+import { formatCount } from "#/lib/format";
 
 export interface ResultOutput {
   id: string;
@@ -125,4 +126,12 @@ export function groupBySource(results: OutputResult[]) {
     else groups.push({ key, results: [result] });
   }
   return groups;
+}
+
+/** What to add about files saved into a folder under a numbered name, or nothing. */
+export function renamedNote({ renamed }: Delivery) {
+  if (!renamed) return "";
+  return renamed === 1
+    ? "1 file got a number because its name was taken."
+    : `${formatCount(renamed)} files got a number because their names were taken.`;
 }

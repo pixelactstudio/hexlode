@@ -566,3 +566,58 @@ fn run_fails_a_damaged_avif_and_delivers_the_other_images() {
         .code(1);
     assert_eq!(tree(&out), ["photo.webp"]);
 }
+
+#[test]
+fn run_turns_a_rotated_jpeg_upright_and_gives_a_cmyk_jpeg_its_colours() {
+    let folder = TempDir::new().unwrap();
+    let pipeline = write_pipeline(
+        folder.path(),
+        &json!([
+            node("files", "files", json!({})),
+            node("rotate", "rotate", json!({ "auto": true })),
+            node("convert", "convert", json!({ "format": "png" })),
+            node("output", "output", json!({})),
+        ]),
+        &json!([
+            link("a", "files", "rotate"),
+            link("b", "rotate", "convert"),
+            link("c", "convert", "output")
+        ]),
+    );
+    let out = folder.path().join("out");
+    hexlode()
+        .arg("run")
+        .arg(&pipeline)
+        .arg(fixture("oriented.jpg"))
+        .arg(fixture("cmyk.jpg"))
+        .arg("-o")
+        .arg(&out)
+        .assert()
+        .code(0);
+
+    let near = |file: &InspectedFile, x: u32, y: u32, expected: [u8; 3], tolerance: u8| {
+        let pixel = file.pixels.pixel(x, y).unwrap();
+        assert!(
+            pixel
+                .iter()
+                .zip(expected)
+                .all(|(actual, expected)| actual.abs_diff(expected) <= tolerance),
+            "({x}, {y}) is {pixel:?}, not {expected:?}"
+        );
+    };
+    // Stored 48 × 32 with orientation 6, so upright it is tall, red above blue.
+    let turned = inspect(&out.join("oriented.png"));
+    assert_eq!(
+        (turned.width, turned.height, turned.orientation),
+        (32, 48, 1)
+    );
+    near(&turned, 16, 12, [255, 0, 0], 48);
+    near(&turned, 16, 36, [0, 0, 255], 48);
+
+    let cmyk = inspect(&out.join("cmyk.png"));
+    assert_eq!((cmyk.width, cmyk.height), (60, 44));
+    near(&cmyk, 12, 10, [0, 255, 255], 6);
+    near(&cmyk, 48, 10, [255, 0, 255], 6);
+    near(&cmyk, 12, 34, [255, 255, 0], 6);
+    near(&cmyk, 48, 34, [0, 0, 128], 6);
+}

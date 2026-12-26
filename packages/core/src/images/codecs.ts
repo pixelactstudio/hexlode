@@ -4,11 +4,12 @@
 import type { MozJPEGModule } from "@jsquash/jpeg/codec/dec/mozjpeg_dec.js";
 import type { ImageFormat } from "../engine/types.ts";
 import { jpegIsComplete } from "../file-items/pdf.ts";
+import { CodecLoadError, loading } from "./codec-load.ts";
 import { canvas, drawOver } from "./compose.ts";
 import { assertEncodable } from "./encode-limits.ts";
 import { concatBytes } from "./metadata/bytes.ts";
 import { firstWebpFrame } from "./metadata/webp.ts";
-import type { Codecs, EncodeOptions, Pixels } from "./types.ts";
+import type { Codecs, EncodeOptions, Pixels, PngOptions, ResizeMethod } from "./types.ts";
 
 function toImageData(pixels: Pixels): ImageData {
   if (typeof ImageData !== "undefined" && pixels instanceof ImageData) return pixels;
@@ -37,9 +38,9 @@ export class DecodeError extends Error {
 
 async function decode(format: ImageFormat, data: Uint8Array): Promise<Pixels> {
   try {
-    return await decodeWith(format, data);
+    return await loading(decodeWith(format, data));
   } catch (reason) {
-    throw reason instanceof DecodeError ? reason : new DecodeError();
+    throw reason instanceof DecodeError || reason instanceof CodecLoadError ? reason : new DecodeError();
   }
 }
 
@@ -67,7 +68,10 @@ function jpegModule() {
 }
 
 async function decodeJpeg(data: Uint8Array) {
-  const { module, warnings } = await jpegModule();
+  // Nothing has run yet, so whatever fails here is the codec failing to load.
+  const { module, warnings } = await jpegModule().catch((reason: unknown) => {
+    throw new CodecLoadError(reason);
+  });
   const complete = jpegIsComplete(data);
   // With an end marker added, libjpeg reports that the data ran out only when pixels are missing,
   // so a file that lacks just the marker still opens.
@@ -116,7 +120,7 @@ async function decodeWith(format: ImageFormat, data: Uint8Array): Promise<Pixels
   return fromImageData(image);
 }
 
-async function encode(settings: EncodeOptions, pixels: Pixels): Promise<Uint8Array> {
+async function encodeWith(settings: EncodeOptions, pixels: Pixels): Promise<Uint8Array> {
   assertEncodable(settings.format, pixels.width * pixels.height);
   const image = toImageData(pixels);
   switch (settings.format) {
@@ -177,20 +181,24 @@ async function encode(settings: EncodeOptions, pixels: Pixels): Promise<Uint8Arr
   }
 }
 
+async function resizeWith(pixels: Pixels, width: number, height: number, method: ResizeMethod): Promise<Pixels> {
+  const resize = (await import("@jsquash/resize")).default;
+  return fromImageData(await resize(toImageData(pixels), { width, height, method, fitMethod: "stretch" }));
+}
+
+async function optimiseWith(data: Uint8Array, options: PngOptions): Promise<Uint8Array> {
+  const optimise = (await import("@jsquash/oxipng/optimise")).default;
+  return bytes(
+    await optimise(buffer(data), {
+      level: options.optimisationLevel,
+      interlace: options.interlace,
+    }),
+  );
+}
+
 export const jsquashCodecs: Codecs = {
   decode,
-  encode,
-  async resize(pixels, width, height, method) {
-    const resize = (await import("@jsquash/resize")).default;
-    return fromImageData(await resize(toImageData(pixels), { width, height, method, fitMethod: "stretch" }));
-  },
-  async optimisePng(data, options) {
-    const optimise = (await import("@jsquash/oxipng/optimise")).default;
-    return bytes(
-      await optimise(buffer(data), {
-        level: options.optimisationLevel,
-        interlace: options.interlace,
-      }),
-    );
-  },
+  encode: (settings, pixels) => loading(encodeWith(settings, pixels)),
+  resize: (pixels, width, height, method) => loading(resizeWith(pixels, width, height, method)),
+  optimisePng: (data, options) => loading(optimiseWith(data, options)),
 };

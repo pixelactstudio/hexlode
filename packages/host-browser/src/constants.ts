@@ -10,6 +10,9 @@ export const DEFAULT_DEVICE_MEMORY_GB = 8;
 /** A smaller image encodes in less time than it is worth sending to another worker. */
 export const MIN_LENT_PIXELS = 100_000;
 
+/** Names tried when an output's name is taken in a folder: `photo.webp`, then `photo-1.webp` up to this. */
+export const MAX_NAME_COUNTER = 9999;
+
 /** Raw results up to this size are always stored in the step cache. */
 export const SMALL_RESULT_BYTES = 1024 ** 2;
 /**

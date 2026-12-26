@@ -67,6 +67,15 @@ describe("a tool page with an image", () => {
     await strip.close();
   });
 
+  it("keeps the keyboard on the next step, from the images to the run to the download", async () => {
+    const page = await openWithPhoto("/convert");
+    const focused = () => page.evaluate(() => document.activeElement?.textContent);
+    await expect.poll(focused).toBe("Convert 1 image");
+    await page.keyboard.press("Enter");
+    await expect.poll(focused, { timeout: 30_000 }).toBe("Download");
+    await page.close();
+  });
+
   it("says when a run could not do what was asked", async () => {
     const page = await openWithPhoto("/compress", "photo-dawn.webp");
     await page.getByRole("radio", { name: "File size" }).click();

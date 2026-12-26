@@ -57,6 +57,8 @@ export interface RunSnapshot {
   records: Record<string, (NodeRecord & { source?: number })[]>;
   deliveries: Record<string, Delivery>;
   warningCodes: string[];
+  /** Each different kind of failed item, for counting failures. */
+  failureCodes: string[];
   /** Each different warning once, for the tool pages. */
   warningMessages: string[];
   failureMessages: string[];
@@ -85,6 +87,7 @@ function emptySnapshot(): RunSnapshot {
     records: {},
     deliveries: {},
     warningCodes: [],
+    failureCodes: [],
     warningMessages: [],
     failureMessages: [],
   };
@@ -224,6 +227,10 @@ export function createRunStats(
         stats[event.status] += 1;
         stats.bytesIn += event.bytesIn ?? 0;
         stats.bytesOut += event.bytesOut ?? 0;
+        if (event.code && !state.failureCodes.includes(event.code)) {
+          state.failureCodes.push(event.code);
+          changed.lists = true;
+        }
         if (event.source === undefined) break;
         if (event.status === "failed") {
           const row = source(event.source);
@@ -350,8 +357,8 @@ export function createRunStats(
      */
     snapshot(): RunSnapshot {
       if (!dirty) return published;
-      const { nodes, connections, sources, records, deliveries, warningCodes, warningMessages, failureMessages } =
-        state;
+      const { nodes, connections, sources, records, deliveries, warningMessages, failureMessages } = state;
+      const { warningCodes, failureCodes } = state;
       if (replaced) {
         published = {
           ...state,
@@ -363,6 +370,7 @@ export function createRunStats(
           records: Object.fromEntries(Object.entries(records).map(([id, list]) => [id, [...list]])),
           deliveries: { ...deliveries },
           warningCodes: [...warningCodes],
+          failureCodes: [...failureCodes],
           warningMessages: [...warningMessages],
           failureMessages: [...failureMessages],
         };
@@ -375,6 +383,7 @@ export function createRunStats(
           records: patch(published.records, records, changed.records, (list) => [...list]),
           deliveries: changed.deliveries ? { ...deliveries } : published.deliveries,
           warningCodes: changed.lists ? [...warningCodes] : published.warningCodes,
+          failureCodes: changed.lists ? [...failureCodes] : published.failureCodes,
           warningMessages: changed.lists ? [...warningMessages] : published.warningMessages,
           failureMessages: changed.lists ? [...failureMessages] : published.failureMessages,
         };

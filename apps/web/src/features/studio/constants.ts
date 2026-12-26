@@ -95,3 +95,6 @@ export const FLOW_QUIET_MS = 1200;
 export const FLOW_TICK_MS = 250;
 /** How often ages shown in the Studio, such as a recovered draft's, are brought up to date. */
 export const CLOCK_TICK_MS = 15_000;
+
+/** Refused files a drop on the canvas names before it counts the rest. */
+export const REFUSED_NAMED = 3;

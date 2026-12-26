@@ -1,6 +1,7 @@
 /** Image items and pixel work. The codecs are at `@hexlode/core/codecs`, loaded only where needed. */
 export * from "./blur.ts";
 export * from "./blurhash.ts";
+export * from "./codec-load.ts";
 export * from "./colour.ts";
 export * from "./compose.ts";
 export * from "./fingerprint.ts";

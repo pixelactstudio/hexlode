@@ -10,6 +10,7 @@
 import type createLibheif from "libheif-js/libheif-wasm/libheif.js";
 import wasmUrl from "libheif-js/libheif-wasm/libheif.wasm?url";
 
+import { CodecLoadError } from "./codec-load.ts";
 import type { Pixels } from "./types.ts";
 
 type Libheif = ReturnType<typeof createLibheif>;
@@ -96,7 +97,9 @@ function unpremultiply(data: Uint8ClampedArray) {
 
 /** Decodes the primary image of a HEIC or HEIF file to upright RGBA pixels. */
 export async function decodeHeic(bytes: Uint8Array): Promise<Pixels> {
-  const heif = await load();
+  const heif = await load().catch((reason: unknown) => {
+    throw new CodecLoadError(reason);
+  });
   const context = heif.heif_context_alloc();
   try {
     const read = heif.heif_context_read_from_memory(context, bytes);

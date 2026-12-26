@@ -165,6 +165,8 @@ export type RunEvent =
       bytesOut?: number;
       ms: number;
       error?: string;
+      /** The kind of failure, without anything of its message. Set with `error`. */
+      code?: string;
       /** Set when `error` is a bug or a broken environment rather than an expected failure. */
       fault?: Fault;
       /** The node ran again to rebuild a result deleted from the step cache. */
@@ -196,6 +198,8 @@ export interface Delivery {
   nodeId: string;
   files: DeliveryFile[];
   bytes: number;
+  /** Files written into a folder under a numbered name, because theirs was taken. */
+  renamed?: number;
   /** The ZIP, backed by storage. Absent when the output store only lists files. */
   archive?: Blob;
 }

@@ -21,6 +21,7 @@ import { createFlowPlan, createMemoryStepCache, faultOf, type FlowDeps } from "@
 import type { Pipeline } from "@hexlode/format";
 import { fileBytes, fileKind } from "@hexlode/core/file-items";
 import {
+  codecLoadFailed,
   asImage,
   displaySize,
   type ImageItem,
@@ -45,7 +46,7 @@ import { browserCodecs, fromOwnerPage, offscreenTextRenderer } from "@hexlode/ho
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 // oxlint-disable-next-line unicorn/require-post-message-target-origin -- A worker posts to its page, which takes no target origin.
-const post = (message: PreviewResponse) => scope.postMessage(message);
+const post = (message: PreviewResponse) => scope.postMessage({ ...message, stale: codecLoadFailed() });
 
 type SampleRequest = Extract<PreviewRequest, { type: "sample" }>;
 type ViewRequest = Extract<PreviewRequest, { type: "view" }>;

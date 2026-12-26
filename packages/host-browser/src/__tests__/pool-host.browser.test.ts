@@ -193,6 +193,31 @@ async function runBranchy(size: number, create: () => Worker) {
   return { status, files: deliveries[0].files, entries, failed };
 }
 
+/** The first worker's codecs cannot load; the ones started after it can. */
+function unloadableThenWorking() {
+  let started = 0;
+  return () => {
+    started += 1;
+    if (started > 1) return createWorker();
+    return new Worker(new URL("./unloadable-codecs-engine.worker.ts", import.meta.url), { type: "module" });
+  };
+}
+
+describe("a codec that fails to load", () => {
+  it("is not called a damaged file, and is loaded again for the next image", async () => {
+    const host = createWorkerPoolHost({ size: 1, createWorker: unloadableThenWorking(), index: null });
+
+    const { result, events } = await run(chain(["convert", { format: "png" }]), host, ["photo.jpg", "plain.jpg"]);
+
+    const failed = events.flatMap((event) => (event.type === "node-item" && event.status === "failed" ? [event] : []));
+    expect(failed.map((event) => [event.source, event.error, event.fault?.name])).toEqual([
+      [0, "The image converter could not be loaded. Check your connection and try again.", "CodecLoadError"],
+    ]);
+    expect(result.deliveries[0]?.files.map((file) => file.name)).toEqual(["plain.png"]);
+    host.dispose();
+  });
+});
+
 describe("worker pool", () => {
   beforeEach(async () => {
     const root = await appDirectory();

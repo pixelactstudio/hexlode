@@ -48,3 +48,33 @@ describe("previews of files the browser cannot show", () => {
     thumbnailer.dispose();
   });
 });
+
+/** Answers every file with a failure to load a codec. */
+class StaleWorker extends EventTarget {
+  terminated = false;
+
+  postMessage({ id }: { id: number }) {
+    queueMicrotask(() =>
+      this.dispatchEvent(new MessageEvent("message", { data: { id, error: "Not loaded.", stale: true } })),
+    );
+  }
+
+  terminate() {
+    this.terminated = true;
+  }
+}
+
+describe("a thumbnail worker that could not load a codec", () => {
+  it("is replaced for the next file", async () => {
+    const workers: StaleWorker[] = [];
+    const thumbnailer = createThumbnailer(() => {
+      const worker = new StaleWorker();
+      workers.push(worker);
+      return worker as unknown as Worker;
+    });
+    await expect(thumbnailer.render(new Blob(["x"]), "a.heic")).rejects.toThrow("Not loaded.");
+    await expect(thumbnailer.render(new Blob(["x"]), "b.heic")).rejects.toThrow("Not loaded.");
+    expect(workers.map((worker) => worker.terminated)).toEqual([true, true]);
+    thumbnailer.dispose();
+  });
+});

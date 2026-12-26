@@ -7,7 +7,14 @@ import { Text } from "@astryxdesign/core/Text";
 import { FolderOpen, ImagePlus } from "lucide-react";
 import { type RefObject, useEffect, useRef } from "react";
 
-import { canPickFolder, filesFromInput, type LocalInputFile, pickFolderFiles } from "#/features/image-input/folder";
+import {
+  canPickFolder,
+  droppedFiles,
+  filesFromInput,
+  type LocalInputFile,
+  pickFolderFiles,
+  takeEarlyFolderDrop,
+} from "#/features/image-input/folder";
 
 const AREA = {
   md: "block",
@@ -72,10 +79,22 @@ export function FileDrop({
   useEffect(() => {
     const input = imageInput.current;
     if (input?.files?.length) input.dispatchEvent(new Event("change", { bubbles: true }));
-  }, []);
+    void takeEarlyFolderDrop()?.then(onFiles);
+  }, [onFiles]);
   return (
     <span className={`flex flex-col gap-2 ${size === "fill" ? "min-h-0 flex-1" : ""}`}>
-      <span className={AREA[size]}>
+      <span
+        className={AREA[size]}
+        // The drop area would take only the files of a folder's name and show one refusal.
+        onDropCapture={(event) => {
+          if (!event.dataTransfer.types.includes("Files")) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (!isDisabled) void droppedFiles(event.dataTransfer).then(onFiles);
+          // The area stays highlighted until it hears the drag leave, and it never hears this drop.
+          event.target.dispatchEvent(new DragEvent("dragleave", { bubbles: true }));
+        }}
+      >
         <FileInput
           ref={imageInput}
           label="Images"
