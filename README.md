@@ -147,22 +147,24 @@ styling and Content Security Policy.
 
 ## Self-hosting
 
-Hexlode is one Docker image for x86 and ARM, with no database:
+The website is static files. Hexlode publishes them behind nginx in one Docker image for x86 and
+ARM, with no database:
 
 ```bash
 docker run -p 3000:3000 ghcr.io/pixelactstudio/hexlode:latest
 ```
 
 Put a reverse proxy with HTTPS in front: browsers allow the file storage Hexlode processes images in
-only on secure pages. To build the image from the repository instead, copy `.env.example` to `.env`
-and run `docker compose up -d --build`. [DEPLOY.md](./DEPLOY.md) covers every setting.
+only on secure pages. Settings are fixed when the site is built, so to change one, copy
+`.env.example` to `.env` and run `docker compose up -d --build`. [DEPLOY.md](./DEPLOY.md) covers
+them.
 
 ## Privacy
 
 The hosted site uses cookieless PostHog analytics and error reports. Hexlode's own events hold
 counts, timings, node types, settings and error codes, not images or file names. The
-[privacy page](https://hexlode.damnlabs.com/privacy) lists them all. A self-hosted copy without a
-PostHog key sends no analytics.
+[privacy page](https://hexlode.damnlabs.com/privacy) lists them all. The published Docker image
+has no PostHog key, so it sends nothing.
 
 ## Repository
 
