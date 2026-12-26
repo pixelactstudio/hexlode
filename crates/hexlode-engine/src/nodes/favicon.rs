@@ -14,7 +14,8 @@ use crate::codec;
 use crate::compose::{CLEAR, Rgba, canvas, draw_over, rgba_of};
 use crate::error::{NodeError, codes};
 use crate::file_item::{
-    encoded_image, escape_attribute, file_item, folder_of, json_item, stem_of, text_item, url_of_path,
+    encoded_image, escape_attribute, file_item, folder_of, json_item, stem_of, text_item,
+    url_of_path,
 };
 use crate::ico::{IcoImage, pack_ico};
 use crate::image::{image_of, pixels_of};

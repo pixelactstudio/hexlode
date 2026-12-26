@@ -1,12 +1,6 @@
 import { responsiveSetEntry, type ResponsiveSettings } from "@hexlode/format";
 import type { ImageFormat } from "../../engine/types.ts";
-import {
-  escapeAttribute,
-  nameWithEnding,
-  textItem,
-  urlOfName,
-  urlOfPath,
-} from "../../file-items/file-item.ts";
+import { escapeAttribute, nameWithEnding, textItem, urlOfName, urlOfPath } from "../../file-items/file-item.ts";
 import {
   asImage,
   codecsOf,
