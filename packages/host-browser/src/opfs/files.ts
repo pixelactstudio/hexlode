@@ -34,13 +34,13 @@ function inWorker() {
 
 let inMemory: FileSystemDirectoryHandle | undefined;
 
-/** Where run files and the step cache go: OPFS, or memory when the browser blocks storage. */
+/** Where run files and the step cache go: OPFS, or memory when the browser refuses it. */
 export async function appDirectory() {
   try {
     const root = await navigator.storage.getDirectory();
     return await root.getDirectoryHandle(APP_DIRECTORY, { create: true });
-  } catch (reason) {
-    if (!(reason instanceof DOMException && reason.name === "SecurityError")) throw reason;
+  } catch {
+    // Blocked cookies and private windows refuse with errors that differ between browsers.
     inMemory ??= memoryDirectory();
     return inMemory;
   }

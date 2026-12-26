@@ -480,7 +480,6 @@ export const NODE_TYPES_WITH_SETTINGS = new Set([
   ...Object.keys(LATER_EDITORS),
 ]);
 
-/** The settings form for a node, or null when it has none. */
 /** Pasted text cut to what each setting holds: the node refuses longer text, and the field would keep its old value. */
 function clippedText(type: string, settings: Settings, changes: Settings): Settings {
   const node = { id: type, type, settings, position: { x: 0, y: 0 } };
@@ -492,6 +491,7 @@ function clippedText(type: string, settings: Settings, changes: Settings): Setti
   );
 }
 
+/** The settings form for a node, or null when it has none. */
 export function NodeSettings({
   definition,
   settings,
