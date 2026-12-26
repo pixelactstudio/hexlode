@@ -56,7 +56,14 @@ import { ResultsDrawer } from "#/features/studio/results-drawer";
 import { RunWatchContext } from "#/features/studio/run-watch-context";
 import { SampleStrip } from "#/features/studio/sample-strip-view";
 import { type AddNodeRequest, StudioCanvas } from "#/features/studio/studio-canvas";
-import { OpenDialog, SaveConflictDialog, SaveDialog, SettingsDialog, StudioHelp, TemplatePicker } from "#/features/studio/studio-dialogs";
+import {
+  OpenDialog,
+  SaveConflictDialog,
+  SaveDialog,
+  SettingsDialog,
+  StudioHelp,
+  TemplatePicker,
+} from "#/features/studio/studio-dialogs";
 import { ToolDialog } from "#/features/studio/tool-dialog";
 import { embedProblem } from "#/features/studio/embed-snippet";
 import { EmbedDialog } from "#/features/studio/embed-dialog";

@@ -74,7 +74,8 @@ function canvasOf(all: Chunk[], image: Chunk[]) {
 }
 
 /** A 24-bit little-endian number. A missing byte reads as 0. */
-const u24 = (data: Uint8Array, at: number) => (data[at] ?? 0) | ((data[at + 1] ?? 0) << 8) | ((data[at + 2] ?? 0) << 16);
+const u24 = (data: Uint8Array, at: number) =>
+  (data[at] ?? 0) | ((data[at + 1] ?? 0) << 8) | ((data[at + 2] ?? 0) << 16);
 
 /**
  * The first frame of an animated WebP as a still file, with its place on the canvas, or undefined
