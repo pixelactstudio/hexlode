@@ -2972,3 +2972,8 @@ checksum = "27bc9d5b815bc103f142aa054f561d9187d191692ec7c2d1e2b4737f8dbd7296"
 dependencies = [
  "zune-core",
 ]
+
+[[patch.unused]]
+name = "rav1d"
+version = "1.1.1"
+source = "git+https://github.com/memorysafety/rav1d?rev=570ea3be127c0ab01793c4da04ec409e56333ba6#570ea3be127c0ab01793c4da04ec409e56333ba6"

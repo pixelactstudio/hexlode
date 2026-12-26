@@ -547,7 +547,8 @@ fn run_fails_a_damaged_avif_and_delivers_the_other_images() {
     let pipeline = convert_pipeline(folder.path());
     // One bit of the frame data: the decoder used to abort the whole run on it.
     let mut bytes = fs::read(
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../hexlode-codecs/tests/fixtures/tiny.avif"),
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../hexlode-codecs/tests/fixtures/tiny.avif"),
     )
     .unwrap();
     bytes[280] ^= 0x01;
