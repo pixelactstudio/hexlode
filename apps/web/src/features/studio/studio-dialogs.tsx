@@ -1,3 +1,4 @@
+import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
@@ -25,6 +26,7 @@ import { readSettings, writeSettings } from "#/features/settings/settings";
 import { PipelineSteps } from "#/features/studio/pipeline-steps";
 import { useNow } from "#/features/studio/use-now";
 import { track } from "#/features/usage/usage";
+import { localStore } from "#/lib/browser-storage";
 import { formatAge, formatBytes } from "#/lib/format";
 
 /** How long ago a recovered draft was changed, kept up to date while it is shown. */
@@ -291,6 +293,13 @@ export function SettingsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
     <Dialog isOpen={isOpen} onOpenChange={onOpenChange} width={480}>
       <DialogHeader title="Settings" onOpenChange={onOpenChange} />
       <VStack gap={4} padding={4}>
+        {isOpen && !localStore() ? (
+          <Banner
+            status="warning"
+            title="This browser blocks storage"
+            description="Settings and pipelines cannot be saved, and there is no step cache."
+          />
+        ) : null}
         <Heading level={3}>Step cache</Heading>
         <Text type="supporting">
           The Studio keeps each node's last results so that changing one node runs only that node and the nodes after

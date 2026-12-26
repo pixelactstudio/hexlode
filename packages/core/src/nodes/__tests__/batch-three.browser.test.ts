@@ -272,6 +272,14 @@ describe("Responsive set", () => {
     );
   });
 
+  it("names the files in the snippet as they are delivered", async () => {
+    const { files, result } = await run(chain(["responsive-set", { widths: [16], format: "png", path: "/a#b?/" }]), [
+      { name: 'my "photo" 50%.png', bytes: await fixtureBytes("photo.png") },
+    ]);
+    expect(result.deliveries[0]?.files.map(({ name }) => name)).toContain("my -photo- 50--16w.png");
+    expect(text(files().at(-1)?.bytes as Uint8Array)).toContain('src="/a%23b%3F/my%20-photo-%2050--16w.png"');
+  });
+
   it("encodes paths that would break the snippet, and keeps what is already encoded", async () => {
     const { files } = await run(chain(["favicon", { path: 'https://[::1]/a b/%20/"x"/' }]), ["photo.png"]);
     const html = text(files().at(-1)?.bytes as Uint8Array);

@@ -111,6 +111,9 @@ export function RunSection({
   return (
     <VStack gap={3}>
       {state.error ? <Banner status="error" title="The run stopped" description={state.error} /> : null}
+      {stats.warningMessages.map((warning) => (
+        <Banner key={warning} status="warning" title={warning} />
+      ))}
       {running ? (
         <ProgressBar label="Progress" isLabelHidden value={stats.finishedItems} max={Math.max(1, count)} />
       ) : null}

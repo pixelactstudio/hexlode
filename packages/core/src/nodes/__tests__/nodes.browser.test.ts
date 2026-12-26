@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
+import { createMemoryStepCache } from "../../engine/memory-step-cache.ts";
 import { jsquashCodecs } from "../../images/codecs.ts";
-import type { Codecs } from "../../images/types.ts";
+import type { Codecs, EncodeOptions } from "../../images/types.ts";
 import { COMPRESS_SEARCH_STEPS } from "../constants.ts";
 import {
   ALL_FORMAT_FIXTURES,
@@ -23,6 +24,8 @@ function jpegScan(bytes: Uint8Array) {
   }
   throw new Error("No scan");
 }
+
+const PLAIN_PNG: EncodeOptions = { format: "png", options: { optimisationLevel: 0, interlace: false } };
 
 describe("Files and Output", () => {
   it("delivers images unchanged when nothing encodes them", async () => {
@@ -272,6 +275,16 @@ describe("Compress to size", () => {
     ]);
     expect((await decodeFile(files()[0].bytes)).format).toBe("webp");
     expect(warnings().map(({ code }) => code)).toEqual(["target_not_reached"]);
+  });
+
+  it("warns again when the result comes from the step cache", async () => {
+    const cache = createMemoryStepCache();
+    const pipeline = chain(["compress-to-size", { targetKilobytes: 1, format: "webp" }]);
+    const input = [{ name: "noise.png", bytes: await jsquashCodecs.encode(PLAIN_PNG, noisyPixels()) }];
+    await run(pipeline, input, { cache });
+    const again = await run(pipeline, input, { cache });
+    expect(again.statuses("compress-to-size-1")).toEqual(["cached"]);
+    expect(again.warnings().map(({ code }) => code)).toEqual(["target_not_reached"]);
   });
 
   it("encodes each quality it tries once and warns about metadata the result drops", async () => {

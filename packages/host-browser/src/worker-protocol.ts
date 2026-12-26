@@ -64,6 +64,8 @@ export const workerRequestSchema = z.discriminatedUnion("type", [
     runId: z.string().min(1),
     pipeline: pipelineSchema,
     stepCache: z.boolean(),
+    /** The page found storage blocked, so this worker keeps the run's files in memory too. */
+    inMemory: z.boolean().optional(),
     /** How many workers the run has, this one included. */
     workers: z.number().int().positive(),
   }),
@@ -99,6 +101,7 @@ const stepCacheEntry = z.object({
       rebuild: z.boolean().optional(),
     }),
   ),
+  warnings: z.array(z.object({ code: z.string(), message: z.string() })).optional(),
 });
 
 export const workerResponseSchema = z.discriminatedUnion("type", [
@@ -122,6 +125,7 @@ export const workerResponseSchema = z.discriminatedUnion("type", [
       file: z.string(),
       size: z.number().nonnegative(),
       source: z.number().int().nonnegative().optional(),
+      bytes: z.custom<Uint8Array>((value) => value instanceof Uint8Array).optional(),
     }),
   }),
   /** The worker has an encode that an idle worker could do. */

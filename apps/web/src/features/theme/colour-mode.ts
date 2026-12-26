@@ -6,6 +6,7 @@
 import { COLOUR_MODE_ATTRIBUTE, COLOUR_MODE_KEY, COLOUR_MODES, DEFAULT_COLOUR_MODE } from "#/features/theme/constants";
 import type { ColourMode } from "#/features/theme/types";
 import { colourModeSchema } from "#/features/theme/validators";
+import { localStore } from "#/lib/browser-storage";
 
 interface ModeStorage {
   getItem: (key: string) => string | null;
@@ -55,7 +56,7 @@ let store: ReturnType<typeof createColourModeStore> | undefined;
 /** The colour mode store for this browser. */
 export function colourModeStore() {
   if (typeof window === "undefined") return createColourModeStore(undefined, undefined);
-  store ??= createColourModeStore(window.localStorage, document.documentElement);
+  store ??= createColourModeStore(localStore(), document.documentElement);
   return store;
 }
 

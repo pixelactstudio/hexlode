@@ -7,6 +7,7 @@
  */
 import { ENGINE_CRASHED_MESSAGE, ENGINE_LOAD_FAILED_MESSAGE } from "#/constants";
 import { appDirectory } from "#/opfs/files";
+import { isMemoryDirectory } from "#/opfs/memory-directory";
 import { clearRuns, createOpfsOutputStore, type FolderTarget, holdRun } from "#/opfs/run-stores";
 import type { StepCacheIndex } from "#/opfs/step-cache";
 import { createId, type Fault, type OutputStore, type RunEvent, type RunHost } from "@hexlode/core/engine";
@@ -256,6 +257,9 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
     concurrency: options.size,
     async begin({ runId, pipeline, plan }) {
       const root = options.root ?? (await appDirectory());
+      // One worker, which keeps the items waiting at combining nodes in its own memory.
+      const inMemory = isMemoryDirectory(root);
+      const size = inMemory ? 1 : options.size;
       releaseRun?.();
       releaseRun = await holdRun(runId);
       await clearRuns(root, runId);
@@ -268,14 +272,15 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
         type: "begin",
         runId,
         pipeline,
-        stepCache: options.index !== null,
-        workers: options.size,
+        stepCache: !inMemory && options.index !== null,
+        workers: size,
+        ...(inMemory ? { inMemory } : {}),
       };
       filesId = plan?.filesId ?? pipeline.nodes.find((node) => node.type === "files")?.id;
       waiting = [];
-      if (workers.length !== options.size || workers.some((entry) => entry.failure)) {
+      if (workers.length !== size || workers.some((entry) => entry.failure)) {
         for (const { worker } of workers) worker.terminate();
-        workers = Array.from({ length: options.size }, spawn);
+        workers = Array.from({ length: size }, spawn);
       } else {
         // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage takes no target origin.
         for (const { worker } of workers) worker.postMessage(beginMessage);

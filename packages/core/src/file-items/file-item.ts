@@ -51,12 +51,17 @@ export function stemOf(name: string) {
 /** A file name as the last part of a URL, so spaces, commas, `#` and `?` stay part of the name. */
 export const urlOfName = (name: string) => encodeURIComponent(name);
 
-/** A URL or path as typed, with what a URL cannot hold encoded. What is already encoded stays. */
+/**
+ * A URL or path as typed, with what a URL cannot hold encoded. What is already encoded stays.
+ * `?` and `#` are encoded too: a file name follows, so neither may start a query or a fragment.
+ */
 export const urlOfPath = (path: string) =>
   encodeURI(path)
     // `encodeURI` also encodes the brackets of an IPv6 address.
     .replaceAll("%5B", "[")
     .replaceAll("%5D", "]")
+    .replaceAll("?", "%3F")
+    .replaceAll("#", "%23")
     .replaceAll(/%25(?=[0-9a-f]{2})/gi, "%");
 
 /** Text for a quoted HTML attribute. */

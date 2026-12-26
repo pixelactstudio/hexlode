@@ -9,6 +9,7 @@ import type { NamedPipeline } from "@hexlode/format";
 import type { SavedPipeline } from "#/features/pipelines/types";
 import { savedPipelinesSchema } from "#/features/pipelines/validators";
 import { createId } from "@hexlode/core/engine";
+import { localStore } from "#/lib/browser-storage";
 
 export interface KeyValueStorage {
   getItem: (key: string) => string | null;
@@ -21,6 +22,14 @@ export class PipelineStorageFull extends Error {
   constructor() {
     super("This browser has no room left to save it. Download a .hexlode file instead.");
     this.name = "PipelineStorageFull";
+  }
+}
+
+/** The user has blocked this site's storage, so there is nowhere to save. */
+export class PipelineStorageBlocked extends Error {
+  constructor() {
+    super("This browser blocks storage, so nothing can be saved here. Download a .hexlode file instead.");
+    this.name = "PipelineStorageBlocked";
   }
 }
 
@@ -92,8 +101,9 @@ export function createPipelineStore(
   };
 
   const write = (pipelines: SavedPipeline[]) => {
+    if (!storage) throw new PipelineStorageBlocked();
     try {
-      storage?.setItem(SAVED_PIPELINES_KEY, JSON.stringify(pipelines));
+      storage.setItem(SAVED_PIPELINES_KEY, JSON.stringify(pipelines));
     } catch {
       // Pipelines can hold a watermark logo, so storage can fill up.
       throw new PipelineStorageFull();
@@ -155,7 +165,7 @@ let browserStore: PipelineStore | undefined;
 /** The store for this browser. Empty during server rendering. */
 export function pipelineStore() {
   if (typeof window === "undefined") return createPipelineStore(undefined);
-  browserStore ??= createPipelineStore(window.localStorage, undefined, (onChange) => {
+  browserStore ??= createPipelineStore(localStore(), undefined, (onChange) => {
     window.addEventListener("storage", (event) => {
       if (event.key === SAVED_PIPELINES_KEY || event.key === null) onChange();
     });

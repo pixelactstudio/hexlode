@@ -4,10 +4,11 @@
  * meet a cache.
  */
 import { SERVICE_WORKER_PATH } from "#/features/offline/constants";
+import { unlessBlocked } from "#/lib/browser-storage";
 
 export function registerServiceWorker() {
   if (!import.meta.env.PROD || typeof navigator === "undefined") return;
-  const container = navigator.serviceWorker;
+  const container = unlessBlocked(() => navigator.serviceWorker);
   if (!container) return;
   const register = () => {
     // `updateViaCache: 'none'` checks the worker past the HTTP cache on every page load, so a new

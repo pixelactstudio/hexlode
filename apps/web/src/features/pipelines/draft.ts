@@ -14,6 +14,7 @@ import {
 import type { KeyValueStorage } from "#/features/pipelines/storage";
 import type { NamedPipeline } from "@hexlode/format";
 import { recoverableDraftSchema, studioDraftSchema } from "#/features/pipelines/validators";
+import { localStore, sessionStore } from "#/lib/browser-storage";
 
 export interface StudioDraft extends NamedPipeline {
   /** The saved pipeline this draft edits, if any. */
@@ -136,7 +137,5 @@ export type DraftStore = ReturnType<typeof createDraftStore>;
 
 /** The draft store for this tab. Empty during server rendering. */
 export function draftStore() {
-  return typeof window === "undefined"
-    ? createDraftStore({ tab: undefined, browser: undefined })
-    : createDraftStore({ tab: window.sessionStorage, browser: window.localStorage });
+  return createDraftStore({ tab: sessionStore(), browser: localStore() });
 }

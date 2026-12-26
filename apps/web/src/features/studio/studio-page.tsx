@@ -381,6 +381,13 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
   const importFile = async (file: File) => {
     try {
       const imported = importPipelineFile(await file.text());
+      // Files cannot be added to a canvas, so without one the pipeline could never run.
+      if (!imported.pipeline.nodes.some((node) => node.type === "files")) {
+        throw new PipelineFileError(
+          "This pipeline has no Files node, so it could never run. It was not imported.",
+          "missing_node",
+        );
+      }
       openInTab(imported, null);
       track("pipeline_file", {
         action: "import",

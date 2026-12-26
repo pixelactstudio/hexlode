@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { inspectImageHeader } from "@hexlode/core/image-input";
-import { type NamedPipeline, pipelineLinkUrl } from "@hexlode/format";
+import { exportPipelineFile, pipelineLinkUrl, type NamedPipeline } from "@hexlode/format";
 
 import {
   download,
@@ -93,6 +93,20 @@ describe("the Studio", () => {
     expect(entries).toHaveLength(1);
     const [photo] = entries;
     expect(inspectImageHeader(photo.bytes.slice().buffer)).toMatchObject({ format: "jpeg", width: 32, height: 48 });
+    await page.close();
+  });
+
+  it("refuses a pipeline file without a Files node, and says why", async () => {
+    const page = await app.open("/studio");
+    await page.locator('.react-flow__node[data-id="output"]').waitFor();
+    const file = exportPipelineFile({
+      name: "No input",
+      pipeline: { nodes: [{ id: "output", type: "output", settings: {}, position: { x: 0, y: 0 } }], connections: [] },
+    });
+    await page
+      .locator('input[type=file][accept*=".hexlode"]')
+      .setInputFiles({ name: "no-input.hexlode", mimeType: "application/json", buffer: Buffer.from(file) });
+    await page.getByText("This pipeline has no Files node", { exact: false }).first().waitFor();
     await page.close();
   });
 });

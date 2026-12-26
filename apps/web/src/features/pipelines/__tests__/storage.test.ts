@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { createPipelineStore, PipelineStorageDamaged, PipelineStorageFull } from "#/features/pipelines/storage";
+import {
+  createPipelineStore,
+  PipelineStorageBlocked,
+  PipelineStorageDamaged,
+  PipelineStorageFull,
+} from "#/features/pipelines/storage";
 
 function memoryStorage() {
   const values = new Map<string, string>();
@@ -20,6 +25,12 @@ describe("saved pipelines", () => {
     const store = createPipelineStore(storage);
     expect(store.list()).toEqual([]);
     expect(storage.values.size).toBe(0);
+  });
+
+  it("says storage is blocked instead of seeming to save", () => {
+    const store = createPipelineStore(undefined);
+    expect(store.list()).toEqual([]);
+    expect(() => store.save({ name: "Shop images", pipeline })).toThrow(PipelineStorageBlocked);
   });
 
   it("saves, updates, lists and deletes pipelines", () => {

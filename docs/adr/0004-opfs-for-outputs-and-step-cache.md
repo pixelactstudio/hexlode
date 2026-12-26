@@ -21,3 +21,7 @@ browser receives it as a file backed by OPFS.
   the node again. Encoded files and raw results under 1 MB are always stored.
 - A worker goes on with the pipeline while a result is written, with at most one write waiting. An
   item ends only once its results are on disk, and readers still never see half a file.
+
+A browser with the site's storage blocked rejects OPFS with a `SecurityError`, so the page could not
+run at all. There the same files go to a directory kept in memory, one engine worker runs, so the
+items waiting at combining nodes stay where it can read them, and there is no step cache.

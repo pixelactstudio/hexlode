@@ -1,0 +1,47 @@
+{
+  "description": "Responsive set's snippet names the files as they are delivered, and encodes # and ? in its path.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [
+    {
+      "fixture": "photo.png",
+      "name": "my \"photo\" 50%.png"
+    }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "my -photo- 50--16w.png",
+        "format": "png",
+        "width": 16,
+        "height": 11
+      },
+      {
+        "node": "output",
+        "path": "my -photo- 50--32w.png",
+        "format": "png",
+        "width": 32,
+        "height": 21
+      },
+      {
+        "node": "output",
+        "path": "my -photo- 50--48w.png",
+        "format": "png",
+        "width": 48,
+        "height": 32
+      },
+      {
+        "node": "output",
+        "path": "my -photo- 50-.html",
+        "format": "text",
+        "contains": [
+          "  src=\"/a%23b%3F/my%20-photo-%2050--48w.png\"\n",
+          "  srcset=\"/a%23b%3F/my%20-photo-%2050--16w.png 16w, /a%23b%3F/my%20-photo-%2050--32w.png 32w, /a%23b%3F/my%20-photo-%2050--48w.png 48w\"\n"
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

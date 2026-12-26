@@ -16,6 +16,7 @@ import {
 } from "@hexlode/core/engine";
 import { createEncodeLending } from "#/encode-lending";
 import { appDirectory } from "#/opfs/files";
+import { memoryDirectory } from "#/opfs/memory-directory";
 import { createOpfsOutputSink, createOpfsSpillStore } from "#/opfs/run-stores";
 import { createOpfsStepCache } from "#/opfs/step-cache";
 import type { Pipeline } from "@hexlode/format";
@@ -61,8 +62,9 @@ async function setUp({
   pipeline,
   stepCache,
   workers,
+  inMemory,
 }: BeginRequest): Promise<Omit<FlowDeps, "emit" | "signal">> {
-  const root = await appDirectory();
+  const root = inMemory ? memoryDirectory() : await appDirectory();
   return {
     plan: createFlowPlan(pipeline as Pipeline, productRegistry),
     services: {
