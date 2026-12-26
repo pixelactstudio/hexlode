@@ -21,7 +21,8 @@ holds the same files behind nginx, on port 3000.
   shell for it (ADR 0015). Pages applies a rule even where a file matches, so the rule matches only
   a UUID, four hyphens, which no built-in tool's address has.
 - Every other unknown address gets `404.html` with status 404; under `/tools/`, a copy of the app
-  shell.
+  shell. `404.html` holds only the frame, since its route (`routes/$.tsx`) is not rendered on the
+  server: HTML rendered for one address does not hydrate at another.
 - `apps/web/scripts/serve.ts` serves a build as Pages does, for the end-to-end tests, and
   `apps/web/nginx.conf` does the same in the image.
 
