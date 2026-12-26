@@ -16,7 +16,8 @@ use crate::image::{image_of, pixels_of};
 use crate::item::{ImageMetadata, Item, SourceMeta};
 use crate::node::{Node, NodeContext, NodeInput, NodeResult};
 use crate::pdf::{
-    PdfBox, PdfColours, PdfFilter, PdfImage, PdfPageLayout, PdfWriter, deflate, jpeg_components, jpeg_is_complete,
+    PdfBox, PdfColours, PdfFilter, PdfImage, PdfPageLayout, PdfWriter, deflate, jpeg_components,
+    jpeg_is_complete,
 };
 use crate::pixels::Pixels;
 

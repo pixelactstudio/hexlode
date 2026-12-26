@@ -713,12 +713,12 @@ impl Flow<'_> {
             .run_node(node, input, None, &order)
             .and_then(|results| {
                 let invalid = results.iter().any(|result| {
-                matches!(
-                    result,
-                    NodeResult::Passed { input, .. } | NodeResult::Failed { input, .. }
-                        if *input >= waiting.len()
-                )
-            });
+                    matches!(
+                        result,
+                        NodeResult::Passed { input, .. } | NodeResult::Failed { input, .. }
+                            if *input >= waiting.len()
+                    )
+                });
                 if invalid {
                     return Err(NodeError::new(
                         codes::WRONG_ITEM,

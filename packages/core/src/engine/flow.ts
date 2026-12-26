@@ -467,7 +467,8 @@ async function runNode(walk: Walk, planned: PlannedNode, step: Step): Promise<Ma
     ...(step.recomputed ? { recomputed: true } : {}),
   });
   // A cached step says nothing about the inputs it left out, so such a step runs again.
-  if (planned.definition.cacheable && walk.cache && failed.length === 0) await storeStep(walk, planned, step, outputs, walk.cache);
+  if (planned.definition.cacheable && walk.cache && failed.length === 0)
+    await storeStep(walk, planned, step, outputs, walk.cache);
   return { outputs, writes: log.writes, warnings: log.warnings };
 }
 

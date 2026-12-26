@@ -242,7 +242,9 @@ mod tests {
             .iter()
             .map(|result| match result {
                 NodeResult::Passed { port, input } => (port.clone(), *input),
-                NodeResult::Output { .. } | NodeResult::Failed { .. } => panic!("expected a passed input"),
+                NodeResult::Output { .. } | NodeResult::Failed { .. } => {
+                    panic!("expected a passed input")
+                }
             })
             .collect()
     }
