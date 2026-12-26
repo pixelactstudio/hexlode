@@ -43,10 +43,24 @@ function escapeAttribute(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
-/** The snippet to paste into a website's form: the SDK's script and the element with the pipeline. */
-export function dropEmbedSnippet(pipelineLink: string) {
+/**
+ * The snippet to paste into a website's form: the SDK's script and the element with the pipeline,
+ * given as the path of its file or as its code.
+ */
+export function dropEmbedSnippet(pipeline: string) {
   return [
     `<script type="module" src="${SDK_SCRIPT_URL}"></script>`,
-    `<${DROP_TAG_NAME} name="${DROP_FIELD_NAME}" multiple pipeline="${escapeAttribute(pipelineLink)}"></${DROP_TAG_NAME}>`,
+    `<${DROP_TAG_NAME} name="${DROP_FIELD_NAME}" multiple pipeline="${escapeAttribute(pipeline)}"></${DROP_TAG_NAME}>`,
+  ].join("\n");
+}
+
+/** The script that gives the element a pipeline file imported as data, saved as `<fileName>.json`. */
+export function dropImportSnippet(fileName: string) {
+  return [
+    `// For <${DROP_TAG_NAME} name="${DROP_FIELD_NAME}" multiple></${DROP_TAG_NAME}> in your page.`,
+    'import "@hexlode/sdk";',
+    `import pipeline from ${JSON.stringify(`./${fileName}.json`)};`,
+    "",
+    `document.querySelector("${DROP_TAG_NAME}").pipeline = pipeline;`,
   ].join("\n");
 }

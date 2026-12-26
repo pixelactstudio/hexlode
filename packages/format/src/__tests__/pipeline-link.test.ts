@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { bytesToBase64Url } from "../base64.ts";
-import { PIPELINE_LINK_PATH } from "../constants.ts";
-import { PipelineLinkTooLong, pipelineLinkPayload, pipelineLinkUrl, readPipelineLink } from "../pipeline-link.ts";
+import { MAX_PIPELINE_LINK_BYTES, MAX_PIPELINE_LINK_PAYLOAD, PIPELINE_LINK_PATH } from "../constants.ts";
+import {
+  PipelineLinkTooLong,
+  pipelineCode,
+  pipelineLinkPayload,
+  pipelineLinkUrl,
+  readPipelineLink,
+} from "../pipeline-link.ts";
 import type { NamedPipeline } from "../types.ts";
 
 import { chain, WEB_READY } from "./sample.ts";
@@ -29,6 +35,21 @@ async function deflate(text: string) {
   return new Uint8Array(
     await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer(),
   );
+}
+
+/** A pipeline with a logo of this many characters. A logo is already compressed, so it stays large. */
+function withLogo(length: number): NamedPipeline {
+  // Pseudo-random base64 compresses as little as an image does.
+  let seed = 1;
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const data = Array.from({ length }, () => {
+    seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+    return alphabet[Math.floor(seed / 65_536) % 64];
+  }).join("");
+  return {
+    name: "Big logo",
+    pipeline: chain(["image-watermark", { logo: { name: "logo.png", data, width: 200, height: 200 } }]),
+  };
 }
 
 describe("pipeline links", () => {
@@ -61,15 +82,19 @@ describe("pipeline links", () => {
   });
 
   it("refuse a pipeline too large for a link, such as one with a big logo", async () => {
-    // A logo is already compressed, so it stays large: pseudo-random base64 behaves the same.
-    let seed = 1;
-    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    const logo = Array.from({ length: 60_000 }, () => {
-      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
-      return alphabet[Math.floor(seed / 65_536) % 64];
-    }).join("");
-    const pipeline = chain(["image-watermark", { logo: { name: "logo.png", type: "image/png", data: logo } }]);
-    await expect(pipelineLinkPayload({ name: "Big logo", pipeline })).rejects.toBeInstanceOf(PipelineLinkTooLong);
+    await expect(pipelineLinkPayload(withLogo(60_000))).rejects.toBeInstanceOf(PipelineLinkTooLong);
+  });
+
+  it("pack a pipeline too large for a link as a code that reads back", async () => {
+    const named = withLogo(60_000);
+    const code = await pipelineCode(named);
+    expect(code.length).toBeGreaterThan(MAX_PIPELINE_LINK_PAYLOAD);
+    expect(await readPipelineLink(code)).toEqual(named);
+  });
+
+  it("make no code for a pipeline too large to read back", async () => {
+    const pipeline = chain(["rename", { pattern: "x".repeat(MAX_PIPELINE_LINK_BYTES) }]);
+    await expect(pipelineCode({ name: "Huge", pipeline })).rejects.toBeInstanceOf(PipelineLinkTooLong);
   });
 
   it("say a cut-off link is damaged", async () => {

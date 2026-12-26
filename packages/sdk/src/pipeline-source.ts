@@ -1,7 +1,8 @@
 /**
- * Where the element's pipeline comes from: its `pipeline` attribute, holding a pipeline link or the
- * URL of a `.hexlode` file, or a `<script type="application/hexlode+json">` child holding the file.
- * Every pipeline is checked against the node catalogue before it runs.
+ * Where the element's pipeline comes from: its `pipeline` attribute, holding a pipeline link, a
+ * pipeline code, the URL or the text of a `.hexlode` file, or a
+ * `<script type="application/hexlode+json">` child holding the file. Every pipeline is checked
+ * against the node catalogue before it runs.
  */
 import {
   filesEntry,
@@ -14,6 +15,7 @@ import {
 
 import { MAX_PIPELINE_BYTES, PIPELINE_FETCH_TIMEOUT_MS } from "#/constants";
 import { HexlodeError } from "#/errors";
+import type { PipelineFile } from "#/types";
 import { describeBytes } from "#/validators";
 
 export type PipelineSource =
@@ -21,11 +23,24 @@ export type PipelineSource =
   | { kind: "inline"; text: string }
   | { kind: "none" };
 
-/** The part after `#` of a pipeline link: `<link version>.<payload>`. */
+/** A pipeline code, the part after `#` of a pipeline link: `<link version>.<payload>`. */
 const LINK_FRAGMENT = /^#?\d+\.[\w-]+$/;
 const FETCHABLE_PROTOCOLS = new Set(["https:", "http:"]);
 
+/** A code is refused unread past this: the largest pipeline that unpacks to the limit, in base64. */
+const MAX_CODE_LENGTH = Math.ceil(MAX_PIPELINE_BYTES * 1.5);
+
 const TOO_LARGE = `The pipeline is larger than ${describeBytes(MAX_PIPELINE_BYTES)}.`;
+
+/** A pipeline given as data, as the text of its file. Text is passed through. */
+export function pipelineText(pipeline: string | PipelineFile) {
+  if (typeof pipeline === "string") return pipeline;
+  try {
+    return JSON.stringify(pipeline) ?? "";
+  } catch {
+    throw new HexlodeError("pipeline_invalid", "The pipeline is not a pipeline file.");
+  }
+}
 
 /** Reads a response body, refusing it once it passes the limit. */
 async function readBounded(response: Response) {
@@ -104,6 +119,18 @@ function asHexlodeError(reason: unknown) {
   return new HexlodeError("pipeline_invalid", "The pipeline could not be read.");
 }
 
+function readText(text: string) {
+  if (new TextEncoder().encode(text).byteLength > MAX_PIPELINE_BYTES) {
+    throw new HexlodeError("pipeline_too_large", TOO_LARGE);
+  }
+  return importPipelineFile(text);
+}
+
+async function readCode(code: string) {
+  if (code.length > MAX_CODE_LENGTH) throw new HexlodeError("pipeline_too_large", TOO_LARGE);
+  return readPipelineLink(code);
+}
+
 async function readSource(source: PipelineSource, signal: AbortSignal) {
   switch (source.kind) {
     case "none":
@@ -112,20 +139,18 @@ async function readSource(source: PipelineSource, signal: AbortSignal) {
         'Set a pipeline link or file URL in the pipeline attribute, or add a <script type="application/hexlode+json">.',
       );
     case "inline":
-      if (new TextEncoder().encode(source.text).byteLength > MAX_PIPELINE_BYTES) {
-        throw new HexlodeError("pipeline_too_large", TOO_LARGE);
-      }
-      return importPipelineFile(source.text);
+      return readText(source.text);
     case "attribute": {
       const value = source.value.trim();
-      if (LINK_FRAGMENT.test(value)) return readPipelineLink(value);
+      if (value.startsWith("{")) return readText(value);
+      if (LINK_FRAGMENT.test(value)) return readCode(value);
       let url: URL;
       try {
         url = new URL(value, source.base);
       } catch {
         throw new HexlodeError("pipeline_unavailable", "The pipeline is not a URL or a pipeline link.");
       }
-      if (LINK_FRAGMENT.test(url.hash)) return readPipelineLink(url.hash);
+      if (LINK_FRAGMENT.test(url.hash)) return readCode(url.hash);
       return importPipelineFile(await fetchPipelineFile(url, signal));
     }
   }

@@ -1,7 +1,8 @@
 /**
  * Pipeline links: a pipeline file, compressed, after the `#` of a link to the shared pipeline tool
  * page. Browsers never send the part after `#` to a server, so the link is the only copy of the
- * pipeline. The part after `#` is `<link version>.<base64url of the deflated pipeline file>`.
+ * pipeline. The part after `#` is `<link version>.<base64url of the deflated pipeline file>`. On its
+ * own it is a pipeline code, which the SDK takes at any length up to the unpacked limit.
  */
 import { base64UrlToBytes, bytesToBase64Url } from "./base64.ts";
 import { NODE_CATALOGUE } from "./catalogue/index.ts";
@@ -52,13 +53,22 @@ async function transform(
   return joined;
 }
 
+/**
+ * A pipeline packed as text, with no link's length limit. Throws PipelineLinkTooLong only when it
+ * is over the size that can be read back.
+ */
+export async function pipelineCode(named: NamedPipeline) {
+  const bytes = new TextEncoder().encode(JSON.stringify(pipelineFileData(named)));
+  if (bytes.length > MAX_PIPELINE_LINK_BYTES) throw new PipelineLinkTooLong();
+  const packed = await transform(bytes, new CompressionStream("deflate-raw"));
+  return `${PIPELINE_LINK_VERSION}.${bytesToBase64Url(packed)}`;
+}
+
 /** The part after `#` that carries a pipeline. Throws PipelineLinkTooLong when it would not fit. */
 export async function pipelineLinkPayload(named: NamedPipeline) {
-  const text = JSON.stringify(pipelineFileData(named));
-  const packed = await transform(new TextEncoder().encode(text), new CompressionStream("deflate-raw"));
-  const payload = `${PIPELINE_LINK_VERSION}.${bytesToBase64Url(packed)}`;
-  if (payload.length > MAX_PIPELINE_LINK_PAYLOAD) throw new PipelineLinkTooLong();
-  return payload;
+  const code = await pipelineCode(named);
+  if (code.length > MAX_PIPELINE_LINK_PAYLOAD) throw new PipelineLinkTooLong();
+  return code;
 }
 
 /** A link to this Hexlode (`origin`) that opens the pipeline as a pipeline tool page. */

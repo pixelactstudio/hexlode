@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 
+import { GUIDE_SLUGS } from "#/features/docs/constants";
 import { COLOUR_MODES } from "#/features/theme/constants";
 
 const count = z.number().int().nonnegative();
@@ -38,9 +39,22 @@ export const EVENTS = {
     description: "A page was opened.",
     properties: z
       .object({
-        page: z.enum(["home", "quick-tool", "pipeline-tool", "built-in-tool", "studio", "privacy", "autopilot"]),
+        page: z.enum([
+          "home",
+          "quick-tool",
+          "pipeline-tool",
+          "built-in-tool",
+          "studio",
+          "privacy",
+          "autopilot",
+          "docs",
+          "guides",
+          "guide",
+        ]),
         tool: tool.optional(),
         builtInTool: builtInTool.optional(),
+        /** A guide's slug, as in `/guides/<slug>`. */
+        guide: z.enum(GUIDE_SLUGS).optional(),
       })
       .strict(),
   },
@@ -138,7 +152,7 @@ export const EVENTS = {
   },
   pipeline_link: {
     description:
-      "A pipeline link was copied or opened, or copied inside a website embed snippet, with an error code when it could not be made or read.",
+      "A pipeline link was copied or opened, or a website embed snippet or pipeline code was copied, with an error code when it could not be made or read.",
     properties: z
       .object({
         action: z.enum(["copy", "open", "embed"]),

@@ -13,10 +13,10 @@ import { linkTooLongMessage } from "#/features/pipelines/link-message";
 import { track } from "#/features/usage/usage";
 import { downloadBlob } from "#/lib/download";
 
-/** Downloads a pipeline as a .hexlode file. */
-export function downloadPipelineFile(named: NamedPipeline) {
+/** Downloads a pipeline as a .hexlode file, or as `.hexlode.json` for code that imports it. */
+export function downloadPipelineFile(named: NamedPipeline, suffix: "" | ".json" = "") {
   const text = exportPipelineFile(named);
-  downloadBlob(new Blob([text], { type: "application/json" }), pipelineFileName(named.name));
+  downloadBlob(new Blob([text], { type: "application/json" }), pipelineFileName(named.name) + suffix);
   track("pipeline_file", { action: "export", result: "ok", nodeCount: named.pipeline.nodes.length });
 }
 
