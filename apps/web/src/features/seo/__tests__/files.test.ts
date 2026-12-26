@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 
 import { SEO_PAGES, SITE_URL } from "#/features/seo/constants";
-import { robotsTxt, sitemapXml, webManifest } from "#/features/seo/files";
+import { PRERENDERED_PATHS, robotsTxt, sitemapXml, webManifest } from "#/features/seo/files";
 
 /** Whether a crawler may fetch `path`: the longest matching rule wins, as Google reads it. */
 function crawlable(text: string, path: string) {
@@ -11,6 +12,18 @@ function crawlable(text: string, path: string) {
     .toSorted((a, b) => b.prefix.length - a.prefix.length || Number(b.allow) - Number(a.allow));
   return rules[0]?.allow ?? true;
 }
+
+describe("PRERENDERED_PATHS", () => {
+  it("has a file for every page route, so none is a 404 on the host", () => {
+    // Read as text: importing the route tree would load every page. Routes with a `$` parameter
+    // have no single address.
+    const tree = readFileSync("src/routeTree.gen.ts", "utf8");
+    const union = /\n\s*to:((?:\s*\| '[^']+')+)/.exec(tree)?.[1] ?? "";
+    const pages = [...union.matchAll(/'([^']+)'/g)].map(([, path = ""]) => path).filter((path) => !path.includes("$"));
+    expect(pages).toContain("/");
+    expect(pages.filter((path) => !PRERENDERED_PATHS.includes(path))).toEqual([]);
+  });
+});
 
 describe("robotsTxt", () => {
   it("lets crawlers in on production and points them at the sitemap", () => {

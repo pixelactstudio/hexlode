@@ -43,6 +43,9 @@ function appConfig(production: boolean): ViteUserConfig {
     define: { HEXLODE_PUBLIC_CONFIG: JSON.stringify(publicConfig) },
     // The dev server is also opened from other devices on the tailnet, such as the T3 Code preview.
     server: { allowedHosts: [".ts.net"] },
+    // The build prerenders through a preview server. An address, not `localhost`, so the server and
+    // the requests to it never pick different loopbacks, as they did inside BuildKit.
+    preview: { host: "127.0.0.1" },
     // Source maps for PostHog error tracking, with no comment pointing browsers at them.
     // `scripts/finish-build.ts` uploads them when it has the PostHog key, then deletes every map, so
     // no deployment serves one.

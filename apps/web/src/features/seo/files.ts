@@ -7,9 +7,13 @@ import { APP_SHELL_PATH } from "#/features/offline/constants";
 import { ICON_SIZES, SEO_PAGES, SITE_NAME, SITE_URL, THEME_COLOUR } from "#/features/seo/constants";
 import { absoluteUrl } from "#/features/seo/head";
 
-/** Every page the build writes as HTML: the listed ones, the pipeline link page, the app shell and 404. */
+/**
+ * Every page the build writes as HTML: the listed ones, Autopilot and the pipeline link page, which
+ * no search engine lists, the app shell and 404. A page route missing here is a 404 on the host.
+ */
 export const PRERENDERED_PATHS = [
   ...Object.values(SEO_PAGES).map(({ path }) => path),
+  "/autopilot",
   "/tools/shared",
   APP_SHELL_PATH,
   "/404",
