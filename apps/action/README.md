@@ -6,8 +6,10 @@ pipeline on every push.
 
 The action downloads the `hexlode` release archive for the runner's system from this repository's
 releases, checks it against the SHA-256 published next to it and its build provenance attestation,
-caches it, and runs `hexlode run --json`. It runs on Linux (x64 and arm64), macOS (Intel and Apple silicon) and Windows
-(x64) runners, and needs `curl`, `jq` and `bash`, which GitHub-hosted runners have.
+caches it, and runs `hexlode run --json`. It runs on Linux (x64 and arm64), macOS (Intel and Apple
+silicon) and Windows (x64) runners, and needs `curl`, `jq` and `bash`, which GitHub-hosted runners
+have. Each release of the action installs the newest `hexlode` of its time, unless `version` says
+otherwise.
 
 ## Example
 

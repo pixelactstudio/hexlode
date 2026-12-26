@@ -58,8 +58,10 @@ per system, with its SHA-256 beside it.
 
 ### Linux and macOS
 
+<!-- x-release-please-start-version -->
+
 ```bash
-version=0.1.0
+version=0.1.1
 target=x86_64-unknown-linux-musl # pick yours from the table
 name=hexlode-$version-$target
 base=https://github.com/pixelactstudio/hexlode/releases/download/hexlode-cli-v$version
@@ -72,12 +74,16 @@ sudo install -m 755 "$name/hexlode" /usr/local/bin/hexlode
 hexlode --version
 ```
 
+<!-- x-release-please-end -->
+
 ### Windows
 
 In PowerShell:
 
+<!-- x-release-please-start-version -->
+
 ```powershell
-$version = "0.1.0"
+$version = "0.1.1"
 $name = "hexlode-$version-x86_64-pc-windows-msvc"
 $base = "https://github.com/pixelactstudio/hexlode/releases/download/hexlode-cli-v$version"
 
@@ -88,6 +94,8 @@ if ((Get-FileHash "$name.zip").Hash -ne $expected) { throw "Checksum mismatch" }
 Expand-Archive "$name.zip" -DestinationPath .
 & ".\$name\hexlode.exe" --version
 ```
+
+<!-- x-release-please-end -->
 
 Then move `hexlode.exe` to a folder on your `PATH`.
 
