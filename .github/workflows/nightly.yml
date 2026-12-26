@@ -4,6 +4,9 @@ name: Nightly
 # request: newly published advisories, full-history secret and Semgrep scans, the release
 # builds of the CLI, the GitHub Action on every runner it supports, and on Sundays the 500-image
 # scale batch. A commit that already passed a nightly run skips everything but the scale batch.
+# Every job checks out the run's own commit, which the plan job allows only on main, so no ref
+# passed between jobs ever decides what runs with main's caches. A run dispatched elsewhere does
+# nothing.
 on:
   schedule:
     - cron: "30 21 * * *"
@@ -30,19 +33,20 @@ env:
 jobs:
   plan:
     name: Find the commit to test
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       actions: read
       contents: read
     outputs:
-      sha: ${{ steps.target.outputs.sha }}
       run: ${{ steps.target.outputs.run }}
       scale: ${{ steps.target.outputs.scale }}
     steps:
-      # Keeps the token in the checkout for `git ls-remote origin`; this job runs only main's code.
       - name: Check out repository with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Skip when main has not moved since the last passing nightly
         id: target
@@ -51,24 +55,22 @@ jobs:
           FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' }}
           SCALE: ${{ github.event.schedule == '41 3 * * 0' || inputs.scale == true }}
         run: |
-          sha="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "scale=$SCALE" >> "$GITHUB_OUTPUT"
           if [ "$FORCE_RUN" != "true" ] &&
-            passed_run="$(scripts/ci-find-passed-run.sh "nightly-tested-$sha" nightly.yml schedule workflow_dispatch)"; then
+            passed_run="$(scripts/ci-find-passed-run.sh "nightly-tested-$GITHUB_SHA" nightly.yml schedule workflow_dispatch)"; then
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "Nightly run [$passed_run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$passed_run) already passed on main at ${sha:0:8}, so this run tests nothing." >> "$GITHUB_STEP_SUMMARY"
+            echo "Nightly run [$passed_run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$passed_run) already passed on main at ${GITHUB_SHA:0:8}, so this run tests nothing." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           echo "run=true" >> "$GITHUB_OUTPUT"
-          printf '%s\n' "$sha" > tested-commit.txt
-          echo "Testing main at ${sha:0:8}." >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "$GITHUB_SHA" > tested-commit.txt
+          echo "Testing main at ${GITHUB_SHA:0:8}." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the tested commit, so the next nightly can skip it
         if: steps.target.outputs.run == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: nightly-tested-${{ steps.target.outputs.sha }}
+          name: nightly-tested-${{ github.sha }}
           path: tested-commit.txt
           retention-days: 30
           overwrite: true
@@ -89,10 +91,9 @@ jobs:
       TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
       TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
     steps:
-      - name: Check out the tested commit with actions/checkout v7
+      - name: Check out repository with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.sha }}
           persist-credentials: false
 
       - name: Set up the workspace
@@ -131,10 +132,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - name: Check out the tested commit with actions/checkout v7
+      - name: Check out repository with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.sha }}
           persist-credentials: false
 
       - name: Set up Rust
@@ -218,10 +218,9 @@ jobs:
       TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
       TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
     steps:
-      - name: Check out the tested commit with full history with actions/checkout v7
+      - name: Check out repository with full history with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -259,10 +258,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - name: Check out the tested commit with actions/checkout v7
+      - name: Check out repository with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.sha }}
           persist-credentials: false
 
       - name: Set up the workspace
@@ -304,10 +302,9 @@ jobs:
       TURBO_SIGNATURE: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY != '' && '1' || '0' }}
       TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY || '' }}
     steps:
-      - name: Check out the tested commit with actions/checkout v7
+      - name: Check out repository with actions/checkout v7
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.sha }}
           persist-credentials: false
 
       - name: Set up the workspace

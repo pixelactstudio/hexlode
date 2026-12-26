@@ -223,7 +223,8 @@ removed them ([ADR 0031](./docs/adr/0031-a-helper-website-not-a-platform.md)).
    lockfiles, then commits the result to the branch
    ([ADR 0019](./docs/adr/0019-checks-run-only-in-github-actions.md)).
 3. Renovate replaces Dependabot for npm, Cargo and GitHub Actions, weekly, with a 7-day release
-   age. Actions are pinned to commit SHAs.
+   age. Security updates skip both waits and merge on their own once every check passes. Actions are
+   pinned to commit SHAs.
 4. Release Please releases each component on its own: the web app (`v<version>`),
    `@hexlode/format` and `@hexlode/sdk` to npm, and the `hexlode` binaries for
    Linux (musl), macOS and Windows on x64 and arm64.
