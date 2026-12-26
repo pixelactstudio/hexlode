@@ -153,7 +153,7 @@ export function createAutopilot({ store, pipelineOf, runFiles, now = () => Date.
     wrote.delete(view.id);
     if (run.length > 0) {
       const files = await Promise.all(
-        run.map(async (listed) => ({ file: await listed.getFile(), relativePath: listed.name })),
+        run.map(async (entry) => ({ file: await entry.getFile(), relativePath: entry.name })),
       );
       try {
         result = await runFiles(view.id, saved.pipeline, files, outputOf(view));
