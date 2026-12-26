@@ -20,31 +20,19 @@
           {
             "x": 8,
             "y": 4,
-            "rgba": [
-              255,
-              255,
-              255,
-              255
-            ],
+            "rgba": [255, 255, 255, 255],
             "tolerance": 48
           },
           {
             "x": 40,
             "y": 4,
-            "rgba": [
-              255,
-              255,
-              255,
-              255
-            ],
+            "rgba": [255, 255, 255, 255],
             "tolerance": 48
           }
         ]
       }
     ],
     "failures": [],
-    "warnings": [
-      "transparency_filled"
-    ]
+    "warnings": ["transparency_filled"]
   }
 }

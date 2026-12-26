@@ -90,9 +90,15 @@ describe("a quick tool", () => {
       },
       [...readFileSync(join(FIXTURES, "photo.jpg"))],
     );
-    await page.getByText(/of 120… · 1 image waiting for the next run/).first().waitFor();
+    await page
+      .getByText(/of 120… · 1 image waiting for the next run/)
+      .first()
+      .waitFor();
     await page.getByRole("button", { name: "Cancel" }).click();
-    await page.getByText(/can still be downloaded\. 1 image waiting for the next run/).first().waitFor();
+    await page
+      .getByText(/can still be downloaded\. 1 image waiting for the next run/)
+      .first()
+      .waitFor();
     await page.close();
   });
 
