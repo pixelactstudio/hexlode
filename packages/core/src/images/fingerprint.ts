@@ -1,12 +1,14 @@
 /**
- * Fingerprints for finding duplicate images: a hash of the exact pixels, and a difference hash
- * (dHash) that stays almost the same when an image is re-encoded, resized or lightly edited.
+ * Fingerprints for finding duplicate images: a hash of the exact pixels, and for near duplicates a
+ * difference hash (dHash) with a colour thumbnail and the shape, which stay almost the same when an
+ * image is re-encoded or resized.
  */
 import { lumaOf } from "./colour.ts";
 import { flatten } from "./compose.ts";
 import type { Codecs, Pixels } from "./types.ts";
 
 const WHITE = [255, 255, 255, 255] as [number, number, number, number];
+const BLACK = [0, 0, 0, 255] as [number, number, number, number];
 
 /** Neighbouring levels must differ by more than this to set a bit, so noise does not flip it. */
 const DHASH_DEAD_ZONE = 2;
@@ -82,4 +84,52 @@ export function hashDistance(a: Uint32Array, b: Uint32Array) {
   // A missing word counts as zero, as `^` would treat it.
   for (const [index, word] of a.entries()) differing += bitCount(word ^ (b[index] ?? 0));
   return differing / (a.length * 32);
+}
+
+/** Cells across and down of the colour thumbnail. */
+const COLOUR_GRID = 8;
+/** How far a cell's red, green or blue may differ between near duplicates, for recompression. */
+const COLOUR_LIMIT = 20;
+/** How far apart the width to height ratios may be, for the rounding of a resized copy. */
+const SHAPE_TOLERANCE = 0.03;
+
+export interface NearFingerprint {
+  hash: Uint32Array;
+  colours: number[];
+  width: number;
+  height: number;
+}
+
+/** The image squeezed to a few cells, on white and on black so transparency shows. */
+async function colourSamples(pixels: Pixels, codecs: Codecs) {
+  const samples: number[] = [];
+  for (const under of [WHITE, BLACK]) {
+    const small = await codecs.resize(flatten(pixels, under), COLOUR_GRID, COLOUR_GRID, "triangle");
+    samples.push(...small.data);
+  }
+  return samples;
+}
+
+export async function nearFingerprint(pixels: Pixels, codecs: Codecs): Promise<NearFingerprint> {
+  return {
+    hash: await differenceHash(pixels, codecs),
+    colours: await colourSamples(pixels, codecs),
+    width: pixels.width,
+    height: pixels.height,
+  };
+}
+
+/**
+ * Whether two images are near duplicates: the same shape and colours, and hashes that differ in no
+ * more than `limit` of their bits. The hash sees only steps in brightness, so flat images and
+ * images that differ only in colour all hash alike.
+ */
+export function isNearDuplicate(a: NearFingerprint, b: NearFingerprint, limit: number) {
+  const across = a.width * b.height;
+  const down = b.width * a.height;
+  return (
+    Math.abs(across - down) <= SHAPE_TOLERANCE * Math.max(across, down) &&
+    a.colours.every((value, index) => Math.abs(value - (b.colours[index] ?? 0)) <= COLOUR_LIMIT) &&
+    hashDistance(a.hash, b.hash) <= limit
+  );
 }

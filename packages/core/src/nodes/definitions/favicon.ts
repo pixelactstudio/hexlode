@@ -1,6 +1,6 @@
 import { faviconEntry, type FaviconSettings } from "@hexlode/format";
 import type { Item, ItemMeta } from "../../engine/types.ts";
-import { fileItem, jsonItem, stemOf, textItem } from "../../file-items/file-item.ts";
+import { escapeAttribute, fileItem, jsonItem, stemOf, textItem, urlOfPath } from "../../file-items/file-item.ts";
 import { packIco } from "../../file-items/ico.ts";
 import { type Rgba, rgbaOf } from "../../images/colour.ts";
 import { canvas, drawOver } from "../../images/compose.ts";
@@ -65,7 +65,7 @@ async function drawIcon(
 
 function manifest(settings: FaviconSettings, meta: ItemMeta) {
   const name = settings.name.trim() || stemOf(meta.name);
-  const src = (file: string) => `${settings.path}${file}`;
+  const src = (file: string) => `${urlOfPath(settings.path)}${file}`;
   return {
     name,
     short_name: name,
@@ -86,14 +86,14 @@ function manifest(settings: FaviconSettings, meta: ItemMeta) {
 }
 
 function html(settings: FaviconSettings) {
-  const href = (file: string) => `${settings.path}${file}`.replaceAll('"', "&quot;");
+  const href = (file: string) => escapeAttribute(`${urlOfPath(settings.path)}${file}`);
   return [
     `<link rel="icon" href="${href("favicon.ico")}" sizes="16x16 32x32 48x48">`,
     `<link rel="icon" type="image/png" sizes="32x32" href="${href("favicon-32x32.png")}">`,
     `<link rel="icon" type="image/png" sizes="16x16" href="${href("favicon-16x16.png")}">`,
     `<link rel="apple-touch-icon" href="${href("apple-touch-icon.png")}">`,
     `<link rel="manifest" href="${href("site.webmanifest")}">`,
-    `<meta name="theme-color" content="${settings.themeColour}">`,
+    `<meta name="theme-color" content="${escapeAttribute(settings.themeColour)}">`,
     "",
   ].join("\n");
 }
@@ -114,6 +114,7 @@ function pngItem(name: string, size: number, bytes: Uint8Array, source: ItemMeta
 }
 
 export const faviconNode = defineNode(faviconEntry, {
+  version: 2,
   cost: () => {
     const pngSides = PNG_ICONS.map((spec) => spec.size);
     const sides = [...pngSides, ...ICO_SIZES.filter((size) => !pngSides.includes(size))];

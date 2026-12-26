@@ -447,6 +447,8 @@ export async function downloadDeliveries(deliveries: Delivery[], surface: Surfac
     downloadBlob(await zipDeliveries(ready), "hexlode.zip");
   } catch (reason) {
     reportError(reason, { source: "run", surface });
+    // One at a time, though the browser may hold some back, rather than nothing.
+    for (const delivery of ready) downloadDelivery(delivery, surface, automatic);
     return;
   }
   track("delivery_downloaded", {

@@ -13,7 +13,10 @@ use super::resize::scale;
 use crate::codec;
 use crate::compose::{CLEAR, Rgba, canvas, draw_over, rgba_of};
 use crate::error::{NodeError, codes};
-use crate::file_item::{encoded_image, file_item, folder_of, json_item, stem_of, text_item};
+use crate::file_item::{
+    encoded_image, escape_attribute, file_item, folder_of, json_item, stem_of, text_item,
+    url_of_path,
+};
 use crate::ico::{IcoImage, pack_ico};
 use crate::image::{image_of, pixels_of};
 use crate::item::ImageMetadata;
@@ -139,7 +142,7 @@ impl Favicon {
         } else {
             trimmed
         };
-        let src = |file: &str| format!("{}{file}", self.settings.path);
+        let src = |file: &str| format!("{}{file}", url_of_path(&self.settings.path));
         let entry = |file: &str, sizes: &'static str, purpose: Option<&'static str>| ManifestIcon {
             src: src(file),
             sizes,
@@ -161,7 +164,10 @@ impl Favicon {
     }
 
     fn html(&self) -> String {
-        let href = |file: &str| format!("{}{file}", self.settings.path).replace('"', "&quot;");
+        let href = |file: &str| {
+            let path = url_of_path(&self.settings.path);
+            escape_attribute(&format!("{path}{file}"))
+        };
         [
             format!(
                 "<link rel=\"icon\" href=\"{}\" sizes=\"16x16 32x32 48x48\">",
@@ -185,7 +191,7 @@ impl Favicon {
             ),
             format!(
                 "<meta name=\"theme-color\" content=\"{}\">",
-                self.settings.theme_colour
+                escape_attribute(&self.settings.theme_colour)
             ),
             String::new(),
         ]
@@ -399,7 +405,7 @@ mod tests {
         assert_eq!(manifest["short_name"], "logo");
         assert_eq!(
             manifest["icons"][2]["src"],
-            "/static/\"x\"/icon-maskable-512.png"
+            "/static/%22x%22/icon-maskable-512.png"
         );
         assert_eq!(manifest["icons"][2]["purpose"], "maskable");
         assert!(manifest["icons"][0].get("purpose").is_none());
@@ -408,7 +414,7 @@ mod tests {
         assert_eq!(keys.len(), 6);
         let html = String::from_utf8(bytes(&outputs[8])).unwrap();
         assert!(html.starts_with(
-            "<link rel=\"icon\" href=\"/static/&quot;x&quot;/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n"
+            "<link rel=\"icon\" href=\"/static/%22x%22/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n"
         ));
         assert!(html.ends_with("<meta name=\"theme-color\" content=\"#ffffff\">\n"));
         assert_eq!(html.lines().count(), 6);

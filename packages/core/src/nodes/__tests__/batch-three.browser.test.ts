@@ -272,6 +272,12 @@ describe("Responsive set", () => {
     );
   });
 
+  it("encodes paths that would break the snippet, and keeps what is already encoded", async () => {
+    const { files } = await run(chain(["favicon", { path: 'https://[::1]/a b/%20/"x"/' }]), ["photo.png"]);
+    const html = text(files().at(-1)?.bytes as Uint8Array);
+    expect(html).toContain('href="https://[::1]/a%20b/%20/%22x%22/favicon.ico"');
+  });
+
   it("makes each width from a larger one it already made, with the same detail", async () => {
     const pattern = solidPixels(1600, 800, (x, y) => [shade(x, y), 255 - shade(x, y), 128, 255]);
     const resizes: [from: number, to: number][] = [];

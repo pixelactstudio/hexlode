@@ -595,6 +595,34 @@ describe("Deduplicate", () => {
     expect(files("dupes").map(({ name }) => name)).toEqual(["dusk-resaved.jpg", "dusk-half.png"]);
   });
 
+  it("keeps images that differ only in colour, flat ones included", async () => {
+    const red = [200, 30, 30, 255];
+    const blue = [30, 30, 200, 255];
+    const white = [255, 255, 255, 255];
+    const shirt = (colour: number[]) =>
+      solidPixels(256, 256, (x, y) => (x >= 64 && x < 192 && y >= 48 && y < 224 ? colour : white));
+    const inputs = [
+      await pngInput("red-shirt.png", shirt(red)),
+      await pngInput("blue-shirt.png", shirt(blue)),
+      await pngInput("red.png", solidPixels(64, 64, red)),
+      await pngInput("blue.png", solidPixels(64, 64, blue)),
+      await pngInput("white.png", solidPixels(64, 64, white)),
+      await pngInput("clear.png", solidPixels(64, 64, [0, 0, 0, 0])),
+      await pngInput("white-banner.png", solidPixels(128, 64, white)),
+    ];
+    const recompressed = {
+      name: "red-shirt.jpg",
+      bytes: await jsquashCodecs.encode(
+        { format: "jpeg", options: { quality: 50, progressive: false, chromaSubsampling: "420" } },
+        shirt(red),
+      ),
+    };
+    const smaller = await pngInput("blue-small.png", await jsquashCodecs.resize(shirt(blue), 128, 128, "lanczos3"));
+    const { files } = await run(dedupe({ mode: "near" }), [...inputs, recompressed, smaller]);
+    expect(files("out").map(({ name }) => name)).toEqual(inputs.map(({ name }) => name));
+    expect(files("dupes").map(({ name }) => name)).toEqual(["red-shirt.jpg", "blue-small.png"]);
+  });
+
   it("drops exact duplicates by their pixels", async () => {
     const copy = { name: "copy.png", bytes: await fixtureBytes("photo.png") };
     const { files } = await run(dedupe({ mode: "exact" }), ["photo.png", "photo.jpg", copy]);

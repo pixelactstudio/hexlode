@@ -193,8 +193,7 @@ function ResultPanel({
   }
 
   return (
-    // React Flow leaves keys alone inside `nokey`, so Backspace here cannot delete a node.
-    <div className="nokey flex h-[85vh] flex-col">
+    <div className="flex h-[85vh] flex-col">
       <DialogHeader
         title={result.name}
         subtitle={facts}

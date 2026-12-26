@@ -1,0 +1,47 @@
+{
+  "description": "Responsive set URL-encodes the path and the file names in its snippet, so a space or a comma does not break srcset.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [
+    {
+      "fixture": "photo.png",
+      "name": "a, b & c.png"
+    }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "a, b & c-16w.png",
+        "format": "png",
+        "width": 16,
+        "height": 11
+      },
+      {
+        "node": "output",
+        "path": "a, b & c-32w.png",
+        "format": "png",
+        "width": 32,
+        "height": 21
+      },
+      {
+        "node": "output",
+        "path": "a, b & c-48w.png",
+        "format": "png",
+        "width": 48,
+        "height": 32
+      },
+      {
+        "node": "output",
+        "path": "a, b & c.html",
+        "format": "text",
+        "contains": [
+          "  src=\"/my%20images/a%2C%20b%20%26%20c-48w.png\"\n",
+          "  srcset=\"/my%20images/a%2C%20b%20%26%20c-16w.png 16w, /my%20images/a%2C%20b%20%26%20c-32w.png 32w, /my%20images/a%2C%20b%20%26%20c-48w.png 48w\"\n"
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}
