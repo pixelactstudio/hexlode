@@ -58,6 +58,38 @@ describe("the Studio", () => {
     await page.close();
   });
 
+  it("asks before saving over what another tab saved", async () => {
+    const first = await app.open("/studio");
+    await first.evaluate(() => localStorage.clear());
+    await first.reload();
+    await first.locator('.react-flow__node[data-id="output"]').waitFor();
+    await addNode(first, "Resize");
+    await saveInBrowser(first);
+    await first.waitForURL(/pipeline=/);
+
+    const url = new URL(first.url());
+    const second = await app.open(`${url.pathname}${url.search}`);
+    await second.locator('.react-flow__node[data-id="resize-1"]').waitFor();
+    await addNode(first, "Crop");
+    await saveInBrowser(first);
+    await addNode(second, "Adjust");
+    await saveInBrowser(second);
+    await second.getByRole("button", { name: "Save as a copy" }).click();
+
+    const stored = () =>
+      second.evaluate(() =>
+        (JSON.parse(localStorage.getItem("hexlode:pipelines") ?? "[]") as { pipeline: { nodes: { type: string }[] } }[])
+          .map(({ pipeline }) => pipeline.nodes.map((node) => node.type))
+          .map((types) => [types.includes("crop"), types.includes("adjust")]),
+      );
+    await expect.poll(stored).toEqual([
+      [true, false],
+      [false, true],
+    ]);
+    await first.close();
+    await second.close();
+  });
+
   it("deletes a duplicated node, also after a shortcut key's release went missing", async () => {
     const page = await app.open("/studio");
     await page.evaluate(() => localStorage.clear());
@@ -118,37 +150,4 @@ describe("the Studio", () => {
     await page.getByText("This pipeline has no Files node", { exact: false }).first().waitFor();
     await page.close();
   });
-
-  it("asks before saving over what another tab saved", async () => {
-    const first = await app.open("/studio");
-    await first.evaluate(() => localStorage.clear());
-    await first.reload();
-    await first.locator('.react-flow__node[data-id="output"]').waitFor();
-    await addNode(first, "Resize");
-    await saveInBrowser(first);
-    await first.waitForURL(/pipeline=/);
-
-    const url = new URL(first.url());
-    const second = await app.open(`${url.pathname}${url.search}`);
-    await second.locator('.react-flow__node[data-id="resize-1"]').waitFor();
-    await addNode(first, "Crop");
-    await saveInBrowser(first);
-    await addNode(second, "Adjust");
-    await saveInBrowser(second);
-    await second.getByRole("button", { name: "Save as a copy" }).click();
-
-    const stored = () =>
-      second.evaluate(() =>
-        (JSON.parse(localStorage.getItem("hexlode:pipelines") ?? "[]") as { pipeline: { nodes: { type: string }[] } }[])
-          .map(({ pipeline }) => pipeline.nodes.map((node) => node.type))
-          .map((types) => [types.includes("crop"), types.includes("adjust")]),
-      );
-    await expect.poll(stored).toEqual([
-      [true, false],
-      [false, true],
-    ]);
-    await first.close();
-    await second.close();
-  });
 });
-
