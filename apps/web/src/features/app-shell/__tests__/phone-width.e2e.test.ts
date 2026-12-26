@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { pipelineLinkUrl } from "@hexlode/format";
 
 import { SEO_PAGES } from "#/features/seo/constants";
-import { quickToolPipeline } from "#/features/quick-tools/tools";
+import { QUICK_TOOL_DEFINITIONS, quickToolPipeline } from "#/features/quick-tools/tools";
 import { FIXTURES, type ProductionApp, startProductionApp } from "#/lib/__tests__/production-app";
 
 const PHONE = { width: 360, height: 780 };
@@ -29,7 +29,7 @@ function overflow(page: Page) {
 
 /** A shared tool that shows a quick tool's settings. */
 async function sharedToolPath() {
-  const pipeline = quickToolPipeline("resize", { mode: "box", width: 800, height: 600 });
+  const pipeline = quickToolPipeline("resize", { ...QUICK_TOOL_DEFINITIONS.resize.defaults, mode: "box" });
   const link = new URL(await pipelineLinkUrl("https://example.test", { name: "Phone", pipeline, tool: undefined }));
   return `${link.pathname}${link.hash}`;
 }
