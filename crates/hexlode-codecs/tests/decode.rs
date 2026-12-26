@@ -7,8 +7,7 @@ use common::{
     decoded, fixture, pixel, tiff,
 };
 use hexlode_codecs::{
-    CodecError, EncodeOptions, Format, Image, Limits, can_decode, decode, encode, metadata, orient,
-    read_header, sniff,
+    CodecError, Format, Limits, can_decode, decode, metadata, orient, read_header, sniff,
 };
 
 /// Lossy fixtures are compared with this much room per channel.
@@ -340,42 +339,76 @@ fn truncated_files_are_refused() {
     assert!(matches!(result, Err(CodecError::Corrupt(_))), "{result:?}");
 }
 
+/// A JPEG of `side` by `side` pixels, at quality 80.
+fn jpeg_of(pixels: &[u8], side: u16, color: jpeg_encoder::ColorType, progressive: bool) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    let mut encoder = jpeg_encoder::Encoder::new(&mut bytes, 80);
+    encoder.set_progressive(progressive);
+    encoder
+        .encode(pixels, side, side, color)
+        .expect("encodes");
+    bytes
+}
+
 /// A JPEG of noise, so its image data is long and a part of it can be left out.
-fn noisy_jpeg() -> Vec<u8> {
-    let (width, height) = (256_u32, 256_u32);
+fn noisy_jpeg(progressive: bool) -> Vec<u8> {
     let mut seed = 7_u32;
-    let pixels = (0..width * height)
+    let pixels: Vec<u8> = (0..256 * 256)
         .flat_map(|_| {
             seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
             let [_, red, green, blue] = seed.to_be_bytes();
             [red, green, blue, 255]
         })
         .collect();
-    let image = Image {
-        width,
-        height,
-        pixels,
-    };
-    encode(&image, &EncodeOptions::new(Format::Jpeg)).expect("encodes")
+    jpeg_of(&pixels, 256, jpeg_encoder::ColorType::Rgba, progressive)
 }
 
 #[test]
 fn a_cut_off_jpeg_is_refused_and_one_without_its_end_marker_opens() {
-    let bytes = noisy_jpeg();
-    let cut = decode(&bytes[..bytes.len() / 3], &Limits::default());
-    assert!(
-        matches!(&cut, Err(CodecError::Corrupt(message)) if message.contains("cut off")),
-        "{cut:?}"
-    );
-    let open = decoded(&bytes[..bytes.len() - 2]);
-    assert_eq!((open.image.width, open.image.height), (256, 256));
+    for progressive in [false, true] {
+        let bytes = noisy_jpeg(progressive);
+        for length in [bytes.len() / 3, bytes.len() - 100] {
+            let cut = decode(&bytes[..length], &Limits::default());
+            assert!(
+                matches!(&cut, Err(CodecError::Corrupt(message)) if message.contains("cut off")),
+                "progressive {progressive}, {length} of {} bytes: {cut:?}",
+                bytes.len()
+            );
+        }
+        let whole = decoded(&bytes);
+        let open = decoded(&bytes[..bytes.len() - 2]);
+        assert_eq!((open.image.width, open.image.height), (256, 256));
+        assert!(
+            open.image.pixels == whole.image.pixels,
+            "progressive {progressive}: the pixels differ without the end marker"
+        );
+    }
 }
 
 #[test]
-fn cmyk_jpeg_decodes_to_rgb() {
-    let decoded = decoded(&fixture("cmyk.jpg"));
-    assert_eq!((decoded.image.width, decoded.image.height), (64, 64));
-    assert_near(&decoded.image, 32, 32, [0, 255, 255, 255], 4);
+fn greyscale_jpeg_decodes_to_grey_pixels() {
+    let bytes = jpeg_of(&[128; 32 * 32], 32, jpeg_encoder::ColorType::Luma, false);
+    let decoded = decoded(&bytes);
+    assert_eq!((decoded.image.width, decoded.image.height), (32, 32));
+    assert_near(&decoded.image, 16, 16, [128, 128, 128, 255], 2);
+}
+
+/// Four colours, one in each quarter, so rows read at the wrong step show up.
+#[test]
+fn cmyk_and_ycck_jpegs_decode_to_rgb() {
+    for name in ["cmyk.jpg", "ycck.jpg"] {
+        let decoded = decoded(&fixture(name));
+        assert_eq!((decoded.image.width, decoded.image.height), (60, 44), "{name}");
+        for (x, y, expected) in [
+            (12, 10, [0, 255, 255, 255]),
+            (48, 10, [255, 0, 255, 255]),
+            (12, 34, [255, 255, 0, 255]),
+            (48, 34, [0, 0, 128, 255]),
+            (58, 42, [0, 0, 128, 255]),
+        ] {
+            assert_near(&decoded.image, x, y, expected, 6);
+        }
+    }
 }
 
 #[test]

@@ -106,6 +106,7 @@ pub(crate) fn pixels(bytes: &[u8], header: &Header, limits: &Limits) -> Result<I
 }
 
 fn jpeg(bytes: &[u8], limits: &Limits) -> Result<Image, CodecError> {
+    use crate::metadata::jpeg::has_end_marker;
     use zune_core::bytestream::ZCursor;
     use zune_core::colorspace::ColorSpace;
     use zune_core::options::DecoderOptions;
@@ -114,15 +115,25 @@ fn jpeg(bytes: &[u8], limits: &Limits) -> Result<Image, CodecError> {
         .set_max_width(side)
         .set_max_height(side)
         .set_strict_mode(true)
-        .jpeg_set_out_colorspace(ColorSpace::RGBA);
-    let mut decoder = zune_jpeg::JpegDecoder::new_with_options(ZCursor::new(bytes), options);
+        // zune-jpeg 0.5.15 steps through CMYK and YCCK rows wrongly when asked for RGBA.
+        .jpeg_set_out_colorspace(ColorSpace::RGB);
+    // zune reads ahead of what it decodes, so it calls a whole file with no end marker cut off.
+    // The added bytes give it room. They are all one bits, which is no Huffman code, so a file
+    // that really is cut off fails on them instead of decoding them as picture.
+    let ended = has_end_marker(bytes);
+    let padded;
+    let data = if ended {
+        bytes
+    } else {
+        padded = [bytes, &[0xff, 0x00].repeat(32), &[0xff, 0xd9]].concat();
+        &padded
+    };
+    let mut decoder = zune_jpeg::JpegDecoder::new_with_options(ZCursor::new(data), options);
     let samples = decoder.decode().map_err(|error| {
-        // The two ways zune reports image data that stops early.
-        let cause = error.to_string();
-        if cause.contains("Premature end") || cause.contains("Exhausted data") {
-            CodecError::corrupt(Format::Jpeg, "the image is cut off: part of it is missing")
+        if ended {
+            CodecError::corrupt(Format::Jpeg, error)
         } else {
-            CodecError::corrupt(Format::Jpeg, cause)
+            CodecError::corrupt(Format::Jpeg, "the image is cut off: part of it is missing")
         }
     })?;
     let info = decoder
@@ -133,7 +144,7 @@ fn jpeg(bytes: &[u8], limits: &Limits) -> Result<Image, CodecError> {
         u32::from(info.width),
         u32::from(info.height),
         samples,
-        4,
+        3,
     )
 }
 
