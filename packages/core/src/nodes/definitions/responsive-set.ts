@@ -1,6 +1,12 @@
 import { responsiveSetEntry, type ResponsiveSettings } from "@hexlode/format";
 import type { ImageFormat } from "../../engine/types.ts";
-import { nameWithEnding, textItem } from "../../file-items/file-item.ts";
+import {
+  escapeAttribute,
+  nameWithEnding,
+  textItem,
+  urlOfName,
+  urlOfPath,
+} from "../../file-items/file-item.ts";
 import {
   asImage,
   codecsOf,
@@ -24,13 +30,10 @@ function planWidths(settings: ResponsiveSettings, width: number) {
   return (larger || fitting.length === 0 ? [...fitting, width] : fitting).toSorted((a, b) => a - b);
 }
 
-const escapeAttribute = (value: string) =>
-  value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-
 const leaf = (name: string) => name.slice(name.lastIndexOf("/") + 1);
 
 function snippet(files: { name: string; width: number; height: number }[], settings: ResponsiveSettings) {
-  const url = (name: string) => escapeAttribute(`${settings.path}${leaf(name)}`);
+  const url = (name: string) => escapeAttribute(`${urlOfPath(settings.path)}${urlOfName(leaf(name))}`);
   const largest = files.at(-1);
   if (!largest) throw new Error("A responsive set needs at least one width.");
   return [
@@ -49,7 +52,7 @@ function snippet(files: { name: string; width: number; height: number }[], setti
 }
 
 export const responsiveSetNode = defineNode(responsiveSetEntry, {
-  version: 2,
+  version: 3,
   cost: (settings, meta) => {
     const format = settings.format === "original" ? keptFormat(meta.format as ImageFormat) : settings.format;
     const count = planWidths(settings, displaySize(meta).width).length;

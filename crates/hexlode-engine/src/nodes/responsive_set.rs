@@ -7,7 +7,10 @@ use hexlode_format::catalogue::size::ResizeMethod;
 
 use super::resize::scale;
 use crate::error::{NodeError, codes};
-use crate::file_item::{leaf_of, name_with_ending, name_with_suffix, text_item};
+use crate::file_item::{
+    escape_attribute, leaf_of, name_with_ending, name_with_suffix, text_item, url_of_name,
+    url_of_path,
+};
 use crate::image::{
     encode_image, image_of, kept_format, pixels_of, warn_kept_format, with_upright_pixels,
 };
@@ -34,17 +37,12 @@ pub(crate) fn plan_widths(widths: &[u32], width: u32) -> Vec<u32> {
     fitting
 }
 
-fn escape_attribute(value: &str) -> String {
-    value
-        .replace('&', "&amp;")
-        .replace('"', "&quot;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-}
-
 /// The `<img>` snippet for the files, smallest first (`snippet`).
 fn snippet(files: &[Item], settings: &ResponsiveSetSettings) -> String {
-    let url = |name: &str| escape_attribute(&format!("{}{}", settings.path, leaf_of(name)));
+    let url = |name: &str| {
+        let path = url_of_path(&settings.path);
+        escape_attribute(&format!("{path}{}", url_of_name(leaf_of(name))))
+    };
     let size = |item: &Item| (item.meta.width.unwrap_or(0), item.meta.height.unwrap_or(0));
     let Some(largest) = files.last() else {
         return String::new();

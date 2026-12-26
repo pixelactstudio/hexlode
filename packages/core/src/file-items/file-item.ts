@@ -47,3 +47,18 @@ export function stemOf(name: string) {
   const dot = leaf.lastIndexOf(".");
   return dot > 0 ? leaf.slice(0, dot) : leaf;
 }
+
+/** A file name as the last part of a URL, so spaces, commas, `#` and `?` stay part of the name. */
+export const urlOfName = (name: string) => encodeURIComponent(name);
+
+/** A URL or path as typed, with what a URL cannot hold encoded. What is already encoded stays. */
+export const urlOfPath = (path: string) =>
+  encodeURI(path)
+    // `encodeURI` also encodes the brackets of an IPv6 address.
+    .replaceAll("%5B", "[")
+    .replaceAll("%5D", "]")
+    .replaceAll(/%25(?=[0-9a-f]{2})/gi, "%");
+
+/** Text for a quoted HTML attribute. */
+export const escapeAttribute = (value: string) =>
+  value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
