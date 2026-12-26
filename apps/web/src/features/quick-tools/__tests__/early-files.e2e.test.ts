@@ -27,7 +27,8 @@ async function openBeforeScripts() {
   const context = await app.context.browser()?.newContext({ serviceWorkers: "block" });
   if (!context) throw new Error("The app's context has no browser.");
   const page = await context.newPage();
-  let loadScripts = () => {};
+  // Assigned at once: a promise runs its executor as it is made.
+  let loadScripts!: () => void;
   const held = new Promise<void>((resolve) => {
     loadScripts = resolve;
   });
