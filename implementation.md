@@ -447,6 +447,11 @@ removed.
   workflows.
 - Release Please keeps one release pull request open on `main` for every component with
   releasable Conventional Commits; merging it tags and releases those components (see Deployment).
+- Release Please counts a commit only for a component whose folder it touches, and has no setting
+  for more folders. A change to an engine crate therefore needs a change in `crates/hexlode-cli` in
+  the same pull request, or the command gets no release with it. `@hexlode/sdk` bundles
+  `packages/core` and `packages/host-browser` in the same way: a change there needs a change in
+  `packages/sdk` for the SDK to be released with it.
 
 ## Analytics
 

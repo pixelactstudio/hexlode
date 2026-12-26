@@ -13,6 +13,7 @@ import {
   type SpillStore,
 } from "@hexlode/core/engine";
 import { directoryAt, fileOf, listNames, plainStorageError, recordReader, removeEntry, writeFile } from "#/opfs/files";
+import { copyToFolder, type FolderTarget } from "#/opfs/folder-output";
 import { isMemoryDirectory } from "#/opfs/memory-directory";
 import { decodeBlob, decodeHeader, encodeRecord, isComplete } from "#/opfs/record-file";
 
@@ -109,11 +110,6 @@ export function createOpfsOutputSink(
   };
 }
 
-export interface FolderTarget {
-  getDirectoryHandle: (name: string, options?: { create?: boolean }) => Promise<FileSystemDirectoryHandle>;
-  getFileHandle: (name: string, options?: { create?: boolean }) => Promise<FileSystemFileHandle>;
-}
-
 /**
  * Main-thread side of Output nodes. Records what workers saved and builds each delivery by
  * streaming a ZIP from OPFS into OPFS, so the browser receives a file backed by storage.
@@ -160,9 +156,16 @@ export function createOpfsOutputStore(
       const bytes = summary.reduce((total, file) => total + file.size, 0);
       const folder = options.folders?.get(nodeId);
       if (folder) {
-        for (const { name, file } of files) await copyToFolder(folder, name, file);
+        let renamed = 0;
+        for (const [place, { name, file }] of files.entries()) {
+          const path = await copyToFolder(folder, name, file);
+          const saved = summary[place];
+          if (path === name || !saved) continue;
+          saved.name = path;
+          renamed += 1;
+        }
         for (const { stored } of files) await removeEntry(directory, stored);
-        return { nodeId, files: summary, bytes };
+        return { nodeId, files: summary, bytes, ...(renamed > 0 ? { renamed } : {}) };
       }
       if (files.length === 0) return { nodeId, files: summary, bytes };
       const only = files.length === 1 ? files[0] : undefined;
@@ -191,16 +194,6 @@ export function createOpfsOutputStore(
       };
     },
   };
-}
-
-async function copyToFolder(root: FolderTarget, path: string, file: File) {
-  const segments = path.split("/");
-  const leaf = segments.pop() as string;
-  let directory = root;
-  for (const segment of segments) directory = await directory.getDirectoryHandle(segment, { create: true });
-  const handle = await directory.getFileHandle(leaf, { create: true });
-  const writable = await handle.createWritable();
-  await file.stream().pipeTo(writable);
 }
 
 interface SpillHeader {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { droppedFiles } from "#/features/image-input/folder";
 import type { RunController } from "#/features/runs/run-controller";
 import { namePasted } from "#/features/tool-workspace/pasted-files";
 
@@ -26,8 +27,10 @@ export function useImageIntake(controller: RunController) {
       if (!hasFiles(event)) return;
       event.preventDefault();
       setDragging(false);
-      const files = [...(event.dataTransfer?.files ?? [])];
-      if (files.length > 0) void controller.addFiles(files.map((file) => ({ file, relativePath: file.name })));
+      if (!event.dataTransfer) return;
+      void droppedFiles(event.dataTransfer).then((files) =>
+        files.length > 0 ? controller.addFiles(files) : undefined,
+      );
     };
     const onPaste = (event: ClipboardEvent) => {
       const files = [...(event.clipboardData?.files ?? [])];

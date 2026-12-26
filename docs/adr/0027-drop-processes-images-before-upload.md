@@ -41,7 +41,8 @@ site receives and stores only what it asked for.
   large to download (the codecs load only when a drop needs them), and its version names the
   engine it carries.
 - Pages with a Content Security Policy must allow the worker: `worker-src 'self'` when bundled,
-  `worker-src blob:` and the CDN in `script-src` and `connect-src` when loaded from a CDN.
+  `worker-src blob:` with the CDN, and the CDN in `script-src` and `connect-src`, when loaded from a
+  CDN. `script-src` needs `'wasm-unsafe-eval'` either way.
 - Vite users exclude `@hexlode/sdk` from dependency pre-bundling, as with jSquash itself, because
   pre-bundling breaks `new URL(..., import.meta.url)`.
 - The element processes a whole drop or none of it: one refused file refuses the drop and keeps the

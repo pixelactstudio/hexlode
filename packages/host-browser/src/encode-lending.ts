@@ -45,7 +45,8 @@ export function createEncodeLending(post: Post, encodeHere: Codecs["encode"]) {
           return reply.bytes;
         }
         waited(performance.now() - sent);
-        if (reply.type === "encode-failed") throw new Error(reply.message);
+        // The helper's error name survives, so the item is reported as the helper saw it.
+        if (reply.type === "encode-failed") throw Object.assign(new Error(reply.message), reply.fault);
         return encodeHere(settings, pixels);
       };
     },

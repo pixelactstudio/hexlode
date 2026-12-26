@@ -7,7 +7,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { InputFile } from "@hexlode/core/images";
 import type { NamedPipeline } from "@hexlode/format";
-import type { FolderTarget } from "@hexlode/host-browser";
+import { copyToFolder, type FolderTarget } from "@hexlode/host-browser";
 
 import { createAutopilot } from "#/features/autopilot/autopilot";
 import type { RuleStore } from "#/features/autopilot/rule-store";
@@ -44,8 +44,7 @@ function upperRunner() {
   const runFiles = async (_ruleId: string, _pipeline: unknown, files: InputFile[], output: FolderTarget) => {
     runs.push(files.map((file) => file.relativePath));
     for (const { file, relativePath } of files) {
-      const handle = await output.getFileHandle(relativePath, { create: true });
-      await new Blob([(await file.text()).toUpperCase()]).stream().pipeTo(await handle.createWritable());
+      await copyToFolder(output, relativePath, new File([(await file.text()).toUpperCase()], relativePath));
     }
     return { written: files.length, failed: 0, refused: 0 } satisfies PassResult;
   };

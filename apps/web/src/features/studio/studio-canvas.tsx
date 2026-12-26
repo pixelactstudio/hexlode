@@ -36,6 +36,7 @@ import { type DragEvent, type MouseEvent, useEffect, useEffectEvent, useMemo, us
 
 import type { ConnectionCheck, NodeRegistry } from "@hexlode/core/engine";
 import type { Pipeline } from "@hexlode/format";
+import { droppedFiles, type LocalInputFile } from "#/features/image-input/folder";
 import type { RunControllerState } from "#/features/runs/run-controller";
 import {
   FIT_VIEW,
@@ -53,6 +54,7 @@ import {
   NUDGE_STEP_LARGE,
   QUICK_ADD_WIDTH,
   TIDY_DURATION_MS,
+  REFUSED_NAMED,
 } from "#/features/studio/constants";
 import { isForSomethingElse } from "#/features/studio/keyboard";
 import { layoutPipeline } from "#/features/studio/layout";
@@ -524,10 +526,21 @@ export function StudioCanvas({
       if (id) track("node_added", { nodeType: type, method: "drag" });
       return;
     }
-    const files = [...event.dataTransfer.files];
-    if (files.length > 0) {
-      void session.runs.addFiles(files.map((file) => ({ file, relativePath: file.name })));
-    }
+    void droppedFiles(event.dataTransfer).then(addDropped);
+  };
+
+  /** Adds dropped files and names the refused ones, which only the Files node's panel lists. */
+  const addDropped = async (files: LocalInputFile[]) => {
+    if (files.length === 0) return;
+    const refused = (await session.runs.addFiles(files)).map(({ name }) => name);
+    if (refused.length === 0) return;
+    const rest = refused.length - REFUSED_NAMED;
+    const named = refused.slice(0, REFUSED_NAMED).join(", ");
+    showToast({
+      body: `Not added: ${named}${rest > 0 ? ` and ${formatCount(rest)} more` : ""}.`,
+      type: "error",
+      uniqueID: "refused",
+    });
   };
 
   const beside = (id: string) => {

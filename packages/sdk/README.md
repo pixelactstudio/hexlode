@@ -290,8 +290,23 @@ list, write `_` for the space.
 
 ## Content Security Policy
 
-Bundled, the package needs `worker-src 'self'`. From a CDN it also needs `worker-src blob:` and the
-CDN in `script-src` and `connect-src`.
+The engine is WebAssembly, so `script-src` needs `'wasm-unsafe-eval'`. Bundled into your app, or
+with a copy of `dist` on your page's own origin, allow:
+
+```text
+script-src 'self' 'wasm-unsafe-eval';
+worker-src 'self';
+connect-src 'self';
+```
+
+From a CDN, or any other origin, the engine starts from a `blob:` address that loads the worker from
+there, so `worker-src` needs both:
+
+```text
+script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval';
+worker-src blob: https://cdn.jsdelivr.net;
+connect-src 'self' https://cdn.jsdelivr.net;
+```
 
 ## Licence
 

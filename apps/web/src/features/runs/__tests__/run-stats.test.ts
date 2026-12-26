@@ -66,6 +66,16 @@ describe("run stats", () => {
     });
   });
 
+  it("lists each kind of failed item once, also from combining nodes", () => {
+    const stats = createRunStats();
+    stats.apply({ type: "run-started", runId: "r", itemCount: 2 });
+    const failed = { type: "node-item", nodeId: "a", status: "failed", ms: 0, error: "Corrupt" } as const;
+    stats.apply({ ...failed, source: 0, code: "decode_error" });
+    stats.apply({ ...failed, source: 1, code: "decode_error" });
+    stats.apply({ ...failed, code: "range_error" });
+    expect(stats.snapshot().failureCodes).toEqual(["decode_error", "range_error"]);
+  });
+
   it("ignores recomputed steps so items are not counted twice", () => {
     const stats = createRunStats();
     stats.apply({ type: "node-item", nodeId: "a", status: "cached", ms: 0 });

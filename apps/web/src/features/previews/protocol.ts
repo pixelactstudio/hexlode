@@ -64,6 +64,9 @@ export const nodePreviewSchema = z.object({
 
 export type NodePreview = z.infer<typeof nodePreviewSchema>;
 
+/** Set once a codec failed to load in the worker, which keeps that failure: it needs replacing. */
+const stale = z.boolean().optional();
+
 export const previewResponseSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("sample"),
@@ -73,6 +76,7 @@ export const previewResponseSchema = z.discriminatedUnion("type", [
     height: z.number().optional(),
     format: z.string().optional(),
     error: z.string().optional(),
+    stale,
   }),
   z.object({
     type: z.literal("render"),
@@ -80,6 +84,7 @@ export const previewResponseSchema = z.discriminatedUnion("type", [
     nodes: z.array(nodePreviewSchema),
     error: z.string().optional(),
     fault,
+    stale,
   }),
   /** One node of a render in progress. */
   z.object({ type: z.literal("node"), requestId: z.number(), node: nodePreviewSchema }),
@@ -88,6 +93,7 @@ export const previewResponseSchema = z.discriminatedUnion("type", [
     type: z.literal("view"),
     requestId: z.number(),
     nodeId: z.string(),
+    stale,
     /** The node's first image, no larger than the Viewer's edge. */
     image: blob.optional(),
     /** Compare and diff: the image the output is set against. */
@@ -125,6 +131,7 @@ export const thumbnailResponseSchema = z.object({
   /** A PNG of the image, upright and no larger than the edge. */
   image: blob.optional(),
   error: z.string().optional(),
+  stale,
 });
 
 export type ThumbnailResponse = z.infer<typeof thumbnailResponseSchema>;

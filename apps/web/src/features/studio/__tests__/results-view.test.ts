@@ -11,6 +11,7 @@ import {
   headerSize,
   makesSeveral,
   pageOf,
+  renamedNote,
   resultOutputs,
   sameShape,
   viewedResult,
@@ -156,5 +157,14 @@ describe("grouping by source", () => {
       ["combined", ["pdf"]],
       ["refused", ["notes"]],
     ]);
+  });
+});
+
+describe("the note about numbered names", () => {
+  it("says how many files got a number, and nothing when none did", () => {
+    const delivery: Delivery = { nodeId: "out", files: [], bytes: 0 };
+    expect(renamedNote(delivery)).toBe("");
+    expect(renamedNote({ ...delivery, renamed: 1 })).toBe("1 file got a number because its name was taken.");
+    expect(renamedNote({ ...delivery, renamed: 3 })).toBe("3 files got a number because their names were taken.");
   });
 });

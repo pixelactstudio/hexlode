@@ -23,8 +23,9 @@ counterpart for machines that should watch folders without a browser.
 - **Files already in the folder are not new.** A rule starts by remembering what the folder holds,
   so adding a rule never runs a whole archive by surprise.
 - **Outputs never replace a file.** A taken name gets a counter before its extension,
-  `photo.webp`, `photo-1.webp`, and every Output node of the pipeline delivers into the rule's
-  folder. The output folder may not be the source folder, which would run its own outputs again.
+  `photo.webp`, `photo-1.webp`. Every delivery into a folder keeps this rule, in
+  `@hexlode/host-browser`. Every Output node of the pipeline delivers into the rule's folder. The
+  output folder may not be the source folder, which would run its own outputs again.
 - **Failed files count as seen.** A file that fails runs again once it changes, rather than at
   every look.
 

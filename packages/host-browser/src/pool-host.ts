@@ -8,7 +8,8 @@
 import { ENGINE_CRASHED_MESSAGE, ENGINE_LOAD_FAILED_MESSAGE } from "#/constants";
 import { appDirectory } from "#/opfs/files";
 import { isMemoryDirectory } from "#/opfs/memory-directory";
-import { clearRuns, createOpfsOutputStore, type FolderTarget, holdRun } from "#/opfs/run-stores";
+import type { FolderTarget } from "#/opfs/folder-output";
+import { clearRuns, createOpfsOutputStore, holdRun } from "#/opfs/run-stores";
 import type { StepCacheIndex } from "#/opfs/step-cache";
 import { createId, type Fault, type OutputStore, type RunEvent, type RunHost } from "@hexlode/core/engine";
 import { type WorkerRequest, type WorkerResponse, workerResponseSchema } from "#/worker-protocol";
@@ -43,6 +44,8 @@ interface PoolWorker {
   loaded: boolean;
   /** Set once the worker fails to start, for example when its script fails to load. */
   failure?: Error;
+  /** Set once a codec failed to load in it. A new worker tries the download again. */
+  stale?: boolean;
   /** The worker this one encodes for. `started` once it has the pixels. */
   lent?: { to: PoolWorker; workId: string; started: boolean };
 }
@@ -56,6 +59,8 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
   let waiting: ((worker: PoolWorker) => void)[] = [];
   let output: (OutputStore & { record: ReturnType<typeof createOpfsOutputStore>["record"] }) | undefined;
   let beginMessage: WorkerRequest | undefined;
+  /** Whether the workers hold what waits at combining nodes, so none may be replaced mid-run. */
+  let keepsItems = false;
   /** The current run's Files node, where an item whose worker crashed is reported failed. */
   let filesId: string | undefined;
   /** Releases this host's hold on its latest run, whose deliveries may still be downloaded. */
@@ -122,15 +127,18 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
         const { lent } = entry;
         if (lent?.workId !== message.workId) break;
         entry.lent = undefined;
-        release(entry);
         send(lent.to, message, message.type === "encoded" ? [message.bytes.buffer as ArrayBuffer] : []);
+        if (message.type === "encode-failed" && message.stale) entry.stale = true;
+        retire(entry);
         break;
       }
       case "done":
+        entry.stale ||= message.stale;
         entry.tasks.get(message.taskId)?.resolve();
         entry.tasks.delete(message.taskId);
         break;
       case "failed":
+        entry.stale ||= message.stale;
         // The worker's error name and stack survive, so the run can tell a bug from a bad file.
         entry.tasks.get(message.taskId)?.reject(Object.assign(new Error(message.message), message.fault));
         entry.tasks.delete(message.taskId);
@@ -151,6 +159,7 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
       status: "failed",
       ms: 0,
       error: ENGINE_CRASHED_MESSAGE,
+      code: "engine_crashed",
     });
     task.resolve();
   };
@@ -194,6 +203,12 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
     const fresh = spawn();
     workers[index] = fresh;
     release(fresh);
+  };
+
+  /** Frees a worker that finished, or starts a new one in its place if it can no longer load codecs. */
+  const retire = (entry: PoolWorker) => {
+    if (entry.stale && !keepsItems) replace(entry);
+    else release(entry);
   };
 
   const terminateAll = () => {
@@ -249,7 +264,7 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
       });
     } finally {
       signal.removeEventListener("abort", onAbort);
-      if (workers.includes(entry)) release(entry);
+      if (workers.includes(entry)) retire(entry);
     }
   };
 
@@ -259,6 +274,7 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
       const root = options.root ?? (await appDirectory());
       // One worker, which keeps the items waiting at combining nodes in its own memory.
       const inMemory = isMemoryDirectory(root);
+      keepsItems = inMemory;
       const size = inMemory ? 1 : options.size;
       releaseRun?.();
       releaseRun = await holdRun(runId);
@@ -278,7 +294,7 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
       };
       filesId = plan?.filesId ?? pipeline.nodes.find((node) => node.type === "files")?.id;
       waiting = [];
-      if (workers.length !== size || workers.some((entry) => entry.failure)) {
+      if (workers.length !== size || workers.some((entry) => entry.failure || entry.stale)) {
         for (const { worker } of workers) worker.terminate();
         workers = Array.from({ length: size }, spawn);
       } else {

@@ -17,7 +17,7 @@ import {
 } from "@hexlode/core/engine";
 import { fileKind } from "@hexlode/core/file-items";
 import { inspectImageHeader } from "@hexlode/core/image-input";
-import { imageKind, loadImageItem, prepareSources, type RefusedFile } from "@hexlode/core/images";
+import { codecLoadFailed, imageKind, loadImageItem, prepareSources, type RefusedFile } from "@hexlode/core/images";
 import { productRegistry } from "@hexlode/core/nodes";
 import type { Pipeline } from "@hexlode/format";
 import { browserCodecs, fromOwnerPage, offscreenTextRenderer } from "@hexlode/host-browser";
@@ -230,7 +230,7 @@ async function handle(data: unknown) {
       reason instanceof HexlodeError
         ? reason
         : new HexlodeError("processing_failed", "The images could not be processed on this device.");
-    post({ type: "failed", id, code: error.code, message: shorten(error.message) });
+    post({ type: "failed", id, code: error.code, message: shorten(error.message), stale: codecLoadFailed() });
   }
 }
 

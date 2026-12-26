@@ -19,6 +19,11 @@ export function createThumbnailer(createWorker: () => Worker, { edge = FILE_PREV
       if (!parsed.success) return;
       waiting.get(parsed.data.id)?.(parsed.data);
       waiting.delete(parsed.data.id);
+      // A codec that failed to load stays failed in its worker, so the next file gets a new one.
+      if (parsed.data.stale && waiting.size === 0) {
+        worker?.terminate();
+        worker = undefined;
+      }
     });
     worker.addEventListener("error", (event: ErrorEvent) => {
       event.preventDefault();

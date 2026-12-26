@@ -6,7 +6,9 @@ import { BROWSER_LOG_LEVELS, POSTHOG_MESSAGE } from "#/features/usage/constants"
 const EXTENSIONS = "jpe?g|jfif|png|webp|avif|jxl|qoi|heic|heif|gif|bmp|tiff?|svg|hexlode|zip|json|txt|pdf";
 const PATH = /(?:[a-z]:)?(?:[\\/][^\\/\s"'<>|]+){2,}/gi;
 const QUOTED_FILE = new RegExp(`(["'])[^"'\\n]*\\.(?:${EXTENSIONS})\\1`, "gi");
-const FILE = new RegExp(`[^\\s"'<>|/\\\\]+\\.(?:${EXTENSIONS})\\b`, "gi");
+// A name can hold spaces, and nothing says where it starts, so the words before it on the same
+// line go with it, back to a quote, a colon or a path.
+const FILE = new RegExp(`[^\\s"'<>|:/\\\\][^"'<>|:/\\\\\\n]*\\.(?:${EXTENSIONS})\\b`, "gi");
 
 export function scrubText(text: string) {
   return text.replace(PATH, "[path]").replace(QUOTED_FILE, "$1[file]$1").replace(FILE, "[file]");

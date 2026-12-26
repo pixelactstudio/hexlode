@@ -9,6 +9,7 @@ export * from "#/constants";
 export * from "#/display-blob";
 export * from "#/offscreen-text";
 export * from "#/opfs/files";
+export * from "#/opfs/folder-output";
 export * from "#/opfs/memory-directory";
 export * from "#/opfs/record-file";
 export * from "#/opfs/run-stores";

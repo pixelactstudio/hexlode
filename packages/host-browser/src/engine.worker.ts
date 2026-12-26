@@ -24,7 +24,7 @@ import type { Pipeline } from "@hexlode/format";
 import { type LendingReply, type WorkerRequest, workerRequestSchema, type WorkerResponse } from "#/worker-protocol";
 import { fileKind } from "@hexlode/core/file-items";
 import { jsquashCodecs } from "@hexlode/core/codecs";
-import { type Codecs, imageKind, loadImageItem } from "@hexlode/core/images";
+import { type Codecs, codecLoadFailed, imageKind, loadImageItem } from "@hexlode/core/images";
 import { productRegistry } from "@hexlode/core/nodes";
 import { offscreenTextRenderer } from "#/offscreen-text";
 import { fromOwnerPage } from "#/worker-message";
@@ -108,7 +108,7 @@ async function encodeForAnother({ workId, settings, pixels }: EncodeRequest) {
     post({ type: "encoded", workId, bytes, ms: performance.now() - started }, [bytes.buffer as ArrayBuffer]);
   } catch (reason) {
     const message = reason instanceof Error ? reason.message : "The image could not be encoded.";
-    post({ type: "encode-failed", workId, message });
+    post({ type: "encode-failed", workId, message, fault: faultOf(reason), stale: codecLoadFailed() });
   }
 }
 
@@ -132,13 +132,14 @@ async function handle(request: Exclude<WorkerRequest, LendingReply>) {
     } else {
       await flowCombining(depsFor(request.taskId), request.nodeId);
     }
-    post({ type: "done", taskId: request.taskId });
+    post({ type: "done", taskId: request.taskId, stale: codecLoadFailed() });
   } catch (reason) {
     post({
       type: "failed",
       taskId: request.taskId,
       message: reason instanceof Error ? reason.message : "The worker failed.",
       fault: faultOf(reason),
+      stale: codecLoadFailed(),
     });
   }
 }

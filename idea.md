@@ -261,7 +261,8 @@ on to the next nodes at the same moment. Output never slows the pipeline. When t
 arrives, Output builds a ZIP from storage and shows a Download button. An Auto-download switch on
 the node downloads the ZIP as soon as it is ready; it is off by default. A pipeline can have
 several Output nodes, and each delivers on its own. Output can also save straight into a folder in
-browsers that allow it.
+browsers that allow it. Saving into a folder never replaces a file: an output whose name is taken
+gets a number before its extension, `photo-1.jpg`, and the results say how many did.
 
 ## Node catalogue
 
