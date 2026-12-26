@@ -600,7 +600,7 @@ describe("Deduplicate", () => {
     const blue = [30, 30, 200, 255];
     const white = [255, 255, 255, 255];
     const shirt = (colour: number[]) =>
-      solidPixels(64, 64, (x, y) => (x >= 16 && x < 48 && y >= 12 && y < 56 ? colour : white));
+      solidPixels(256, 256, (x, y) => (x >= 64 && x < 192 && y >= 48 && y < 224 ? colour : white));
     const inputs = [
       await pngInput("red-shirt.png", shirt(red)),
       await pngInput("blue-shirt.png", shirt(blue)),
@@ -617,7 +617,7 @@ describe("Deduplicate", () => {
         shirt(red),
       ),
     };
-    const smaller = await pngInput("blue-small.png", await jsquashCodecs.resize(shirt(blue), 32, 32, "lanczos3"));
+    const smaller = await pngInput("blue-small.png", await jsquashCodecs.resize(shirt(blue), 128, 128, "lanczos3"));
     const { files } = await run(dedupe({ mode: "near" }), [...inputs, recompressed, smaller]);
     expect(files("out").map(({ name }) => name)).toEqual(inputs.map(({ name }) => name));
     expect(files("dupes").map(({ name }) => name)).toEqual(["red-shirt.jpg", "blue-small.png"]);
