@@ -8,7 +8,7 @@ import { motion } from "motion/react";
 import { useRef } from "react";
 
 import { describeEstimate } from "@hexlode/core/engine";
-import { downloadDelivery, type RunController, type RunControllerState } from "#/features/runs/run-controller";
+import { downloadDeliveries, type RunController, type RunControllerState } from "#/features/runs/run-controller";
 import { isWaiting } from "#/features/runs/run-results";
 import { IMAGE_ACCEPT } from "#/features/runs/file-drop";
 import { ProgressRing } from "#/features/studio/run-visuals";
@@ -78,12 +78,10 @@ export function RunDock({
         ) : null}
         {!running && downloads.length > 0 ? (
           <Button
-            label={downloads.length === 1 ? "Download" : `Download ${downloads.length} ZIPs`}
+            label={downloads.length === 1 ? "Download" : "Download ZIP"}
             size="sm"
             icon={<Icon icon={Download} size="sm" />}
-            onClick={() => {
-              for (const delivery of downloads) downloadDelivery(delivery, "studio");
-            }}
+            onClick={() => void downloadDeliveries(downloads, "studio")}
           />
         ) : null}
         {/* The keys keep Cancel its own button. Without them it is the pressed Run button, still busy. */}

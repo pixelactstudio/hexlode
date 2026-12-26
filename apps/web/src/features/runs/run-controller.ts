@@ -26,7 +26,7 @@ import { FORMAT_NAMES, type InputFile, prepareSources, type RefusedFile } from "
 import { sameFile } from "#/features/image-input/tray";
 import { sameGraph } from "#/features/pipelines/graph";
 import { recordRunSpeed, speedFactor } from "#/features/runs/calibration";
-import { deliveryFile } from "#/features/runs/delivery-files";
+import { deliveryFile, zipDeliveries } from "#/features/runs/delivery-files";
 import { createEngineWorker, engineRuntime } from "#/features/runs/engine-runtime";
 import { createRunStats, type RunSnapshot } from "#/features/runs/run-stats";
 import type { QUICK_TOOLS, SURFACES } from "#/features/usage/events";
@@ -349,6 +349,8 @@ export function createRunController(options: {
         .filter((node) => node.type === "output" && node.settings.autoDownload === true)
         .map((node) => node.id),
     );
+    // Several automatic downloads are saved together at the end, as one.
+    const together: Delivery[] = [];
     stats.setSourceKeys(state.sources.map((source) => source.key));
     // An item is done once it reaches an Output node: the one a quick tool names, else any.
     stats.setOutputNodes(
@@ -371,10 +373,12 @@ export function createRunController(options: {
         if (event.type !== "delivery-ready") return;
         // A folder delivery was saved as the run wrote it; the others wait for a download.
         if (startOptions.folders?.has(event.nodeId)) trackFolderDelivery(event.delivery);
-        else if (autoDownload.has(event.nodeId)) void deliver(event.delivery, true);
+        else if (autoDownload.size > 1 && autoDownload.has(event.nodeId)) together.push(event.delivery);
+        else if (autoDownload.has(event.nodeId)) downloadDelivery(event.delivery, surface, true);
       },
     });
     stats.flush();
+    await downloadDeliveries(together, surface, true);
     if (result.fault) reportError(result.fault, { source: "run", surface });
     const snapshot = stats.snapshot();
     const totals = Object.values(snapshot.nodes);
@@ -412,34 +416,43 @@ export function createRunController(options: {
       bytes: delivery.bytes,
     });
   }
-
-  async function deliver(delivery: Delivery, automatic: boolean) {
-    if (!delivery.archive) return;
-    const name = delivery.archive instanceof File ? delivery.archive.name : "hexlode.zip";
-    downloadBlob(delivery.archive, name);
-    track("delivery_downloaded", {
-      surface,
-      destination: delivery.files.length === 1 && !name.endsWith(".zip") ? "file" : "zip",
-      automatic,
-      fileCount: delivery.files.length,
-      bytes: delivery.bytes,
-    });
-  }
 }
 
 export type RunController = ReturnType<typeof createRunController>;
 
-/** Downloads a delivery on request. */
-export function downloadDelivery(delivery: Delivery, surface: Surface) {
+/** Downloads a delivery, on request unless the run does it itself. */
+export function downloadDelivery(delivery: Delivery, surface: Surface, automatic = false) {
   if (!delivery.archive) return;
   const name = delivery.archive instanceof File ? delivery.archive.name : "hexlode.zip";
   downloadBlob(delivery.archive, name);
   track("delivery_downloaded", {
     surface,
-    destination: name.endsWith(".zip") ? "zip" : "file",
-    automatic: false,
+    destination: delivery.files.length === 1 && !name.endsWith(".zip") ? "file" : "zip",
+    automatic,
     fileCount: delivery.files.length,
     bytes: delivery.bytes,
+  });
+}
+
+/** Downloads what several Outputs made as one file, so the browser does not hold any back. */
+export async function downloadDeliveries(deliveries: Delivery[], surface: Surface, automatic = false) {
+  const ready = deliveries.filter((delivery) => delivery.archive && delivery.files.length > 0);
+  if (ready.length < 2) {
+    for (const delivery of ready) downloadDelivery(delivery, surface, automatic);
+    return;
+  }
+  try {
+    downloadBlob(await zipDeliveries(ready), "hexlode.zip");
+  } catch (reason) {
+    reportError(reason, { source: "run", surface });
+    return;
+  }
+  track("delivery_downloaded", {
+    surface,
+    destination: "zip",
+    automatic,
+    fileCount: ready.reduce((sum, delivery) => sum + delivery.files.length, 0),
+    bytes: ready.reduce((sum, delivery) => sum + delivery.bytes, 0),
   });
 }
 
