@@ -29,6 +29,8 @@ export class FakeFolder {
   readonly writes: string[] = [];
   /** What the browser says about using the folder; `prompt` until the user allows it again. */
   permission: PermissionState = "granted";
+  /** The write that fails, counting from 1, as on a full disk. */
+  failingWrite?: number;
 
   constructor(readonly name: string) {}
 
@@ -66,6 +68,9 @@ export class FakeFolder {
       getFile: () => Promise.resolve(this.files.get(name) ?? new File([], name)),
       createWritable: () => {
         this.writes.push(name);
+        if (this.writes.length === this.failingWrite) {
+          return Promise.reject(new DOMException("The disk is full.", "QuotaExceededError"));
+        }
         const chunks: BlobPart[] = [];
         return Promise.resolve(
           new WritableStream<BlobPart>({

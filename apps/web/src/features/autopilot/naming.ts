@@ -40,19 +40,21 @@ async function isTakenIn(folder: OutputFolder, name: string) {
 
 /**
  * A folder for Output nodes to deliver into that never replaces a file. Subfolders an output
- * names are made as needed and keep the same rule.
+ * names are made as needed and keep the same rule. `onCreate` hears of every file made.
  */
-export function noOverwriteFolder(folder: OutputFolder): FolderTarget {
+export function noOverwriteFolder(folder: OutputFolder, onCreate?: () => void): FolderTarget {
   return {
     async getDirectoryHandle(name, options) {
       const inner = await folder.getDirectoryHandle(name, options);
       // Output delivery only calls these two methods on a subfolder, so the wrapper stands in.
-      return noOverwriteFolder(inner) as unknown as FileSystemDirectoryHandle;
+      return noOverwriteFolder(inner, onCreate) as unknown as FileSystemDirectoryHandle;
     },
     async getFileHandle(name, options) {
       if (!options?.create) return folder.getFileHandle(name, options);
       const free = await freeName(name, (candidate) => isTakenIn(folder, candidate));
-      return folder.getFileHandle(free, { create: true });
+      const handle = await folder.getFileHandle(free, { create: true });
+      onCreate?.();
+      return handle;
     },
   };
 }

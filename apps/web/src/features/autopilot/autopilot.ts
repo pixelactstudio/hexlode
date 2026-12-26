@@ -8,7 +8,7 @@ import type { InputFile } from "@hexlode/core/images";
 import type { NamedPipeline, Pipeline } from "@hexlode/format";
 import type { FolderTarget } from "@hexlode/host-browser";
 
-import { MAX_FILE_BYTES, MAX_RULES, POLL_INTERVAL_MS } from "#/features/autopilot/constants";
+import { MAX_FAILED_RUNS, MAX_FILE_BYTES, MAX_RULES, POLL_INTERVAL_MS } from "#/features/autopilot/constants";
 import { noOverwriteFolder } from "#/features/autopilot/naming";
 import type { RuleStore } from "#/features/autopilot/rule-store";
 import { listFiles, pickNew, remember, settled } from "#/features/autopilot/seen-files";
@@ -68,6 +68,11 @@ function ruleOf({ id, pipelineId, source, output, paused, createdAt }: RuleView)
   return { id, pipelineId, source, output, paused, createdAt };
 }
 
+/** A file as its failed runs are counted: a changed one starts again. A name cannot hold "/". */
+function keyOf({ name, size, lastModified }: SeenFile) {
+  return `${name}/${size}/${lastModified}`;
+}
+
 export function createAutopilot({ store, pipelineOf, runFiles, now = () => Date.now() }: AutopilotOptions) {
   const listeners = new Set<() => void>();
   const views = new Map<string, RuleView>();
@@ -75,6 +80,10 @@ export function createAutopilot({ store, pipelineOf, runFiles, now = () => Date.
   const outputs = new Map<string, FolderTarget>();
   /** What each rule's folder held at its last look. */
   const looks = new Map<string, Map<string, SeenFile>>();
+  /** The rules whose current run has made a file in the output folder. */
+  const wrote = new Set<string>();
+  /** For each rule, the failed runs in a row of each file, none of which wrote anything. */
+  const failures = new Map<string, Map<string, number>>();
   let state: AutopilotState = { loaded: false, rules: [] };
   let polling: Promise<void> | null = null;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -94,10 +103,25 @@ export function createAutopilot({ store, pipelineOf, runFiles, now = () => Date.
   const outputOf = (rule: AutopilotRule) => {
     let folder = outputs.get(rule.id);
     if (!folder) {
-      folder = noOverwriteFolder(rule.output);
+      folder = noOverwriteFolder(rule.output, () => wrote.add(rule.id));
       outputs.set(rule.id, folder);
     }
     return folder;
+  };
+
+  /**
+   * The files of a run to remember, and those among them given up on. All of them, unless the run
+   * failed before it wrote anything: running them again then cannot leave copies in the output
+   * folder, so they are tried again, up to a limit.
+   */
+  const settle = (ruleId: string, run: SeenFile[], failed: boolean) => {
+    const earlier = failures.get(ruleId);
+    failures.delete(ruleId);
+    if (!failed || wrote.has(ruleId)) return { done: run, givenUp: [] };
+    const counts = new Map(run.map((file) => [keyOf(file), (earlier?.get(keyOf(file)) ?? 0) + 1]));
+    failures.set(ruleId, counts);
+    const givenUp = run.filter((file) => (counts.get(keyOf(file)) ?? 0) >= MAX_FAILED_RUNS);
+    return { done: givenUp, givenUp };
   };
 
   /** One look at a rule's folder, running what is new or changed. */
@@ -126,6 +150,7 @@ export function createAutopilot({ store, pipelineOf, runFiles, now = () => Date.
     }
     update(view.id, { status: "running" });
     let result: PassResult = { written: 0, failed: 0, refused: 0 };
+    wrote.delete(view.id);
     if (run.length > 0) {
       const files = await Promise.all(
         run.map(async (listed) => ({ file: await listed.getFile(), relativePath: listed.name })),
@@ -136,17 +161,21 @@ export function createAutopilot({ store, pipelineOf, runFiles, now = () => Date.
         result = { ...result, error: reason instanceof Error ? reason.message : "The run failed." };
       }
     }
-    // Every file run is remembered, failed ones too: they run again once they change. A run that
-    // failed as a whole did nothing with its files, so the next look takes them again.
-    await store.saveSeen(view.id, remember(seen, result.error ? tooLarge : [...run, ...tooLarge]));
+    // A remembered file runs again once it changes.
+    const { done, givenUp } = settle(view.id, run, Boolean(result.error));
+    await store.saveSeen(view.id, remember(seen, [...done, ...tooLarge]));
     const notes = [
       result.error ?? null,
+      givenUp.length > 0
+        ? `${plural(givenUp.length, "file")} given up on after ${MAX_FAILED_RUNS} tries, to run again once changed`
+        : null,
       result.refused > 0 ? `${plural(result.refused, "file")} the pipeline does not take` : null,
       tooLarge.length > 0 ? `${plural(tooLarge.length, "file")} over ${formatBytes(MAX_FILE_BYTES)} left alone` : null,
       waiting > 0 ? `${plural(waiting, "file")} waiting for the next look` : null,
     ].filter((note): note is string => note !== null);
     update(view.id, {
-      status: result.error ? "error" : "watching",
+      // A rule that gave up watches on, so the next look keeps the message.
+      status: result.error && givenUp.length === 0 ? "error" : "watching",
       lastRunAt: now(),
       lastFiles: run.length,
       lastWritten: result.written,
@@ -235,6 +264,8 @@ export function createAutopilot({ store, pipelineOf, runFiles, now = () => Date.
       views.delete(id);
       outputs.delete(id);
       looks.delete(id);
+      wrote.delete(id);
+      failures.delete(id);
       emit();
       track("autopilot_rule", { action: "remove", ruleCount: views.size });
     },

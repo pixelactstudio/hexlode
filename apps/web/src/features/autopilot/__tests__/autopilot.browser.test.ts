@@ -168,6 +168,39 @@ describe("autopilot", () => {
     expect(runs).toEqual([["photo.txt"], ["photo.txt"]]);
   });
 
+  it("does not run a batch again once a failed run has written part of it", async () => {
+    const { autopilot, runner } = setup();
+    const source = new FakeFolder("Inbox");
+    const output = new FakeFolder("Out");
+    output.failingWrite = 3;
+    await autopilot.add({ pipelineId: "saved", source: source.asHandle(), output: output.asHandle() });
+    source.add("a.txt", "a", 1).add("b.txt", "b", 2).add("c.txt", "c", 3);
+    await look(autopilot);
+    await look(autopilot);
+    expect(runner.runs).toEqual([["a.txt", "b.txt", "c.txt"]]);
+    expect([...output.files.keys()]).toEqual(["a.txt", "b.txt"]);
+  });
+
+  it("gives up after three failed runs that wrote nothing", async () => {
+    let started = 0;
+    const autopilot = createAutopilot({
+      store: memoryStore(),
+      pipelineOf: () => PIPELINE,
+      runFiles: async () => {
+        started += 1;
+        return { written: 0, failed: 0, refused: 0, error: "The engine did not load." };
+      },
+    });
+    const source = new FakeFolder("Inbox");
+    await autopilot.add({ pipelineId: "saved", source: source.asHandle(), output: new FakeFolder("Out").asHandle() });
+    source.add("photo.txt", "x", 5);
+    await look(autopilot);
+    await look(autopilot);
+    await look(autopilot);
+    expect(started).toBe(3);
+    expect(autopilot.getState().rules[0]?.message).toContain("1 file given up on after 3 tries");
+  });
+
   it("stops with a message when its pipeline was deleted", async () => {
     const { autopilot, runner } = setup(() => undefined);
     const source = new FakeFolder("Inbox");

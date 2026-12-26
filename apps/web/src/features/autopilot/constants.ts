@@ -4,6 +4,9 @@ export const MAX_RULES = 8;
 /** How often a rule looks at its folder while the tab is open. */
 export const POLL_INTERVAL_MS = 10_000;
 
+/** Failed runs in a row that wrote nothing before a file is given up on. */
+export const MAX_FAILED_RUNS = 3;
+
 /** Files one look runs through the pipeline; the rest wait for the next look. */
 export const MAX_FILES_PER_POLL = 25;
 
