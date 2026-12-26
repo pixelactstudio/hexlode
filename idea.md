@@ -279,7 +279,7 @@ transparency, and the run warns. Batch numbers match the phases in
 | Files       | Takes dropped files or a folder, including HEIC photos. Starts every pipeline.                                                                                                                      | 1     |
 | Filter      | Routes items by rules on format, file size, dimensions, orientation or transparency. Each rule has its own output, plus an output for everything else. An item leaves by the first rule it matches. | 1     |
 | Inspect     | Shows format, dimensions, size and metadata per item. Passes items through unchanged.                                                                                                               | 1     |
-| Deduplicate | Drops exact duplicates (the same pixels), or near duplicates by image fingerprint. Waits for every image; duplicates leave by their own output.                                                     | 2     |
+| Deduplicate | Drops exact duplicates (the same pixels), or near duplicates by image fingerprint (brightness pattern, colours and shape). Waits for every image; duplicates leave by their own output.                                                     | 2     |
 
 ### Size and shape
 

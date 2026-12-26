@@ -18,11 +18,12 @@ export const deduplicateEntry = defineEntry({
   description: "Drops exact duplicates, or near duplicates by image fingerprint.",
   mode: "all",
   schema: z.object({
-    /** Exact compares every pixel; near compares fingerprints that survive re-encoding. */
+    /** Exact compares every pixel; near compares fingerprints that survive re-encoding and resizing. */
     mode: z.enum(["exact", "near"]).default("near"),
     /**
      * Near duplicates: the share of fingerprint bits that may differ, in percent. Resaved and
-     * resized copies differ by under 5%, different photos of similar scenes by over 12%.
+     * resized copies differ by under 5%, different photos of similar scenes by over 12%. Images
+     * of clearly other colours or another shape never match, whatever it is set to.
      */
     difference: z.number().min(0).max(30).default(8),
     /** Which image of a group stays: the first to arrive or the one with the most pixels. */

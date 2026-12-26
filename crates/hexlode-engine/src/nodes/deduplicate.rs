@@ -1,8 +1,10 @@
 //! Deduplicate: a combining node that passes the first (or largest) image of each group of
 //! duplicates on by Unique and the rest by Duplicates, by reference (ADR 0011). Exact mode compares
-//! a hash of every pixel; near mode compares difference hashes, as `images/fingerprint.ts` does.
+//! a hash of every pixel; near mode compares difference hashes, colours and shapes, as
+//! `images/fingerprint.ts` does.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use hexlode_format::catalogue::DeduplicateSettings;
 use hexlode_format::catalogue::OUTPUT_PORT_ID;
@@ -11,7 +13,7 @@ use hexlode_format::catalogue::size::ResizeMethod;
 use serde_json::Value;
 
 use super::resize::scale;
-use crate::compose::{WHITE, flatten, luma_of};
+use crate::compose::{Rgba, WHITE, flatten, luma_of};
 use crate::error::NodeError;
 use crate::image::{image_of, pixels_of};
 use crate::node::{Node, NodeContext, NodeInput, NodeResult};
@@ -25,12 +27,25 @@ const DHASH_DEAD_ZONE: f64 = 2.0;
 const DHASH_GRID: u32 = 16;
 /// 16 by 16 cells, compared across and down, in 32-bit words.
 const DHASH_WORDS: usize = 16;
+/// Cells across and down of the colour thumbnail.
+const COLOUR_GRID: u32 = 8;
+/// How far a cell's red, green or blue may differ between near duplicates, for recompression.
+const COLOUR_LIMIT: u8 = 20;
+/// How far apart the width to height ratios may be, in percent, for the rounding of a resized
+/// copy.
+const SHAPE_TOLERANCE: u64 = 3;
+const BLACK: Rgba = [0, 0, 0, 255];
 
-/// A fingerprint: exact hashes compare equal, difference hashes by distance.
+/// A fingerprint: exact hashes compare equal, near ones by distance.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Fingerprint {
     Exact(u64, u64),
-    Near([u32; DHASH_WORDS]),
+    Near {
+        hash: [u32; DHASH_WORDS],
+        colours: Vec<u8>,
+        width: u32,
+        height: u32,
+    },
 }
 
 /// The browser's 53-bit mix of the dimensions and the pixels as little-endian words (`mix`).
@@ -72,7 +87,7 @@ fn levels(flat: &Pixels, width: u32, height: u32) -> Result<Vec<f64>, NodeError>
 
 /// A 512-bit difference hash: on a 16 by 16 grid, is each cell lighter than the cell to its
 /// right, and than the cell below it (`differenceHash`).
-pub(crate) fn difference_hash(pixels: &Pixels) -> Result<Fingerprint, NodeError> {
+pub(crate) fn difference_hash(pixels: &Pixels) -> Result<[u32; DHASH_WORDS], NodeError> {
     let n = DHASH_GRID as usize;
     let flat = flatten(pixels, WHITE);
     let mut bits = [0_u32; DHASH_WORDS];
@@ -98,7 +113,29 @@ pub(crate) fn difference_hash(pixels: &Pixels) -> Result<Fingerprint, NodeError>
             set(level(&down, at) - level(&down, at + n) > DHASH_DEAD_ZONE);
         }
     }
-    Ok(Fingerprint::Near(bits))
+    Ok(bits)
+}
+
+/// The image squeezed to a few cells, on white and on black so transparency shows
+/// (`colourSamples`).
+fn colour_samples(pixels: &Pixels) -> Result<Vec<u8>, NodeError> {
+    let mut samples = Vec::new();
+    for under in [WHITE, BLACK] {
+        let flat = flatten(pixels, under);
+        let small = scale(&flat, COLOUR_GRID, COLOUR_GRID, ResizeMethod::Triangle)?;
+        samples.extend_from_slice(&small.data);
+    }
+    Ok(samples)
+}
+
+/// The fingerprint of near mode (`nearFingerprint`).
+fn near_fingerprint(pixels: &Pixels) -> Result<Fingerprint, NodeError> {
+    Ok(Fingerprint::Near {
+        hash: difference_hash(pixels)?,
+        colours: colour_samples(pixels)?,
+        width: pixels.width,
+        height: pixels.height,
+    })
 }
 
 /// The share of bits that differ between two difference hashes, from 0 to 1 (`hashDistance`).
@@ -128,8 +165,28 @@ impl Deduplicate {
 
     fn matches(&self, group: &Fingerprint, fingerprint: &Fingerprint) -> bool {
         match (group, fingerprint) {
-            (Fingerprint::Near(group), Fingerprint::Near(fingerprint)) => {
-                hash_distance(group, fingerprint) <= self.settings.difference / 100.0
+            (
+                Fingerprint::Near {
+                    hash,
+                    colours,
+                    width,
+                    height,
+                },
+                Fingerprint::Near {
+                    hash: other_hash,
+                    colours: other_colours,
+                    width: other_width,
+                    height: other_height,
+                },
+            ) => {
+                let across = u64::from(*width) * u64::from(*other_height);
+                let down = u64::from(*other_width) * u64::from(*height);
+                across.abs_diff(down) * 100 <= across.max(down) * SHAPE_TOLERANCE
+                    && colours
+                        .iter()
+                        .zip(other_colours)
+                        .all(|(a, b)| a.abs_diff(*b) <= COLOUR_LIMIT)
+                    && hash_distance(hash, other_hash) <= self.settings.difference / 100.0
             }
             _ => group == fingerprint,
         }
@@ -153,8 +210,15 @@ impl Node for Deduplicate {
         let mut failed = Vec::new();
         for (index, item) in items.enumerate() {
             let image = image_of(&item, LABEL)?;
+            // As shown, so a photo and its copy saved upright match.
             let pixels = match pixels_of(image, context) {
-                Ok(pixels) => pixels,
+                Ok(stored) if item.meta.orientation() == 1 => stored,
+                Ok(stored) => Arc::new(
+                    stored
+                        .as_ref()
+                        .clone()
+                        .apply_orientation(item.meta.orientation()),
+                ),
                 Err(error) => {
                     failed.push(NodeResult::Failed {
                         input: index,
@@ -166,7 +230,7 @@ impl Node for Deduplicate {
             inputs.push(index);
             let fingerprint = match self.settings.mode {
                 DeduplicateMode::Exact => exact_hash(&pixels),
-                DeduplicateMode::Near => difference_hash(&pixels)?,
+                DeduplicateMode::Near => near_fingerprint(&pixels)?,
             };
             let area = u64::from(pixels.width) * u64::from(pixels.height);
             names.push(item.meta.name.clone());
@@ -262,20 +326,14 @@ mod tests {
 
     #[test]
     fn difference_hashes_survive_resizing_but_not_another_picture() {
-        let Fingerprint::Near(large) = difference_hash(&halves(96, 64)).unwrap() else {
-            panic!("expected a difference hash");
-        };
-        let Fingerprint::Near(small) = difference_hash(&halves(48, 32)).unwrap() else {
-            panic!("expected a difference hash");
-        };
+        let large = difference_hash(&halves(96, 64)).unwrap();
+        let small = difference_hash(&halves(48, 32)).unwrap();
         assert!(hash_distance(&large, &small) <= 0.02);
         let mut flipped = halves(48, 32);
         for pixel in flipped.data.as_chunks_mut::<4>().0 {
             pixel.swap(0, 2);
         }
-        let Fingerprint::Near(other) = difference_hash(&flipped).unwrap() else {
-            panic!("expected a difference hash");
-        };
+        let other = difference_hash(&flipped).unwrap();
         assert!(hash_distance(&small, &other) > 0.0);
         assert!((hash_distance(&small, &small)).abs() < f64::EPSILON);
     }

@@ -31,6 +31,8 @@ The fixtures are 48 by 32 pixels, red on the left half and blue on the right hal
 | `oriented.jpg` | The same EXIF with orientation 6 and no GPS                                                         |
 | `location.png` | A PNG with the `photo.jpg` EXIF, GPS included                                                       |
 | `alpha.png`    | A PNG whose top half is transparent                                                                 |
+| `red.png`      | Plain red, without metadata                                                                         |
+| `blue.png`     | Plain blue, without metadata                                                                        |
 | `photo.png`    | A PNG without metadata                                                                              |
 | `speckled.png` | Colour noise under a transparent top quarter, far smaller as JPEG than without loss                 |
 | `broken.png`   | `photo.png` with its image data zeroed, so it has a good header and does not decode                 |

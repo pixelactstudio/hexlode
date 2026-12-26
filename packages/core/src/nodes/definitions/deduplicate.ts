@@ -1,5 +1,5 @@
-import { differenceHash, exactHash, hashDistance } from "../../images/fingerprint.ts";
-import { asImage, codecsOf, pixelsOf } from "../../images/image-item.ts";
+import { exactHash, isNearDuplicate, type NearFingerprint, nearFingerprint } from "../../images/fingerprint.ts";
+import { asImage, codecsOf, uprightPixelsOf } from "../../images/image-item.ts";
 import { deduplicateEntry, DUPLICATES_PORT } from "@hexlode/format";
 import type { FailedInput } from "../../engine/types.ts";
 import type { Pixels } from "../../images/types.ts";
@@ -7,13 +7,14 @@ import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost.ts";
 import { defineNode } from "../define-node.ts";
 
 interface Group {
-  fingerprint: string | Uint32Array;
+  fingerprint: string | NearFingerprint;
   kept: number;
   pixels: number;
   name: string;
 }
 
 export const deduplicateNode = defineNode(deduplicateEntry, {
+  version: 2,
   // For estimates: every item counts as unique and leaves by Unique, unchanged.
   simulate: (_settings, meta) => [{ port: "out", meta }],
   cost: (_settings, meta) => pixelCost(meta, PIXEL_OP_MS_PER_MEGAPIXEL),
@@ -31,18 +32,19 @@ export const deduplicateNode = defineNode(deduplicateEntry, {
       const item = asImage(entry);
       let pixels: Pixels;
       try {
-        pixels = await pixelsOf(item, codecs);
+        // As shown, so a photo and its copy saved upright match.
+        pixels = await uprightPixelsOf(item, codecs);
       } catch (reason) {
         failed.push({ failed: index, reason });
         continue;
       }
-      const fingerprint = settings.mode === "exact" ? exactHash(pixels) : await differenceHash(pixels, codecs);
+      const fingerprint = settings.mode === "exact" ? exactHash(pixels) : await nearFingerprint(pixels, codecs);
       const area = pixels.width * pixels.height;
       const limit = settings.difference / 100;
       const match = groups.find((group) =>
         typeof fingerprint === "string"
           ? group.fingerprint === fingerprint
-          : hashDistance(group.fingerprint as Uint32Array, fingerprint) <= limit,
+          : isNearDuplicate(group.fingerprint as NearFingerprint, fingerprint, limit),
       );
       if (match) {
         members.push({ group: match, name: item.meta.name, index });

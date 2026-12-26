@@ -1,0 +1,50 @@
+{
+  "description": "Deduplicate in near mode drops a re-encoded copy of a photo, and keeps two plain images that differ only in colour, though their difference hashes are alike.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [
+    {
+      "fixture": "photo.png",
+      "name": "a.png"
+    },
+    {
+      "fixture": "photo.jpg",
+      "name": "b.jpg"
+    },
+    {
+      "fixture": "red.png",
+      "name": "c.png"
+    },
+    {
+      "fixture": "blue.png",
+      "name": "d.png"
+    }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "a.png",
+        "format": "png",
+        "width": 48,
+        "height": 32
+      },
+      {
+        "node": "output",
+        "path": "c.png",
+        "format": "png",
+        "width": 48,
+        "height": 32
+      },
+      {
+        "node": "output",
+        "path": "d.png",
+        "format": "png",
+        "width": 48,
+        "height": 32
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}
