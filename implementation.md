@@ -451,7 +451,9 @@ removed.
   for more folders. A change to an engine crate therefore needs a change in `crates/hexlode-cli` in
   the same pull request, or the command gets no release with it. `@hexlode/sdk` bundles
   `packages/core` and `packages/host-browser` in the same way: a change there needs a change in
-  `packages/sdk` for the SDK to be released with it.
+  `packages/sdk` for the SDK to be released with it. A release of the command only changes the
+  default version in `apps/action/action.yml` within the release commit, so `apps/action` needs a
+  `fix(action)` change afterwards for its users to get the new command.
 
 ## Analytics
 

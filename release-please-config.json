@@ -32,7 +32,10 @@
       "component": "hexlode-cli",
       "initial-version": "0.1.0",
       "changelog-path": "CHANGELOG.md",
-      "extra-files": [{ "type": "generic", "path": "/apps/action/action.yml" }]
+      "extra-files": [
+        { "type": "generic", "path": "/apps/action/action.yml" },
+        { "type": "generic", "path": "/README.md" }
+      ]
     },
     "apps/action": {
       "release-type": "simple",
