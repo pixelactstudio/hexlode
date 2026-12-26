@@ -42,11 +42,13 @@ describe("a quick tool", () => {
     const page = await app.open(QUICK_TOOL_DEFINITIONS.resize.path);
     await waitForHeading(page, QUICK_TOOL_DEFINITIONS.resize.heading);
     await page.locator("input[type=file][accept]").first().setInputFiles(join(FIXTURES, "photo.jpg"));
-    await page.locator('input[type="number"]').fill("100000");
+    // The other modes' fields keep their place unseen, which a search by role leaves out.
+    const longestEdge = page.getByRole("spinbutton", { name: "Longest edge" });
+    await longestEdge.fill("100000");
     await waitForText(page, "Enter 1 to 16,383.");
     await waitForText(page, "A number in the settings is outside its allowed range.");
     expect(await page.getByRole("button", { name: "Resize 1 image" }).isDisabled()).toBe(true);
-    await page.locator('input[type="number"]').fill("24");
+    await longestEdge.fill("24");
     const bytes = await runAndDownload(page, "Resize 1 image");
     expect(inspectImageHeader(bytes.slice().buffer)).toMatchObject({ format: "jpeg", width: 24, height: 16 });
     await page.close();

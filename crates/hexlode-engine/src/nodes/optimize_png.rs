@@ -48,7 +48,13 @@ impl Node for OptimizePng {
         let image = image_of(&item, LABEL)?;
         let Some(encoded) = &image.encoded else {
             // Changed pixels: encode them at this level, with the item's metadata.
-            let made = encode_image(&item, image, &self.encoder(), context)?;
+            let mut made = encode_image(&item, image, &self.encoder(), context)?;
+            // PNG is lossless, so pixels that were not turned upright still match the file.
+            if item.meta.orientation() == 1
+                && let Payload::Image(payload) = &mut made.payload
+            {
+                payload.pixels = image.pixels.clone();
+            }
             return Ok(vec![NodeResult::out(made)]);
         };
         let bytes = codec::optimize_png(encoded, self.settings.level)?;

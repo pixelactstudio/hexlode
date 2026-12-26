@@ -17,7 +17,11 @@ export const optimizePngNode = defineNode(optimizePngEntry, {
     if (!item.payload.encoded) {
       // Changed pixels: encode them at this level, with the item's metadata.
       const made = await encodeImage(item, { format: "png", options }, codecs, context.warn);
-      return [{ port: "out", item: { ...made, meta: { ...made.meta, name: item.meta.name } } }];
+      // PNG is lossless, so pixels that were not turned upright still match the file.
+      const pixels = (item.meta.orientation ?? 1) === 1 ? item.payload.pixels : undefined;
+      return [
+        { port: "out", item: { meta: { ...made.meta, name: item.meta.name }, payload: { ...made.payload, pixels } } },
+      ];
     }
     let bytes = await codecs.optimisePng(item.payload.encoded, options);
     const { metadata } = item.payload;
