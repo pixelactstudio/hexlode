@@ -231,6 +231,22 @@ pub(crate) fn jpeg_components(bytes: &[u8]) -> Option<u8> {
     None
 }
 
+/// True when a JPEG's image data reaches its end marker, which a cut-off file never does
+/// (`jpegIsComplete`).
+pub(crate) fn jpeg_is_complete(bytes: &[u8]) -> bool {
+    let mut at = 2_usize;
+    // The segments before the image data, whose own thumbnails may hold an end marker.
+    while let Some(&[0xff, marker, high, low]) = bytes.get(at..at.saturating_add(4)) {
+        if marker == 0xda {
+            return bytes
+                .get(at..)
+                .is_some_and(|data| data.windows(2).any(|pair| pair == [0xff, 0xd9]));
+        }
+        at = at.saturating_add(2 + usize::from(u16::from_be_bytes([high, low])));
+    }
+    false
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     //! Reads written PDFs back, for the tests of this module and of Images to PDF.

@@ -150,7 +150,7 @@ pub(crate) mod testing {
             .into_iter()
             .map(|result| match result {
                 NodeResult::Output { port, item } => (port, item),
-                NodeResult::Passed { .. } => panic!("expected an item"),
+                NodeResult::Passed { .. } | NodeResult::Failed { .. } => panic!("expected an item"),
             })
             .collect()
     }

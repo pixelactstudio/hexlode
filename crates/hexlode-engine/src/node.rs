@@ -43,6 +43,14 @@ pub enum NodeResult {
         /// The input's index.
         input: usize,
     },
+    /// One input a combining node could not use, such as a file that does not decode. The node
+    /// carries on with the rest, and the engine lists this one as failed.
+    Failed {
+        /// The input's index.
+        input: usize,
+        /// Why it failed.
+        error: NodeError,
+    },
 }
 
 impl NodeResult {
@@ -207,7 +215,7 @@ pub(crate) mod testing {
         assert_eq!(results.len(), 1, "expected one result");
         match results.into_iter().next().unwrap() {
             NodeResult::Output { port, item } => (port, item),
-            NodeResult::Passed { .. } => panic!("expected an item"),
+            NodeResult::Passed { .. } | NodeResult::Failed { .. } => panic!("expected an item"),
         }
     }
 }

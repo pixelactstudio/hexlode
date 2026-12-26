@@ -311,7 +311,7 @@ mod tests {
             .into_iter()
             .map(|result| match result {
                 NodeResult::Output { item, .. } => item,
-                NodeResult::Passed { .. } => panic!("expected an item"),
+                NodeResult::Passed { .. } | NodeResult::Failed { .. } => panic!("expected an item"),
             })
             .collect()
     }

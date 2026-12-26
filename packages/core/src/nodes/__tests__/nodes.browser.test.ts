@@ -47,6 +47,17 @@ describe("Files and Output", () => {
     expect(statuses("convert-1")).toEqual(["processed", "failed"]);
     expect(files().map(({ name }) => name)).toEqual(["photo.png"]);
   });
+
+  it.each(["images-to-pdf", "contact-sheet", "deduplicate"])(
+    "lists a file that cannot be decoded as failed and %s carries on with the rest",
+    async (type) => {
+      const { statuses, files } = await run(chain([type]), ["malformed.jpg", "photo.jpg", "photo.png"]);
+      expect(statuses(`${type}-1`)).toEqual(["failed", "processed"]);
+      const made = files();
+      expect(made.length).toBeGreaterThan(0);
+      expect(made.map(({ name }) => name)).not.toContain("malformed.jpg");
+    },
+  );
 });
 
 describe("Convert", () => {

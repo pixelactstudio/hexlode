@@ -148,9 +148,22 @@ impl Node for Deduplicate {
         let mut groups: Vec<Group> = Vec::new();
         let mut group_of: Vec<usize> = Vec::with_capacity(count.min(1 << 16));
         let mut names: Vec<String> = Vec::with_capacity(count.min(1 << 16));
+        // Each usable item's input index, beside its group and name.
+        let mut inputs: Vec<usize> = Vec::with_capacity(count.min(1 << 16));
+        let mut failed = Vec::new();
         for (index, item) in items.enumerate() {
             let image = image_of(&item, LABEL)?;
-            let pixels = pixels_of(image, context)?;
+            let pixels = match pixels_of(image, context) {
+                Ok(pixels) => pixels,
+                Err(error) => {
+                    failed.push(NodeResult::Failed {
+                        input: index,
+                        error,
+                    });
+                    continue;
+                }
+            };
+            inputs.push(index);
             let fingerprint = match self.settings.mode {
                 DeduplicateMode::Exact => exact_hash(&pixels),
                 DeduplicateMode::Near => difference_hash(&pixels)?,
@@ -184,11 +197,11 @@ impl Node for Deduplicate {
             }
         }
         let mut results = Vec::with_capacity(group_of.len());
-        for (position, group) in group_of.into_iter().enumerate() {
+        for (position, (group, input)) in group_of.into_iter().zip(inputs).enumerate() {
             let Some(group) = groups.get(group) else {
                 continue;
             };
-            let kept = group.kept == position;
+            let kept = group.kept == input;
             if !kept && let Some(name) = names.get(position) {
                 let mut fields = BTreeMap::new();
                 fields.insert("duplicateOf".to_owned(), Value::String(group.name.clone()));
@@ -201,9 +214,10 @@ impl Node for Deduplicate {
                     DUPLICATES_PORT
                 }
                 .to_owned(),
-                input: position,
+                input,
             });
         }
+        results.append(&mut failed);
         Ok(results)
     }
 }
@@ -228,7 +242,7 @@ mod tests {
             .iter()
             .map(|result| match result {
                 NodeResult::Passed { port, input } => (port.clone(), *input),
-                NodeResult::Output { .. } => panic!("expected a passed input"),
+                NodeResult::Output { .. } | NodeResult::Failed { .. } => panic!("expected a passed input"),
             })
             .collect()
     }

@@ -59,7 +59,16 @@ export interface PassedInput {
   input: number;
 }
 
-export type NodeResult = NodeOutput | PassedInput;
+/**
+ * One input a combining node could not use, such as a file that does not decode. The node carries
+ * on with the rest, and the engine lists this one as failed.
+ */
+export interface FailedInput {
+  failed: number;
+  reason: unknown;
+}
+
+export type NodeResult = NodeOutput | PassedInput | FailedInput;
 
 export interface NodeWarning {
   code: string;

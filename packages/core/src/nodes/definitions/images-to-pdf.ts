@@ -1,5 +1,6 @@
 import { fileItem, stemOf } from "../../file-items/file-item.ts";
-import { createPdfWriter, deflate, jpegComponents, type PdfImage } from "../../file-items/pdf.ts";
+import { createPdfWriter, deflate, jpegComponents, jpegIsComplete, type PdfImage } from "../../file-items/pdf.ts";
+import type { FailedInput } from "../../engine/types.ts";
 import { flatten } from "../../images/compose.ts";
 import { asImage, codecsOf, uprightPixelsOf } from "../../images/image-item.ts";
 import type { Codecs, ImageItem, Pixels } from "../../images/types.ts";
@@ -19,7 +20,8 @@ function embeddableJpeg(item: ImageItem): PdfImage | undefined {
   const { encoded } = item.payload;
   if (item.meta.format !== "jpeg" || !encoded || (item.meta.orientation ?? 1) !== 1) return undefined;
   const components = jpegComponents(encoded);
-  if (components !== 1 && components !== 3) return undefined;
+  // A cut-off file is decoded instead, so it fails here and not in the reader's PDF viewer.
+  if ((components !== 1 && components !== 3) || !jpegIsComplete(encoded)) return undefined;
   return {
     width: item.meta.width ?? 0,
     height: item.meta.height ?? 0,
@@ -85,17 +87,33 @@ export const imagesToPdfNode = defineNode(imagesToPdfEntry, {
     const codecs = codecsOf(context);
     const writer = createPdfWriter();
     let bytesIn = 0;
+    let index = -1;
+    let pages = 0;
+    const failed: FailedInput[] = [];
     for await (const entry of input.items) {
+      index += 1;
       const item = asImage(entry);
-      const image = embeddableJpeg(item) ?? (await encodePixels(await uprightPixelsOf(item, codecs), settings, codecs));
+      let image = embeddableJpeg(item);
+      if (!image) {
+        let upright: Pixels;
+        try {
+          upright = await uprightPixelsOf(item, codecs);
+        } catch (reason) {
+          failed.push({ failed: index, reason });
+          continue;
+        }
+        image = await encodePixels(upright, settings, codecs);
+      }
+      pages += 1;
       writer.addPage({ ...layout(image, settings), image });
       bytesIn += item.meta.size ?? 0;
     }
+    if (pages === 0) return failed;
     const name = `${stemOf(settings.name.trim() || "images")}.pdf`;
     const pdf = fileItem({ kind: "document", format: "pdf" }, name, writer.finish(), {
       size: bytesIn,
       format: "pdf",
     });
-    return [{ port: "out", item: pdf }];
+    return [{ port: "out", item: pdf }, ...failed];
   },
 });

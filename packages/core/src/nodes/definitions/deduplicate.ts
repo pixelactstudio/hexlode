@@ -1,6 +1,8 @@
 import { differenceHash, exactHash, hashDistance } from "../../images/fingerprint.ts";
 import { asImage, codecsOf, pixelsOf } from "../../images/image-item.ts";
 import { deduplicateEntry, DUPLICATES_PORT } from "@hexlode/format";
+import type { FailedInput } from "../../engine/types.ts";
+import type { Pixels } from "../../images/types.ts";
 import { PIXEL_OP_MS_PER_MEGAPIXEL, pixelCost } from "../../engine/cost.ts";
 import { defineNode } from "../define-node.ts";
 
@@ -20,11 +22,20 @@ export const deduplicateNode = defineNode(deduplicateEntry, {
     const codecs = codecsOf(context);
     const groups: Group[] = [];
     /** Each item in order, with the group it joined. */
-    const members: { group: Group; name: string }[] = [];
-    let index = 0;
+    const members: { group: Group; name: string; index: number }[] = [];
+    const failed: FailedInput[] = [];
+    let next = 0;
     for await (const entry of input.items) {
+      const index = next;
+      next += 1;
       const item = asImage(entry);
-      const pixels = await pixelsOf(item, codecs);
+      let pixels: Pixels;
+      try {
+        pixels = await pixelsOf(item, codecs);
+      } catch (reason) {
+        failed.push({ failed: index, reason });
+        continue;
+      }
       const fingerprint = settings.mode === "exact" ? exactHash(pixels) : await differenceHash(pixels, codecs);
       const area = pixels.width * pixels.height;
       const limit = settings.difference / 100;
@@ -34,7 +45,7 @@ export const deduplicateNode = defineNode(deduplicateEntry, {
           : hashDistance(group.fingerprint as Uint32Array, fingerprint) <= limit,
       );
       if (match) {
-        members.push({ group: match, name: item.meta.name });
+        members.push({ group: match, name: item.meta.name, index });
         if (settings.keep === "largest" && area > match.pixels) {
           match.kept = index;
           match.pixels = area;
@@ -43,16 +54,16 @@ export const deduplicateNode = defineNode(deduplicateEntry, {
       } else {
         const group: Group = { fingerprint, kept: index, pixels: area, name: item.meta.name };
         groups.push(group);
-        members.push({ group, name: item.meta.name });
+        members.push({ group, name: item.meta.name, index });
       }
-      index += 1;
     }
-    return members.map(({ group, name }, position) => {
-      const kept = group.kept === position;
+    const passed = members.map(({ group, name, index }) => {
+      const kept = group.kept === index;
       if (!kept) {
         context.record({ name, fields: { duplicateOf: group.name } });
       }
-      return { port: kept ? "out" : DUPLICATES_PORT, input: position };
+      return { port: kept ? "out" : DUPLICATES_PORT, input: index };
     });
+    return [...passed, ...failed];
   },
 });

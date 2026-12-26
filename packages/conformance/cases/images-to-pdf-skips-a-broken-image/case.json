@@ -1,0 +1,15 @@
+{
+  "description": "Images to PDF leaves out an image that does not decode, lists it as failed and writes a page for each of the others.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [
+    { "fixture": "photo.jpg", "name": "photo.jpg" },
+    { "fixture": "broken.png", "name": "broken.png" },
+    { "fixture": "alpha.png", "name": "alpha.png" }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [{ "node": "output", "path": "album.pdf", "format": "pdf", "pages": 2 }],
+    "failures": [{ "node": "images-to-pdf", "code": "damaged" }],
+    "warnings": []
+  }
+}
