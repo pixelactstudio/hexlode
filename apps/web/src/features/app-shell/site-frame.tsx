@@ -25,7 +25,12 @@ export function SiteFrame({ children }: { children: ReactNode }) {
   const isStudio = shape === "studio";
   return (
     <MotionConfig reducedMotion="user">
-      <div data-page-shape={shape} className={`bg-surface flex flex-col ${isStudio ? "h-dvh" : "min-h-dvh"}`}>
+      <div
+        data-page-shape={shape}
+        // The early drop script in the head stands down once this shows.
+        data-hydrated={hydrated || undefined}
+        className={`bg-surface flex flex-col ${isStudio ? "h-dvh" : "min-h-dvh"}`}
+      >
         <SiteHeader shape={shape} />
         <main className={`flex flex-1 flex-col ${isStudio ? "min-h-0" : ""}`}>{children}</main>
         {isStudio ? null : <SiteFooter shape={shape} />}

@@ -4,6 +4,7 @@ import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 
 import { NotFoundPage } from "#/features/app-shell/not-found-page";
 import { SiteFrame } from "#/features/app-shell/site-frame";
+import { EARLY_DROP_SCRIPT } from "#/features/image-input/early-drop";
 import { rootHead } from "#/features/seo/head";
 import { COLOUR_MODE_SCRIPT } from "#/features/theme/colour-mode";
 import { useColourMode } from "#/features/theme/use-colour-mode";
@@ -34,6 +35,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed script from our own constants, needed before the first paint. */}
         <script dangerouslySetInnerHTML={{ __html: COLOUR_MODE_SCRIPT }} />
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed script from our own constants, needed before the app's scripts. */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_DROP_SCRIPT }} />
         <HeadContent />
       </head>
       <body>

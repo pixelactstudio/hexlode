@@ -5,7 +5,7 @@ import { IconButton } from "@astryxdesign/core/IconButton";
 import { HStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { FolderOpen, ImagePlus } from "lucide-react";
-import { type RefObject, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 
 import { canPickFolder, filesFromInput, type LocalInputFile, pickFolderFiles } from "#/features/image-input/folder";
 
@@ -66,10 +66,18 @@ export function FileDrop({
   size: "fill" | "md";
 }) {
   const folderInput = useRef<HTMLInputElement>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
+  // The input is in the built HTML, so it can hold files chosen or dropped before React listened.
+  // They are taken as if just chosen, which also clears the input.
+  useEffect(() => {
+    const input = imageInput.current;
+    if (input?.files?.length) input.dispatchEvent(new Event("change", { bubbles: true }));
+  }, []);
   return (
     <span className={`flex flex-col gap-2 ${size === "fill" ? "min-h-0 flex-1" : ""}`}>
       <span className={AREA[size]}>
         <FileInput
+          ref={imageInput}
           label="Images"
           isLabelHidden
           mode="dropzone"
