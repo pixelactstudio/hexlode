@@ -26,10 +26,14 @@ RUN pnpm exec turbo run build --filter=@hexlode/web \
     && rm apps/web/.output/public/_headers apps/web/.output/public/_redirects \
     && chmod -R a+rX apps/web/.output/public
 
-# Runs as the image's unprivileged user; the files it serves stay owned by root.
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine-slim
+# The official image, run as its `nginx` user, which gets the cache folder and a pid file it can
+# write. The files it serves stay owned by root.
+FROM nginx:1.30.9-alpine-slim
+RUN sed -i -e '/^user /d' -e 's|^pid .*;|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf \
+    && chown -R nginx:nginx /var/cache/nginx
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/web/.output/public /usr/share/nginx/html
+USER nginx
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -q -O /dev/null http://127.0.0.1:3000/version.json || exit 1
