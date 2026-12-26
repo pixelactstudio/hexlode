@@ -47,6 +47,8 @@ export interface RunControllerState {
   running: boolean;
   stats: RunSnapshot;
   error: string | null;
+  /** The keys of the images the last run was given. Null before the first run. */
+  runKeys: ReadonlySet<string> | null;
 }
 
 export interface StartOptions {
@@ -165,6 +167,7 @@ export function createRunController(options: {
     running: false,
     stats: stats.snapshot(),
     error: null,
+    runKeys: null,
   };
 
   const set = (changes: Partial<RunControllerState>) => {
@@ -270,12 +273,12 @@ export function createRunController(options: {
     async clearFiles() {
       // Drops the result of any preparation still reading the cleared files.
       preparation += 1;
-      set({ files: [], sources: [], refused: [], estimate: null, preparing: false });
+      set({ files: [], sources: [], refused: [], estimate: null, preparing: false, runKeys: null });
       stats.reset();
     },
     async start(startOptions: StartOptions = {}) {
       if (!pipeline || state.running || state.sources.length === 0) return undefined;
-      set({ running: true, error: null });
+      set({ running: true, error: null, runKeys: new Set(state.sources.map((source) => source.key)) });
       try {
         const result = await execute(pipeline, startOptions);
         set({ running: false, error: result.error ?? null });

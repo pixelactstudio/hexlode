@@ -3,6 +3,7 @@ import { chain, decodeFile, fixtureBytes, unzip } from "@hexlode/core/testing";
 import { productRegistry } from "@hexlode/core/nodes";
 import type * as EngineRuntimeModule from "#/features/runs/engine-runtime";
 import { createRunController, type RunController } from "#/features/runs/run-controller";
+import { ADDED_LATE, outputResults } from "#/features/runs/run-results";
 import type * as UsageModule from "#/features/usage/usage";
 
 async function photo(name = "photo.jpg") {
@@ -144,6 +145,22 @@ describe("run controller", () => {
     });
     unsubscribe();
     expect(notified).toBe(0);
+  });
+
+  it("keeps an image added during a run waiting, and says so in the results", async () => {
+    const runs = create();
+    await runs.setPipeline(chain(["convert", { format: "png" }]));
+    await runs.addFiles([await photo()]);
+    const running = runs.start();
+    await runs.addFiles([await photo("oriented.jpg")]);
+    await running;
+    const state = runs.getState();
+    expect(state.sources).toHaveLength(2);
+    expect(state.stats.deliveries.out?.files).toHaveLength(1);
+    expect(outputResults(state, "out").map(({ status, detail }) => [status, detail])).toEqual([
+      ["done", ""],
+      ["waiting", ADDED_LATE],
+    ]);
   });
 
   it("drops the results of a run once the pipeline or the files change", async () => {
