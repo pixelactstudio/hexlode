@@ -86,7 +86,7 @@ export function firstWebpFrame(bytes: Uint8Array) {
   const anmf = all.find(({ type }) => type === "ANMF");
   if (!vp8x || !anmf || ((vp8x.data[0] ?? 0) & ANIMATION_FLAG) === 0) return undefined;
   const { data } = anmf;
-  // A frame is a 16-byte header, then the chunks of a still image.
+  // A frame is a 16-byte header, then the chunks of a still image. `chunks` starts at byte 12.
   const image = chunks(data.subarray(4)).filter(({ type }) => ["ALPH", "VP8 ", "VP8L"].includes(type));
   const body = image.map((part) => chunk(part.type, part.data));
   if (image.some(({ type }) => type === "ALPH")) {
