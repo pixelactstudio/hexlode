@@ -11,7 +11,7 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { Trash2 } from "lucide-react";
 
 import type { AnyNodeDefinition } from "@hexlode/core/engine";
-import { type FilterRule, type ImageFormat, RENAME_TOKENS } from "@hexlode/format";
+import { type FilterRule, type ImageFormat, NODE_CATALOGUE, pinField, RENAME_TOKENS } from "@hexlode/format";
 import { canPickFolder } from "#/features/image-input/folder";
 import { SettingsPanel } from "#/features/quick-tools/settings-panels";
 import { FORMAT_OPTIONS } from "#/features/quick-tools/tool-ui";
@@ -481,13 +481,28 @@ export const NODE_TYPES_WITH_SETTINGS = new Set([
 ]);
 
 /** The settings form for a node, or null when it has none. */
+/** Pasted text cut to what each setting holds: the node refuses longer text, and the field would keep its old value. */
+function clippedText(type: string, settings: Settings, changes: Settings): Settings {
+  const node = { id: type, type, settings, position: { x: 0, y: 0 } };
+  return Object.fromEntries(
+    Object.entries(changes).map(([key, value]) => {
+      const field = typeof value === "string" ? pinField(NODE_CATALOGUE, node, key) : null;
+      return [key, field?.kind === "text" ? (value as string).slice(0, field.maxLength) : value];
+    }),
+  );
+}
+
 export function NodeSettings({
   definition,
   settings,
   onChange,
   isDisabled,
 }: EditorProps & { definition: AnyNodeDefinition }) {
-  const props = { settings, onChange, isDisabled };
+  const props = {
+    settings,
+    onChange: (changes: Settings) => onChange(clippedText(definition.type, settings, changes)),
+    isDisabled,
+  };
   switch (definition.type) {
     case "convert":
       return <ConvertEditor {...props} />;
