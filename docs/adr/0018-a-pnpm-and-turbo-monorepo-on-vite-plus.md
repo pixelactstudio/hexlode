@@ -17,7 +17,12 @@ it in one pull request.
 - **pnpm workspaces** (`apps/*`, `packages/*`, `tooling/*`) with a catalog in
   `pnpm-workspace.yaml` for versions several workspaces share, so React, TypeScript, Vite+ and zod
   move together. Installs wait 7 days after a release (`minimumReleaseAge`), refuse exotic
-  sources below the top level and refuse a package whose publishing trust has dropped.
+  sources below the top level and refuse a package whose publishing trust has dropped. A release
+  that trips that last check for a reason already looked into is excluded by exact version
+  (`trustPolicyExclude`), never by name. Renovate's security updates skip the 7-day wait, adding the
+  fixed version to `minimumReleaseAgeExclude` in the same pull request, and merge on their own once
+  every check passes, whatever the size of the version step. A fix that needs a transitive package
+  younger than 7 days still fails and waits for a person.
 - **Turbo** owns the task graph: `build`, `check-types`, `generate`, `test:unit`, `test:browser`,
   `test:e2e`, `dev`, `clean`, and the root `//#lint` and
   `//#knip`. The `transit` task carries a dependency's source changes into the hashes of

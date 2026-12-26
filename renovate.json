@@ -19,9 +19,16 @@
   "prConcurrentLimit": 10,
   "prHourlyLimit": 0,
   "platformAutomerge": false,
+  "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
-    "labels": ["dependencies", "security"]
+    "labels": ["dependencies", "security"],
+    "automerge": true,
+    "dependencyDashboardApproval": false,
+    "minimumReleaseAge": null
+  },
+  "toolSettings": {
+    "minimumReleaseAgeExcludeSecurityUpdates": true
   },
   "lockFileMaintenance": {
     "enabled": true,

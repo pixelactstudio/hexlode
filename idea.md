@@ -51,8 +51,8 @@ marketing sections.
 Every page shares one frame that stays mounted while pages change. The top bar holds the name,
 which links to the home page, the Studio, a GitHub link and the colour mode. It is opaque, lines up
 with the 1080-pixel column, and spans the window on the Studio. The footer is one line: the licence,
-a credit to Damn Labs, and links to the privacy page, the codec licences and the repository. The
-Studio has no footer.
+a credit to Damn Labs, and links to the privacy page, the codec licences, the repository and
+Report a problem, which opens the repository's issue forms. The Studio has no footer.
 
 The colour mode is dark, light or the system's. Dark is the default and is pitch dark. The choice
 is kept in browser storage and applied before the page paints, so a light page never flashes dark.

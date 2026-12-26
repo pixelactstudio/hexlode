@@ -56,3 +56,8 @@ minimumReleaseAge: 10080
 blockExoticSubdeps: true
 
 trustPolicy: no-downgrade
+
+# tsrs 7.1.0-beta.tsrs4, under vite-plus 1.8.0, has no provenance attestation, though the same trusted
+# publisher and owners released it as the versions before it. Only this version is let through.
+trustPolicyExclude:
+  - "tsrs@7.1.0-beta.tsrs4"
