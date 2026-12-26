@@ -1,0 +1,38 @@
+{
+  "description": "Best format with JPEG as its only candidate fills transparency with white and warns.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [
+    {
+      "fixture": "alpha.png",
+      "name": "alpha.png"
+    }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "alpha.jpg",
+        "format": "jpeg",
+        "width": 48,
+        "height": 32,
+        "pixels": [
+          {
+            "x": 8,
+            "y": 4,
+            "rgba": [255, 255, 255, 255],
+            "tolerance": 48
+          },
+          {
+            "x": 40,
+            "y": 4,
+            "rgba": [255, 255, 255, 255],
+            "tolerance": 48
+          }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": ["transparency_filled"]
+  }
+}

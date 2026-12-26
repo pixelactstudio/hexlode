@@ -49,6 +49,7 @@ function snippet(files: { name: string; width: number; height: number }[], setti
 }
 
 export const responsiveSetNode = defineNode(responsiveSetEntry, {
+  version: 2,
   cost: (settings, meta) => {
     const format = settings.format === "original" ? keptFormat(meta.format as ImageFormat) : settings.format;
     const count = planWidths(settings, displaySize(meta).width).length;

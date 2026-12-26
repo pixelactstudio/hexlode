@@ -374,9 +374,11 @@ describe("worker pool", () => {
     expect(failed).toMatchObject([{ source: 0, error: "The image engine stopped while working on this file." }]);
     const entries = await unzip(result.deliveries[0].archive as Blob);
     expect(entries.map(({ name }) => name)).toEqual(["photo.png", "oriented.png"]);
-    for (const entry of entries) {
-      expect(await decodeFile(entry.bytes)).toMatchObject({ format: "png", width: 48 });
-    }
+    // oriented.jpg is stored sideways and comes out upright.
+    expect(await Promise.all(entries.map(({ bytes }) => decodeFile(bytes)))).toMatchObject([
+      { format: "png", width: 48, height: 32 },
+      { format: "png", width: 32, height: 48 },
+    ]);
   });
 
   it("encodes one image's branches on idle workers and delivers the same files in the same order", async () => {

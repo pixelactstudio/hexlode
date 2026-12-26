@@ -16,11 +16,31 @@ export interface ResultRow extends Record<string, unknown> {
   detail: string;
 }
 
+export const ADDED_LATE = "Added during the run. Run again to include it.";
+
+/** Whether an image was added during or after the run on show began, so it waits for the next. */
+export function isWaiting(
+  { runKeys, running, stats }: Pick<RunControllerState, "runKeys" | "running" | "stats">,
+  key: string,
+) {
+  return Boolean(runKeys) && (running || stats.status !== "idle") && !runKeys?.has(key);
+}
+
 /** How each image of a tool page's run went: each source file, then the refused ones. */
 export function resultRows(state: RunControllerState): ResultRow[] {
   const { stats } = state;
   const running = state.running || stats.status === "running";
-  const rows: ResultRow[] = state.sources.map((source) => {
+  const rows: ResultRow[] = state.sources.map((source): ResultRow => {
+    if (isWaiting(state, source.key)) {
+      return {
+        id: source.key,
+        name: source.meta.name,
+        before: source.meta.size ?? null,
+        after: null,
+        status: "waiting",
+        detail: ADDED_LATE,
+      };
+    }
     const row = stats.sources[source.key];
     const finished = stats.status !== "idle" && row !== undefined && row.status !== "pending";
     const inFlight = running && source.index < stats.finishedItems + state.workers;
@@ -71,9 +91,8 @@ export type ResultOrder = "files" | "saved";
 
 export const NOT_REACHED = "This image does not reach this Output.";
 export const NOT_RUN = "The run was cancelled before this image.";
-
 export function outputResults(
-  state: Pick<RunControllerState, "sources" | "refused" | "stats" | "running">,
+  state: Pick<RunControllerState, "sources" | "refused" | "stats" | "running" | "runKeys">,
   nodeId: string,
 ): OutputResult[] {
   const { stats } = state;
@@ -88,6 +107,18 @@ export function outputResults(
     const row = stats.sources[source.key];
     const before = source.meta.size ?? null;
     const base = { before, sourceKey: source.key, detail: row?.warnings[0] ?? "" };
+    if (isWaiting(state, source.key)) {
+      results.push({
+        ...base,
+        id: source.key,
+        name: source.meta.name,
+        status: "waiting",
+        after: null,
+        saved: null,
+        detail: ADDED_LATE,
+      });
+      continue;
+    }
     const places = row?.files?.[nodeId] ?? [];
     const files = delivery
       ? places.flatMap((place) => {

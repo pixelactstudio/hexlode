@@ -319,21 +319,21 @@ transparency, and the run warns. Batch numbers match the phases in
 
 ### Output and encoding
 
-| Node                | What it does                                                                                                                                                  | Batch |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| Convert             | Encodes to WebP, AVIF, JPEG, JPEG XL, PNG or QOI with the encoder's real settings, or keeps each item's format (HEIC becomes JPEG, or PNG with transparency). | 1     |
-| Compress to size    | Finds the highest quality that fits a target size such as 200 KB. Kept at each format, it makes HEIC into JPEG.                                               | 1     |
-| Optimize PNG        | Makes PNG files smaller without changing pixels.                                                                                                              | 1     |
-| Rename              | Names files from a template such as `{name}-{width}w`. The extension follows the format. Output numbers duplicate names.                                      | 1     |
-| Output              | Saves items, passes them on, and delivers a ZIP or folder.                                                                                                    | 1     |
-| Compare             | Shows a before and after slider and the size difference. Passes items through.                                                                                | 1     |
-| Best format         | Encodes several formats and keeps the smallest.                                                                                                               | 3     |
-| Responsive set      | Makes several widths and a ready `srcset` HTML snippet. Widths larger than an image become its own width.                                                     | 3     |
-| Favicon / App icons | Makes every favicon and app icon size from one image, an ICO file, a web app manifest and the HTML tags.                                                      | 3     |
-| Placeholder         | Generates a tiny blurred preview code for websites: a data URI or a BlurHash, with the size and average colour, as JSON.                                      | 3     |
-| Palette             | Extracts the main colours as JSON or CSS variables.                                                                                                           | 3     |
-| Contact sheet       | Combines many images into one grid image, with file names if wanted. Starts a new sheet when one is full.                                                     | 3     |
-| Images to PDF       | Combines images into one PDF, one page each. JPEG files go in as they are.                                                                                    | 3     |
+| Node                | What it does                                                                                                                                                                                                                                          | Batch |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| Convert             | Encodes to WebP, AVIF, JPEG, JPEG XL, PNG or QOI with the encoder's real settings, or keeps each item's format (HEIC becomes JPEG, or PNG with transparency). Re-encoded images are stored upright; JPEG has no transparency, so it fills with white. | 1     |
+| Compress to size    | Finds the highest quality that fits a target size such as 200 KB. Kept at each format, it makes HEIC into JPEG.                                                                                                                                       | 1     |
+| Optimize PNG        | Makes PNG files smaller without changing pixels.                                                                                                                                                                                                      | 1     |
+| Rename              | Names files from a template such as `{name}-{width}w`. The extension follows the format. Output numbers duplicate names.                                                                                                                              | 1     |
+| Output              | Saves items, passes them on, and delivers a ZIP or folder.                                                                                                                                                                                            | 1     |
+| Compare             | Shows a before and after slider and the size difference. Passes items through.                                                                                                                                                                        | 1     |
+| Best format         | Encodes several formats and keeps the smallest. An image with transparency is not made into JPEG, unless JPEG is the only candidate, which warns.                                                                                                     | 3     |
+| Responsive set      | Makes several widths and a ready `srcset` HTML snippet. Widths larger than an image become its own width.                                                                                                                                             | 3     |
+| Favicon / App icons | Makes every favicon and app icon size from one image, an ICO file, a web app manifest and the HTML tags.                                                                                                                                              | 3     |
+| Placeholder         | Generates a tiny blurred preview code for websites: a data URI or a BlurHash, with the size and average colour, as JSON.                                                                                                                              | 3     |
+| Palette             | Extracts the main colours as JSON or CSS variables.                                                                                                                                                                                                   | 3     |
+| Contact sheet       | Combines many images into one grid image, with file names if wanted. Starts a new sheet when one is full.                                                                                                                                             | 3     |
+| Images to PDF       | Combines images into one PDF, one page each. JPEG files go in as they are.                                                                                                                                                                            | 3     |
 
 ## Saving and sharing pipelines
 

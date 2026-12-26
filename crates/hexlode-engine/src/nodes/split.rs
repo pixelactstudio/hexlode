@@ -174,7 +174,7 @@ mod tests {
             .into_iter()
             .map(|result| match result {
                 NodeResult::Output { item, .. } => item,
-                NodeResult::Passed { .. } => panic!("expected items"),
+                NodeResult::Passed { .. } | NodeResult::Failed { .. } => panic!("expected items"),
             })
             .collect();
         let names: Vec<&str> = items.iter().map(|item| item.meta.name.as_str()).collect();

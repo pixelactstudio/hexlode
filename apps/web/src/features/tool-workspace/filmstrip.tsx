@@ -206,7 +206,7 @@ export function Filmstrip({
             onClick={() => void controller.clearFiles()}
             isDisabled={running}
           />
-          <AddImages onFiles={(files) => void controller.addFiles(files)} isDisabled={running} />
+          <AddImages onFiles={(files) => void controller.addFiles(files)} />
         </div>
       </div>
       <div

@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use crate::captured::Captured;
 use crate::error::{NodeError, codes};
-use crate::image::{encode_image, image_of};
+use crate::image::{encode_image, image_of, pixels_of};
 use crate::item::Item;
 use crate::node::{Node, NodeContext, NodeInput, NodeResult};
 
@@ -64,7 +64,15 @@ impl Node for BestFormat {
             sizes.insert("original".to_owned(), Value::from(size));
         }
         let mut best: Option<(Item, Captured)> = None;
-        for format in self.formats() {
+        // A smaller file that lost its transparency is not a better one.
+        let transparent = pixels_of(image, context)?.has_transparency();
+        let fitting = self.formats();
+        let mut formats = fitting.clone();
+        formats.retain(|&format| !(transparent && format == ItemFormat::Jpeg));
+        if formats.is_empty() {
+            formats = fitting;
+        }
+        for format in formats {
             let settings = EncoderSettings::with_quality(format, self.settings.quality)
                 .ok_or_else(|| {
                     NodeError::new(
@@ -74,6 +82,12 @@ impl Node for BestFormat {
                 })?;
             let warnings = Captured::default();
             let encoded = warnings.run(context, |inner| {
+                if transparent && format == ItemFormat::Jpeg {
+                    inner.warn(
+                        "transparency_filled",
+                        "JPEG cannot keep transparency, so it was filled with white.",
+                    );
+                }
                 encode_image(&item, image, &settings, inner)
             })?;
             let size = encoded.meta.size.unwrap_or(u64::MAX);

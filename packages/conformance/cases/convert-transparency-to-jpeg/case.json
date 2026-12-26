@@ -1,0 +1,50 @@
+{
+  "description": "A PNG whose top half is transparent, converted to JPEG, has that half white rather than black.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [
+    {
+      "fixture": "alpha.png",
+      "name": "alpha.png"
+    }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "alpha.jpg",
+        "format": "jpeg",
+        "width": 48,
+        "height": 32,
+        "pixels": [
+          {
+            "x": 8,
+            "y": 4,
+            "rgba": [255, 255, 255, 255],
+            "tolerance": 48
+          },
+          {
+            "x": 40,
+            "y": 4,
+            "rgba": [255, 255, 255, 255],
+            "tolerance": 48
+          },
+          {
+            "x": 8,
+            "y": 28,
+            "rgba": [255, 0, 0, 255],
+            "tolerance": 48
+          },
+          {
+            "x": 40,
+            "y": 28,
+            "rgba": [0, 0, 255, 255],
+            "tolerance": 48
+          }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

@@ -16,6 +16,7 @@ import { payloadBytes } from "./payload.ts";
 import type { StepCache, StepCacheEntry } from "./step-cache.ts";
 import type { SpilledEntry, SpillStore } from "./stores.ts";
 import type {
+  FailedInput,
   AnyNodeDefinition,
   Connection,
   EngineServices,
@@ -27,7 +28,9 @@ import type {
   ItemTypeSet,
   NodeContext,
   NodeRegistry,
+  NodeOutput,
   NodeResult,
+  PassedInput,
   NodeWarning,
   Pipeline,
   PipelineNode,
@@ -282,7 +285,7 @@ function reusesPayload(item: Item, step: Step) {
   return step.given !== undefined && item.payload !== undefined && item.payload === step.given.item.payload;
 }
 
-function describe(results: NodeResult[], step: Step) {
+function describe(results: (NodeOutput | PassedInput)[], step: Step) {
   return results.map((result, index): Described => {
     if (isPassed(result)) {
       const passed = step.inputs?.[result.input];
@@ -420,8 +423,14 @@ async function runNode(walk: Walk, planned: PlannedNode, step: Step): Promise<Ma
   const log: StepLog = { writes: [], warnings: [], waitedMs: 0 };
   const elapsed = () => Math.max(0, performance.now() - started - log.waitedMs);
   let outputs: Described[];
+  const failed: FailedInput[] = [];
   try {
-    outputs = describe(await step.run(contextFor(walk, nodeId, source, log)), step);
+    const made: (NodeOutput | PassedInput)[] = [];
+    for (const result of await step.run(contextFor(walk, nodeId, source, log))) {
+      if ("failed" in result) failed.push(result);
+      else made.push(result);
+    }
+    outputs = describe(made, step);
   } catch (reason) {
     walk.emit({
       type: "node-item",
@@ -435,6 +444,18 @@ async function runNode(walk: Walk, planned: PlannedNode, step: Step): Promise<Ma
     });
     return undefined;
   }
+  for (const { failed: index, reason } of failed) {
+    const input = step.inputs?.[index];
+    walk.emit({
+      type: "node-item",
+      nodeId,
+      source: input && sourceOf(input.order),
+      status: "failed",
+      ms: 0,
+      error: errorMessage(reason),
+      fault: faultOf(reason),
+    });
+  }
   walk.emit({
     type: "node-item",
     nodeId,
@@ -445,7 +466,9 @@ async function runNode(walk: Walk, planned: PlannedNode, step: Step): Promise<Ma
     ms: elapsed(),
     ...(step.recomputed ? { recomputed: true } : {}),
   });
-  if (planned.definition.cacheable && walk.cache) await storeStep(walk, planned, step, outputs, walk.cache);
+  // A cached step says nothing about the inputs it left out, so such a step runs again.
+  if (planned.definition.cacheable && walk.cache && failed.length === 0)
+    await storeStep(walk, planned, step, outputs, walk.cache);
   return { outputs, writes: log.writes, warnings: log.warnings };
 }
 

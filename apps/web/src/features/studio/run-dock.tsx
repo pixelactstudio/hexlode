@@ -8,7 +8,8 @@ import { motion } from "motion/react";
 import { useRef } from "react";
 
 import { describeEstimate } from "@hexlode/core/engine";
-import { downloadDelivery, type RunController, type RunControllerState } from "#/features/runs/run-controller";
+import { downloadDeliveries, type RunController, type RunControllerState } from "#/features/runs/run-controller";
+import { isWaiting } from "#/features/runs/run-results";
 import { IMAGE_ACCEPT } from "#/features/runs/file-drop";
 import { ProgressRing } from "#/features/studio/run-visuals";
 import { formatCount, formatDuration } from "#/lib/format";
@@ -18,12 +19,13 @@ function plural(count: number, noun: string) {
 }
 
 /** Where the pipeline stands, in a few words: what is missing, what is ready or what it did. */
-function statusOf(run: RunControllerState, saved: number) {
+function statusOf(run: RunControllerState, saved: number, waiting: number) {
   const { stats, sources, estimate, running } = run;
-  if (running) return `${formatCount(stats.finishedItems)} of ${formatCount(sources.length)}`;
+  const later = waiting > 0 ? ` · ${plural(waiting, "image")} waiting for Run` : "";
+  if (running) return `${formatCount(stats.finishedItems)} of ${formatCount(sources.length - waiting)}${later}`;
   if (sources.length === 0) return "Drop images anywhere, or";
-  if (stats.status === "complete") return `${plural(saved, "file")} in ${formatDuration(stats.ms)}`;
-  if (stats.status === "cancelled") return "Cancelled";
+  if (stats.status === "complete") return `${plural(saved, "file")} in ${formatDuration(stats.ms)}${later}`;
+  if (stats.status === "cancelled") return `Cancelled${later}`;
   const images = plural(sources.length, "image");
   return estimate ? `${images} · ${describeEstimate(estimate)}` : images;
 }
@@ -49,7 +51,8 @@ export function RunDock({
   const deliveries = Object.values(stats.deliveries);
   const downloads = deliveries.filter((delivery) => delivery.archive);
   const saved = deliveries.reduce((sum, delivery) => sum + delivery.files.length, 0);
-  const progress = hasImages ? stats.finishedItems / sources.length : 0;
+  const waiting = sources.filter((source) => isWaiting(run, source.key)).length;
+  const progress = sources.length > waiting ? stats.finishedItems / (sources.length - waiting) : 0;
   const pick = () => picker.current?.click();
   return (
     <motion.div
@@ -60,7 +63,7 @@ export function RunDock({
     >
       {running ? <ProgressRing progress={progress} label={`${Math.round(progress * 100)}% done`} /> : null}
       <Text type="supporting" hasTabularNumbers maxLines={1}>
-        {statusOf(run, saved)}
+        {statusOf(run, saved, waiting)}
       </Text>
       <HStack gap={1} vAlign="center">
         {hasImages && !running ? (
@@ -75,12 +78,10 @@ export function RunDock({
         ) : null}
         {!running && downloads.length > 0 ? (
           <Button
-            label={downloads.length === 1 ? "Download" : `Download ${downloads.length} ZIPs`}
+            label={downloads.length === 1 ? "Download" : "Download ZIP"}
             size="sm"
             icon={<Icon icon={Download} size="sm" />}
-            onClick={() => {
-              for (const delivery of downloads) downloadDelivery(delivery, "studio");
-            }}
+            onClick={() => void downloadDeliveries(downloads, "studio")}
           />
         ) : null}
         {/* The keys keep Cancel its own button. Without them it is the pressed Run button, still busy. */}

@@ -17,6 +17,7 @@ use crate::item::{ImageMetadata, Item, SourceMeta};
 use crate::node::{Node, NodeContext, NodeInput, NodeResult};
 use crate::pdf::{
     PdfBox, PdfColours, PdfFilter, PdfImage, PdfPageLayout, PdfWriter, deflate, jpeg_components,
+    jpeg_is_complete,
 };
 use crate::pixels::Pixels;
 
@@ -35,6 +36,10 @@ fn embeddable_jpeg(item: &Item) -> Option<PdfImage> {
     let image = item.image()?;
     let encoded = image.encoded.as_ref()?;
     if item.meta.format != ItemFormat::Jpeg || item.meta.orientation() != 1 {
+        return None;
+    }
+    // A cut-off file is decoded instead, so it fails here and not in the reader's PDF viewer.
+    if !jpeg_is_complete(encoded) {
         return None;
     }
     let colours = match jpeg_components(encoded)? {
@@ -151,19 +156,32 @@ impl Node for ImagesToPdf {
         };
         let mut writer = PdfWriter::new();
         let mut bytes_in: u64 = 0;
-        for item in items {
+        let mut pages = 0_usize;
+        let mut failed = Vec::new();
+        for (input, item) in items.enumerate() {
             let image = image_of(&item, LABEL)?;
             let page = if let Some(page) = embeddable_jpeg(&item) {
                 page
             } else {
-                let upright = pixels_of(image, context)?
+                let stored = match pixels_of(image, context) {
+                    Ok(stored) => stored,
+                    Err(error) => {
+                        failed.push(NodeResult::Failed { input, error });
+                        continue;
+                    }
+                };
+                let upright = stored
                     .as_ref()
                     .clone()
                     .apply_orientation(item.meta.orientation());
                 encode_pixels(&upright, &self.settings)?
             };
+            pages += 1;
             writer.add_page(&layout(page.width, page.height, &self.settings), &page);
             bytes_in = bytes_in.saturating_add(item.meta.size.unwrap_or(0));
+        }
+        if pages == 0 {
+            return Ok(failed);
         }
         let trimmed = self.settings.name.trim();
         let name = format!(
@@ -180,12 +198,14 @@ impl Node for ImagesToPdf {
             width: None,
             height: None,
         };
-        Ok(vec![NodeResult::out(file_item(
+        let mut results = vec![NodeResult::out(file_item(
             ItemFormat::Pdf,
             name,
             writer.finish()?,
             source,
-        ))])
+        ))];
+        results.append(&mut failed);
+        Ok(results)
     }
 }
 

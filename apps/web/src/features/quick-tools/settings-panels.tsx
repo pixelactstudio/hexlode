@@ -8,9 +8,9 @@ import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Switch } from "@astryxdesign/core/Switch";
 import { Text } from "@astryxdesign/core/Text";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
-import { ASPECT_PRESETS } from "@hexlode/format";
+import { ASPECT_PRESETS, MAX_RESIZE_DIMENSION } from "@hexlode/format";
 import { AspectShape } from "#/features/quick-tools/aspect-shape";
 import {
   type CompressToolSettings,
@@ -26,6 +26,24 @@ import {
   type TargetFormat,
 } from "#/features/quick-tools/tools";
 import { FORMAT_OPTIONS, POSITIONS, STRIP_MODES } from "#/features/quick-tools/tool-ui";
+
+/**
+ * A number field that says its allowed range while the number is outside it. The input gets no
+ * limits of its own, since it would drop such a number without a word.
+ */
+function RangedNumber({
+  min,
+  max,
+  ...props
+}: Omit<Extract<ComponentProps<typeof NumberInput>, { hasClear?: false }>, "status" | "min" | "max" | "value"> & {
+  min: number;
+  max: number;
+  value: number;
+}) {
+  const isOutside = props.value < min || props.value > max;
+  const range = `Enter ${min.toLocaleString("en")} to ${max.toLocaleString("en")}.`;
+  return <NumberInput {...props} status={isOutside ? { type: "error", message: range } : undefined} />;
+}
 
 interface PanelProps<T> {
   value: T;
@@ -209,10 +227,11 @@ function CompressPanel({ value, onChange, isDisabled }: PanelProps<CompressToolS
           ),
           target: (
             <Grid columns={2} gap={3}>
-              <NumberInput
+              <RangedNumber
                 label="Largest size"
                 units="KB"
                 min={1}
+                max={1_000_000}
                 width="100%"
                 value={value.targetKilobytes}
                 onChange={(targetKilobytes) => onChange({ ...value, targetKilobytes })}
@@ -254,10 +273,11 @@ const RESIZE_MODES: { value: ResizeToolSettings["mode"]; label: string; hint: st
 
 function ResizePanel({ value, onChange, isDisabled }: PanelProps<ResizeToolSettings>) {
   const number = (key: "longestEdge" | "width" | "height" | "percent", label: string, units: string) => (
-    <NumberInput
+    <RangedNumber
       label={label}
       units={units}
       min={1}
+      max={key === "percent" ? 1000 : MAX_RESIZE_DIMENSION}
       width="100%"
       isIntegerOnly={key !== "percent"}
       value={value[key]}
@@ -393,9 +413,10 @@ export function AspectFields<T extends AspectSettings>({ value, onChange, isDisa
         </Grid>
       </Field>
       <HStack gap={2} vAlign="end">
-        <NumberInput
+        <RangedNumber
           label="Width"
           min={0.01}
+          max={1000}
           width={96}
           value={preset ? preset.width : value.customWidth}
           onChange={(customWidth) => onChange({ ...value, customWidth })}
@@ -404,9 +425,10 @@ export function AspectFields<T extends AspectSettings>({ value, onChange, isDisa
         <span className="pb-2">
           <Text type="supporting">by</Text>
         </span>
-        <NumberInput
+        <RangedNumber
           label="Height"
           min={0.01}
+          max={1000}
           width={96}
           value={preset ? preset.height : value.customHeight}
           onChange={(customHeight) => onChange({ ...value, customHeight })}

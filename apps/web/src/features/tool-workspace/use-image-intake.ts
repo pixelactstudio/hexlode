@@ -4,10 +4,11 @@ import type { RunController } from "#/features/runs/run-controller";
 import { namePasted } from "#/features/tool-workspace/pasted-files";
 
 /**
- * Adds images dropped anywhere on the page or pasted into it. Returns whether files are being
- * dragged over it. A drop area on the page keeps the drops made on it.
+ * Adds images dropped anywhere on the page or pasted into it, also during a run, which they then
+ * wait out. Returns whether files are being dragged over it. A drop area on the page keeps the
+ * drops made on it.
  */
-export function useImageIntake(controller: RunController, isDisabled: boolean) {
+export function useImageIntake(controller: RunController) {
   const [dragging, setDragging] = useState(false);
   useEffect(() => {
     const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes("Files") ?? false;
@@ -15,7 +16,7 @@ export function useImageIntake(controller: RunController, isDisabled: boolean) {
       if (!hasFiles(event)) return;
       // Without this the browser would leave the page to open the file.
       event.preventDefault();
-      setDragging(!isDisabled);
+      setDragging(true);
     };
     const onDragLeave = (event: DragEvent) => {
       // Leaving for nothing means leaving the window.
@@ -25,13 +26,12 @@ export function useImageIntake(controller: RunController, isDisabled: boolean) {
       if (!hasFiles(event)) return;
       event.preventDefault();
       setDragging(false);
-      if (isDisabled) return;
       const files = [...(event.dataTransfer?.files ?? [])];
       if (files.length > 0) void controller.addFiles(files.map((file) => ({ file, relativePath: file.name })));
     };
     const onPaste = (event: ClipboardEvent) => {
       const files = [...(event.clipboardData?.files ?? [])];
-      if (files.length === 0 || isDisabled) return;
+      if (files.length === 0) return;
       event.preventDefault();
       const taken = controller.getState().files.map((file) => file.relativePath);
       void controller.addFiles(namePasted(files, taken));
@@ -46,6 +46,6 @@ export function useImageIntake(controller: RunController, isDisabled: boolean) {
       window.removeEventListener("drop", onDrop);
       window.removeEventListener("paste", onPaste);
     };
-  }, [controller, isDisabled]);
+  }, [controller]);
   return dragging;
 }

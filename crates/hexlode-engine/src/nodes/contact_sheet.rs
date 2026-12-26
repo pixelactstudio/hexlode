@@ -204,8 +204,16 @@ impl Node for ContactSheet {
         let mut outputs: Vec<NodeResult> = Vec::new();
         let mut sheet: Option<Sheet> = None;
         let mut placed: u64 = 0;
-        for item in items {
+        let mut failed = Vec::new();
+        for (input, item) in items.enumerate() {
             let image = image_of(&item, LABEL)?;
+            let stored = match pixels_of(image, context) {
+                Ok(stored) => stored,
+                Err(error) => {
+                    failed.push(NodeResult::Failed { input, error });
+                    continue;
+                }
+            };
             let slot = placed % plan.per_sheet;
             if slot == 0 {
                 // The browser counts the bytes of every image so far, not only this sheet's.
@@ -213,7 +221,7 @@ impl Node for ContactSheet {
                 if let Some(done) = sheet.take() {
                     outputs.push(self.finish(done, name_of(outputs.len() + 1), context)?);
                 }
-                let left = count.saturating_sub(placed).max(1);
+                let left = count.saturating_sub(placed + failed.len() as u64).max(1);
                 let rows = left.min(plan.per_sheet).div_ceil(columns);
                 let height = rows * u64::from(plan.row_height) + u64::from(settings.gap);
                 let height = u32::try_from(height).map_err(|_| too_large())?;
@@ -230,7 +238,7 @@ impl Node for ContactSheet {
             let row = i64::try_from(slot / columns).unwrap_or(0);
             let x = gap + column * (cell + gap);
             let y = gap + row * i64::from(plan.row_height);
-            let upright = pixels_of(image, context)?
+            let upright = stored
                 .as_ref()
                 .clone()
                 .apply_orientation(item.meta.orientation());
@@ -262,9 +270,17 @@ impl Node for ContactSheet {
             target.bytes_in = target.bytes_in.saturating_add(item.meta.size.unwrap_or(0));
             placed += 1;
         }
-        if let Some(done) = sheet.take() {
+        if let Some(mut done) = sheet.take() {
+            // Images that failed leave no empty rows at the end of the last sheet.
+            let rows = ((placed - 1) % plan.per_sheet + 1).div_ceil(columns);
+            let height = rows * u64::from(plan.row_height) + u64::from(settings.gap);
+            let height = u32::try_from(height).map_err(|_| too_large())?;
+            if height < done.pixels.height {
+                done.pixels = done.pixels.crop(0, 0, done.pixels.width, height);
+            }
             outputs.push(self.finish(done, name_of(outputs.len() + 1), context)?);
         }
+        outputs.append(&mut failed);
         Ok(outputs)
     }
 }

@@ -12,6 +12,7 @@ import { readMetadata, writeMetadata } from "./metadata/containers.ts";
 import { parseExif, setExifOrientation } from "./metadata/exif.ts";
 import { isEmptyMetadata } from "./metadata/strip.ts";
 import type { ImageMetadata, MetadataPart } from "./metadata/types.ts";
+import { flatten } from "./compose.ts";
 import { applyOrientation, hasTransparency } from "./pixel-ops.ts";
 import type { Codecs, EncodeOptions, ImageItem, ImagePayload, Pixels } from "./types.ts";
 
@@ -170,14 +171,9 @@ export function dropWarning(format: ImageFormat, dropped: MetadataPart[]) {
 }
 
 /**
- * Formats whose files keep the EXIF orientation tag. Encoded AVIF files have no EXIF item to
- * write it into and QOI holds no metadata, so their pixels are turned upright instead.
- */
-const KEEPS_ORIENTATION = new Set<EncodableFormat>(["jpeg", "png", "webp", "jxl"]);
-
-/**
- * Encodes pixels and writes the item's metadata into the new file. For a format that cannot keep
- * the orientation tag, the pixels are turned upright first and the tag is reset to 1.
+ * Encodes pixels and writes the item's metadata into the new file. New pixels are always stored
+ * upright with the orientation tag reset to 1, since browsers ignore the tag in some formats, and
+ * JPEG, which has no transparency, gets it filled with white.
  */
 export async function encodeImage(
   item: ImageItem,
@@ -186,9 +182,9 @@ export async function encodeImage(
   warn?: NodeContext["warn"],
 ): Promise<ImageItem> {
   const orientation = item.meta.orientation ?? 1;
-  const turn = orientation !== 1 && !KEEPS_ORIENTATION.has(settings.format);
-  const stored = await pixelsOf(item, codecs);
-  const pixels = turn ? applyOrientation(stored, orientation) : stored;
+  const turn = orientation !== 1;
+  let pixels = await uprightPixelsOf(item, codecs);
+  if (settings.format === "jpeg" && hasTransparency(pixels)) pixels = flatten(pixels, [255, 255, 255, 255]);
   let { metadata } = item.payload;
   if (turn && metadata.exif) metadata = { ...metadata, exif: setExifOrientation(metadata.exif, 1) };
   let bytes = await codecs.encode(settings, pixels);
@@ -232,14 +228,16 @@ export async function fileOf(item: ImageItem, codecs: Codecs, warn?: NodeContext
   const unasked = kept === "png" ? KEPT_PNG : DEFAULT_ENCODE[kept];
   const settings = item.payload.encode?.format === kept ? item.payload.encode : unasked;
   const file = await encodeImage(item, settings, codecs, warn);
-  // The item keeps its name, and its pixels unless encoding turned them upright; a HEIC image
-  // takes the name of the format it became.
-  const turned = file.meta.orientation !== item.meta.orientation;
+  // The item keeps its name, and its pixels unless the file shows them differently, turned
+  // upright or filled with white; a HEIC image takes the name of the format it became.
+  const redrawn =
+    file.meta.orientation !== item.meta.orientation ||
+    (kept === "jpeg" && item.payload.pixels !== undefined && hasTransparency(item.payload.pixels));
   return {
     meta: kept === format ? { ...file.meta, name: item.meta.name } : file.meta,
     payload: {
       ...item.payload,
-      ...(turned ? { pixels: undefined } : {}),
+      ...(redrawn ? { pixels: undefined } : {}),
       encoded: file.payload.encoded,
       metadata: file.payload.metadata,
       metadataChanged: false,

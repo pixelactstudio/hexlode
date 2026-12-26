@@ -1,4 +1,5 @@
 import { contactSheetEntry, type ContactSheetSettings } from "@hexlode/format";
+import type { FailedInput } from "../../engine/types.ts";
 import { stemOf } from "../../file-items/file-item.ts";
 import { lumaOf, type Rgba, rgbaOf } from "../../images/colour.ts";
 import { canvas, drawOver } from "../../images/compose.ts";
@@ -54,6 +55,7 @@ function label(name: string, cell: number, fontSize: number, colour: Rgba, rende
 }
 
 export const contactSheetNode = defineNode(contactSheetEntry, {
+  version: 2,
   async run(input, settings, context) {
     if (input.mode !== "all") throw new Error("Contact sheet waits for every item.");
     const codecs = codecsOf(context);
@@ -67,9 +69,15 @@ export const contactSheetNode = defineNode(contactSheetEntry, {
     let sheet: Pixels | undefined;
     let placed = 0;
     let bytesIn = 0;
+    let index = -1;
+    const failed: FailedInput[] = [];
 
     const finish = async () => {
       if (!sheet) return;
+      // Images that failed leave no empty rows at the end of the last sheet.
+      const rows = Math.ceil((((placed - 1) % plan.perSheet) + 1) / settings.columns);
+      const height = rows * plan.rowHeight + settings.gap;
+      if (height < sheet.height) sheet = crop(sheet, 0, 0, sheet.width, height);
       const number = outputs.length + 1;
       const name = `${base}${sheets > 1 ? `-${number}` : ""}.${settings.format}`;
       const item: ImageItem = {
@@ -91,17 +99,25 @@ export const contactSheetNode = defineNode(contactSheetEntry, {
     };
 
     for await (const entry of input.items) {
+      index += 1;
       const item = asImage(entry);
+      let upright: Pixels;
+      try {
+        upright = await uprightPixelsOf(item, codecs);
+      } catch (reason) {
+        failed.push({ failed: index, reason });
+        continue;
+      }
       const slot = placed % plan.perSheet;
       if (slot === 0) {
         await finish();
-        const left = input.count - placed;
+        const left = input.count - placed - failed.length;
         const rows = Math.ceil(Math.min(left, plan.perSheet) / settings.columns);
         sheet = canvas(plan.width, rows * plan.rowHeight + settings.gap, background);
       }
       const x = settings.gap + (slot % settings.columns) * (settings.cell + settings.gap);
       const y = settings.gap + Math.floor(slot / settings.columns) * plan.rowHeight;
-      const pixels = await fitCell(await uprightPixelsOf(item, codecs), settings.cell, settings.fit, codecs);
+      const pixels = await fitCell(upright, settings.cell, settings.fit, codecs);
       const target = sheet as Pixels;
       drawOver(
         target,
@@ -122,6 +138,6 @@ export const contactSheetNode = defineNode(contactSheetEntry, {
       placed += 1;
     }
     await finish();
-    return outputs;
+    return [...outputs, ...failed];
   },
 });

@@ -620,7 +620,7 @@ impl Flow<'_> {
         let results = results.and_then(|results| {
             if results
                 .iter()
-                .any(|result| matches!(result, NodeResult::Passed { .. }))
+                .any(|result| !matches!(result, NodeResult::Output { .. }))
             {
                 return Err(NodeError::new(
                     codes::WRONG_ITEM,
@@ -646,7 +646,7 @@ impl Flow<'_> {
         };
         let bytes_out = sum_sizes(results.iter().filter_map(|result| match result {
             NodeResult::Output { item, .. } => Some(&item.meta),
-            NodeResult::Passed { .. } => None,
+            NodeResult::Passed { .. } | NodeResult::Failed { .. } => None,
         }));
         let ms = elapsed_ms(started);
         self.emit_item(
@@ -713,8 +713,12 @@ impl Flow<'_> {
             .run_node(node, input, None, &order)
             .and_then(|results| {
                 let invalid = results.iter().any(|result| {
-                matches!(result, NodeResult::Passed { input, .. } if *input >= waiting.len())
-            });
+                    matches!(
+                        result,
+                        NodeResult::Passed { input, .. } | NodeResult::Failed { input, .. }
+                            if *input >= waiting.len()
+                    )
+                });
                 if invalid {
                     return Err(NodeError::new(
                         codes::WRONG_ITEM,
@@ -738,9 +742,23 @@ impl Flow<'_> {
                 return;
             }
         };
-        let bytes_out = sum_sizes(results.iter().map(|result| match result {
-            NodeResult::Output { item, .. } => &item.meta,
-            NodeResult::Passed { input, .. } => &waiting[*input].item.meta,
+        for result in &results {
+            if let NodeResult::Failed { input, error } = result {
+                let source = source_of(&waiting[*input].order);
+                self.emit_item(
+                    node,
+                    source,
+                    ItemStatus::Failed,
+                    (None, None),
+                    0.0,
+                    Some(error),
+                );
+            }
+        }
+        let bytes_out = sum_sizes(results.iter().filter_map(|result| match result {
+            NodeResult::Output { item, .. } => Some(&item.meta),
+            NodeResult::Passed { input, .. } => Some(&waiting[*input].item.meta),
+            NodeResult::Failed { .. } => None,
         }));
         let ms = elapsed_ms(started);
         self.emit_item(
@@ -766,6 +784,7 @@ impl Flow<'_> {
                         ItemRef::ready(entry.item.clone(), entry.order.clone()),
                     )
                 }
+                NodeResult::Failed { .. } => continue,
             };
             self.forward(node, &port, &item);
         }

@@ -1,9 +1,11 @@
 /**
- * Reads single files back out of a delivery, for result thumbnails. Output stores files in its
+ * Reads single files back out of a delivery, for result thumbnails, and packs several deliveries
+ * into one. Output stores files in its
  * ZIP without compression, so a file is a slice of the archive: only the central directory and
  * the file's own header are read, never the whole archive. Plain TypeScript.
  */
-import type { Delivery } from "@hexlode/core/engine";
+import { createNameResolver, type Delivery } from "@hexlode/core/engine";
+import { downloadZip } from "client-zip";
 
 const LOCAL_HEADER = 0x04034b50;
 const CENTRAL_HEADER = 0x02014b50;
@@ -109,4 +111,25 @@ export async function deliveryFile(delivery: Delivery, place: number): Promise<B
   if (header.getUint32(0, true) !== LOCAL_HEADER) return undefined;
   const start = entry.offset + 30 + header.getUint16(26, true) + header.getUint16(28, true);
   return archive.slice(start, start + entry.size);
+}
+
+/**
+ * Several Outputs' files as one ZIP, in a folder per Output named after its archive. Browsers stop
+ * a page after a few downloads, so this is the one way to be sure all of them arrive.
+ */
+export async function zipDeliveries(deliveries: Delivery[]) {
+  const folderOf = createNameResolver();
+  const entries: { name: string; input: Blob }[] = [];
+  for (const delivery of deliveries) {
+    const { archive, nodeId } = delivery;
+    const named = archive instanceof File && archive.name.endsWith(".zip") ? archive.name.slice(0, -4) : nodeId;
+    const folder = folderOf(named);
+    for (const [place, { name }] of delivery.files.entries()) {
+      const file = await deliveryFile(delivery, place);
+      // Saying nothing would hand over a ZIP with files missing.
+      if (!file) throw new Error(`${name} could not be read back.`);
+      entries.push({ name: `${folder}/${name}`, input: file });
+    }
+  }
+  return downloadZip(entries).blob();
 }

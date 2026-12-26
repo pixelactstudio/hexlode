@@ -117,3 +117,17 @@ export function jpegComponents(bytes: Uint8Array) {
   }
   return undefined;
 }
+
+/** True when a JPEG's image data reaches its end marker, which a cut-off file never does. */
+export function jpegIsComplete(bytes: Uint8Array) {
+  let at = 2;
+  // The segments before the image data, whose own thumbnails may hold an end marker.
+  while (at + 3 < bytes.length && bytes[at] === 0xff && bytes[at + 1] !== 0xda) {
+    at += 2 + (((bytes[at + 2] ?? 0) << 8) | (bytes[at + 3] ?? 0));
+  }
+  if (bytes[at] !== 0xff || bytes[at + 1] !== 0xda) return false;
+  for (let end = bytes.length - 2; end > at; end -= 1) {
+    if (bytes[end] === 0xff && bytes[end + 1] === 0xd9) return true;
+  }
+  return false;
+}
