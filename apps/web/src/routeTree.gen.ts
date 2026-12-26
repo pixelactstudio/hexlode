@@ -10,7 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as R404RouteImport } from './routes/404'
+import { Route as SplatRouteImport } from './routes/$'
 import { Route as AppShellRouteImport } from './routes/app-shell'
 import { Route as AutopilotRouteImport } from './routes/autopilot'
 import { Route as CompressRouteImport } from './routes/compress'
@@ -29,9 +29,9 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const R404Route = R404RouteImport.update({
-  id: '/404',
-  path: '/404',
+const SplatRoute = SplatRouteImport.update({
+  id: '/$',
+  path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppShellRoute = AppShellRouteImport.update({
@@ -97,7 +97,7 @@ const ToolsSharedRoute = ToolsSharedRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/404': typeof R404Route
+  '/$': typeof SplatRoute
   '/app-shell': typeof AppShellRoute
   '/autopilot': typeof AutopilotRoute
   '/compress': typeof CompressRoute
@@ -113,7 +113,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/404': typeof R404Route
+  '/$': typeof SplatRoute
   '/app-shell': typeof AppShellRoute
   '/autopilot': typeof AutopilotRoute
   '/compress': typeof CompressRoute
@@ -130,7 +130,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/404': typeof R404Route
+  '/$': typeof SplatRoute
   '/app-shell': typeof AppShellRoute
   '/autopilot': typeof AutopilotRoute
   '/compress': typeof CompressRoute
@@ -148,7 +148,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/404'
+    | '/$'
     | '/app-shell'
     | '/autopilot'
     | '/compress'
@@ -164,7 +164,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/404'
+    | '/$'
     | '/app-shell'
     | '/autopilot'
     | '/compress'
@@ -180,7 +180,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/404'
+    | '/$'
     | '/app-shell'
     | '/autopilot'
     | '/compress'
@@ -197,7 +197,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  R404Route: typeof R404Route
+  SplatRoute: typeof SplatRoute
   AppShellRoute: typeof AppShellRoute
   AutopilotRoute: typeof AutopilotRoute
   CompressRoute: typeof CompressRoute
@@ -221,11 +221,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/404': {
-      id: '/404'
-      path: '/404'
-      fullPath: '/404'
-      preLoaderRoute: typeof R404RouteImport
+    '/$': {
+      id: '/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app-shell': {
@@ -317,7 +317,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  R404Route: R404Route,
+  SplatRoute: SplatRoute,
   AppShellRoute: AppShellRoute,
   AutopilotRoute: AutopilotRoute,
   CompressRoute: CompressRoute,
