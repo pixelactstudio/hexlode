@@ -196,6 +196,8 @@ export interface Delivery {
   nodeId: string;
   files: DeliveryFile[];
   bytes: number;
+  /** Files written into a folder under a numbered name, because theirs was taken. */
+  renamed?: number;
   /** The ZIP, backed by storage. Absent when the output store only lists files. */
   archive?: Blob;
 }

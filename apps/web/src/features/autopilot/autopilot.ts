@@ -9,7 +9,6 @@ import type { NamedPipeline, Pipeline } from "@hexlode/format";
 import type { FolderTarget } from "@hexlode/host-browser";
 
 import { MAX_FAILED_RUNS, MAX_FILE_BYTES, MAX_RULES, POLL_INTERVAL_MS } from "#/features/autopilot/constants";
-import { noOverwriteFolder } from "#/features/autopilot/naming";
 import type { RuleStore } from "#/features/autopilot/rule-store";
 import { listFiles, pickNew, remember, settled } from "#/features/autopilot/seen-files";
 import type { AutopilotRule, PassResult, RuleView, SeenFile, WatchedFolder } from "#/features/autopilot/types";
@@ -68,6 +67,22 @@ function ruleOf({ id, pipelineId, source, output, paused, createdAt }: RuleView)
   return { id, pipelineId, source, output, paused, createdAt };
 }
 
+/** `folder`, telling of every file made in it or in a folder below it. */
+function noticingFiles(folder: FolderTarget, onCreate: () => void): FolderTarget {
+  return {
+    async getDirectoryHandle(name, options) {
+      const inner = await folder.getDirectoryHandle(name, options);
+      // Output delivery only calls these two methods on a subfolder, so the wrapper stands in.
+      return noticingFiles(inner, onCreate) as unknown as FileSystemDirectoryHandle;
+    },
+    async getFileHandle(name, options) {
+      const handle = await folder.getFileHandle(name, options);
+      if (options?.create) onCreate();
+      return handle;
+    },
+  };
+}
+
 /** A file as its failed runs are counted: a changed one starts again. A name cannot hold "/". */
 function keyOf({ name, size, lastModified }: SeenFile) {
   return `${name}/${size}/${lastModified}`;
@@ -103,7 +118,7 @@ export function createAutopilot({ store, pipelineOf, runFiles, now = () => Date.
   const outputOf = (rule: AutopilotRule) => {
     let folder = outputs.get(rule.id);
     if (!folder) {
-      folder = noOverwriteFolder(rule.output, () => wrote.add(rule.id));
+      folder = noticingFiles(rule.output, () => wrote.add(rule.id));
       outputs.set(rule.id, folder);
     }
     return folder;

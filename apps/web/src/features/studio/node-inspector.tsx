@@ -20,6 +20,7 @@ import { SourceList, SourceSummary } from "#/features/runs/source-list";
 import { NODE_TYPES_WITH_SETTINGS, NodeSettings } from "#/features/studio/node-settings";
 import { iconOf, toneOf } from "#/features/studio/node-ui";
 import { PinSettings } from "#/features/studio/pin-settings";
+import { renamedNote } from "#/features/studio/results-view";
 import type { PreviewState, PreviewView, StudioSession } from "#/features/studio/studio-session";
 import { track } from "#/features/usage/usage";
 import { formatBytes, formatChange, formatCount, formatDuration } from "#/lib/format";
@@ -332,7 +333,7 @@ export function NodeInspector({
                   onClick={() => downloadDelivery(delivery, "studio")}
                 />
               ) : (
-                <Text type="supporting">Saved to the folder you chose.</Text>
+                <Text type="supporting">{`Saved to the folder you chose. ${renamedNote(delivery)}`.trim()}</Text>
               )}
             </HStack>
           </Section>

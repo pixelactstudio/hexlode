@@ -19,9 +19,6 @@ export const MAX_LISTED_FILES = 5000;
 /** Files a rule remembers by name, size and date; the oldest are forgotten first. */
 export const MAX_SEEN_FILES = 5000;
 
-/** Names tried when an output's name is taken: `photo.webp`, then `photo-1.webp` up to this. */
-export const MAX_NAME_COUNTER = 9999;
-
 /** The IndexedDB database that keeps the rules, their folder handles and the files they saw. */
 export const AUTOPILOT_DB = "hexlode-autopilot";
 export const AUTOPILOT_DB_VERSION = 1;

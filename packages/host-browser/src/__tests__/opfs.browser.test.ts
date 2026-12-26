@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { appDirectory, directoryAt, listNames, writeFile } from "#/opfs/files";
 import { encodeRecord } from "#/opfs/record-file";
-import { createOpfsSpillStore } from "#/opfs/run-stores";
+import { createOpfsOutputSink, createOpfsOutputStore, createOpfsSpillStore } from "#/opfs/run-stores";
 import { createOpfsStepCache, createStepCacheIndex, STEP_CACHE_PATH } from "#/opfs/step-cache";
 import type { StepCacheEntry } from "@hexlode/core/engine";
 
@@ -22,6 +22,49 @@ async function freshRoot() {
   for (const name of await listNames(root)) await root.removeEntry(name, { recursive: true });
   return root;
 }
+
+const bytesOf = (text: string) => new TextEncoder().encode(text);
+
+async function textIn(folder: FileSystemDirectoryHandle, name: string) {
+  const handle = await folder.getFileHandle(name);
+  return (await handle.getFile()).text();
+}
+
+describe("delivering into a folder", () => {
+  it("numbers a new file whose name is taken and never replaces one, in a subfolder too", async () => {
+    const root = await freshRoot();
+    const chosen = await root.getDirectoryHandle("chosen", { create: true });
+    const sizes = await chosen.getDirectoryHandle("sizes", { create: true });
+    await chosen.getDirectoryHandle("icons", { create: true });
+    await writeFile(chosen, "photo.jpg", [bytesOf("original")]);
+    await writeFile(chosen, "photo-1.jpg", [bytesOf("earlier copy")]);
+    await writeFile(sizes, "photo.jpg", [bytesOf("small original")]);
+    const store = createOpfsOutputStore(root, "run", { folders: new Map([["out", chosen]]) });
+    const sink = createOpfsOutputSink(root, "run", store.record);
+    const outputs = ["photo.jpg", "sizes/photo.jpg", "photo.jpg", "other.jpg", "icons"];
+    for (const [source, name] of outputs.entries()) await sink.write("out", name, bytesOf(`new ${source}`), source);
+
+    const delivery = await store.deliver("out");
+
+    expect(await textIn(chosen, "photo.jpg")).toBe("original");
+    expect(await textIn(chosen, "photo-1.jpg")).toBe("earlier copy");
+    expect(await textIn(sizes, "photo.jpg")).toBe("small original");
+    // The second photo.jpg of the run was already numbered in the run, and that name was taken too.
+    expect(delivery.files.map((file) => file.name)).toEqual([
+      "photo-2.jpg",
+      "sizes/photo-1.jpg",
+      "photo-2-1.jpg",
+      "other.jpg",
+      "icons-1",
+    ]);
+    expect(await textIn(chosen, "photo-2.jpg")).toBe("new 0");
+    expect(await textIn(sizes, "photo-1.jpg")).toBe("new 1");
+    expect(await textIn(chosen, "photo-2-1.jpg")).toBe("new 2");
+    expect(await textIn(chosen, "other.jpg")).toBe("new 3");
+    expect(await textIn(chosen, "icons-1")).toBe("new 4");
+    expect(delivery.renamed).toBe(4);
+  });
+});
 
 describe("OPFS step cache", () => {
   beforeEach(async () => {

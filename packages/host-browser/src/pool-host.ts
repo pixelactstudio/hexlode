@@ -8,7 +8,8 @@
 import { ENGINE_CRASHED_MESSAGE, ENGINE_LOAD_FAILED_MESSAGE } from "#/constants";
 import { appDirectory } from "#/opfs/files";
 import { isMemoryDirectory } from "#/opfs/memory-directory";
-import { clearRuns, createOpfsOutputStore, type FolderTarget, holdRun } from "#/opfs/run-stores";
+import type { FolderTarget } from "#/opfs/folder-output";
+import { clearRuns, createOpfsOutputStore, holdRun } from "#/opfs/run-stores";
 import type { StepCacheIndex } from "#/opfs/step-cache";
 import { createId, type Fault, type OutputStore, type RunEvent, type RunHost } from "@hexlode/core/engine";
 import { type WorkerRequest, type WorkerResponse, workerResponseSchema } from "#/worker-protocol";
