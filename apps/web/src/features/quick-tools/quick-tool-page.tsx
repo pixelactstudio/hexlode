@@ -10,6 +10,7 @@ import {
 } from "#/features/quick-tools/tools";
 import { createRunController } from "#/features/runs/run-controller";
 import { useController, useImageTray, useRunState } from "#/features/runs/use-run-controller";
+import { settingsProblem } from "#/features/tool-workspace/settings-problem";
 import { ToolWorkspace } from "#/features/tool-workspace/tool-workspace";
 import { ToolPageFrame } from "#/features/tools/tool-page";
 import { usePageView } from "#/features/usage/use-page-view";
@@ -35,9 +36,10 @@ function QuickToolSteps<T extends QuickTool>({ tool }: { tool: T }) {
   );
   const state = useRunState(controller);
   const pipeline = useMemo(() => quickToolPipeline(tool, settings), [tool, settings]);
+  const invalid = settingsProblem(pipeline);
   useEffect(() => {
-    void controller.setPipeline(pipeline);
-  }, [controller, pipeline]);
+    if (!invalid) void controller.setPipeline(pipeline);
+  }, [controller, pipeline, invalid]);
   useImageTray(controller);
 
   return (
@@ -47,6 +49,7 @@ function QuickToolSteps<T extends QuickTool>({ tool }: { tool: T }) {
       pipeline={pipeline}
       outputNodeId={OUTPUT_NODE_ID}
       surface="quick-tool"
+      blockedReason={invalid}
       runLabel={runLabel(tool, state.sources.length)}
     >
       <SettingsPanel tool={tool} value={settings} onChange={setSettings} isDisabled={state.running} />

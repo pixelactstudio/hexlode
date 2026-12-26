@@ -38,6 +38,20 @@ describe("a quick tool", () => {
     await page.close();
   });
 
+  it("says the allowed range at a number outside it, and runs once it is inside", async () => {
+    const page = await app.open(QUICK_TOOL_DEFINITIONS.resize.path);
+    await waitForHeading(page, QUICK_TOOL_DEFINITIONS.resize.heading);
+    await page.locator("input[type=file][accept]").first().setInputFiles(join(FIXTURES, "photo.jpg"));
+    await page.locator('input[type="number"]').fill("100000");
+    await waitForText(page, "Enter 1 to 16,383.");
+    await waitForText(page, "A number in the settings is outside its allowed range.");
+    expect(await page.getByRole("button", { name: "Resize 1 image" }).isDisabled()).toBe(true);
+    await page.locator('input[type="number"]').fill("24");
+    const bytes = await runAndDownload(page, "Resize 1 image");
+    expect(inspectImageHeader(bytes.slice().buffer)).toMatchObject({ format: "jpeg", width: 24, height: 16 });
+    await page.close();
+  });
+
   it("cancels a run while it works and keeps what finished", async () => {
     const page = await app.open(QUICK_TOOL_DEFINITIONS.convert.path);
     // Enough slow work that the run is still going when Cancel is pressed.

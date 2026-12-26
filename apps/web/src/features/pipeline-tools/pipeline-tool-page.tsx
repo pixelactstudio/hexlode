@@ -16,6 +16,7 @@ import { createRunController, type Surface } from "#/features/runs/run-controlle
 import { useController, useImageTray, useRunState } from "#/features/runs/use-run-controller";
 import { NodeSettings } from "#/features/studio/node-settings";
 import { PipelineSteps } from "#/features/studio/pipeline-steps";
+import { settingsProblem } from "#/features/tool-workspace/settings-problem";
 import { ToolWorkspace } from "#/features/tool-workspace/tool-workspace";
 import { ToolPageFrame } from "#/features/tools/tool-page";
 import { usePageView } from "#/features/usage/use-page-view";
@@ -122,9 +123,10 @@ export function PipelineToolBody({
     }),
   );
   const state = useRunState(controller);
+  const invalid = settingsProblem(current);
   useEffect(() => {
-    void controller.setPipeline(current);
-  }, [controller, current]);
+    if (!invalid) void controller.setPipeline(current);
+  }, [controller, current, invalid]);
   useImageTray(controller);
   const count = state.sources.length;
 
@@ -145,7 +147,7 @@ export function PipelineToolBody({
       outputNodeId={outputId}
       surface={surface}
       countRun={countRun}
-      blockedReason={problem?.(current) ?? null}
+      blockedReason={invalid ?? problem?.(current) ?? null}
       runLabel={count > 0 ? `Run on ${count} image${count === 1 ? "" : "s"}` : "Run"}
     >
       {tool ? (
