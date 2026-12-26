@@ -40,7 +40,7 @@ async function readEntry(entry: FileSystemEntry, path: string, files: LocalInput
 }
 
 /** The files of dropped entries, folders read all the way down, named as the folder picker names them. */
-export async function entryFiles(entries: readonly FileSystemEntry[]) {
+async function entryFiles(entries: readonly FileSystemEntry[]) {
   const files: LocalInputFile[] = [];
   for (const entry of entries) await readEntry(entry, entry.name, files);
   return files;
