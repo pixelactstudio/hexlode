@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/pixelactstudio/hexlode/compare/format-v0.1.0...format-v0.2.0) (2026-12-26)
+
+
+### Features
+
+* **sdk:** take pipelines as files, data or codes, allow full restyling, and add docs and guides ([#74](https://github.com/pixelactstudio/hexlode/issues/74)) ([3e37a13](https://github.com/pixelactstudio/hexlode/commit/3e37a13ffe0bf47236195685192515f5de04e2c0))
+
+
+### Bug Fixes
+
+* keep colours apart in Deduplicate, delete duplicated nodes, encode snippet paths ([#77](https://github.com/pixelactstudio/hexlode/issues/77)) ([47ca2b9](https://github.com/pixelactstudio/hexlode/commit/47ca2b9403d9cd9d6df2f3440625b17ce128b731))
+
 ## 0.1.0 (2026-12-22)
 
 
