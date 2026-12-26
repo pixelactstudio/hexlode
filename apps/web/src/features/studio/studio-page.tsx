@@ -151,7 +151,9 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
   const share = useSharePipeline();
   const navigate = useNavigate();
   const importInput = useRef<HTMLInputElement>(null);
-  const [dialog, setDialog] = useState<"templates" | "discard" | "save" | "open" | "settings" | "tool" | "embed" | null>(null);
+  const [dialog, setDialog] = useState<
+    "templates" | "discard" | "save" | "open" | "settings" | "tool" | "embed" | null
+  >(null);
   /** Unsaved changes from another tab, offered when this tab starts without a pipeline. */
   const [recovery, setRecovery] = useState<RecoverableDraft | null>(null);
   const [nodeRequest, setNodeRequest] = useState<AddNodeRequest | null>(null);

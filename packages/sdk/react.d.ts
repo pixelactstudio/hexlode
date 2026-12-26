@@ -21,8 +21,7 @@ interface HexlodeDropAttributes {
 declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
-      "hexlode-drop": DetailedHTMLProps<HTMLAttributes<HexlodeDropElement>, HexlodeDropElement> &
-        HexlodeDropAttributes;
+      "hexlode-drop": DetailedHTMLProps<HTMLAttributes<HexlodeDropElement>, HexlodeDropElement> & HexlodeDropAttributes;
     }
   }
 }

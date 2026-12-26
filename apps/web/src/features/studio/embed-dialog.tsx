@@ -63,7 +63,11 @@ export function EmbedDialog({
             onCopy={copied}
           />
           <HStack>
-            <Button label={`Download ${fileName}.json`} size="sm" onClick={() => downloadPipelineFile(named, ".json")} />
+            <Button
+              label={`Download ${fileName}.json`}
+              size="sm"
+              onClick={() => downloadPipelineFile(named, ".json")}
+            />
           </HStack>
         </VStack>
         <VStack gap={2}>
@@ -79,7 +83,9 @@ export function EmbedDialog({
             <Button
               label="Copy snippet"
               size="sm"
-              onClick={() => void copy(named, dropEmbedSnippet, "Snippet copied. Paste it into a form on your website.")}
+              onClick={() =>
+                void copy(named, dropEmbedSnippet, "Snippet copied. Paste it into a form on your website.")
+              }
             />
           </HStack>
         </VStack>

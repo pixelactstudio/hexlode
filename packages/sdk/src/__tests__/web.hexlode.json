@@ -5,7 +5,12 @@
   "pipeline": {
     "nodes": [
       { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
-      { "id": "resize", "type": "resize", "settings": { "mode": "width", "width": 24 }, "position": { "x": 240, "y": 0 } },
+      {
+        "id": "resize",
+        "type": "resize",
+        "settings": { "mode": "width", "width": 24 },
+        "position": { "x": 240, "y": 0 }
+      },
       { "id": "convert", "type": "convert", "settings": { "format": "webp" }, "position": { "x": 480, "y": 0 } },
       { "id": "output", "type": "output", "settings": {}, "position": { "x": 720, "y": 0 } }
     ],

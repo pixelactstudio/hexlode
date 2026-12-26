@@ -34,7 +34,14 @@ pipeline's `.hexlode` file among your site's public files and give its path:
 
 ```html
 <form action="/upload" method="post" enctype="multipart/form-data">
-  <hexlode-drop name="photos" multiple max-files="5" max-file-size="20MB" required pipeline="/web.hexlode"></hexlode-drop>
+  <hexlode-drop
+    name="photos"
+    multiple
+    max-files="5"
+    max-file-size="20MB"
+    required
+    pipeline="/web.hexlode"
+  ></hexlode-drop>
   <button>Upload</button>
 </form>
 ```
@@ -69,13 +76,13 @@ It rejects with a `HexlodeError`, whose `code` says why, such as `file_type`, `p
 `runPipeline`, the `pipeline` property and the `pipeline` attribute take these. Each is checked the
 same way, and may be up to 2 MB.
 
-| Form                     | Looks like                                    | Good for                                |
-| ------------------------ | --------------------------------------------- | --------------------------------------- |
-| The URL of a file        | `"/web.hexlode"`                              | Changing the pipeline without a rebuild |
-| The file, imported       | `import web from "./web.hexlode.json"`        | A wrong path fails the build            |
-| A pipeline code          | `"1.q1ZKy…"`                                  | No file to host                         |
-| A pipeline link          | `"https://hexlode.damnlabs.com/tools/shared#1.…"` | Short pipelines shared as a link    |
-| The file's text          | `'{ "format": "hexlode-pipeline", … }'`       | A server that already has the file      |
+| Form               | Looks like                                        | Good for                                |
+| ------------------ | ------------------------------------------------- | --------------------------------------- |
+| The URL of a file  | `"/web.hexlode"`                                  | Changing the pipeline without a rebuild |
+| The file, imported | `import web from "./web.hexlode.json"`            | A wrong path fails the build            |
+| A pipeline code    | `"1.q1ZKy…"`                                      | No file to host                         |
+| A pipeline link    | `"https://hexlode.damnlabs.com/tools/shared#1.…"` | Short pipelines shared as a link        |
+| The file's text    | `'{ "format": "hexlode-pipeline", … }'`           | A server that already has the file      |
 
 A pipeline code is what a pipeline link carries after `#`, without a link's length limit.
 **Embed on a website** in the Studio gives all of them.
@@ -192,24 +199,24 @@ hexlode-drop {
 
 ### Parts
 
-| Part               | What it is                                          |
-| ------------------ | --------------------------------------------------- |
-| `zone`             | The whole drop area                                 |
-| `button`           | The button that opens the file picker               |
-| `hint`             | The line under the button                           |
-| `settings`         | The pinned settings                                 |
-| `setting`          | One setting: its label and control                  |
-| `setting-label`    | A setting's text                                    |
-| `setting-input`    | A number, text or colour field                      |
-| `setting-select`   | A list of choices                                   |
-| `setting-checkbox` | A checkbox                                          |
-| `list`             | The processed files                                 |
-| `file`             | One file                                            |
-| `file-name`        | Its name                                            |
-| `file-size`        | Its size                                            |
-| `status`           | Progress                                            |
-| `error`            | Why a drop was refused                              |
-| `input`            | The hidden file input                               |
+| Part               | What it is                            |
+| ------------------ | ------------------------------------- |
+| `zone`             | The whole drop area                   |
+| `button`           | The button that opens the file picker |
+| `hint`             | The line under the button             |
+| `settings`         | The pinned settings                   |
+| `setting`          | One setting: its label and control    |
+| `setting-label`    | A setting's text                      |
+| `setting-input`    | A number, text or colour field        |
+| `setting-select`   | A list of choices                     |
+| `setting-checkbox` | A checkbox                            |
+| `list`             | The processed files                   |
+| `file`             | One file                              |
+| `file-name`        | Its name                              |
+| `file-size`        | Its size                              |
+| `status`           | Progress                              |
+| `error`            | Why a drop was refused                |
+| `input`            | The hidden file input                 |
 
 ```css
 hexlode-drop::part(zone) {
@@ -238,11 +245,11 @@ Write them as two rules: a browser drops a whole selector list it cannot read. F
 
 ### Slots
 
-| Slot    | Replaces                                    |
-| ------- | ------------------------------------------- |
-| `label` | The button text                             |
-| `hint`  | The line under the button                   |
-| `extra` | Nothing: your own content, under the hint   |
+| Slot    | Replaces                                  |
+| ------- | ----------------------------------------- |
+| `label` | The button text                           |
+| `hint`  | The line under the button                 |
+| `extra` | Nothing: your own content, under the hint |
 
 ```html
 <hexlode-drop pipeline="/web.hexlode">
@@ -277,7 +284,7 @@ list, write `_` for the space.
 <hexlode-drop
   unstyled
   pipeline="/web.hexlode"
-  class="rounded-lg border border-dashed p-6 [&:state(dragging)]:bg-sky-50 [&::part(button)]:rounded-full [&::part(button)]:bg-black [&::part(button)]:px-4 [&::part(button)]:py-2 [&::part(button)]:text-white [&::part(zone_processing)]:opacity-60"
+  class="rounded-lg border border-dashed p-6 [&::part(button)]:rounded-full [&::part(button)]:bg-black [&::part(button)]:px-4 [&::part(button)]:py-2 [&::part(button)]:text-white [&::part(zone_processing)]:opacity-60 [&:state(dragging)]:bg-sky-50"
 ></hexlode-drop>
 ```
 
