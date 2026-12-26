@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { chain, decodeFile, fixtureBytes, unzip } from "@hexlode/core/testing";
 import { productRegistry } from "@hexlode/core/nodes";
 import type * as EngineRuntimeModule from "#/features/runs/engine-runtime";
-import { createRunController, type RunController } from "#/features/runs/run-controller";
+import { createRunController, downloadDeliveries, type RunController } from "#/features/runs/run-controller";
 import { ADDED_LATE, outputResults } from "#/features/runs/run-results";
 import type * as UsageModule from "#/features/usage/usage";
 
@@ -56,6 +56,25 @@ afterEach(async () => {
 });
 
 describe("run controller", () => {
+  it("downloads each output on its own when they cannot be packed together", async () => {
+    const names: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+    // Two files listed but one in the archive, so packing fails on the second.
+    const delivery = (name: string) => ({
+      nodeId: name,
+      bytes: 1,
+      files: [
+        { name: "a.txt", size: 1 },
+        { name: "b.txt", size: 1 },
+      ],
+      archive: new File(["a"], `${name}.zip`),
+    });
+    await downloadDeliveries([delivery("first"), delivery("second")], "studio");
+    expect(names).toEqual(["first.zip", "second.zip"]);
+  });
+
   it("lets the user run again after a run fails to start", async () => {
     const runs = create();
     const pipeline = chain(["convert", { format: "png" }]);
