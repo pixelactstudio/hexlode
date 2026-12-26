@@ -21,14 +21,9 @@ export const PRERENDERED_PATHS = [
  */
 export function robotsTxt({ indexable }: { indexable: boolean }) {
   if (!indexable) return "User-agent: *\nDisallow: /\n";
-  return [
-    "User-agent: *",
-    "Allow: /",
-    "Disallow: /tools/shared",
-    "",
-    `Sitemap: ${SITE_URL}/sitemap.xml`,
-    "",
-  ].join("\n");
+  return ["User-agent: *", "Allow: /", "Disallow: /tools/shared", "", `Sitemap: ${SITE_URL}/sitemap.xml`, ""].join(
+    "\n",
+  );
 }
 
 export function sitemapXml() {

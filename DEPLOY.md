@@ -13,24 +13,24 @@ The hosted site, `https://hexlode.damnlabs.com`, runs on Cloudflare Pages. To ru
 The Pages project `hexlode` is connected to this repository, so Cloudflare builds and deploys it.
 Every branch gets a preview at `<branch>.hexlode.pages.dev`.
 
-| Setting                | Value                               |
-| ---------------------- | ----------------------------------- |
-| Build command          | `pnpm --filter @hexlode/web build`  |
-| Build output directory | `apps/web/.output/public`           |
-| Root directory         | the repository root                 |
+| Setting                | Value                              |
+| ---------------------- | ---------------------------------- |
+| Build command          | `pnpm --filter @hexlode/web build` |
+| Build output directory | `apps/web/.output/public`          |
+| Root directory         | the repository root                |
 
 Build environment variables, set for production and preview:
 
-| Variable                           | Value                                                                                                 |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `VITE_POSTHOG_KEY`                 | The PostHog project key. Turns on cookieless analytics, error tracking and logs.                      |
-| `VITE_POSTHOG_HOST`                | The PostHog ingestion host, such as `https://eu.i.posthog.com`. Defaults to the US host.              |
+| Variable                           | Value                                                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `VITE_POSTHOG_KEY`                 | The PostHog project key. Turns on cookieless analytics, error tracking and logs.                       |
+| `VITE_POSTHOG_HOST`                | The PostHog ingestion host, such as `https://eu.i.posthog.com`. Defaults to the US host.               |
 | `HEXLODE_ENVIRONMENT`              | `production` for production, `preview` for previews. Anything but `production` asks not to be indexed. |
-| `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` | `1`. The build needs no browser.                                                                      |
-| `SKIP_ENV_VALIDATION`              | `1`                                                                                                   |
-| `POSTHOG_CLI_API_KEY`              | Optional secret: a personal API key with **Error tracking: write**. Uploads source maps.              |
-| `POSTHOG_CLI_PROJECT_ID`           | Optional: the project id, from **Project settings → General**.                                        |
-| `POSTHOG_CLI_HOST`                 | Optional: PostHog's app host, `https://eu.posthog.com` for the EU region.                             |
+| `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` | `1`. The build needs no browser.                                                                       |
+| `SKIP_ENV_VALIDATION`              | `1`                                                                                                    |
+| `POSTHOG_CLI_API_KEY`              | Optional secret: a personal API key with **Error tracking: write**. Uploads source maps.               |
+| `POSTHOG_CLI_PROJECT_ID`           | Optional: the project id, from **Project settings → General**.                                         |
+| `POSTHOG_CLI_HOST`                 | Optional: PostHog's app host, `https://eu.posthog.com` for the EU region.                              |
 
 Every value is written into the site as it is built, so a change takes effect on the next build.
 The `VITE_*` values are public: never put a secret in one.

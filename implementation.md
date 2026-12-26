@@ -204,17 +204,17 @@ removed them ([ADR 0031](./docs/adr/0031-a-helper-website-not-a-platform.md)).
 1. One pnpm and Turbo monorepo on Vite+ ([ADR 0018](./docs/adr/0018-a-pnpm-and-turbo-monorepo-on-vite-plus.md)).
    The web app moved from the repository root to `apps/web`. Workspaces:
 
-   | Path                                                  | Package                   | What it holds                                                                                |
-   | ----------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------- |
-   | `apps/web`                                            | `@hexlode/web`            | The TanStack Start app.                                                                      |
-   | `apps/action`                                         |                           | The GitHub Action that runs a pipeline with the `hexlode` command.                           |
-   | `packages/format`                                     | `@hexlode/format`         | The pipeline file, the node catalogue, the link codec and the JSON Schema. Published to npm. |
-   | `packages/core`                                       | `@hexlode/core`           | The browser engine, node behaviour, images and codecs.                                       |
-   | `packages/host-browser`                               | `@hexlode/host-browser`   | The worker pool, the engine worker and the OPFS stores.                                      |
-   | `packages/sdk`                                        | `@hexlode/sdk`            | `runPipeline` and `<hexlode-drop>`. Published to npm.                                        |
-   | `packages/conformance`                                | `@hexlode/conformance`    | The conformance cases and fixtures.                                                          |
-   | `tooling/typescript-config`, `tooling/vite-config`    |                           | Shared tsconfig bases and Vitest project helpers.                                            |
-   | `crates/hexlode-format`, `-codecs`, `-engine`, `-cli` |                           | The native engine and the `hexlode` command.                                                 |
+   | Path                                                  | Package                 | What it holds                                                                                |
+   | ----------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
+   | `apps/web`                                            | `@hexlode/web`          | The TanStack Start app.                                                                      |
+   | `apps/action`                                         |                         | The GitHub Action that runs a pipeline with the `hexlode` command.                           |
+   | `packages/format`                                     | `@hexlode/format`       | The pipeline file, the node catalogue, the link codec and the JSON Schema. Published to npm. |
+   | `packages/core`                                       | `@hexlode/core`         | The browser engine, node behaviour, images and codecs.                                       |
+   | `packages/host-browser`                               | `@hexlode/host-browser` | The worker pool, the engine worker and the OPFS stores.                                      |
+   | `packages/sdk`                                        | `@hexlode/sdk`          | `runPipeline` and `<hexlode-drop>`. Published to npm.                                        |
+   | `packages/conformance`                                | `@hexlode/conformance`  | The conformance cases and fixtures.                                                          |
+   | `tooling/typescript-config`, `tooling/vite-config`    |                         | Shared tsconfig bases and Vitest project helpers.                                            |
+   | `crates/hexlode-format`, `-codecs`, `-engine`, `-cli` |                         | The native engine and the `hexlode` command.                                                 |
 
 2. Every check runs in GitHub Actions; nothing runs on a developer's machine and there are no git
    hooks. CI's autofix job formats, fixes lint, regenerates generated files and refreshes the
