@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Icon } from "@astryxdesign/core/Icon";
@@ -108,6 +109,16 @@ export function RunSection({
     await controller.start({ singleFileAsIs: true, pipelineRuns: countRun?.() });
   };
 
+  // Adding images and each step of a run replace the button that had the focus, which the browser
+  // then gives to the page. It goes on to the next button, unless the user moved it elsewhere.
+  const actions = useRef<HTMLDivElement>(null);
+  const step = running ? "running" : delivery?.archive ? "download" : canRun ? "run" : "waiting";
+  useEffect(() => {
+    if (step !== "run" && step !== "download") return;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    actions.current?.querySelector("button")?.focus({ preventScroll: true });
+  }, [step]);
+
   return (
     <VStack gap={3}>
       {state.error ? <Banner status="error" title="The run stopped" description={state.error} /> : null}
@@ -124,42 +135,44 @@ export function RunSection({
           {status}
         </Text>
       )}
-      {/* The keys keep Cancel its own button. Without them it is the pressed Run button, still busy. */}
-      {running ? (
-        <Button
-          key="cancel"
-          label="Cancel"
-          variant="secondary"
-          size="lg"
-          width="100%"
-          onClick={() => controller.cancel()}
-        />
-      ) : delivery?.archive ? (
-        <HStack gap={2}>
-          <span className="min-w-0 flex-1">
-            <Button
-              label={delivery.files.length === 1 ? "Download" : `Download ZIP of ${formatCount(delivery.files.length)}`}
-              variant="primary"
-              size="lg"
-              width="100%"
-              icon={<Icon icon={Download} size="sm" />}
-              onClick={() => downloadDelivery(delivery, surface)}
-            />
-          </span>
-          <Button label="Run again" variant="secondary" size="lg" isDisabled={!canRun} clickAction={run} />
-        </HStack>
-      ) : (
-        <Button
-          key="run"
-          label={runLabel}
-          variant="primary"
-          size="lg"
-          width="100%"
-          isDisabled={!canRun}
-          isLoading={running}
-          clickAction={run}
-        />
-      )}
+      <div ref={actions}>
+        {/* The keys keep Cancel its own button. Without them it is the pressed Run button, still busy. */}
+        {running ? (
+          <Button
+            key="cancel"
+            label="Cancel"
+            variant="secondary"
+            size="lg"
+            width="100%"
+            onClick={() => controller.cancel()}
+          />
+        ) : delivery?.archive ? (
+          <HStack gap={2}>
+            <span className="min-w-0 flex-1">
+              <Button
+                label={delivery.files.length === 1 ? "Download" : `Download ZIP of ${formatCount(delivery.files.length)}`}
+                variant="primary"
+                size="lg"
+                width="100%"
+                icon={<Icon icon={Download} size="sm" />}
+                onClick={() => downloadDelivery(delivery, surface)}
+              />
+            </span>
+            <Button label="Run again" variant="secondary" size="lg" isDisabled={!canRun} clickAction={run} />
+          </HStack>
+        ) : (
+          <Button
+            key="run"
+            label={runLabel}
+            variant="primary"
+            size="lg"
+            width="100%"
+            isDisabled={!canRun}
+            isLoading={running}
+            clickAction={run}
+          />
+        )}
+      </div>
     </VStack>
   );
 }

@@ -665,9 +665,12 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
           event.target.value = "";
         }}
       />
-      {dialog === "embed" ? (
-        <EmbedDialog isOpen onOpenChange={(open) => setDialog(open ? "embed" : null)} named={store.named()} />
-      ) : null}
+      {/* Mounted while closed too, so closing gives the focus back to what opened it. */}
+      <EmbedDialog
+        isOpen={dialog === "embed"}
+        onOpenChange={(open) => setDialog(open ? "embed" : null)}
+        named={store.named()}
+      />
       <TemplatePicker
         isOpen={dialog === "templates"}
         onOpenChange={(open) => setDialog(open ? "templates" : null)}
