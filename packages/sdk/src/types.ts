@@ -3,6 +3,26 @@ import type { ERROR_CODES } from "#/constants";
 /** Why a pipeline or files were refused, or could not be processed. */
 export type HexlodeErrorCode = (typeof ERROR_CODES)[number];
 
+/**
+ * A `.hexlode` file as data, such as `import web from "./web.hexlode.json"` gives. It is checked
+ * when the pipeline is read, exactly as a file is, so this type only tells pipelines from other
+ * things.
+ */
+export interface PipelineFile {
+  format: string;
+  version: number;
+  name: string;
+  pipeline: {
+    nodes: readonly { id: string; type: string; settings: object; position: { x: number; y: number } }[];
+    connections: readonly { id: string; source: string; sourcePort: string; target: string }[];
+  };
+  tool?: {
+    title: string;
+    description?: string;
+    pinned: readonly { node: string; setting: string; label?: string }[];
+  };
+}
+
 /** One file the pipeline wrote, as `hexlode-drop:processed` describes it. */
 export interface DropFileSummary {
   name: string;

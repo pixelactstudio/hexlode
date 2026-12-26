@@ -59,7 +59,7 @@ import { type AddNodeRequest, StudioCanvas } from "#/features/studio/studio-canv
 import { OpenDialog, SaveDialog, SettingsDialog, StudioHelp, TemplatePicker } from "#/features/studio/studio-dialogs";
 import { ToolDialog } from "#/features/studio/tool-dialog";
 import { embedProblem } from "#/features/studio/embed-snippet";
-import { useEmbedPipeline } from "#/features/studio/use-embed-pipeline";
+import { EmbedDialog } from "#/features/studio/embed-dialog";
 import { createStudioSession, type StudioSession } from "#/features/studio/studio-session";
 import { ViewerPanel } from "#/features/studio/viewer-panel";
 import { pipelineShape } from "#/features/usage/pipeline-shape";
@@ -149,10 +149,11 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
   const flow = useReactFlow();
   const showToast = useToast();
   const share = useSharePipeline();
-  const embed = useEmbedPipeline();
   const navigate = useNavigate();
   const importInput = useRef<HTMLInputElement>(null);
-  const [dialog, setDialog] = useState<"templates" | "discard" | "save" | "open" | "settings" | "tool" | null>(null);
+  const [dialog, setDialog] = useState<
+    "templates" | "discard" | "save" | "open" | "settings" | "tool" | "embed" | null
+  >(null);
   /** Unsaved changes from another tab, offered when this tab starts without a pipeline. */
   const [recovery, setRecovery] = useState<RecoverableDraft | null>(null);
   const [nodeRequest, setNodeRequest] = useState<AddNodeRequest | null>(null);
@@ -513,7 +514,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
               { type: "divider" },
               notEmbeddable
                 ? { label: notEmbeddable.label, isDisabled: true }
-                : { label: "Embed on a website", onClick: () => void embed(store.named()) },
+                : { label: "Embed on a website", onClick: () => setDialog("embed") },
             ]}
           />
         </HStack>
@@ -633,13 +634,16 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
         ref={importInput}
         type="file"
         hidden
-        accept=".hexlode,application/json"
+        accept=".hexlode,.json,application/json"
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) void importFile(file);
           event.target.value = "";
         }}
       />
+      {dialog === "embed" ? (
+        <EmbedDialog isOpen onOpenChange={(open) => setDialog(open ? "embed" : null)} named={store.named()} />
+      ) : null}
       <TemplatePicker
         isOpen={dialog === "templates"}
         onOpenChange={(open) => setDialog(open ? "templates" : null)}

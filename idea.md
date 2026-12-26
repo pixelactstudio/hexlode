@@ -51,8 +51,9 @@ marketing sections.
 Every page shares one frame that stays mounted while pages change. The top bar holds the name,
 which links to the home page, the Studio, a GitHub link and the colour mode. It is opaque, lines up
 with the 1080-pixel column, and spans the window on the Studio. The footer is one line: the licence,
-a credit to Damn Labs, and links to the privacy page, the codec licences, the repository and
-Report a problem, which opens the repository's issue forms. The Studio has no footer.
+a credit to Damn Labs, and links to the SDK docs, the guides, the privacy page, the codec licences,
+the repository and Report a problem, which opens the repository's issue forms. The Studio has no
+footer.
 
 The colour mode is dark, light or the system's. Dark is the default and is pitch dark. The choice
 is kept in browser storage and applied before the page paints, so a light page never flashes dark.
@@ -378,13 +379,15 @@ changes on a tool page is never saved.
 ### The SDK
 
 `@hexlode/sdk` runs a pipeline inside other websites, on the visitor's device. `runPipeline(files,
-link)` does it from a site's own code.
+pipeline)` does it from a site's own code. A site gives the pipeline as the path of its `.hexlode`
+file, as that file imported by its code, as a pipeline code or as a pipeline link.
 
 `<hexlode-drop>` is a form field any website can add. It runs a pipeline on the visitor's device and
 uploads the processed images instead of the originals, so a site receives only what it asked for. It
 shows a field for each setting the pipeline pins, so visitors can change what the site allows.
-The Studio copies the HTML that embeds the open pipeline. The SDK is published to npm and loads from
-a CDN with no build step.
+A page's CSS can restyle every part of it, by its states too, or drop the default look. The
+Studio's embed dialog offers the file, the import and the code, so no pipeline is too large for a
+link to embed. The SDK is published to npm and loads from a CDN with no build step.
 
 ### One engine everywhere
 
@@ -401,6 +404,15 @@ each rule runs new and changed files through its pipeline and writes the results
 folder, never replacing a file. Files already in the folder when a rule is made are left alone. It
 needs the File System Access API, so it works in Chromium; other browsers get one sentence saying
 so. The Studio's pipeline menu opens it.
+
+## Docs and guides
+
+The site has one page of SDK docs, at `/docs/sdk`, and short guides at `/guides`, each doing one real
+job: compressing a folder to a target size, building and reusing a pipeline, processing images in a
+website before upload, running a pipeline in CI, watching a folder from the command line and letting
+an AI agent process images through MCP. A guide is steps, code to copy and what to expect, in plain
+words with no marketing. Tests check the code samples against the pipeline format, the command line
+and the action.
 
 ## Analytics
 

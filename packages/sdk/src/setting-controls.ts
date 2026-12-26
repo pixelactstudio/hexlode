@@ -54,7 +54,9 @@ function settingControl(field: SettingField, label: string, value: unknown, onCh
   control.addEventListener("change", () => {
     if (control.reportValidity()) onChange(read(field, control));
   });
-  const text = element("span", {});
+  const kind = field.kind === "boolean" ? "checkbox" : field.kind === "choice" ? "select" : "input";
+  control.setAttribute("part", `setting-${kind}`);
+  const text = element("span", { part: "setting-label" });
   text.textContent = label;
   return element("label", { class: `setting ${field.kind}`, part: "setting" }, text, control);
 }

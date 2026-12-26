@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { productRegistry } from "@hexlode/core/nodes";
 import { pipelineLinkUrl, readPipelineLink } from "@hexlode/format";
 
-import { SDK_SCRIPT_URL, dropEmbedSnippet } from "#/features/studio/embed-snippet";
+import { SDK_SCRIPT_URL, dropEmbedSnippet, dropImportSnippet } from "#/features/studio/embed-snippet";
 
 /** The snippet parsed the way a browser reads it inside a page's body. */
 function parse(snippet: string) {
@@ -50,5 +50,9 @@ describe("the Drop embed snippet", () => {
     expect(body.querySelector("img")).toBeNull();
     expect(body.children).toHaveLength(2);
     expect(body.children[1]?.getAttribute("pipeline")).toBe(hostile);
+  });
+
+  it("imports the file under the name it is downloaded as", () => {
+    expect(dropImportSnippet("Web-photos.hexlode")).toContain('import pipeline from "./Web-photos.hexlode.json";');
   });
 });

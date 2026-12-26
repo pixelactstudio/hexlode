@@ -1,7 +1,7 @@
 # @hexlode/sdk
 
 Runs [Hexlode](https://github.com/pixelactstudio/hexlode) image pipelines on your visitors' devices.
-Design a pipeline once in the Studio, copy its link, and use it in your site: with a function, or as
+Design a pipeline once in the Studio, save it as a file, and use it in your site: with a function, or as
 a form field that uploads the processed images instead of the originals.
 
 ## Install
@@ -27,32 +27,10 @@ export default {
 };
 ```
 
-## Run a pipeline from your code
-
-```js
-import { runPipeline } from "@hexlode/sdk";
-
-const files = await runPipeline(input.files, "https://hexlode.damnlabs.com/tools/shared#1.…");
-// File[]: what the pipeline's Output nodes wrote
-```
-
-The second argument is a pipeline link, the URL of a `.hexlode` file, or the text of one. It takes up
-to 100 images of 100 MB each, 250 MB together. Options:
-
-```js
-const stop = new AbortController();
-await runPipeline(files, pipeline, {
-  signal: stop.signal,
-  onProgress: (done, total) => console.log(`${done} of ${total}`),
-});
-```
-
-It rejects with a `HexlodeError`, whose `code` says why, such as `file_type`, `pipeline_invalid` or
-`cancelled`. One refused file refuses the whole call.
-
 ## Use it in a form
 
-Importing the package also defines `<hexlode-drop>`, a drop zone for your forms.
+Importing the package also defines `<hexlode-drop>`, a drop zone for your forms. Put the
+pipeline's `.hexlode` file among your site's public files and give its path:
 
 ```html
 <form action="/upload" method="post" enctype="multipart/form-data">
@@ -62,7 +40,7 @@ Importing the package also defines `<hexlode-drop>`, a drop zone for your forms.
     max-files="5"
     max-file-size="20MB"
     required
-    pipeline="https://hexlode.damnlabs.com/tools/shared#1.…"
+    pipeline="/web.hexlode"
   ></hexlode-drop>
   <button>Upload</button>
 </form>
@@ -71,7 +49,60 @@ Importing the package also defines `<hexlode-drop>`, a drop zone for your forms.
 The form submits the processed files under `photos`. While images are still processing, the form
 is invalid and will not submit.
 
-The pipeline can also be written inline as a `.hexlode` file:
+## Run a pipeline from your code
+
+```js
+import { runPipeline } from "@hexlode/sdk";
+
+const files = await runPipeline(input.files, "/web.hexlode");
+// File[]: what the pipeline's Output nodes wrote
+```
+
+It takes up to 100 images of 100 MB each, 250 MB together. Options:
+
+```js
+const stop = new AbortController();
+await runPipeline(files, "/web.hexlode", {
+  signal: stop.signal,
+  onProgress: (done, total) => console.log(`${done} of ${total}`),
+});
+```
+
+It rejects with a `HexlodeError`, whose `code` says why, such as `file_type`, `pipeline_invalid` or
+`cancelled`. One refused file refuses the whole call.
+
+## Ways to give a pipeline
+
+`runPipeline`, the `pipeline` property and the `pipeline` attribute take these. Each is checked the
+same way, and may be up to 2 MB.
+
+| Form               | Looks like                                        | Good for                                |
+| ------------------ | ------------------------------------------------- | --------------------------------------- |
+| The URL of a file  | `"/web.hexlode"`                                  | Changing the pipeline without a rebuild |
+| The file, imported | `import web from "./web.hexlode.json"`            | A wrong path fails the build            |
+| A pipeline code    | `"1.q1ZKy…"`                                      | No file to host                         |
+| A pipeline link    | `"https://hexlode.damnlabs.com/tools/shared#1.…"` | Short pipelines shared as a link        |
+| The file's text    | `'{ "format": "hexlode-pipeline", … }'`           | A server that already has the file      |
+
+A pipeline code is what a pipeline link carries after `#`, without a link's length limit.
+**Embed on a website** in the Studio gives all of them.
+
+### Import the file
+
+Save the pipeline as `web.hexlode.json`. Bundlers import JSON with no plugin, and TypeScript checks
+the path with `resolveJsonModule`:
+
+```ts
+import { runPipeline } from "@hexlode/sdk";
+import web from "./web.hexlode.json";
+
+await runPipeline(files, web);
+document.querySelector("hexlode-drop")!.pipeline = web;
+```
+
+The attribute holds text, so the property keeps an imported file as its JSON text.
+
+### Write it inside the element
 
 ```html
 <hexlode-drop name="photos">
@@ -83,19 +114,37 @@ The pipeline can also be written inline as a `.hexlode` file:
 
 ## Make a pipeline
 
-1. Open the Studio at [hexlode.damnlabs.com](https://hexlode.damnlabs.com) and build the
+1. Open the Studio at [hexlode.damnlabs.com](https://hexlode.damnlabs.com/studio) and build the
    pipeline: Files, then the steps you want (for example Resize, Strip Metadata, Convert to WebP),
    then Output.
-2. Share it as a link and put the link in `pipeline`, or export the `.hexlode` file and serve it
-   from your site (or put its contents in the inline script).
+2. Choose **Share**, then **Embed on a website**.
 3. To let visitors change a setting, such as the width, pin it in the Studio. `<hexlode-drop>` shows a
    field for each pinned setting, and runs their images again when one changes.
+
+## React
+
+With React 19, pass the pipeline as a prop, and import the package before rendering so the element
+exists. Type the element in JSX with one type-only import; it adds no code:
+
+```tsx
+import "@hexlode/sdk";
+import type {} from "@hexlode/sdk/react";
+import web from "./web.hexlode.json";
+
+export function Upload() {
+  return <hexlode-drop name="photos" pipeline={web} />;
+}
+```
+
+A page **rendered on a server** must pass text: `pipeline="/web.hexlode"`, or
+`pipeline={JSON.stringify(web)}`. React leaves an object out of the server's HTML and does not set
+it when it hydrates.
 
 ## Attributes
 
 | Attribute       | Meaning                                                                                      |
 | --------------- | -------------------------------------------------------------------------------------------- |
-| `pipeline`      | A pipeline link, or the URL of a `.hexlode` file (fetched without cookies, up to 2 MB).      |
+| `pipeline`      | The pipeline, as [above](#ways-to-give-a-pipeline). A file is fetched without cookies.       |
 | `name`          | The form field name for the processed files.                                                 |
 | `accept`        | File types to take, as for `<input type="file">`. Defaults to the image types Hexlode reads. |
 | `multiple`      | Take several files at once.                                                                  |
@@ -104,6 +153,7 @@ The pipeline can also be written inline as a `.hexlode` file:
 | `required`      | The form needs at least one processed file.                                                  |
 | `disabled`      | Takes no files and is left out of the form.                                                  |
 | `label`         | The button text (default "Choose images").                                                   |
+| `unstyled`      | Drops the default look. See [Styling](#styling).                                             |
 
 Each image may have up to 50 megapixels.
 
@@ -132,19 +182,110 @@ A refused or failed drop keeps the value the element had. The element also fires
 
 ## Styling
 
-Set these custom properties on the element: `--hexlode-drop-background`, `-foreground`, `-muted`,
-`-border`, `-accent`, `-accent-foreground`, `-active-background`, `-error`, `-focus`, `-radius`,
-`-padding`, `-gap` and `-font` (each prefixed `--hexlode-drop-`). Light and dark defaults follow
-`prefers-color-scheme`. Parts: `zone`, `button`, `hint`, `settings`, `setting`,
-`list`, `file`, `status`, `error`.
+Your CSS wins over the element's own, whatever its specificity: rules on `hexlode-drop`, on its
+parts and utility classes need no `!important`.
+
+### Custom properties
+
+`--hexlode-drop-background`, `-foreground`, `-muted`, `-border`, `-accent`, `-accent-foreground`,
+`-active-background`, `-error`, `-focus`, `-radius`, `-padding`, `-gap` and `-font` (each prefixed
+`--hexlode-drop-`). Light and dark defaults follow `prefers-color-scheme`.
 
 ```css
 hexlode-drop {
   --hexlode-drop-accent: rebeccapurple;
 }
+```
+
+### Parts
+
+| Part               | What it is                            |
+| ------------------ | ------------------------------------- |
+| `zone`             | The whole drop area                   |
+| `button`           | The button that opens the file picker |
+| `hint`             | The line under the button             |
+| `settings`         | The pinned settings                   |
+| `setting`          | One setting: its label and control    |
+| `setting-label`    | A setting's text                      |
+| `setting-input`    | A number, text or colour field        |
+| `setting-select`   | A list of choices                     |
+| `setting-checkbox` | A checkbox                            |
+| `list`             | The processed files                   |
+| `file`             | One file                              |
+| `file-name`        | Its name                              |
+| `file-size`        | Its size                              |
+| `status`           | Progress                              |
+| `error`            | Why a drop was refused                |
+| `input`            | The hidden file input                 |
+
+```css
 hexlode-drop::part(zone) {
   min-height: 12rem;
 }
+```
+
+### States
+
+`dragging`, `processing`, `disabled`, `invalid` (an error is showing) and `has-files`. Each is a
+custom state on the element and also a part name on `zone`, `button`, `hint`, `settings`, `list`,
+`status` and `error`:
+
+```css
+hexlode-drop:state(processing)::part(zone) {
+  border-style: solid;
+}
+/* The same, in browsers without :state(), such as Safari before 17.4. */
+hexlode-drop::part(zone processing) {
+  border-style: solid;
+}
+```
+
+Write them as two rules: a browser drops a whole selector list it cannot read. For form validity, use
+`:invalid` and `:user-invalid`, which follow `required` and processing.
+
+### Slots
+
+| Slot    | Replaces                                  |
+| ------- | ----------------------------------------- |
+| `label` | The button text                           |
+| `hint`  | The line under the button                 |
+| `extra` | Nothing: your own content, under the hint |
+
+```html
+<hexlode-drop pipeline="/web.hexlode">
+  <span slot="label">Choisir des images</span>
+  <span slot="hint">ou déposez-les ici</span>
+  <small slot="extra">JPEG ou PNG</small>
+</hexlode-drop>
+```
+
+Give an icon in the button a text alternative. Progress and error messages are in English.
+
+### Without the default look
+
+`unstyled` removes every default style and keeps what the element needs to work.
+
+```css
+hexlode-drop[unstyled]::part(zone) {
+  display: grid;
+  gap: 1rem;
+  border: 1px solid;
+}
+```
+
+### Tailwind
+
+Utilities style the element itself, and arbitrary variants reach its parts and states. In a part
+list, write `_` for the space.
+
+```html
+<hexlode-drop pipeline="/web.hexlode" class="mx-auto max-w-md [&::part(button)]:bg-black"></hexlode-drop>
+
+<hexlode-drop
+  unstyled
+  pipeline="/web.hexlode"
+  class="rounded-lg border border-dashed p-6 [&::part(button)]:rounded-full [&::part(button)]:bg-black [&::part(button)]:px-4 [&::part(button)]:py-2 [&::part(button)]:text-white [&::part(zone_processing)]:opacity-60 [&:state(dragging)]:bg-sky-50"
+></hexlode-drop>
 ```
 
 ## Content Security Policy

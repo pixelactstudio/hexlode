@@ -25,12 +25,16 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./react": {
+      "types": "./react.d.ts"
+    },
     "./package.json": "./package.json"
   },
   "jsdelivr": "./dist/index.js",
   "unpkg": "./dist/index.js",
   "files": [
-    "dist"
+    "dist",
+    "react.d.ts"
   ],
   "publishConfig": {
     "access": "public",
@@ -40,6 +44,9 @@
         "types": "./dist/index.d.ts",
         "import": "./dist/index.js",
         "default": "./dist/index.js"
+      },
+      "./react": {
+        "types": "./react.d.ts"
       },
       "./package.json": "./package.json"
     }

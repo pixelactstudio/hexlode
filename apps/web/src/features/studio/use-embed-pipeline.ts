@@ -1,53 +1,38 @@
 import { useToast } from "@astryxdesign/core/Toast";
 
-import { type NamedPipeline, PipelineLinkTooLong, pipelineLinkUrl } from "@hexlode/format";
+import { type NamedPipeline, pipelineCode, PipelineLinkTooLong } from "@hexlode/format";
 
-import { dropEmbedSnippet, embedProblem } from "#/features/studio/embed-snippet";
 import { track } from "#/features/usage/usage";
 
 const TOAST_ID = "pipeline-embed";
 
-/**
- * Copies the HTML that embeds a pipeline on a website with Drop, and says how it went. A pipeline
- * too large for a link, or one Drop cannot run (see `embedProblem`), is refused with a reason.
- */
+/** Copies the pipeline code, or HTML holding it, and says how it went. */
 export function useEmbedPipeline() {
   const showToast = useToast();
-  return async (named: NamedPipeline) => {
+  return async (named: NamedPipeline, text: (code: string) => string, copied: string) => {
     const nodeCount = named.pipeline.nodes.length;
     const refuse = (body: string, errorCode: string) => {
       showToast({ body, type: "error", uniqueID: TOAST_ID });
       track("pipeline_link", { action: "embed", result: "error", nodeCount, errorCode });
     };
-    const problem = embedProblem(named);
-    if (problem) {
-      refuse(problem.message, problem.code);
-      return;
-    }
-    let link: string;
+    let code: string;
     try {
-      link = await pipelineLinkUrl(window.location.origin, named);
+      code = await pipelineCode(named);
     } catch (reason) {
       if (reason instanceof PipelineLinkTooLong) {
-        refuse(
-          "This pipeline is too large for a link, so it cannot go in the snippet. Download the .hexlode file, serve it from your website and put its address in the pipeline attribute.",
-          "too_long",
-        );
+        refuse("This pipeline is over 2 MB, more than the SDK loads. Use a smaller logo.", "too_long");
       } else {
-        refuse("The snippet could not be made.", "unknown");
+        refuse("The pipeline code could not be made.", "unknown");
       }
       return;
     }
     try {
-      await navigator.clipboard.writeText(dropEmbedSnippet(link));
+      await navigator.clipboard.writeText(text(code));
     } catch {
       refuse("The browser did not allow copying. Try again.", "clipboard");
       return;
     }
-    showToast({
-      body: "Snippet copied. Paste it into a form on your website: images are processed on each visitor’s device before the form uploads them.",
-      uniqueID: TOAST_ID,
-    });
+    showToast({ body: copied, uniqueID: TOAST_ID });
     track("pipeline_link", { action: "embed", result: "ok", nodeCount });
   };
 }

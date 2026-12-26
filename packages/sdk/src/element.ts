@@ -16,10 +16,16 @@ import {
 import { element } from "#/dom";
 import { HexlodeError, toHexlodeError } from "#/errors";
 import { outputFiles } from "#/output-files";
-import { loadPipeline, type PipelineSource } from "#/pipeline-source";
+import { loadPipeline, type PipelineSource, pipelineText } from "#/pipeline-source";
 import { pinnedControls } from "#/setting-controls";
 import { STYLES } from "#/styles";
-import type { HexlodeErrorDetail, DropFileSummary, DropProcessedDetail, DropProcessingDetail } from "#/types";
+import type {
+  DropFileSummary,
+  DropProcessedDetail,
+  DropProcessingDetail,
+  HexlodeErrorDetail,
+  PipelineFile,
+} from "#/types";
 import { checkFiles, describeBytes, parseByteSize, parseMaxFiles } from "#/validators";
 import { WorkerClient } from "#/worker-client";
 
@@ -88,11 +94,15 @@ export class HexlodeDropElement extends ElementBase {
   readonly #zone: HTMLDivElement;
   readonly #input: HTMLInputElement;
   readonly #button: HTMLButtonElement;
-  readonly #hint: HTMLParagraphElement;
+  /** Holds the button text shown when the page slots none in. */
+  readonly #labelSlot: HTMLSlotElement;
+  readonly #hintSlot: HTMLSlotElement;
   readonly #settings: HTMLFieldSetElement;
   readonly #list: HTMLUListElement;
   readonly #status: HTMLParagraphElement;
   readonly #error: HTMLParagraphElement;
+  /** The parts that also carry the element's states as part names. */
+  readonly #statefulParts: HTMLElement[];
 
   #files: File[] = [];
   /** The images behind the value, run again when a pinned setting changes. */
@@ -131,7 +141,10 @@ export class HexlodeDropElement extends ElementBase {
       part: "button",
       "aria-describedby": "hint",
     });
-    this.#hint = element("p", { id: "hint", class: "hint", part: "hint" });
+    this.#labelSlot = element("slot", { name: "label" });
+    this.#button.append(this.#labelSlot);
+    this.#hintSlot = element("slot", { name: "hint" });
+    const hint = element("p", { id: "hint", class: "hint", part: "hint" }, this.#hintSlot);
     this.#settings = element("fieldset", { class: "settings", part: "settings", "aria-label": "Settings" });
     this.#settings.hidden = true;
     // Only the element's own input event, sent when its value changes, may reach the page.
@@ -144,13 +157,15 @@ export class HexlodeDropElement extends ElementBase {
       { class: "zone", part: "zone" },
       this.#input,
       this.#button,
-      this.#hint,
+      hint,
+      element("slot", { name: "extra" }),
       this.#settings,
       this.#list,
       this.#status,
       this.#error,
     );
     root.append(this.#zone);
+    this.#statefulParts = [this.#zone, this.#button, hint, this.#settings, this.#list, this.#status, this.#error];
 
     this.#button.addEventListener("click", () => {
       if (!this.#isDisabled()) this.#input.click();
@@ -163,7 +178,9 @@ export class HexlodeDropElement extends ElementBase {
     this.#zone.addEventListener("dragenter", (event) => this.#onDragOver(event));
     this.#zone.addEventListener("dragover", (event) => this.#onDragOver(event));
     this.#zone.addEventListener("dragleave", (event) => {
-      if (!(event.relatedTarget instanceof Node) || !this.#zone.contains(event.relatedTarget)) {
+      const to = event.relatedTarget;
+      // Slotted content is the element's own child, not the zone's.
+      if (!(to instanceof Node) || (!this.#zone.contains(to) && !this.contains(to))) {
         this.#setDragging(false);
       }
     });
@@ -224,13 +241,16 @@ export class HexlodeDropElement extends ElementBase {
     this.clear();
   }
 
-  /** A pipeline link, or the URL of a `.hexlode` file. */
-  get pipeline() {
+  /**
+   * The `pipeline` attribute: the URL or text of a `.hexlode` file, a pipeline link or a pipeline
+   * code. A file imported as data may be set too, and is kept as its text.
+   */
+  get pipeline(): string | null {
     return this.getAttribute("pipeline");
   }
 
-  set pipeline(value: string | null) {
-    this.#setAttribute("pipeline", value);
+  set pipeline(value: string | PipelineFile | null | undefined) {
+    this.#setAttribute("pipeline", value === null || value === undefined ? null : pipelineText(value));
   }
 
   /** The form field name the processed files are submitted under. */
@@ -523,13 +543,17 @@ export class HexlodeDropElement extends ElementBase {
     this.#updateValidity();
   }
 
-  /** Custom states (`:state(processing)`, `:state(dragging)`), where the browser has them. */
-  #setState(state: string, on: boolean) {
+  /**
+   * A state a page can style: an extra name on the parts, `::part(zone dragging)`, and where the
+   * browser has custom states also one on the element, `:state(dragging)`.
+   */
+  #setState(state: "dragging" | "processing" | "disabled" | "invalid" | "has-files", on: boolean) {
+    for (const part of this.#statefulParts) part.part.toggle(state, on);
     try {
       if (on) this.#internals.states.add(state);
       else this.#internals.states.delete(state);
     } catch {
-      // Browsers without custom states style the parts' data attributes instead.
+      // Without custom states the part names above remain.
     }
   }
 
@@ -560,18 +584,19 @@ export class HexlodeDropElement extends ElementBase {
   #render() {
     const disabled = this.#isDisabled();
     const label = this.label;
-    this.#button.textContent = label;
+    this.#labelSlot.textContent = label;
     this.#button.disabled = disabled;
     this.#input.disabled = disabled;
     this.#settings.disabled = disabled;
     this.#input.multiple = this.multiple;
     this.#input.accept = this.accept || DEFAULT_ACCEPT;
     this.#zone.toggleAttribute("data-disabled", disabled);
+    this.#setState("disabled", disabled);
     this.#internals.ariaLabel = label;
     this.#internals.ariaDisabled = String(disabled);
     const maxFiles = this.maxFiles;
     const count = maxFiles === 1 ? "one image" : `up to ${maxFiles} images`;
-    this.#hint.textContent = `or drop ${count} here, ${describeBytes(this.maxFileSize)} each at most. They are processed on this device.`;
+    this.#hintSlot.textContent = `or drop ${count} here, ${describeBytes(this.maxFileSize)} each at most. They are processed on this device.`;
   }
 
   /** A control for each setting the pipeline's tool pins. A change runs the same images again. */
@@ -591,10 +616,11 @@ export class HexlodeDropElement extends ElementBase {
   }
 
   #renderList() {
+    this.#setState("has-files", this.#files.length > 0);
     const items = this.#summary.map((file) => {
-      const size = element("span", { class: "file-size" });
+      const size = element("span", { class: "file-size", part: "file-size" });
       size.textContent = describeBytes(file.size);
-      const name = element("span", { class: "file-name" });
+      const name = element("span", { class: "file-name", part: "file-name" });
       name.textContent = file.name;
       return element("li", { class: "file", part: "file" }, name, size);
     });
@@ -607,6 +633,7 @@ export class HexlodeDropElement extends ElementBase {
 
   #showError(message: string) {
     this.#error.textContent = message;
+    this.#setState("invalid", message !== "");
   }
 
   #setAttribute(name: string, value: string | null) {

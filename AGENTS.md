@@ -78,11 +78,14 @@ CI.
 - The theme's CSS and built object (`hexlode-theme.css`, `hexlode.js` and its `.d.ts` files in
   `apps/web/src/features/theme/`) are generated too. Edit `hexlode-theme.ts`; the web app's
   `theme:build` script writes the rest.
+- The docs and guides are Markdown in `apps/web/src/features/docs/content/`. Their code samples are
+  checked by that feature's tests, so a sample that changes what the tests read needs them too.
 - The share cards, app icons and favicon (`apps/web/public/og/`, `apps/web/public/icons/`,
   `apps/web/public/favicon.ico`) are generated too. Edit a page's entry in
   `apps/web/src/features/seo/constants.ts` or the template in
   `apps/web/src/features/seo/share-card.tsx`; the web app's `seo:build` script renders them
-  (ADR 0010). A new indexable page gets an entry in `SEO_PAGES` and uses `pageHead` in its route.
+  (ADR 0010), and CI renders a card that is missing, through `generate`. A new indexable page gets an
+  entry in `SEO_PAGES` and uses `pageHead` in its route.
 - Keep secrets in `apps/web/.env.local` or the root `.env` for `compose.yaml`.
   Every `.env.example` holds placeholders only.
 

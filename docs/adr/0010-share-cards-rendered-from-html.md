@@ -25,8 +25,9 @@ away, so a local or self-hosted copy never competes with the real site.
 
 - The template is real HTML and CSS: flexbox, gradients, masks, blur and the Figtree font all
   work, and the card can show the real Studio screenshot.
-- The Docker build skips the Chromium download, so it cannot render cards. Rerun
-  `pnpm seo:build` and commit the images after changing a card, the template or the logomark. A
+- The Docker build skips the Chromium download, so it cannot render cards. The web app's `generate`
+  script renders the cards that have no file, so CI's autofix commits a new page's card. After
+  changing a card, the template or the logomark, delete its image, or rerun `pnpm seo:build`. A
   unit test fails when a page in `SEO_PAGES` has no card at the right size.
 - Pages that depend on one visitor's data, such as saved pipeline tools, are not in the list and
   ask not to be indexed.

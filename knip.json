@@ -47,7 +47,8 @@
     },
     "packages/sdk": {
       "entry": ["src/index.ts", "src/sdk.worker.ts", "src/**/__tests__/**/*.ts"],
-      "project": ["src/**/*.ts"]
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["react"]
     },
     "packages/*": {
       "entry": ["src/index.ts", "src/**/__tests__/**/*.ts"]

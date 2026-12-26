@@ -5,9 +5,11 @@
  * there.
  *
  * Writes public/og/<page>.png, public/icons/icon-<size>.png, public/icons/maskable-512.png and
- * public/favicon.ico.
+ * public/favicon.ico. With `--missing`, as the `generate` script runs it, it only renders the share
+ * cards that have no file yet, installing Chromium first, so CI commits a new page's card.
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium, type Page } from "playwright";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -68,16 +70,29 @@ function ico(images: { size: number; png: Buffer }[]) {
   return Buffer.concat([header, ...images.map(({ png }) => png)]);
 }
 
+const onlyMissing = process.argv.includes("--missing");
+const cardPath = (name: SeoPage) => `public${SHARE_CARD_DIRECTORY}/${name}.png`;
+const pages = (Object.keys(SEO_PAGES) as SeoPage[]).filter((name) => !onlyMissing || !existsSync(cardPath(name)));
+if (onlyMissing) {
+  if (pages.length === 0) process.exit(0);
+  const install = spawnSync("bash", [".github/scripts/playwright.sh", "install"], { cwd: "../..", stdio: "inherit" });
+  if (install.status !== 0) process.exit(1);
+}
+
 const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
 });
 const page = await browser.newPage({ deviceScaleFactor: 1 });
 
 mkdirSync(`public${SHARE_CARD_DIRECTORY}`, { recursive: true });
-for (const name of Object.keys(SEO_PAGES) as SeoPage[]) {
+for (const name of pages) {
   const html = documentFor(renderToStaticMarkup(<ShareCard page={name} assets={assets} />));
-  writeFileSync(`public${SHARE_CARD_DIRECTORY}/${name}.png`, await render(page, html, SHARE_CARD));
-  console.log(`public${SHARE_CARD_DIRECTORY}/${name}.png`);
+  writeFileSync(cardPath(name), await render(page, html, SHARE_CARD));
+  console.log(cardPath(name));
+}
+if (onlyMissing) {
+  await browser.close();
+  process.exit(0);
 }
 
 mkdirSync("public/icons", { recursive: true });

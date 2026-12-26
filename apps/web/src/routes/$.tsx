@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { notFoundHead } from "#/features/app-shell/not-found-head";
 import { NotFoundPage } from "#/features/app-shell/not-found-page";
-import { SITE_NAME, TITLE_SEPARATOR } from "#/features/seo/constants";
 
 /**
  * Every address with no page. The build prerenders it at `/404` to `404.html`, which the host serves
@@ -10,8 +10,6 @@ import { SITE_NAME, TITLE_SEPARATOR } from "#/features/seo/constants";
  */
 export const Route = createFileRoute("/$")({
   ssr: false,
-  head: () => ({
-    meta: [{ title: `Page not found${TITLE_SEPARATOR}${SITE_NAME}` }, { name: "robots", content: "noindex" }],
-  }),
+  head: notFoundHead,
   component: NotFoundPage,
 });
