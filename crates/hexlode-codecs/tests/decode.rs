@@ -344,9 +344,7 @@ fn jpeg_of(pixels: &[u8], side: u16, color: jpeg_encoder::ColorType, progressive
     let mut bytes = Vec::new();
     let mut encoder = jpeg_encoder::Encoder::new(&mut bytes, 80);
     encoder.set_progressive(progressive);
-    encoder
-        .encode(pixels, side, side, color)
-        .expect("encodes");
+    encoder.encode(pixels, side, side, color).expect("encodes");
     bytes
 }
 
@@ -398,7 +396,11 @@ fn greyscale_jpeg_decodes_to_grey_pixels() {
 fn cmyk_and_ycck_jpegs_decode_to_rgb() {
     for name in ["cmyk.jpg", "ycck.jpg"] {
         let decoded = decoded(&fixture(name));
-        assert_eq!((decoded.image.width, decoded.image.height), (60, 44), "{name}");
+        assert_eq!(
+            (decoded.image.width, decoded.image.height),
+            (60, 44),
+            "{name}"
+        );
         for (x, y, expected) in [
             (12, 10, [0, 255, 255, 255]),
             (48, 10, [255, 0, 255, 255]),
