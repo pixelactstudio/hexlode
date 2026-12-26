@@ -542,6 +542,32 @@ fn bad_command_lines_exit_with_the_usage_code() {
 }
 
 #[test]
+fn run_fails_a_damaged_avif_and_delivers_the_other_images() {
+    let folder = TempDir::new().unwrap();
+    let pipeline = convert_pipeline(folder.path());
+    // One bit of the frame data: the decoder used to abort the whole run on it.
+    let mut bytes = fs::read(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../hexlode-codecs/tests/fixtures/tiny.avif"),
+    )
+    .unwrap();
+    bytes[280] ^= 0x01;
+    let damaged = folder.path().join("damaged.avif");
+    fs::write(&damaged, bytes).unwrap();
+    let out = folder.path().join("out");
+    hexlode()
+        .arg("run")
+        .arg(&pipeline)
+        .arg(&damaged)
+        .arg(fixture("photo.jpg"))
+        .arg("-o")
+        .arg(&out)
+        .assert()
+        .code(1);
+    assert_eq!(tree(&out), ["photo.webp"]);
+}
+
+#[test]
 fn run_turns_a_rotated_jpeg_upright_and_gives_a_cmyk_jpeg_its_colours() {
     let folder = TempDir::new().unwrap();
     let pipeline = write_pipeline(

@@ -422,6 +422,17 @@ fn animated_webp_gives_its_first_frame_on_the_canvas() {
     assert_near(&decoded.image, 58, 32, BLUE, LOSSY);
 }
 
+/// rav1d 1.1.0 aborted the process here: a frame that fails to decode, with one frame context.
+/// `tiny.avif` and the bit to flip are avif-decode's own reproducer.
+#[test]
+fn a_damaged_avif_frame_is_refused_without_ending_the_process() {
+    let mut bytes = fixture("tiny.avif");
+    assert_eq!(decoded(&bytes).image.width, 16);
+    bytes[280] ^= 0x01;
+    let result = decode(&bytes, &Limits::default());
+    assert!(matches!(result, Err(CodecError::Corrupt(_))), "{result:?}");
+}
+
 #[test]
 fn unknown_bytes_are_refused() {
     let result = decode(b"definitely not an image", &Limits::default());

@@ -68,3 +68,9 @@ strip = "symbols"
 # The codecs catch panics inside third-party decoders and return them as errors, which needs
 # unwinding.
 panic = "unwind"
+
+# rav1d 1.1.0 aborts the whole process on a damaged AVIF frame: its error path unwraps a header it
+# has already cleared (memorysafety/rav1d#1497). This revision of its main branch is 1.1.1, which
+# does not. Drop the patch once 1.1.1 is on crates.io.
+[patch.crates-io]
+rav1d = { git = "https://github.com/memorysafety/rav1d", rev = "570ea3be127c0ab01793c4da04ec409e56333ba6" }
