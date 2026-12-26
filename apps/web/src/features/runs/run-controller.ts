@@ -246,24 +246,31 @@ export function createRunController(options: {
       dropResults();
       await prepare();
     },
-    /** `carried` images came from the page before, where adding them was already counted. */
-    async addFiles(inputs: InputFile[], { carried = false }: { carried?: boolean } = {}) {
+    /**
+     * Adds files and returns those among them that are refused. The state lists them too, but not
+     * yet when a pipeline change overtakes this call. `carried` images came from the page before,
+     * where adding them was already counted.
+     */
+    async addFiles(inputs: InputFile[], { carried = false }: { carried?: boolean } = {}): Promise<RefusedFile[]> {
       const fresh = inputs.filter((input) => !state.files.some((file) => sameFile(file, input)));
       if (fresh.length > 0) dropResults();
       set({ files: [...state.files, ...fresh] });
       // Without a pipeline yet, as when images come along into the Studio, nothing is read.
-      if (!pipeline) return;
+      if (!pipeline) return [];
       await prepare();
-      if (carried || fresh.length === 0) return;
+      if (carried) return [];
       // These files only: the state also holds the ones added before.
       const added = await readSources(fresh, state.accepts).catch(() => undefined);
-      if (!added) return;
-      track("files_added", {
-        surface,
-        accepted: added.sources.length,
-        refused: added.refused.length,
-        refusalCodes: [...new Set(added.refused.map((file) => file.code))],
-      });
+      if (added && fresh.length > 0) {
+        track("files_added", {
+          surface,
+          accepted: added.sources.length,
+          refused: added.refused.length,
+          refusalCodes: [...new Set(added.refused.map((file) => file.code))],
+        });
+      }
+      const given = await readSources(inputs, state.accepts).catch(() => undefined);
+      return given?.refused ?? [];
     },
     async removeFile(relativePath: string) {
       if (state.files.some((file) => file.relativePath === relativePath)) dropResults();

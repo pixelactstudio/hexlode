@@ -532,9 +532,7 @@ export function StudioCanvas({
   /** Adds dropped files and names the refused ones, which only the Files node's panel lists. */
   const addDropped = async (files: LocalInputFile[]) => {
     if (files.length === 0) return;
-    await session.runs.addFiles(files);
-    const added = new Set(files.map((file) => file.relativePath));
-    const refused = session.runs.getState().refused.flatMap(({ name }) => (added.has(name) ? [name] : []));
+    const refused = (await session.runs.addFiles(files)).map(({ name }) => name);
     if (refused.length === 0) return;
     const rest = refused.length - REFUSED_NAMED;
     const named = refused.slice(0, REFUSED_NAMED).join(", ");

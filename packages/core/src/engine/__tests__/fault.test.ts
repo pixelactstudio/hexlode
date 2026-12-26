@@ -18,9 +18,10 @@ describe("faultOf", () => {
   });
 });
 
+const named = (name: string, code?: string) => Object.assign(new Error("holiday.jpg broke"), { name, code });
+
 describe("failureCode", () => {
   it("names the kind of failure, and nothing of its message", () => {
-    const named = (name: string, code?: string) => Object.assign(new Error("holiday.jpg broke"), { name, code });
     expect(failureCode(named("DecodeError"))).toBe("decode_error");
     expect(failureCode(named("CodecLoadError"))).toBe("codec_load_error");
     expect(failureCode(named("ImageValidationError", "unsupported_format"))).toBe("unsupported_format");

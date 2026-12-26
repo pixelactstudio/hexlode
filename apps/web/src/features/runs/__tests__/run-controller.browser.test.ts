@@ -91,6 +91,15 @@ describe("run controller", () => {
     });
   });
 
+  it("returns the files it refuses, also when the pipeline changes meanwhile", async () => {
+    const runs = create();
+    await runs.setPipeline(chain(["convert", { format: "png" }]));
+    const notes = { file: new File(["no image"], "notes.txt"), relativePath: "notes.txt" };
+    const adding = runs.addFiles([await photo(), notes]);
+    void runs.setPipeline(chain(["convert", { format: "webp" }]));
+    expect((await adding).map(({ name }) => name)).toEqual(["notes.txt"]);
+  });
+
   it("keeps cleared files cleared when they were still being read", async () => {
     const runs = create();
     await runs.setPipeline(chain(["convert", { format: "png" }]));

@@ -158,10 +158,11 @@ export function createOpfsOutputStore(
       if (folder) {
         let renamed = 0;
         for (const [place, { name, file }] of files.entries()) {
-          const written = await copyToFolder(folder, name, file);
-          if (written === name) continue;
+          const path = await copyToFolder(folder, name, file);
+          const saved = summary[place];
+          if (path === name || !saved) continue;
+          saved.name = path;
           renamed += 1;
-          summary[place] = { ...summary[place], name: written };
         }
         for (const { stored } of files) await removeEntry(directory, stored);
         return { nodeId, files: summary, bytes, ...(renamed > 0 ? { renamed } : {}) };
