@@ -1,4 +1,4 @@
-import { asImage, codecsOf, dropWarning, pixelsOf } from "../../images/image-item.ts";
+import { asImage, codecsOf, dropWarning, encodeImage } from "../../images/image-item.ts";
 import { writeMetadata } from "../../images/metadata/containers.ts";
 import { isEmptyMetadata } from "../../images/metadata/strip.ts";
 import { optimizePngEntry } from "@hexlode/format";
@@ -13,16 +13,19 @@ export const optimizePngNode = defineNode(optimizePngEntry, {
     const item = asImage(input.item);
     const codecs = codecsOf(context);
     const options = { optimisationLevel: settings.level, interlace: settings.interlace };
-    let bytes = item.payload.encoded
-      ? await codecs.optimisePng(item.payload.encoded, options)
-      : await codecs.encode({ format: "png", options }, await pixelsOf(item, codecs));
+    if (!item.payload.encoded) {
+      // Changed pixels: encode them at this level, with the item's metadata.
+      const made = await encodeImage(item, { format: "png", options }, codecs, context.warn);
+      return [{ port: "out", item: { ...made, meta: { ...made.meta, name: item.meta.name } } }];
+    }
+    let bytes = await codecs.optimisePng(item.payload.encoded, options);
     const { metadata } = item.payload;
     if (!isEmptyMetadata(metadata)) {
       const written = await writeMetadata("png", bytes, metadata);
       if (written.dropped.length > 0) context.warn(dropWarning("png", written.dropped));
       bytes = written.bytes;
     }
-    if (item.payload.encoded && !item.payload.metadataChanged && bytes.length >= item.payload.encoded.length) {
+    if (!item.payload.metadataChanged && bytes.length >= item.payload.encoded.length) {
       return [{ port: "out", item }];
     }
     return [

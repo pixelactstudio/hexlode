@@ -89,22 +89,28 @@ describe("Convert", () => {
     expect(image.exif).toMatchObject({ copyright: "(c) 2026 Ada Example", hasGps: true });
   });
 
-  it.each(["avif", "qoi"])(
-    "turns an oriented photo upright for %s, which cannot keep the orientation tag",
+  it.each(["jpeg", "png", "webp", "jxl", "avif", "qoi"])(
+    "stores a converted oriented photo upright in %s",
     async (format) => {
       const { files } = await run(chain(["convert", { format }]), ["oriented.jpg"]);
       const image = await decodeFile(files()[0].bytes);
       expect(image).toMatchObject({ format, width: 32, height: 48 });
+      expect(image.exif.orientation).toBe(1);
       expect(near(pixelAt(image, 16, 4), RED)).toBe(true);
       expect(near(pixelAt(image, 16, 44), BLUE)).toBe(true);
     },
   );
 
-  it("keeps the orientation tag in formats that can hold it, without turning the pixels", async () => {
-    const { files } = await run(chain(["convert", { format: "webp" }]), ["oriented.jpg"]);
+  it.each([
+    ["convert", ["convert", { format: "jpeg" }]],
+    ["a node that keeps JPEG", ["border", { border: 0, radius: 50 }]],
+  ] as const)("fills transparency with white, never black, when %s writes a JPEG", async (_name, node) => {
+    const fixture = node[0] === "convert" ? "alpha.png" : "photo.jpg";
+    const { files } = await run(chain([node[0], node[1]]), [fixture]);
     const image = await decodeFile(files()[0].bytes);
-    expect(image).toMatchObject({ format: "webp", width: 48, height: 32 });
-    expect(image.exif.orientation).toBe(6);
+    expect(image.format).toBe("jpeg");
+    // The top of alpha.png is transparent, as is a corner that rounding cuts off the photo.
+    expect(near(pixelAt(image, 1, 1), [255, 255, 255, 255])).toBe(true);
   });
 
   it("warns when the target format cannot keep metadata", async () => {

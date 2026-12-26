@@ -8,6 +8,7 @@ use hexlode_format::catalogue::StripMode;
 use hexlode_format::catalogue::output::{EncoderSettings, PngSettings};
 
 use crate::codec;
+use crate::compose::{WHITE, flatten};
 use crate::error::{NodeError, codes};
 use crate::exif;
 use crate::item::{ImageMetadata, ImagePayload, Item, MetadataPart, Payload};
@@ -20,14 +21,6 @@ pub const HEIC_SAVED_AS_PNG: &str = "heic_saved_as_png";
 pub const HEIC_SAVED_AS_JPEG: &str = "heic_saved_as_jpeg";
 /// Warning code: the format could not hold some metadata.
 pub const METADATA_DROPPED: &str = "metadata_dropped";
-
-/// Formats whose files keep the EXIF orientation tag. Other formats get upright pixels.
-const KEEPS_ORIENTATION: [ItemFormat; 4] = [
-    ItemFormat::Jpeg,
-    ItemFormat::Png,
-    ItemFormat::Webp,
-    ItemFormat::Jxl,
-];
 
 /// The image payload of an item, or an error naming the node.
 pub(crate) fn image_of<'a>(item: &'a Item, label: &str) -> Result<&'a ImagePayload, NodeError> {
@@ -177,9 +170,10 @@ pub(crate) fn warn_dropped(
     );
 }
 
-/// Encodes the item's pixels and writes its metadata into the new file. For a format that cannot
-/// keep the orientation tag, the pixels are turned upright first and the tag is reset to 1
-/// (`encodeImage`). Strip metadata requests waiting on the item are applied to the new file.
+/// Encodes the item's pixels and writes its metadata into the new file (`encodeImage`). New
+/// pixels are always stored upright with the orientation tag reset to 1, and JPEG, which has no
+/// transparency, gets it filled with white. Strip metadata requests waiting on the item are
+/// applied to the new file.
 pub(crate) fn encode_image(
     item: &Item,
     image: &ImagePayload,
@@ -188,15 +182,20 @@ pub(crate) fn encode_image(
 ) -> Result<Item, NodeError> {
     let format = settings.format();
     let orientation = item.meta.orientation();
-    let turn = orientation != 1 && !KEEPS_ORIENTATION.contains(&format);
+    let turn = orientation != 1;
     let stored = pixels_of(image, context)?;
     let upright;
-    let pixels: &Pixels = if turn {
+    let mut pixels: &Pixels = if turn {
         upright = stored.as_ref().clone().apply_orientation(orientation);
         &upright
     } else {
         &stored
     };
+    let flat;
+    if format == ItemFormat::Jpeg && pixels.has_transparency() {
+        flat = flatten(pixels, WHITE);
+        pixels = &flat;
+    }
     let mut metadata = if turn {
         upright_metadata(&image.metadata)
     } else {
@@ -238,8 +237,8 @@ pub(crate) fn encode_image(
 }
 
 /// The item as the file to save: its encoded file, or its pixels encoded in its own format
-/// (`fileOf`). The item keeps its name, and its pixels unless encoding turned them upright; a
-/// HEIC image takes the name of the format it became.
+/// (`fileOf`). The item keeps its name, and its pixels unless the file shows them differently,
+/// turned upright or filled with white; a HEIC image takes the name of the format it became.
 pub(crate) fn file_of(
     item: &Item,
     image: &ImagePayload,
@@ -263,7 +262,8 @@ pub(crate) fn file_of(
         })?,
     };
     let file = encode_image(item, image, &settings, context)?;
-    let turned = file.meta.orientation != item.meta.orientation;
+    let redrawn = file.meta.orientation != item.meta.orientation
+        || (kept == ItemFormat::Jpeg && pixels_of(image, context)?.has_transparency());
     let Payload::Image(encoded) = file.payload else {
         return Err(NodeError::wrong_item("Output"));
     };
@@ -275,7 +275,7 @@ pub(crate) fn file_of(
         meta,
         payload: Payload::Image(ImagePayload {
             encoded: encoded.encoded,
-            pixels: if turned {
+            pixels: if redrawn {
                 Arc::new(OnceLock::new())
             } else {
                 image.pixels.clone()

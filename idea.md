@@ -321,7 +321,7 @@ transparency, and the run warns. Batch numbers match the phases in
 
 | Node                | What it does                                                                                                                                                  | Batch |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| Convert             | Encodes to WebP, AVIF, JPEG, JPEG XL, PNG or QOI with the encoder's real settings, or keeps each item's format (HEIC becomes JPEG, or PNG with transparency). | 1     |
+| Convert             | Encodes to WebP, AVIF, JPEG, JPEG XL, PNG or QOI with the encoder's real settings, or keeps each item's format (HEIC becomes JPEG, or PNG with transparency). Re-encoded images are stored upright; JPEG has no transparency, so it fills with white. | 1     |
 | Compress to size    | Finds the highest quality that fits a target size such as 200 KB. Kept at each format, it makes HEIC into JPEG.                                               | 1     |
 | Optimize PNG        | Makes PNG files smaller without changing pixels.                                                                                                              | 1     |
 | Rename              | Names files from a template such as `{name}-{width}w`. The extension follows the format. Output numbers duplicate names.                                      | 1     |
