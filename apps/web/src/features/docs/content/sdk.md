@@ -112,4 +112,20 @@ Add `unstyled` to start from nothing, and use the `label`, `hint` and `extra` sl
 
 `runPipeline` takes up to 100 images of 100 MB each, 250 MB together. The element takes one file, or 10 with `multiple`, of 25 MB each unless you set `max-files` and `max-file-size`. A pipeline is at most 2 MB.
 
-With a Content Security Policy, allow `worker-src 'self'`. From a CDN, also allow `worker-src blob:` and the CDN in `script-src` and `connect-src`.
+## Content Security Policy
+
+The engine is WebAssembly, so `script-src` needs `'wasm-unsafe-eval'`. Bundled into your app, or with a copy of the package on your page's own origin, allow:
+
+```text
+script-src 'self' 'wasm-unsafe-eval';
+worker-src 'self';
+connect-src 'self';
+```
+
+From a CDN, or any other origin, the engine starts from a `blob:` address that loads the worker from there, so `worker-src` needs both:
+
+```text
+script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval';
+worker-src blob: https://cdn.jsdelivr.net;
+connect-src 'self' https://cdn.jsdelivr.net;
+```

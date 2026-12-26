@@ -16,7 +16,7 @@ import { type WorkerRequest, type WorkerResponse, workerResponseSchema, type Wri
 const WORKER_FILE = "./sdk.worker.ts";
 
 const ENGINE_UNAVAILABLE =
-  "The image engine could not start. Check your connection, or allow workers from blob: URLs in this page's Content Security Policy.";
+  "The image engine could not start. Check your connection, and that this page's Content Security Policy allows the worker in worker-src: from a CDN, both blob: and the CDN.";
 
 interface Pending {
   request: WorkerRequest;
