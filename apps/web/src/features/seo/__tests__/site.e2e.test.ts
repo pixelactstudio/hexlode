@@ -17,6 +17,17 @@ beforeAll(async () => {
 
 afterAll(() => app?.close());
 
+/** Opens a page and waits until it is quiet, keeping every error thrown on it, such as React's. */
+async function openWatched(path: string) {
+  const page = await app.context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const response = await page.goto(`${app.base}${path}`, { waitUntil: "networkidle" });
+  return { page, errors, status: response?.status() };
+}
+
+const notFoundTitle = "Page not found | Hexlode";
+
 describe("the built site", () => {
   it("serves every sitemap page, without a redirect, with its own head tags", async () => {
     const sitemap = await (await fetch(`${app.base}/sitemap.xml`)).text();
@@ -54,21 +65,47 @@ describe("the built site", () => {
     await browser.close();
   });
 
+  it("hydrates every sitemap page without an error and keeps its title", async () => {
+    for (const page of Object.keys(SEO_PAGES) as SeoPage[]) {
+      const { path } = SEO_PAGES[page];
+      const opened = await openWatched(path);
+      expect(await opened.page.title(), path).toBe(pageTitle(page));
+      expect(opened.errors, path).toEqual([]);
+      await opened.page.close();
+    }
+  });
+
   it("opens the app for a saved pipeline's tool, whose id only a browser knows", async () => {
     const path = `/tools/${crypto.randomUUID()}`;
-    expect((await fetch(`${app.base}${path}`)).status).toBe(200);
-    const page = await app.open(path);
+    const { page, errors, status } = await openWatched(path);
+    expect(status).toBe(200);
     await waitForHeading(page, "Pipeline not found");
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
+  it.each(["/no-such-page", "/a/b/c"])("answers %s as a page not found, without an error", async (path) => {
+    const served = await (await fetch(`${app.base}${path}`)).text();
+    expect(served).toContain(`<title>${notFoundTitle}</title>`);
+    expect(served).toContain('content="noindex');
+
+    const { page, errors, status } = await openWatched(path);
+    expect(status).toBe(404);
+    await waitForHeading(page, "Page not found");
+    expect(await page.title()).toBe(notFoundTitle);
+    expect(await page.locator('meta[name="robots"]').first().getAttribute("content")).toContain("noindex");
+    expect(errors).toEqual([]);
     await page.close();
   });
 
   it.each([
-    ["/no-such-page", "Page not found"],
     ["/tools/no-such-tool", "Pipeline not found"],
-  ])("answers %s with 404", async (path, heading) => {
-    expect((await fetch(`${app.base}${path}`)).status).toBe(404);
-    const page = await app.open(path);
+    ["/tools/no/such-tool", "Page not found"],
+  ])("answers %s with 404, without an error", async (path, heading) => {
+    const { page, errors, status } = await openWatched(path);
+    expect(status).toBe(404);
     await waitForHeading(page, heading);
+    expect(errors).toEqual([]);
     await page.close();
   });
 
