@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { NotFoundPage, notFoundHead } from "#/features/app-shell/not-found-page";
+import { notFoundHead } from "#/features/app-shell/not-found-head";
+import { NotFoundPage } from "#/features/app-shell/not-found-page";
 import { type GuideSlug, isGuide } from "#/features/docs/constants";
 import { GUIDES } from "#/features/docs/content";
 import { DocPage } from "#/features/docs/doc-page";

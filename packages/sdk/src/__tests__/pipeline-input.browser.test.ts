@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { jsquashCodecs } from "@hexlode/core/codecs";
 import { fixtureBytes } from "@hexlode/core/testing";
-import { importPipelineFile, MAX_PIPELINE_LINK_PAYLOAD, pipelineCode } from "@hexlode/format";
+import { bytesToBase64, importPipelineFile, MAX_PIPELINE_LINK_PAYLOAD, pipelineCode } from "@hexlode/format";
 
 import { runPipeline } from "#/index";
 
@@ -20,11 +20,10 @@ async function width(file: File | undefined) {
 
 /** The pipeline with a logo large enough that its code is far past what a link may carry. */
 async function longCode() {
-  let seed = 1;
-  const data = Array.from({ length: 400_000 }, () => {
-    seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
-    return "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"[Math.floor(seed / 65_536) % 64];
-  }).join("");
+  // Random bytes, which do not compress. The browser fills at most 64 KiB at a time.
+  const bytes = new Uint8Array(300_000);
+  for (let at = 0; at < bytes.length; at += 65_536) crypto.getRandomValues(bytes.subarray(at, at + 65_536));
+  const data = bytesToBase64(bytes);
   const named = importPipelineFile(JSON.stringify(web));
   const logo = {
     id: "logo",

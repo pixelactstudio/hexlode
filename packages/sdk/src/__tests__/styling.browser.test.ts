@@ -54,6 +54,15 @@ async function photo() {
   return new File([await fixtureBytes("photo.jpg")], "photo.jpg", { type: "image/jpeg" });
 }
 
+/** How the two ways of reading a state show: by part name on the zone, by custom state on the button. */
+const marked = (drop: Drop) => [style(drop, "zone").outlineStyle, style(drop, "button").textDecorationLine];
+
+const slot = (drop: Drop, name: string) => {
+  const found = drop.shadowRoot?.querySelector<HTMLSlotElement>(`slot[name="${name}"]`);
+  if (!found) throw new Error(`No slot ${name}.`);
+  return found;
+};
+
 afterEach(() => {
   document.body.replaceChildren();
   for (const added of styles.splice(0)) added.remove();
@@ -98,7 +107,6 @@ hexlode-drop:state(${state})::part(button) { text-decoration-line: underline; }`
     );
   }
 
-  const marked = (drop: Drop) => [style(drop, "zone").outlineStyle, style(drop, "button").textDecorationLine];
   const ON = ["dotted", "underline"];
   const OFF = ["none", "none"];
 
@@ -174,12 +182,6 @@ describe("page styles", () => {
 });
 
 describe("slots", () => {
-  const slot = (drop: Drop, name: string) => {
-    const found = drop.shadowRoot?.querySelector<HTMLSlotElement>(`slot[name="${name}"]`);
-    if (!found) throw new Error(`No slot ${name}.`);
-    return found;
-  };
-
   it("show the element's own text when the page gives none", () => {
     const drop = mount();
     drop.label = "Pick photos";

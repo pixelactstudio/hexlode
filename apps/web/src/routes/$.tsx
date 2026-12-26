@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { NotFoundPage, notFoundHead } from "#/features/app-shell/not-found-page";
+import { notFoundHead } from "#/features/app-shell/not-found-head";
+import { NotFoundPage } from "#/features/app-shell/not-found-page";
 
 /**
  * Every address with no page. The build prerenders it at `/404` to `404.html`, which the host serves
