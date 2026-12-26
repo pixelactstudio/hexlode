@@ -4,7 +4,6 @@
  * file at a time, keeping everything in memory, and sends back the files the Output nodes wrote.
  * Nothing leaves the visitor's device.
  */
-import { jsquashCodecs } from "@hexlode/core/codecs";
 import {
   createFlowPlan,
   createInlineHost,
@@ -21,7 +20,7 @@ import { inspectImageHeader } from "@hexlode/core/image-input";
 import { imageKind, loadImageItem, prepareSources, type RefusedFile } from "@hexlode/core/images";
 import { productRegistry } from "@hexlode/core/nodes";
 import type { Pipeline } from "@hexlode/format";
-import { fromOwnerPage, offscreenTextRenderer } from "@hexlode/host-browser";
+import { browserCodecs, fromOwnerPage, offscreenTextRenderer } from "@hexlode/host-browser";
 
 import {
   FALLBACK_MIME_TYPE,
@@ -170,7 +169,7 @@ async function run(id: number, pipeline: Pipeline, files: File[]) {
   const host = createInlineHost({
     registry: productRegistry,
     output: output.store,
-    services: { codecs: jsquashCodecs, text: offscreenTextRenderer },
+    services: { codecs: browserCodecs, text: offscreenTextRenderer },
     kinds,
   });
   let done = 0;

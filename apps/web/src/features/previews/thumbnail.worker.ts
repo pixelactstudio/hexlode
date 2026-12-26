@@ -4,10 +4,9 @@
  * QOI, one at a time so a long list never holds more than one decoded image.
  */
 
-import { jsquashCodecs } from "@hexlode/core/codecs";
 import { loadImageItem, scaleDown, uprightPixelsOf } from "@hexlode/core/images";
 import { type ThumbnailRequest, type ThumbnailResponse, thumbnailRequestSchema } from "#/features/previews/protocol";
-import { displayBlob, fromOwnerPage } from "@hexlode/host-browser";
+import { browserCodecs, displayBlob, fromOwnerPage } from "@hexlode/host-browser";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 // oxlint-disable-next-line unicorn/require-post-message-target-origin -- A worker posts to its page, which takes no target origin.
@@ -17,7 +16,7 @@ let queue = Promise.resolve();
 async function draw({ id, file, name, edge }: ThumbnailRequest) {
   try {
     const item = await loadImageItem(new Uint8Array(await file.arrayBuffer()), name);
-    const pixels = await scaleDown(await uprightPixelsOf(item, jsquashCodecs), edge, jsquashCodecs);
+    const pixels = await scaleDown(await uprightPixelsOf(item, browserCodecs), edge, browserCodecs);
     post({ id, image: await displayBlob(pixels) });
   } catch (reason) {
     post({ id, error: reason instanceof Error ? reason.message : "The preview failed." });

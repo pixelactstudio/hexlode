@@ -14,6 +14,7 @@ import {
   type OverlapSignals,
   type RunEvent,
 } from "@hexlode/core/engine";
+import { browserCodecs } from "#/codecs";
 import { createEncodeLending } from "#/encode-lending";
 import { appDirectory } from "#/opfs/files";
 import { memoryDirectory } from "#/opfs/memory-directory";
@@ -53,7 +54,7 @@ async function begin(request: BeginRequest) {
 
 /** Services whose encodes run on an idle worker when there is one. */
 function withLentEncodes(services: EngineServices, signals: OverlapSignals): EngineServices {
-  const codecs: Codecs = { ...jsquashCodecs, encode: lending.encoder(signals) };
+  const codecs: Codecs = { ...browserCodecs, encode: lending.encoder(signals) };
   return { ...services, codecs };
 }
 
@@ -68,7 +69,7 @@ async function setUp({
   return {
     plan: createFlowPlan(pipeline as Pipeline, productRegistry),
     services: {
-      codecs: jsquashCodecs,
+      codecs: browserCodecs,
       text: offscreenTextRenderer,
       output: createOpfsOutputSink(root, runId, (written) => post({ type: "output", written })),
     },

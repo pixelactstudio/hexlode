@@ -842,3 +842,16 @@ describe("branches that overlap the walk", () => {
     expect(output.files("out")).toHaveLength(2);
   });
 });
+
+describe("duplicate delivered names", () => {
+  it("are numbered in input order, not in the order the images finished", async () => {
+    const output = createMemoryOutputStore();
+    await output.write("out", "photo.jpg", Uint8Array.of(2), 1);
+    await output.write("out", "photo.jpg", Uint8Array.of(1), 0);
+    const delivery = await output.deliver("out");
+    expect(delivery.files.map(({ name, source }) => [name, source])).toEqual([
+      ["photo.jpg", 0],
+      ["photo-2.jpg", 1],
+    ]);
+  });
+});

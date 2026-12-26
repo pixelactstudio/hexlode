@@ -201,6 +201,14 @@ pub(crate) fn encode_image(
     } else {
         image.metadata.clone()
     };
+    // A CMYK file decodes to RGB pixels, which its CMYK profile cannot describe.
+    if metadata
+        .icc
+        .as_ref()
+        .is_some_and(|icc| icc.get(16..20) == Some(b"CMYK".as_slice()))
+    {
+        metadata.icc = None;
+    }
     let codec::Encoded { mut bytes, dropped } = codec::encode(pixels, settings, &metadata)?;
     // Parts a waiting Strip metadata removes anyway are not reported as dropped.
     let stripped = stripped_parts(image, orientation);

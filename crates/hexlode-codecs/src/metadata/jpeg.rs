@@ -44,6 +44,14 @@ fn segments(bytes: &[u8]) -> (Vec<Segment>, usize) {
     (found, offset)
 }
 
+/// Whether the image data is followed by the end marker. Markers in the header segments, such as
+/// an EXIF thumbnail's, do not count.
+pub(crate) fn has_end_marker(bytes: &[u8]) -> bool {
+    bytes
+        .get(segments(bytes).1..)
+        .is_some_and(|data| data.windows(2).any(|pair| pair == [0xff, 0xd9]))
+}
+
 fn payload<'a>(bytes: &'a [u8], segment: &Segment) -> &'a [u8] {
     clamped(bytes, segment.start + 4, segment.end)
 }

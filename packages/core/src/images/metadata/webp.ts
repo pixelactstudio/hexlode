@@ -73,6 +73,37 @@ function canvasOf(all: Chunk[], image: Chunk[]) {
   };
 }
 
+/** A 24-bit little-endian number. A missing byte reads as 0. */
+const u24 = (data: Uint8Array, at: number) =>
+  (data[at] ?? 0) | ((data[at + 1] ?? 0) << 8) | ((data[at + 2] ?? 0) << 16);
+
+/**
+ * The first frame of an animated WebP as a still file, with its place on the canvas, or undefined
+ * for a still image. The WebP decoder refuses animations.
+ */
+export function firstWebpFrame(bytes: Uint8Array) {
+  const all = chunks(bytes);
+  const vp8x = all.find(({ type }) => type === "VP8X");
+  const anmf = all.find(({ type }) => type === "ANMF");
+  if (!vp8x || !anmf || ((vp8x.data[0] ?? 0) & ANIMATION_FLAG) === 0) return undefined;
+  const { data } = anmf;
+  // A frame is a 16-byte header, then the chunks of a still image. `chunks` starts at byte 12.
+  const image = chunks(data.subarray(4)).filter(({ type }) => ["ALPH", "VP8 ", "VP8L"].includes(type));
+  const body = image.map((part) => chunk(part.type, part.data));
+  if (image.some(({ type }) => type === "ALPH")) {
+    // Separate alpha needs the extended header: the flag, then the frame's size.
+    body.unshift(chunk("VP8X", concatBytes([Uint8Array.of(ALPHA_FLAG, 0, 0, 0), data.subarray(6, 12)])));
+  }
+  const file = concatBytes([asciiBytes("WEBP"), ...body]);
+  return {
+    still: concatBytes([asciiBytes("RIFF"), u32le(file.length), file]),
+    x: u24(data, 0) * 2,
+    y: u24(data, 3) * 2,
+    width: u24(vp8x.data, 4) + 1,
+    height: u24(vp8x.data, 7) + 1,
+  };
+}
+
 export function writeWebpMetadata(bytes: Uint8Array, metadata: ImageMetadata) {
   const all = chunks(bytes);
   const image = all.filter(({ type }) => !["VP8X", "ICCP", "EXIF", "XMP "].includes(type));

@@ -28,6 +28,17 @@ function isSame(a: SeenFile, b: SeenFile) {
 }
 
 /**
+ * The files that have the size and date they had at the look before. One still being copied
+ * into the folder has not, so it waits until it stops changing.
+ */
+export function settled(listed: ListedFile[], before: ReadonlyMap<string, SeenFile> | undefined) {
+  return listed.filter((file) => {
+    const earlier = before?.get(file.name);
+    return earlier !== undefined && isSame(earlier, file);
+  });
+}
+
+/**
  * The files to run now: new or changed since last seen, oldest first, at most `perPoll`. Files
  * over the size limit are set apart, and `waiting` counts the files left for the next look.
  */

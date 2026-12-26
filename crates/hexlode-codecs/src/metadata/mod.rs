@@ -6,7 +6,7 @@
 
 pub(crate) mod exif;
 mod heif;
-mod jpeg;
+pub(crate) mod jpeg;
 mod jxl;
 mod png;
 mod strip;

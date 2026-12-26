@@ -231,6 +231,34 @@ export function SaveDialog({
   );
 }
 
+/** Asks before a save would drop what was saved since this tab opened the pipeline. */
+export function SaveConflictDialog({
+  isOpen,
+  onOpenChange,
+  onReplace,
+  onCopy,
+}: {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  onReplace: () => void;
+  onCopy: () => void;
+}) {
+  return (
+    <Dialog isOpen={isOpen} onOpenChange={onOpenChange} purpose="form" width={440}>
+      <DialogHeader title="Changed in another tab" onOpenChange={onOpenChange} />
+      <VStack gap={4} padding={4}>
+        <Text type="body">
+          This pipeline was saved again after this tab opened it. Replacing it drops those changes.
+        </Text>
+        <HStack gap={2} hAlign="end">
+          <Button label="Replace" variant="destructive" onClick={onReplace} />
+          <Button label="Save as a copy" variant="primary" onClick={onCopy} />
+        </HStack>
+      </VStack>
+    </Dialog>
+  );
+}
+
 export function OpenDialog({
   isOpen,
   onOpenChange,

@@ -20,7 +20,6 @@ import {
 import { createFlowPlan, createMemoryStepCache, faultOf, type FlowDeps } from "@hexlode/core/engine";
 import type { Pipeline } from "@hexlode/format";
 import { fileBytes, fileKind } from "@hexlode/core/file-items";
-import { jsquashCodecs } from "@hexlode/core/codecs";
 import {
   asImage,
   displaySize,
@@ -42,7 +41,7 @@ import {
   previewRequestSchema,
 } from "#/features/previews/protocol";
 import { type Made, pullPreviews } from "#/features/previews/pull";
-import { fromOwnerPage, offscreenTextRenderer } from "@hexlode/host-browser";
+import { browserCodecs, fromOwnerPage, offscreenTextRenderer } from "@hexlode/host-browser";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 // oxlint-disable-next-line unicorn/require-post-message-target-origin -- A worker posts to its page, which takes no target origin.
@@ -99,7 +98,7 @@ function viewPixels(from: Sample, { key, item }: ShownImage) {
   return remember(from.pixels, PREVIEW_KEPT_VIEWS, key, async () => {
     // Decoding fills in the payload; a copy keeps those pixels out of the step cache.
     const copy: ImageItem = { meta: item.meta, payload: { ...item.payload } };
-    return scaleDown(await uprightPixelsOf(copy, jsquashCodecs), from.viewEdge, jsquashCodecs);
+    return scaleDown(await uprightPixelsOf(copy, browserCodecs), from.viewEdge, browserCodecs);
   });
 }
 
@@ -109,7 +108,7 @@ function viewBlob(from: Sample, image: ShownImage) {
 
 function thumbnailBlob(from: Sample, image: ShownImage) {
   return remember(from.thumbnails, PREVIEW_KEPT_THUMBNAILS, image.key, async () =>
-    shownBlob(await scaleDown(await viewPixels(from, image), PREVIEW_THUMBNAIL_EDGE, jsquashCodecs)),
+    shownBlob(await scaleDown(await viewPixels(from, image), PREVIEW_THUMBNAIL_EDGE, browserCodecs)),
   );
 }
 
@@ -132,7 +131,7 @@ async function setSample({ file, name, key, edge }: SampleRequest) {
   let item = await loadImageItem(bytes, name);
   const longest = Math.max(item.meta.width ?? 0, item.meta.height ?? 0);
   if (edge !== null && longest > edge) {
-    const pixels = await scaleDown(await pixelsOf(item, jsquashCodecs), edge, jsquashCodecs);
+    const pixels = await scaleDown(await pixelsOf(item, browserCodecs), edge, browserCodecs);
     item = {
       meta: { ...item.meta, width: pixels.width, height: pixels.height, size: undefined },
       payload: { pixels, metadata: item.payload.metadata, metadataChanged: true },
@@ -206,7 +205,7 @@ async function render(request: RenderRequest, signal: AbortSignal): Promise<Node
     pause,
     deps: {
       services: {
-        codecs: jsquashCodecs,
+        codecs: browserCodecs,
         text: offscreenTextRenderer,
         output: { write: async () => undefined },
       },
@@ -269,7 +268,7 @@ async function view(request: ViewRequest): Promise<PreviewResponse> {
   const output = await viewPixels(current, node.output);
   let against = await viewPixels(current, reference);
   const scaled = against.width !== output.width || against.height !== output.height;
-  if (scaled) against = await jsquashCodecs.resize(against, output.width, output.height, "triangle");
+  if (scaled) against = await browserCodecs.resize(against, output.width, output.height, "triangle");
   const diff = diffPixels(output, against);
   return {
     ...base,

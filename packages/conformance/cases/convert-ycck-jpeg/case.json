@@ -1,0 +1,50 @@
+{
+  "description": "A YCCK JPEG, as Photoshop writes CMYK, converts to RGB.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [
+    {
+      "fixture": "ycck.jpg",
+      "name": "ycck.jpg"
+    }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "ycck.png",
+        "format": "png",
+        "width": 60,
+        "height": 44,
+        "pixels": [
+          {
+            "x": 12,
+            "y": 10,
+            "rgba": [0, 255, 255, 255],
+            "tolerance": 6
+          },
+          {
+            "x": 48,
+            "y": 10,
+            "rgba": [255, 0, 255, 255],
+            "tolerance": 6
+          },
+          {
+            "x": 12,
+            "y": 34,
+            "rgba": [255, 255, 0, 255],
+            "tolerance": 6
+          },
+          {
+            "x": 48,
+            "y": 34,
+            "rgba": [0, 0, 128, 255],
+            "tolerance": 6
+          }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

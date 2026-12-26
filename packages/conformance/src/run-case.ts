@@ -4,7 +4,6 @@
  * required warnings, the delivered (node, path) set, for each image its format, size, metadata
  * facts and sampled upright pixels, and for each data file or document what its bytes hold.
  */
-import { jsquashCodecs } from "@hexlode/core/codecs";
 import {
   createInlineHost,
   createMemoryOutputStore,
@@ -16,7 +15,7 @@ import { fileKind } from "@hexlode/core/file-items";
 import { applyOrientation, imageKind } from "@hexlode/core/images";
 import { productRegistry } from "@hexlode/core/nodes";
 import { decodeFile, sourceFromBytes } from "@hexlode/core/testing";
-import { offscreenTextRenderer } from "@hexlode/host-browser";
+import { browserCodecs, offscreenTextRenderer } from "@hexlode/host-browser";
 
 import { fixtureBytes, type LoadedCase } from "#/cases";
 import type { ExpectedOutput } from "#/validators";
@@ -195,7 +194,7 @@ export async function runCase(loaded: LoadedCase): Promise<string[]> {
   const host = createInlineHost({
     registry: productRegistry,
     output,
-    services: { codecs: jsquashCodecs, text: offscreenTextRenderer },
+    services: { codecs: browserCodecs, text: offscreenTextRenderer },
     kinds: { image: imageKind, data: fileKind, document: fileKind },
   });
   const events: RunEvent[] = [];

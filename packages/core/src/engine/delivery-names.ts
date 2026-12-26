@@ -25,3 +25,13 @@ export function createNameResolver() {
     return candidate;
   };
 }
+
+/**
+ * Entries in the order of the source images they came from, so duplicate names are numbered the
+ * same way however long each image took. What combining nodes made has no source and keeps its
+ * place at the end.
+ */
+export function inInputOrder<T extends { source?: number }>(entries: T[]) {
+  const last = Number.MAX_SAFE_INTEGER;
+  return entries.toSorted((a, b) => (a.source ?? last) - (b.source ?? last));
+}

@@ -4,6 +4,7 @@
  * `pnpm build` first.
  */
 import { join } from "node:path";
+import type { Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { inspectImageHeader } from "@hexlode/core/image-input";
@@ -32,6 +33,14 @@ beforeAll(async () => {
 
 afterAll(() => app?.close());
 
+async function saveInBrowser(page: Page) {
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Save in this browser" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+}
+
+const addNode = (page: Page, node: string) => page.getByRole("button", { name: node, exact: true }).click();
+
 describe("the Studio", () => {
   it("starts with Files and Output, and puts a node picked in the library between them", async () => {
     const page = await app.open("/studio");
@@ -47,6 +56,38 @@ describe("the Studio", () => {
     await page.locator('.react-flow__edge[data-id="files-out-resize-1"]').waitFor({ state: "attached" });
     await page.locator('.react-flow__edge[data-id="resize-1-out-output"]').waitFor({ state: "attached" });
     await page.close();
+  });
+
+  it("asks before saving over what another tab saved", async () => {
+    const first = await app.open("/studio");
+    await first.evaluate(() => localStorage.clear());
+    await first.reload();
+    await first.locator('.react-flow__node[data-id="output"]').waitFor();
+    await addNode(first, "Resize");
+    await saveInBrowser(first);
+    await first.waitForURL(/pipeline=/);
+
+    const url = new URL(first.url());
+    const second = await app.open(`${url.pathname}${url.search}`);
+    await second.locator('.react-flow__node[data-id="resize-1"]').waitFor();
+    await addNode(first, "Crop");
+    await saveInBrowser(first);
+    await addNode(second, "Adjust");
+    await saveInBrowser(second);
+    await second.getByRole("button", { name: "Save as a copy" }).click();
+
+    const stored = () =>
+      second.evaluate(() =>
+        (JSON.parse(localStorage.getItem("hexlode:pipelines") ?? "[]") as { pipeline: { nodes: { type: string }[] } }[])
+          .map(({ pipeline }) => pipeline.nodes.map((node) => node.type))
+          .map((types) => [types.includes("crop"), types.includes("adjust")]),
+      );
+    await expect.poll(stored).toEqual([
+      [true, false],
+      [false, true],
+    ]);
+    await first.close();
+    await second.close();
   });
 
   it("deletes a duplicated node, also after a shortcut key's release went missing", async () => {

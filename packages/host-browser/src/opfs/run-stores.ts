@@ -3,6 +3,7 @@ import { RUN_LOCK_PREFIX } from "#/constants";
 import {
   compareWaiting,
   createNameResolver,
+  inInputOrder,
   type Delivery,
   type Item,
   type ItemMeta,
@@ -140,7 +141,7 @@ export function createOpfsOutputStore(
       throw new Error("Workers write output files; the main thread only records them.");
     },
     async deliver(nodeId): Promise<Delivery> {
-      const entries = written.get(nodeId) ?? [];
+      const entries = inInputOrder(written.get(nodeId) ?? []);
       const resolve = createNameResolver();
       const directory = await outputDirectory(nodeId);
       const files = await Promise.all(

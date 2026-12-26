@@ -32,8 +32,8 @@ function found(savedPipelineId: string | undefined, drafts: DraftStore, pipeline
       const changed = JSON.stringify(draft.pipeline) !== JSON.stringify(saved.pipeline);
       return { ...draft, savedId: saved.id, dirty: changed || draft.name !== saved.name };
     }
-    const { name, pipeline, tool } = saved;
-    return { name, pipeline, ...(tool ? { tool } : {}), savedId: saved.id, dirty: false };
+    const { name, pipeline, tool, updatedAt } = saved;
+    return { name, pipeline, ...(tool ? { tool } : {}), savedId: saved.id, savedAt: updatedAt, dirty: false };
   }
   if (!savedPipelineId && draft && draft.savedId === null && usable(draft.pipeline)) {
     return { ...draft, dirty: draft.dirty ?? true };
