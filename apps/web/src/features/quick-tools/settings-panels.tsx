@@ -35,7 +35,7 @@ function RangedNumber({
   min,
   max,
   ...props
-}: Omit<ComponentProps<typeof NumberInput>, "status" | "min" | "max" | "value"> & {
+}: Omit<Extract<ComponentProps<typeof NumberInput>, { hasClear?: false }>, "status" | "min" | "max" | "value"> & {
   min: number;
   max: number;
   value: number;
