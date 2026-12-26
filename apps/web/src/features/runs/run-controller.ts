@@ -402,7 +402,7 @@ export function createRunController(options: {
       durationMs: Math.round(result.ms),
       inputBytes: sources.reduce((sum, source) => sum + (source.meta.size ?? 0), 0),
       outputBytes: result.deliveries.reduce((sum, delivery) => sum + delivery.bytes, 0),
-      failureCodes: result.error ? ["run_error"] : [],
+      failureCodes: [...snapshot.failureCodes, ...(result.error ? ["run_error"] : [])],
       warningCodes: snapshot.warningCodes,
     });
     return result;

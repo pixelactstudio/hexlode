@@ -10,7 +10,7 @@
 import { settingsOf } from "./compatibility.ts";
 import { itemType, topologicalOrder } from "@hexlode/format";
 import { DECODE_MS_PER_MEGAPIXEL, megapixels } from "./cost.ts";
-import { faultOf } from "./fault.ts";
+import { failureCode, faultOf } from "./fault.ts";
 import { entryKey, nodeKey, outputKey, stableStringify } from "./keys.ts";
 import { payloadBytes } from "./payload.ts";
 import type { StepCache, StepCacheEntry } from "./step-cache.ts";
@@ -450,6 +450,7 @@ async function runNode(walk: Walk, planned: PlannedNode, step: Step): Promise<Ma
       bytesIn,
       ms: elapsed(),
       error: errorMessage(reason),
+      code: failureCode(reason),
       fault: faultOf(reason),
     });
     return undefined;
@@ -463,6 +464,7 @@ async function runNode(walk: Walk, planned: PlannedNode, step: Step): Promise<Ma
       status: "failed",
       ms: 0,
       error: errorMessage(reason),
+      code: failureCode(reason),
       fault: faultOf(reason),
     });
   }
@@ -655,6 +657,7 @@ async function visit(walk: Walk, nodeId: string, ref: ItemRef): Promise<void> {
         status: "failed",
         ms: 0,
         error: errorMessage(reason),
+        code: failureCode(reason),
         fault: faultOf(reason),
       });
       return undefined;

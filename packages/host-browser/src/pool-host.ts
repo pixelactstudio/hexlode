@@ -159,6 +159,7 @@ export function createWorkerPoolHost(options: PoolHostOptions): RunHost & { disp
       status: "failed",
       ms: 0,
       error: ENGINE_CRASHED_MESSAGE,
+      code: "engine_crashed",
     });
     task.resolve();
   };

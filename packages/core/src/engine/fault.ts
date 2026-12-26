@@ -31,6 +31,17 @@ const FAULT_NAMES = new Set([
 const MAX_MESSAGE = 300;
 const MAX_STACK = 4000;
 
+/**
+ * A code for a failed item, to count failures by. Never its message, which can quote a file, and
+ * only our own `code` values, since another error's can hold anything.
+ */
+export function failureCode(reason: unknown) {
+  const { name, code } = (typeof reason === "object" && reason !== null ? reason : {}) as Record<string, unknown>;
+  if (name === "ImageValidationError" && typeof code === "string") return code;
+  if (typeof name !== "string" || name === "Error" || !/^[A-Za-z]{1,32}$/.test(name)) return "item_error";
+  return name.replaceAll(/([a-z])([A-Z])/g, "$1_$2").toLowerCase();
+}
+
 export function faultOf(reason: unknown): Fault | undefined {
   if (typeof reason !== "object" || reason === null) return undefined;
   const { name, message, stack } = reason as Partial<Fault>;
