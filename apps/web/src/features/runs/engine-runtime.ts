@@ -4,7 +4,13 @@
  */
 import { createEngineWorker as startEngineWorker } from "@hexlode/host-browser/engine-worker";
 import { GIGABYTE } from "@hexlode/core/engine";
-import { appDirectory, clearRuns, createStepCacheIndex, type StepCacheIndex } from "@hexlode/host-browser";
+import {
+  appDirectory,
+  clearRuns,
+  createStepCacheIndex,
+  isMemoryDirectory,
+  type StepCacheIndex,
+} from "@hexlode/host-browser";
 import { readSettings } from "#/features/settings/settings";
 
 interface Runtime {
@@ -20,7 +26,10 @@ export function engineRuntime() {
     await clearRuns(root);
     let index: StepCacheIndex | null = null;
     try {
-      index = await createStepCacheIndex(root, readSettings().stepCacheGigabytes * GIGABYTE);
+      // In memory there is one worker and no room to keep every node's results.
+      if (!isMemoryDirectory(root)) {
+        index = await createStepCacheIndex(root, readSettings().stepCacheGigabytes * GIGABYTE);
+      }
     } catch {
       index = null;
     }

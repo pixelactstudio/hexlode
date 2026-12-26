@@ -26,6 +26,7 @@ import { pipelineStore } from "#/features/pipelines/storage";
 import type { SavedPipeline } from "#/features/pipelines/types";
 import { EngineGate } from "#/features/runs/engine-unavailable";
 import { usePageView } from "#/features/usage/use-page-view";
+import { localStore } from "#/lib/browser-storage";
 import { useBrowserValue } from "#/lib/browser-value";
 import { formatAge, formatCount } from "#/lib/format";
 
@@ -234,7 +235,11 @@ function AutopilotClient() {
         void created.start();
       })
       .catch(() => {
-        if (live) setProblem("This browser would not open the storage Autopilot keeps its rules in.");
+        if (live) setProblem(
+            localStore()
+              ? "This browser would not open the storage Autopilot keeps its rules in."
+              : "This browser blocks storage, so Autopilot cannot keep its rules. Allow this site to store data, then reload.",
+          );
       });
     return () => {
       live = false;

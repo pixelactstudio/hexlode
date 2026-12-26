@@ -12,6 +12,7 @@ import { DEFAULT_POSTHOG_HOST, MAX_ERROR_REPORTS, POSTHOG_DEFAULTS } from "#/fea
 import { type AnalyticsEventName, EVENTS, type EventProperties } from "#/features/usage/events";
 import { type CapturedEvent, scrubBrowserLog, scrubExceptionEvent, stripUrlFragments } from "#/features/usage/scrub";
 import type { ErrorContext, PublicConfig } from "#/features/usage/types";
+import { localStore } from "#/lib/browser-storage";
 
 export interface PostHogLike {
   init: (key: string, options: Record<string, unknown>) => unknown;
@@ -48,12 +49,19 @@ export interface AnalyticsOptions {
   appVersion?: string;
   environment?: string;
   posthog: PostHogLike;
+  /** The browser blocks storage, so PostHog is told to keep nothing outside memory. */
+  storageBlocked?: boolean;
 }
 
-export function createAnalytics({ key, host, appVersion, environment, posthog }: AnalyticsOptions) {
+export function createAnalytics(options: AnalyticsOptions) {
+  const { key, host, appVersion, environment, posthog, storageBlocked } = options;
   const enabled = Boolean(key);
   if (key) {
-    posthog.init(key, { ...POSTHOG_OPTIONS, api_host: host || DEFAULT_POSTHOG_HOST });
+    posthog.init(key, {
+      ...POSTHOG_OPTIONS,
+      api_host: host || DEFAULT_POSTHOG_HOST,
+      ...(storageBlocked ? { persistence: "memory", disable_persistence: true } : {}),
+    });
     // PostHog's test account filter hides every environment but production from dashboards.
     const labels = { app_version: appVersion, environment };
     const defined = Object.fromEntries(Object.entries(labels).filter(([, value]) => value));
@@ -103,6 +111,7 @@ export function startAnalytics(config: PublicConfig) {
           appVersion: config.appVersion,
           environment: config.environment,
           posthog: posthog as unknown as PostHogLike,
+          storageBlocked: !localStore(),
         });
       } catch {
         // A content blocker stopped PostHog. The app works the same without analytics.

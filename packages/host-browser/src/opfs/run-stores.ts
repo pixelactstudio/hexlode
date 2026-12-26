@@ -11,7 +11,16 @@ import {
   type SpilledEntry,
   type SpillStore,
 } from "@hexlode/core/engine";
-import { directoryAt, fileOf, listNames, recordReader, removeEntry, writeFile } from "#/opfs/files";
+import {
+  directoryAt,
+  fileOf,
+  listNames,
+  plainStorageError,
+  recordReader,
+  removeEntry,
+  writeFile,
+} from "#/opfs/files";
+import { isMemoryDirectory } from "#/opfs/memory-directory";
 import { decodeBlob, decodeHeader, encodeRecord, isComplete } from "#/opfs/record-file";
 
 export const RUNS_PATH = ["runs"];
@@ -28,14 +37,17 @@ export function holdRun(runId: string): Promise<() => void> {
   const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
   if (!locks) return Promise.resolve(() => {});
   return new Promise((held) => {
-    void locks.request(`${RUN_LOCK_PREFIX}${runId}`, () => new Promise<void>((release) => held(() => release())));
+    locks
+      .request(`${RUN_LOCK_PREFIX}${runId}`, () => new Promise<void>((release) => held(() => release())))
+      // Blocked storage also denies locks, and no other tab can then see this run's files.
+      .catch(() => held(() => {}));
   });
 }
 
 async function heldRuns() {
   const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
   if (!locks) return new Set<string>();
-  const { held = [] } = await locks.query();
+  const { held = [] } = await locks.query().catch(() => ({ held: [] }));
   return new Set(
     held.flatMap(({ name }) => (name?.startsWith(RUN_LOCK_PREFIX) ? [name.slice(RUN_LOCK_PREFIX.length)] : [])),
   );
@@ -77,6 +89,8 @@ export interface WrittenOutput {
   size: number;
   /** Index of the source item the file came from. */
   source?: number;
+  /** The file itself, when the worker's storage is its memory, which the page cannot read. */
+  bytes?: Uint8Array;
 }
 
 /** Worker side of Output nodes: saves each item's bytes to OPFS and reports it. */
@@ -91,8 +105,13 @@ export function createOpfsOutputSink(
     async write(nodeId, name, bytes, source) {
       sequence += 1;
       const file = `${prefix}-${sequence}.bin`;
-      const size = await writeFile(await directory(nodeId), file, [bytes]);
-      report({ nodeId, name, file, size, ...(source === undefined ? {} : { source }) });
+      const written = { nodeId, name, file, ...(source === undefined ? {} : { source }) };
+      if (isMemoryDirectory(root)) {
+        // A copy, since a view would send its whole buffer along.
+        report({ ...written, size: bytes.byteLength, bytes: bytes.slice() });
+        return;
+      }
+      report({ ...written, size: await writeFile(await directory(nodeId), file, [bytes]) });
     },
   };
 }
@@ -116,13 +135,14 @@ export function createOpfsOutputStore(
     singleFileAsIs?: boolean;
   } = {},
 ): OutputStore & { record: (written: WrittenOutput) => void } {
-  const written = new Map<string, WrittenOutput[]>();
+  const written = new Map<string, (Omit<WrittenOutput, "bytes"> & { blob?: File })[]>();
   const outputDirectory = (nodeId: string) =>
     directoryAt(root, [...runPath(runId), "output", nodeId]) as Promise<FileSystemDirectoryHandle>;
 
   return {
-    record(entry) {
-      written.set(entry.nodeId, [...(written.get(entry.nodeId) ?? []), entry]);
+    record({ bytes, ...entry }) {
+      const blob = bytes ? new File([bytes as Uint8Array<ArrayBuffer>], entry.file) : undefined;
+      written.set(entry.nodeId, [...(written.get(entry.nodeId) ?? []), { ...entry, blob }]);
     },
     async write() {
       throw new Error("Workers write output files; the main thread only records them.");
@@ -134,7 +154,7 @@ export function createOpfsOutputStore(
       const files = await Promise.all(
         entries.map(async (entry) => ({
           name: resolve(entry.name),
-          file: (await fileOf(directory, entry.file)) as File,
+          file: entry.blob ?? ((await fileOf(directory, entry.file)) as File),
           stored: entry.file,
           source: entry.source,
         })),
@@ -160,9 +180,12 @@ export function createOpfsOutputStore(
       const deliveries = (await directoryAt(root, [...runPath(runId), "deliveries"])) as FileSystemDirectoryHandle;
       const zipName = `${nodeId}.zip`;
       const handle = await deliveries.getFileHandle(zipName, { create: true });
-      const writable = await handle.createWritable();
       const zip = downloadZip(files.map(({ name, file }) => ({ name, input: file, lastModified: file.lastModified })));
-      await (zip.body as ReadableStream<Uint8Array>).pipeTo(writable);
+      try {
+        await (zip.body as ReadableStream<Uint8Array>).pipeTo(await handle.createWritable());
+      } catch (reason) {
+        throw plainStorageError(reason);
+      }
       const archive = await handle.getFile();
       // The ZIP now holds the items; the single files are no longer needed.
       for (const { stored } of files) await removeEntry(directory, stored);

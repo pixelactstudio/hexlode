@@ -3,6 +3,8 @@
  * synchronous access handles; elsewhere with writable streams.
  */
 
+import { isMemoryDirectory, memoryDirectory } from "#/opfs/memory-directory";
+
 declare const WorkerGlobalScope: { new (): unknown } | undefined;
 
 const APP_DIRECTORY = "hexlode";
@@ -30,9 +32,18 @@ function inWorker() {
   return typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope;
 }
 
+let inMemory: FileSystemDirectoryHandle | undefined;
+
+/** Where run files and the step cache go: OPFS, or memory when the browser blocks storage. */
 export async function appDirectory() {
-  const root = await navigator.storage.getDirectory();
-  return root.getDirectoryHandle(APP_DIRECTORY, { create: true });
+  try {
+    const root = await navigator.storage.getDirectory();
+    return await root.getDirectoryHandle(APP_DIRECTORY, { create: true });
+  } catch (reason) {
+    if (!(reason instanceof DOMException && reason.name === "SecurityError")) throw reason;
+    inMemory ??= memoryDirectory();
+    return inMemory;
+  }
 }
 
 export async function directoryAt(
@@ -68,6 +79,14 @@ export const UNFINISHED_SUFFIX = ".tmp";
 
 type MovableHandle = FileSystemFileHandle & { move?: (name: string) => Promise<void> };
 
+/** The browser's "no space available" error said in plain words; any other error as it is. */
+export function plainStorageError(reason: unknown) {
+  if (!(reason instanceof DOMException && reason.name === "QuotaExceededError")) return reason;
+  return new Error(
+    "This browser's storage is full. Free some disk space, clear the step cache in the Studio's settings, or run fewer images at once.",
+  );
+}
+
 /**
  * Writes the parts to a file and returns the bytes written. Readers never see a file half
  * written: in workers the parts go to a temporary file that is then moved over the name, and
@@ -79,7 +98,15 @@ export async function writeFile(
   name: string,
   parts: Uint8Array[],
 ): Promise<number> {
-  if (inWorker() && canMove()) {
+  try {
+    return await writeParts(directory, name, parts);
+  } catch (reason) {
+    throw plainStorageError(reason);
+  }
+}
+
+async function writeParts(directory: FileSystemDirectoryHandle, name: string, parts: Uint8Array[]): Promise<number> {
+  if (inWorker() && canMove() && !isMemoryDirectory(directory)) {
     const temporary = `${name}.${Math.random().toString(36).slice(2, 10)}${UNFINISHED_SUFFIX}`;
     const scratch = (await fileHandle(directory, temporary, true)) as MovableHandle;
     try {

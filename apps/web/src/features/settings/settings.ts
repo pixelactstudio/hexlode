@@ -10,6 +10,7 @@ import {
   SETTINGS_KEY,
 } from "#/features/settings/constants";
 import { VIEWER_DEFAULT_HEIGHT, VIEWER_MAX_HEIGHT, VIEWER_MIN_HEIGHT } from "#/features/studio/constants";
+import { localStore } from "#/lib/browser-storage";
 
 const settingsSchema = z.object({
   stepCacheGigabytes: z
@@ -30,13 +31,9 @@ const settingsSchema = z.object({
 
 export type Settings = z.infer<typeof settingsSchema>;
 
-function storage() {
-  return typeof window === "undefined" ? undefined : window.localStorage;
-}
-
 export function readSettings(): Settings {
   try {
-    const raw = storage()?.getItem(SETTINGS_KEY);
+    const raw = localStore()?.getItem(SETTINGS_KEY);
     return settingsSchema.parse(raw ? JSON.parse(raw) : {});
   } catch {
     return settingsSchema.parse({});
@@ -45,6 +42,6 @@ export function readSettings(): Settings {
 
 export function writeSettings(changes: Partial<Settings>) {
   const next = settingsSchema.parse({ ...readSettings(), ...changes });
-  storage()?.setItem(SETTINGS_KEY, JSON.stringify(next));
+  localStore()?.setItem(SETTINGS_KEY, JSON.stringify(next));
   return next;
 }

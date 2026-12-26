@@ -88,7 +88,8 @@ export function createOfflineWorker(manifest: PrecacheManifest, deps: WorkerDeps
   }
 
   async function answerFile(request: Request) {
-    const cached = await deps.caches.match(request.url, { cacheName: appCache });
+    // Blocked storage rejects every cache read, and the network still has the file.
+    const cached = await deps.caches.match(request.url, { cacheName: appCache }).catch(() => undefined);
     return cached ?? deps.fetch(request);
   }
 
