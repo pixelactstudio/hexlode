@@ -1,0 +1,24 @@
+{
+  "description": "Best format leaves JPEG out for an image with transparency, although JPEG would be the smaller file.",
+  "pipeline": "pipeline.hexlode",
+  "inputs": [
+    {
+      "fixture": "speckled.png",
+      "name": "speckled.png"
+    }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "speckled.png",
+        "format": "png",
+        "width": 48,
+        "height": 32
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

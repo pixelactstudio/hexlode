@@ -19,6 +19,7 @@ export function encodeOptionsFor(settings: ConvertSettings, format: EncodableFor
 }
 
 export const convertNode = defineNode(convertEntry, {
+  version: 2,
   simulate: (settings, meta) => {
     const format = settings.format === "original" ? keptFormat(meta.format as ImageFormat) : settings.format;
     return [

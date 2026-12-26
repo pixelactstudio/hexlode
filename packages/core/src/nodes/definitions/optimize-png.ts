@@ -6,6 +6,7 @@ import { encodeCost } from "../../engine/cost.ts";
 import { defineNode } from "../define-node.ts";
 
 export const optimizePngNode = defineNode(optimizePngEntry, {
+  version: 2,
   simulate: (_settings, meta) => [{ port: "out", meta }],
   cost: (_settings, meta) => encodeCost(meta, "png"),
   async run(input, settings, context) {

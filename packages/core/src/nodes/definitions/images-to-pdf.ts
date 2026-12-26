@@ -82,6 +82,7 @@ function layout(image: PdfImage, settings: ImagesToPdfSettings) {
 }
 
 export const imagesToPdfNode = defineNode(imagesToPdfEntry, {
+  version: 2,
   async run(input, settings, context) {
     if (input.mode !== "all") throw new Error("Images to PDF waits for every item.");
     const codecs = codecsOf(context);

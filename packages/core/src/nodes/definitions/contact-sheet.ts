@@ -55,6 +55,7 @@ function label(name: string, cell: number, fontSize: number, colour: Rgba, rende
 }
 
 export const contactSheetNode = defineNode(contactSheetEntry, {
+  version: 2,
   async run(input, settings, context) {
     if (input.mode !== "all") throw new Error("Contact sheet waits for every item.");
     const codecs = codecsOf(context);

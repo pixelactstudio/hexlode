@@ -10,11 +10,18 @@ import {
   replaceExtension,
 } from "../../images/image-item.ts";
 import { formatsThatFit } from "../../images/encode-limits.ts";
+import { hasTransparency } from "../../images/pixel-ops.ts";
 import type { ImageItem } from "../../images/types.ts";
 import { encodeCost, predictedSize } from "../../engine/cost.ts";
 import { defineNode } from "../define-node.ts";
 
+const TRANSPARENCY_FILLED: NodeWarning = {
+  code: "transparency_filled",
+  message: "JPEG cannot keep transparency, so it was filled with white.",
+};
+
 export const bestFormatNode = defineNode(bestFormatEntry, {
+  version: 2,
   simulate: (settings, meta) => {
     const sizes = uniqueFormats(settings).map((format) => ({
       format,
@@ -55,9 +62,13 @@ export const bestFormatNode = defineNode(bestFormatEntry, {
         ? item.payload.encoded.byteLength
         : undefined;
     if (original !== undefined) sizes.original = original;
-    const { width, height } = await pixelsOf(item, codecs);
-    for (const format of formatsThatFit(uniqueFormats(settings), width * height)) {
-      const warnings: NodeWarning[] = [];
+    const pixels = await pixelsOf(item, codecs);
+    const fitting = formatsThatFit(uniqueFormats(settings), pixels.width * pixels.height);
+    // A smaller file that lost its transparency is not a better one.
+    const transparent = hasTransparency(pixels);
+    const keeping = transparent ? fitting.filter((format) => format !== "jpeg") : fitting;
+    for (const format of keeping.length > 0 ? keeping : fitting) {
+      const warnings: NodeWarning[] = transparent && format === "jpeg" ? [TRANSPARENCY_FILLED] : [];
       const encoded = await encodeImage(item, encodeWithQuality(format, settings.quality), codecs, (warning) =>
         warnings.push(warning),
       );

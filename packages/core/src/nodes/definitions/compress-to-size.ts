@@ -31,6 +31,7 @@ function sizedFormat(format: ImageFormat) {
 }
 
 export const compressToSizeNode = defineNode(compressToSizeEntry, {
+  version: 2,
   simulate: (settings, meta) => {
     const format = settings.format === "original" ? sizedFormat(meta.format as ImageFormat) : settings.format;
     return [
