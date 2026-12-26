@@ -3,5 +3,5 @@
   "packages/format": "0.2.0",
   "packages/sdk": "0.2.0",
   "crates/hexlode-cli": "0.1.1",
-  "apps/action": "1.0.0"
+  "apps/action": "1.0.1"
 }
