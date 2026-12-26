@@ -48,13 +48,13 @@ the website, in other websites, on folders, on the command line and in CI.
 Each [`hexlode-cli` release](https://github.com/pixelactstudio/hexlode/releases) holds one archive
 per system, with its SHA-256 beside it.
 
-| System              | Target                       |
-| ------------------- | ---------------------------- |
-| Linux, x64          | `x86_64-unknown-linux-musl`  |
-| Linux, arm64        | `aarch64-unknown-linux-musl` |
-| macOS, Intel        | `x86_64-apple-darwin`        |
-| macOS, Apple silicon | `aarch64-apple-darwin`      |
-| Windows, x64        | `x86_64-pc-windows-msvc`     |
+| System               | Target                       |
+| -------------------- | ---------------------------- |
+| Linux, x64           | `x86_64-unknown-linux-musl`  |
+| Linux, arm64         | `aarch64-unknown-linux-musl` |
+| macOS, Intel         | `x86_64-apple-darwin`        |
+| macOS, Apple silicon | `aarch64-apple-darwin`       |
+| Windows, x64         | `x86_64-pc-windows-msvc`     |
 
 ### Linux and macOS
 
@@ -166,13 +166,13 @@ PostHog key sends no analytics.
 
 ## Repository
 
-| Path          | What it holds                                                            |
-| ------------- | ------------------------------------------------------------------------ |
-| `apps/web`    | The website: tools, the Studio, tool pages and Autopilot.                |
-| `apps/action` | The GitHub Action.                                                       |
-| `packages/`   | Shared TypeScript: the pipeline format, the browser engine and the SDK.  |
-| `crates/`     | The native engine in Rust, its codecs and the `hexlode` command.         |
-| `tooling/`    | Shared TypeScript and Vite+ configuration.                               |
+| Path          | What it holds                                                           |
+| ------------- | ----------------------------------------------------------------------- |
+| `apps/web`    | The website: tools, the Studio, tool pages and Autopilot.               |
+| `apps/action` | The GitHub Action.                                                      |
+| `packages/`   | Shared TypeScript: the pipeline format, the browser engine and the SDK. |
+| `crates/`     | The native engine in Rust, its codecs and the `hexlode` command.        |
+| `tooling/`    | Shared TypeScript and Vite+ configuration.                              |
 
 - [idea.md](./idea.md): the product. [implementation.md](./implementation.md): the plan and design.
 - [CONTEXT.md](./CONTEXT.md): the vocabulary. [docs/adr/](./docs/adr/): the decisions.
