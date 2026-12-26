@@ -131,8 +131,8 @@ npm install @hexlode/sdk
 ```js
 import { runPipeline } from "@hexlode/sdk";
 
-// A pipeline link, the URL of a .hexlode file, or the text of one.
-const files = await runPipeline(input.files, pipelineLink);
+// The path of a .hexlode file, the file imported as data, a pipeline code or a pipeline link.
+const files = await runPipeline(input.files, "/web-photos.hexlode");
 ```
 
 Importing the package also defines `<hexlode-drop>`, a form field that submits the processed images
@@ -143,7 +143,8 @@ instead of the originals:
 ```
 
 The [SDK readme](./packages/sdk/README.md) covers the CDN build, Vite settings, attributes, events,
-styling and Content Security Policy.
+styling and Content Security Policy. The website has [SDK docs](https://hexlode.damnlabs.com/docs/sdk)
+and [guides](https://hexlode.damnlabs.com/guides).
 
 ## Self-hosting
 
