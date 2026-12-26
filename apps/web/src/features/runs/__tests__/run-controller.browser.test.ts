@@ -55,23 +55,24 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+// Two files listed but one in the archive, so packing fails on the second.
+const brokenDelivery = (name: string) => ({
+  nodeId: name,
+  bytes: 1,
+  files: [
+    { name: "a.txt", size: 1 },
+    { name: "b.txt", size: 1 },
+  ],
+  archive: new File(["a"], `${name}.zip`),
+});
+
 describe("run controller", () => {
   it("downloads each output on its own when they cannot be packed together", async () => {
     const names: string[] = [];
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
       names.push(this.download);
     });
-    // Two files listed but one in the archive, so packing fails on the second.
-    const delivery = (name: string) => ({
-      nodeId: name,
-      bytes: 1,
-      files: [
-        { name: "a.txt", size: 1 },
-        { name: "b.txt", size: 1 },
-      ],
-      archive: new File(["a"], `${name}.zip`),
-    });
-    await downloadDeliveries([delivery("first"), delivery("second")], "studio");
+    await downloadDeliveries([brokenDelivery("first"), brokenDelivery("second")], "studio");
     expect(names).toEqual(["first.zip", "second.zip"]);
   });
 
