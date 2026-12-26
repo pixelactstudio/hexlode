@@ -82,7 +82,8 @@ function RunStats({ stats }: { stats: NodeStats }) {
         <Stat value={formatCount(stats.skipped)} label="Skipped" />
         <Stat value={formatCount(stats.failed)} label="Failed" tone={stats.failed > 0 ? "error" : undefined} />
       </Grid>
-      {stats.bytesIn > 0 || stats.bytesOut > 0 ? (
+      {/* Raw pixels, such as a crop's, have no encoded size to compare. */}
+      {stats.bytesOut > 0 ? (
         <HStack gap={2} vAlign="center" hAlign="between" wrap="wrap">
           <Text type="body" hasTabularNumbers>
             {stats.bytesIn > 0
