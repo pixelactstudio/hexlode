@@ -25,7 +25,7 @@ import { pickOutputFolder } from "#/features/image-input/folder";
 import { productRegistry } from "@hexlode/core/nodes";
 import { downloadPipelineFile, useSharePipeline } from "#/features/pipeline-tools/use-share-pipeline";
 import { draftStore, type RecoverableDraft } from "#/features/pipelines/draft";
-import { importPipelineFile, type NamedPipeline, PipelineFileError } from "@hexlode/format";
+import { importPipelineFile, type NamedPipeline, PipelineFileError, MAX_PIPELINE_NAME_LENGTH } from "@hexlode/format";
 import { openingAt } from "#/features/pipelines/opening";
 import { pipelineStore } from "#/features/pipelines/storage";
 import { NEW_PIPELINE } from "#/features/pipelines/templates";
@@ -56,7 +56,7 @@ import { ResultsDrawer } from "#/features/studio/results-drawer";
 import { RunWatchContext } from "#/features/studio/run-watch-context";
 import { SampleStrip } from "#/features/studio/sample-strip-view";
 import { type AddNodeRequest, StudioCanvas } from "#/features/studio/studio-canvas";
-import { OpenDialog, SaveDialog, SettingsDialog, StudioHelp, TemplatePicker } from "#/features/studio/studio-dialogs";
+import { OpenDialog, SaveConflictDialog, SaveDialog, SettingsDialog, StudioHelp, TemplatePicker } from "#/features/studio/studio-dialogs";
 import { ToolDialog } from "#/features/studio/tool-dialog";
 import { embedProblem } from "#/features/studio/embed-snippet";
 import { EmbedDialog } from "#/features/studio/embed-dialog";
@@ -156,6 +156,8 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
   >(null);
   /** Unsaved changes from another tab, offered when this tab starts without a pipeline. */
   const [recovery, setRecovery] = useState<RecoverableDraft | null>(null);
+  /** The name a save waits under while the user says what to do with another tab's version. */
+  const [conflict, setConflict] = useState<string | null>(null);
   const [nodeRequest, setNodeRequest] = useState<AddNodeRequest | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [libraryCollapsed, setLibraryCollapsed] = useState(false);
@@ -179,7 +181,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
     if (keepsPipeline(store, savedPipelineId)) return;
     const { load } = openingFor(savedPipelineId, store);
     if (load) {
-      store.load(load, load.savedId, { dirty: load.dirty });
+      store.load(load, load.savedId, { dirty: load.dirty, savedAt: load.savedAt });
       requestAnimationFrame(() => void flow.fitView(FIT_VIEW));
     }
     session.refresh();
@@ -191,8 +193,8 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
     let timer: ReturnType<typeof setTimeout> | undefined;
     const write = () => {
       timer = undefined;
-      const { savedId, dirty } = store.getState();
-      draftStore().keep({ ...store.named(), savedId, dirty });
+      const { savedId, savedAt, dirty } = store.getState();
+      draftStore().keep({ ...store.named(), savedId, savedAt, dirty });
     };
     const flush = () => {
       if (timer === undefined) return;
@@ -332,7 +334,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
    * Opens a pipeline in this tab and points the address at it: `?pipeline=<id>` for a saved one,
    * plain `/studio` otherwise. The draft is written first, so a reload opens the same pipeline.
    */
-  const openInTab = (named: NamedPipeline, savedId: string | null, dirty = false) => {
+  const openInTab = (named: NamedPipeline & { savedAt?: number }, savedId: string | null, dirty = false) => {
     draftStore().write({ ...named, savedId, dirty });
     setDialog(null);
     setRecovery(null);
@@ -341,7 +343,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
       void navigate({ to: "/studio", search: { pipeline: savedId ?? undefined } });
       return;
     }
-    store.load(named, savedId, { dirty });
+    store.load(named, savedId, { dirty, savedAt: named.savedAt });
     session.refresh();
     requestAnimationFrame(() => void flow.fitView(FIT_VIEW));
   };
@@ -356,24 +358,32 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
     void share(named);
   };
 
-  const save = (name: string) => {
+  /** Saves over `id`, or as a new pipeline without one. */
+  const write = (name: string, id: string | undefined) => {
     let result: SavedPipeline;
     try {
-      result = pipelineStore().save({
-        ...store.named(),
-        id: studio.savedId ?? undefined,
-        name,
-      });
+      result = pipelineStore().save({ ...store.named(), id, name });
     } catch (reason) {
       const body = reason instanceof Error ? reason.message : "The pipeline could not be saved.";
       showToast({ body, type: "error", uniqueID: "saved" });
       return;
     }
-    store.markSaved(result.id, name);
+    store.markSaved(result.id, name, result.updatedAt);
     track("pipeline_saved", { pipeline: pipelineShape(studio.pipeline, registry) });
     setDialog(null);
     showToast({ body: `Saved “${name}” in this browser.`, uniqueID: "saved" });
     if (savedPipelineId !== result.id) void navigate({ to: "/studio", search: { pipeline: result.id }, replace: true });
+  };
+
+  /** Asks first when the stored pipeline was saved again after this tab opened it. */
+  const save = (name: string) => {
+    const stored = studio.savedId ? pipelineStore().get(studio.savedId) : undefined;
+    if (stored && studio.savedAt !== undefined && stored.updatedAt !== studio.savedAt) {
+      setConflict(name);
+      setDialog(null);
+      return;
+    }
+    write(name, studio.savedId ?? undefined);
   };
 
   const downloadFile = () => downloadPipelineFile(store.named());
@@ -688,6 +698,18 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
         onOpenChange={(open) => setDialog(open ? "save" : null)}
         name={studio.name}
         onSave={save}
+      />
+      <SaveConflictDialog
+        isOpen={conflict !== null}
+        onOpenChange={(open) => !open && setConflict(null)}
+        onReplace={() => {
+          write(conflict ?? studio.name, studio.savedId ?? undefined);
+          setConflict(null);
+        }}
+        onCopy={() => {
+          write(`${conflict ?? studio.name} (copy)`.slice(0, MAX_PIPELINE_NAME_LENGTH), undefined);
+          setConflict(null);
+        }}
       />
       <OpenDialog
         isOpen={dialog === "open"}

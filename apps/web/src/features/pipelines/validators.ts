@@ -17,6 +17,7 @@ export const savedPipelinesSchema = z.array(
 export const studioDraftSchema = z.object({
   name: z.string().max(MAX_PIPELINE_NAME_LENGTH),
   savedId: z.string().min(1).nullable(),
+  savedAt: z.number().optional(),
   pipeline: pipelineSchema,
   tool: toolSchema.optional(),
   dirty: z.boolean().optional(),

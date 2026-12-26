@@ -19,6 +19,8 @@ import { localStore, sessionStore } from "#/lib/browser-storage";
 export interface StudioDraft extends NamedPipeline {
   /** The saved pipeline this draft edits, if any. */
   savedId: string | null;
+  /** When that saved pipeline was last saved, as the draft knows it. */
+  savedAt?: number;
   /** The draft has changes its saved pipeline lacks. */
   dirty?: boolean;
 }

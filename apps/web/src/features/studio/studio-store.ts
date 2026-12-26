@@ -36,6 +36,8 @@ export interface StudioState {
    */
   tool?: PipelineTool;
   savedId: string | null;
+  /** When the saved pipeline was last saved, as this tab opened or saved it. */
+  savedAt?: number;
   dirty: boolean;
   /** The selected nodes, in the order they were selected. */
   selectedNodeIds: string[];
@@ -335,7 +337,7 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
     load(
       { name, pipeline, tool }: NamedPipeline,
       savedId: string | null = null,
-      { dirty = false }: { dirty?: boolean } = {},
+      { dirty = false, savedAt }: { dirty?: boolean; savedAt?: number } = {},
     ) {
       past = [];
       future = [];
@@ -347,6 +349,7 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
         name,
         tool: prunePins(tool, pipeline, registry),
         savedId,
+        savedAt,
         dirty,
         selectedNodeIds: [],
         selectedNodeId: null,
@@ -646,8 +649,8 @@ export function createStudioStore(registry: NodeRegistry, now: () => number = ()
     rename(name: string) {
       emit({ name, dirty: true });
     },
-    markSaved(savedId: string, name: string) {
-      emit({ savedId, name, dirty: false });
+    markSaved(savedId: string, name: string, savedAt?: number) {
+      emit({ savedId, savedAt, name, dirty: false });
     },
     undo() {
       const previous = past.at(-1);
