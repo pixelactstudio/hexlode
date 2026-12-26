@@ -84,7 +84,7 @@ describe("the built site", () => {
     await page.close();
   });
 
-  it.each(["/no-such-page", "/a/b/c"])("answers %s as a page not found, without an error", async (path) => {
+  it.each(["/no-such-page", "/a/b/c", "/guides/no-such-guide"])("answers %s as a page not found, without an error", async (path) => {
     const served = await (await fetch(`${app.base}${path}`)).text();
     expect(served).toContain(`<title>${notFoundTitle}</title>`);
     expect(served).toContain('content="noindex');
