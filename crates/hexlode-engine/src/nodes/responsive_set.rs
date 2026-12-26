@@ -15,6 +15,7 @@ use crate::image::{
     encode_image, image_of, kept_format, pixels_of, warn_kept_format, with_upright_pixels,
 };
 use crate::item::Item;
+use crate::names::NameResolver;
 use crate::node::{Node, NodeContext, NodeInput, NodeResult};
 use crate::pixels::Pixels;
 
@@ -41,7 +42,9 @@ pub(crate) fn plan_widths(widths: &[u32], width: u32) -> Vec<u32> {
 fn snippet(files: &[Item], settings: &ResponsiveSetSettings) -> String {
     let url = |name: &str| {
         let path = url_of_path(&settings.path);
-        escape_attribute(&format!("{path}{}", url_of_name(leaf_of(name))))
+        // The name in the delivery: a fresh resolver only replaces what file systems refuse.
+        let delivered = NameResolver::new().resolve(name);
+        escape_attribute(&format!("{path}{}", url_of_name(leaf_of(&delivered))))
     };
     let size = |item: &Item| (item.meta.width.unwrap_or(0), item.meta.height.unwrap_or(0));
     let Some(largest) = files.last() else {

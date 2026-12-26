@@ -114,7 +114,7 @@ function pngItem(name: string, size: number, bytes: Uint8Array, source: ItemMeta
 }
 
 export const faviconNode = defineNode(faviconEntry, {
-  version: 2,
+  version: 3,
   cost: () => {
     const pngSides = PNG_ICONS.map((spec) => spec.size);
     const sides = [...pngSides, ...ICO_SIZES.filter((size) => !pngSides.includes(size))];

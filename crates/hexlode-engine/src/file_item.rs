@@ -151,10 +151,11 @@ pub(crate) fn url_of_name(name: &str) -> String {
     percent_encode(name, b"")
 }
 
-/// A URL or path as typed, with what a URL cannot hold encoded. What is already encoded stays
+/// A URL or path as typed, with what a URL cannot hold encoded. What is already encoded stays.
+/// `?` and `#` are encoded too: a file name follows, so neither may start a query or a fragment
 /// (`urlOfPath`).
 pub(crate) fn url_of_path(path: &str) -> String {
-    percent_encode(path, b";,/?:@&=+$#[]%")
+    percent_encode(path, b";,/:@&=+$[]%")
 }
 
 /// Text for a quoted HTML attribute (`escapeAttribute`).
