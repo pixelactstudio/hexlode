@@ -235,7 +235,8 @@ function AutopilotClient() {
         void created.start();
       })
       .catch(() => {
-        if (live) setProblem(
+        if (live)
+          setProblem(
             localStore()
               ? "This browser would not open the storage Autopilot keeps its rules in."
               : "This browser blocks storage, so Autopilot cannot keep its rules. Allow this site to store data, then reload.",

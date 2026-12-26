@@ -110,4 +110,3 @@ describe("the Studio", () => {
     await page.close();
   });
 });
-

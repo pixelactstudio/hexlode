@@ -11,15 +11,7 @@ import {
   type SpilledEntry,
   type SpillStore,
 } from "@hexlode/core/engine";
-import {
-  directoryAt,
-  fileOf,
-  listNames,
-  plainStorageError,
-  recordReader,
-  removeEntry,
-  writeFile,
-} from "#/opfs/files";
+import { directoryAt, fileOf, listNames, plainStorageError, recordReader, removeEntry, writeFile } from "#/opfs/files";
 import { isMemoryDirectory } from "#/opfs/memory-directory";
 import { decodeBlob, decodeHeader, encodeRecord, isComplete } from "#/opfs/record-file";
 

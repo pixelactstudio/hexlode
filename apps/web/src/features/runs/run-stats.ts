@@ -350,7 +350,8 @@ export function createRunStats(
      */
     snapshot(): RunSnapshot {
       if (!dirty) return published;
-      const { nodes, connections, sources, records, deliveries, warningCodes, warningMessages, failureMessages } = state;
+      const { nodes, connections, sources, records, deliveries, warningCodes, warningMessages, failureMessages } =
+        state;
       if (replaced) {
         published = {
           ...state,
