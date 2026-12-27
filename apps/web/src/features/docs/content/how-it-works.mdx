@@ -26,14 +26,14 @@ Most image websites send your files to their computers, work on them there and s
 
 A browser can save an image by itself, but it gives you one quality number, and each browser writes something different. Hexlode brings the programs professionals use, compiled to **WebAssembly** so they run inside the page:
 
-| Format   | Codec                                     |
-| -------- | ----------------------------------------- |
-| JPEG     | MozJPEG                                   |
-| WebP     | libwebp                                   |
-| AVIF     | libavif                                   |
-| JPEG XL  | libjxl                                    |
-| PNG      | OxiPNG, which shrinks it without any loss |
-| HEIC     | libheif, for reading                      |
+| Format  | Codec                                     |
+| ------- | ----------------------------------------- |
+| JPEG    | MozJPEG                                   |
+| WebP    | libwebp                                   |
+| AVIF    | libavif                                   |
+| JPEG XL | libjxl                                    |
+| PNG     | OxiPNG, which shrinks it without any loss |
+| HEIC    | libheif, for reading                      |
 
 Each one downloads the first time you need it. After your first visit the browser keeps a copy of the whole site, which is why it [works without a connection](/docs/website/tools#good-to-know).
 

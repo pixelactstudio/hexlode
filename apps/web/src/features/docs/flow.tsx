@@ -46,7 +46,9 @@ export function FlowStep({
         <IconTile icon={DOC_ICONS[icon]} tone={tone} size="sm" />
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="text-primary text-sm font-medium">{title}</span>
-          <div className="text-secondary text-xs leading-relaxed [&_p]:m-0 [&_p]:text-xs [&_p]:text-inherit">{children}</div>
+          <div className="text-secondary text-xs leading-relaxed [&_p]:m-0 [&_p]:text-xs [&_p]:text-inherit">
+            {children}
+          </div>
         </div>
       </div>
     </li>

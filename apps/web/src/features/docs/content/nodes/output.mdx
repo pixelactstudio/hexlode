@@ -10,7 +10,7 @@ These nodes decide what comes out: the format, the size of the file, its name, o
 Saves in another format. Only the settings of the chosen `format` count. `original` keeps each image's format, and with `keepSmaller` an image that would not get smaller keeps its bytes. JPEG has no transparency, so transparent areas turn white.
 
 ```json title="convert"
-{"format": "avif", "avif": {"quality": 70}}
+{ "format": "avif", "avif": { "quality": 70 } }
 ```
 
 Not sure which format? [We measured them](/guides/jpeg-webp-or-avif).
@@ -22,7 +22,7 @@ Not sure which format? [We measured them](/guides/jpeg-webp-or-avif).
 Finds the highest quality that fits. With `original`, it takes JPEG, WebP, AVIF, JPEG XL and HEIC, and other images skip it. HEIC becomes JPEG.
 
 ```json title="compress-to-size"
-{"targetKilobytes": 300, "format": "jpeg"}
+{ "targetKilobytes": 300, "format": "jpeg" }
 ```
 
 An image that cannot fit is saved as small as it can be, with a warning. [Put Resize before it](/guides/compress-a-folder#when-200-kb-is-not-enough).
@@ -46,7 +46,7 @@ Makes PNG files smaller without changing a pixel. It takes only PNG. A higher `l
 Builds each name from a template. `{name}`, `{width}`, `{height}` and `{format}` are filled in for each image, so `{name}-{width}w` gives `beach-1600w.webp`. The extension is added for you.
 
 ```json title="rename"
-{"template": "{name}-{width}w", "lowercase": true, "replaceSpaces": true}
+{ "template": "{name}-{width}w", "lowercase": true, "replaceSpaces": true }
 ```
 
 That turns `My Photo.webp` into `my-photo-1600w.webp`.

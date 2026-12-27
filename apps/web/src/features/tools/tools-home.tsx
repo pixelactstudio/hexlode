@@ -109,7 +109,7 @@ function StudioRow() {
  */
 export function ToolsHome() {
   return (
-    <div className="flex flex-1 flex-col items-center px-4 py-6 short:py-3 sm:px-6">
+    <div className="short:py-3 flex flex-1 flex-col items-center px-4 py-6 sm:px-6">
       {/* Spare height splits two to three, so on a tall screen the page sits just above the middle. */}
       <span aria-hidden="true" className="flex-2" />
       <div className="short:gap-4 flex w-full flex-col gap-6" style={{ maxWidth: PAGE_WIDTH }}>

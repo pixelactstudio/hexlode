@@ -60,7 +60,9 @@ describe("sitemapXml", () => {
   it("lists every page at its production address", () => {
     const locations = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
     const pages = Object.values(SEO_PAGES).map((page) => (page.path === "/" ? SITE_URL : SITE_URL + page.path));
-    expect(locations).toEqual(expect.arrayContaining([...pages, ...[...DOC_PATHS, ...GUIDE_PATHS].map((path) => SITE_URL + path)]));
+    expect(locations).toEqual(
+      expect.arrayContaining([...pages, ...[...DOC_PATHS, ...GUIDE_PATHS].map((path) => SITE_URL + path)]),
+    );
     expect(new Set(locations).size).toBe(locations.length);
   });
 

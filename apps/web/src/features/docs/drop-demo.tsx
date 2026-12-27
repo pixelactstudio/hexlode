@@ -66,7 +66,13 @@ type Run =
   | { state: "done"; files: File[]; summary: DropFileSummary[] };
 
 /** What each step does, in the words of the last result once there is one. */
-function stepTexts(run: Run): { arrives: ReactNode; resize: string; strip: string; convert: string; leaves: ReactNode } {
+function stepTexts(run: Run): {
+  arrives: ReactNode;
+  resize: string;
+  strip: string;
+  convert: string;
+  leaves: ReactNode;
+} {
   const first = run.state === "done" ? run.summary[0] : undefined;
   if (!first?.source || !first.width || !first.height) {
     return {

@@ -61,9 +61,7 @@ export function GuideCard({ guide, isLarge = false }: { guide: Guide; isLarge?: 
         >
           {guide.title}
         </h2>
-        <p className={`text-secondary m-0 leading-relaxed ${isLarge ? "text-lg" : "text-base"}`}>
-          {guide.description}
-        </p>
+        <p className={`text-secondary m-0 leading-relaxed ${isLarge ? "text-lg" : "text-base"}`}>{guide.description}</p>
       </div>
     </RouterLink>
   );

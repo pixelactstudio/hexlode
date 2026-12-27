@@ -18,7 +18,7 @@ function Article({ slug }: { slug: string }) {
   const Body = page.body;
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-12">
-      <div className="prose text-primary min-w-0 max-w-none">
+      <div className="prose text-primary max-w-none min-w-0">
         <Body components={MDX_COMPONENTS} />
       </div>
       <nav aria-label="In this guide" className="hidden lg:block">
