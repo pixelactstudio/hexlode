@@ -10,7 +10,8 @@ const ALPHA_FLAG: u8 = 0x10;
 const EXIF_FLAG: u8 = 0x08;
 const XMP_FLAG: u8 = 0x04;
 const ANIMATION_FLAG: u8 = 0x02;
-const METADATA_CHUNKS: [&[u8; 4]; 4] = [b"VP8X", b"ICCP", b"EXIF", b"XMP "];
+/// The chunks that make up the picture. Any other chunk can hold anything, so a rewrite drops it.
+const IMAGE_CHUNKS: [&[u8; 4]; 5] = [b"ALPH", b"ANIM", b"ANMF", b"VP8 ", b"VP8L"];
 
 struct Chunk<'a> {
     kind: [u8; 4],
@@ -114,7 +115,7 @@ pub(crate) fn write(bytes: &[u8], metadata: &Metadata) -> Result<Written, CodecE
     let all = chunks(bytes);
     let image: Vec<&Chunk<'_>> = all
         .iter()
-        .filter(|chunk| !METADATA_CHUNKS.contains(&&chunk.kind))
+        .filter(|chunk| IMAGE_CHUNKS.contains(&&chunk.kind))
         .collect();
     let canvas = canvas_of(&all, &image)?;
     let needs_extended =

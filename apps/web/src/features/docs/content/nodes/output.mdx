@@ -9,7 +9,7 @@ These nodes decide what comes out: the format, the size of the file, its name, o
 
 Saves in another format. Only the settings of the chosen `format` count. `original` keeps each image's format, and with `keepSmaller` an image that would not get smaller keeps its bytes. JPEG has no transparency, so transparent areas turn white.
 
-The finest settings work only in the browser. On the command line, JPEG is always progressive with 4:2:0 colour, AVIF cannot be lossless, and `nearLossless`, `sharpYuv`, `chromaSubsampling`, `interlace` and the `progressive` of JPEG XL change nothing.
+The command line applies these settings too, except for AVIF. It cannot write lossless AVIF, and refuses such a pipeline before it touches a file: turn `lossless` off, or use lossless WebP, JPEG XL or PNG. It also writes AVIF colour at full resolution (4:4:4) whatever `chromaSubsampling` says, so with `420` the file keeps more colour detail than asked and is somewhat larger, and `sharpYuv` has nothing to sharpen.
 
 ```json title="convert"
 { "format": "avif", "avif": { "quality": 70 } }
@@ -116,6 +116,8 @@ Puts many images into one grid. It starts a new sheet when one is full.
 </Shots>
 
 <NodeSettings type="contact-sheet" />
+
+On the command line, labels are drawn in Poppins, with Noto Sans for characters it lacks. A file name in a script such as Arabic, Hebrew or Thai, or with characters such as Chinese characters or emoji, shows `?` for each one it cannot draw, and the run warns once with `text_not_drawn`.
 
 ## Images to PDF
 

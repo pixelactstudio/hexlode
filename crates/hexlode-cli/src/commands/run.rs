@@ -13,7 +13,7 @@ use hexlode_engine::{
 use hexlode_format::ValidPipeline;
 
 use crate::cli::RunArgs;
-use crate::commands::validate::{missing_nodes, not_native};
+use crate::commands::validate::require_native;
 use crate::exit::{Exit, Failure};
 use crate::inputs::{InputFile, InputRules, collect};
 use crate::pipeline_source::read_pipeline;
@@ -63,7 +63,7 @@ pub fn check_sources(
 pub type OutputCheck<'a> = &'a dyn Fn(&Path) -> Result<(), Failure>;
 
 /// Runs a pipeline over checked sources and delivers into a folder, sending every event to
-/// `events`. Node types this build cannot run are refused before anything is written.
+/// `events`. A pipeline this build cannot run as written is refused before anything is written.
 pub fn execute(
     engine: &Engine,
     request: RunRequest<'_>,
@@ -94,10 +94,7 @@ pub fn execute_checked(
     events: &(dyn Fn(&RunEvent) + Send + Sync),
     check: OutputCheck<'_>,
 ) -> Result<RunSummary, Failure> {
-    let missing = missing_nodes(request.pipeline, engine.registry());
-    if !missing.is_empty() {
-        return Err(not_native(&missing));
-    }
+    require_native(request.pipeline, engine.registry())?;
     let RunRequest {
         pipeline,
         sources,
@@ -177,10 +174,7 @@ fn canonical(path: &Path) -> Option<PathBuf> {
 pub fn command(args: &RunArgs) -> Result<Exit, Failure> {
     let pipeline = read_pipeline(&args.pipeline)?;
     let engine = Engine::builtin();
-    let missing = missing_nodes(&pipeline, engine.registry());
-    if !missing.is_empty() {
-        return Err(not_native(&missing));
-    }
+    require_native(&pipeline, engine.registry())?;
     let rules = InputRules::new(&args.globs, canonical(&args.output), MAX_SOURCES)?;
     let files = collect(&args.inputs, &rules)?;
     let cancel = Arc::new(AtomicBool::new(false));

@@ -38,6 +38,13 @@ const expectedPixelSchema = z.strictObject({
   tolerance: channel.default(0),
 });
 
+/** How a JPEG or PNG was written, read from its frame header or its IHDR chunk. */
+const expectedEncodingSchema = z.strictObject({
+  progressive: z.boolean().optional(),
+  chroma: z.enum(["420", "444"]).optional(),
+  interlaced: z.boolean().optional(),
+});
+
 /**
  * An image needs `width` and `height`. Data files and documents (`pdf`, `ico`, `json`, `text`) have
  * neither, and are checked from their bytes with `pages`, `entries`, `json` and `contains`.
@@ -50,6 +57,7 @@ const expectedOutputSchema = z.strictObject({
   height: size.optional(),
   metadata: expectedMetadataSchema.default({}),
   pixels: z.array(expectedPixelSchema).default([]),
+  encoding: expectedEncodingSchema.default({}),
   maxBytes: z.number().int().min(0).optional(),
   pages: z.number().int().min(0).optional(),
   entries: z.array(z.tuple([size, size])).optional(),

@@ -28,9 +28,9 @@ Build environment variables, set for production and preview:
 | `HEXLODE_ENVIRONMENT`              | `production` for production, `preview` for previews. Anything but `production` asks not to be indexed. |
 | `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` | `1`. The build needs no browser.                                                                       |
 | `SKIP_ENV_VALIDATION`              | `1`                                                                                                    |
-| `POSTHOG_CLI_API_KEY`              | Optional secret: a personal API key with **Error tracking: write**. Uploads source maps.               |
-| `POSTHOG_CLI_PROJECT_ID`           | Optional: the project id, from **Project settings → General**.                                         |
-| `POSTHOG_CLI_HOST`                 | Optional: PostHog's app host, `https://eu.posthog.com` for the EU region.                              |
+| `HOG_PERSONAL_API_KEY`             | Optional secret: a personal API key with **Error tracking: write**. Uploads source maps.               |
+| `HOG_PROJECT_ID`                   | Optional: the project id, from **Project settings → General**.                                         |
+| `HOG_HOST`                         | Optional: PostHog's app host, `https://eu.posthog.com` for the EU region.                              |
 
 Every value is written into the site as it is built, so a change takes effect on the next build.
 The `VITE_*` values are public: never put a secret in one.
@@ -138,8 +138,8 @@ Set up alerts in PostHog itself: **Error tracking → Alerts** for new or spikin
 
 ### Readable stack traces
 
-The build writes source maps, uploads them to PostHog error tracking when `POSTHOG_CLI_API_KEY` and
-`POSTHOG_CLI_PROJECT_ID` are set, and then deletes every map, so none is published. Without them,
+The build writes source maps, uploads them to PostHog error tracking when `HOG_PERSONAL_API_KEY` and
+`HOG_PROJECT_ID` are set, and then deletes every map, so none is published. Without them,
 PostHog shows minified stack traces. A failed upload does not stop the build.
 
 ## Secrets and settings in GitHub

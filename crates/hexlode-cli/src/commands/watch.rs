@@ -27,7 +27,7 @@ use serde::Serialize;
 
 use crate::cli::WatchArgs;
 use crate::commands::run::{RunRequest, execute};
-use crate::commands::validate::{missing_nodes, not_native};
+use crate::commands::validate::require_native;
 use crate::exit::{Exit, Failure};
 use crate::inputs::{InputRules, MAX_DEPTH};
 use crate::paths::resolve;
@@ -735,10 +735,7 @@ fn node_labels(pipeline: &ValidPipeline) -> HashMap<String, String> {
 pub fn command(args: &WatchArgs) -> Result<Exit, Failure> {
     let pipeline = read_pipeline(&args.pipeline)?;
     let engine = Engine::builtin();
-    let missing = missing_nodes(&pipeline, engine.registry());
-    if !missing.is_empty() {
-        return Err(not_native(&missing));
-    }
+    require_native(&pipeline, engine.registry())?;
     let (root, output, excluded) = folders(args)?;
     let inputs = InputRules::new(&args.globs, None, usize::MAX)?;
     let rules = FolderRules::new(root.clone(), args.recursive, excluded, inputs);

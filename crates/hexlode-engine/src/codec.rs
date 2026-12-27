@@ -5,9 +5,10 @@ use std::sync::Arc;
 
 use hexlode_codecs as codecs;
 use hexlode_format::ItemFormat;
-use hexlode_format::catalogue::output::EncoderSettings;
+use hexlode_format::catalogue::output::{ChromaSubsampling, EncoderSettings};
 use hexlode_format::catalogue::{StripMetadataSettings, StripMode};
 
+use crate::compat::LOSSLESS_AVIF;
 use crate::error::{NodeError, codes};
 use crate::item::{ImageMetadata, MetadataPart};
 use crate::limits::ItemLimits;
@@ -198,28 +199,40 @@ pub(crate) fn encode(
     let Some(target) = codec_format(format).filter(|_| can_encode(format)) else {
         return Err(unsupported(format, "Encoding"));
     };
+    if matches!(settings, EncoderSettings::Avif(avif) if avif.lossless) {
+        return Err(NodeError::new(codes::UNSUPPORTED_FORMAT, LOSSLESS_AVIF));
+    }
     let mut options = codecs::EncodeOptions::new(target);
     let byte = |value: u32| Some(value.min(u32::from(u8::MAX)) as u8);
     match settings {
-        EncoderSettings::Jpeg(jpeg) => options.quality = byte(jpeg.quality),
+        EncoderSettings::Jpeg(jpeg) => {
+            options.quality = byte(jpeg.quality);
+            options.progressive = Some(jpeg.progressive);
+            options.full_chroma = jpeg.chroma_subsampling == ChromaSubsampling::Yuv444;
+        }
         EncoderSettings::Webp(webp) => {
             options.quality = byte(webp.quality);
             options.lossless = webp.lossless;
             options.effort = byte(webp.effort);
+            options.near_lossless = byte(webp.near_lossless);
+            options.sharp_yuv = webp.sharp_yuv;
         }
+        // The AVIF encoder always writes 4:4:4, which keeps all the colour detail 4:2:0 would
+        // halve, so `chroma_subsampling` and `sharp_yuv` have nothing to change.
         EncoderSettings::Avif(avif) => {
             options.quality = byte(avif.quality);
-            options.lossless = avif.lossless;
             options.effort = byte(avif.effort);
         }
         EncoderSettings::Jxl(jxl) => {
             options.quality = byte(jxl.quality);
             options.lossless = jxl.lossless;
             options.effort = byte(jxl.effort);
+            options.progressive = Some(jxl.progressive);
         }
         EncoderSettings::Png(png) => {
             options.lossless = true;
             options.effort = byte(png.optimisation_level);
+            options.interlace = png.interlace;
         }
         EncoderSettings::Qoi => options.lossless = true,
     }
@@ -283,7 +296,140 @@ pub(crate) fn with_copyright(
         .map_err(|error| codec_error(&error))
 }
 
-/// Makes a PNG file smaller without changing its pixels or metadata, at oxipng `level` 0 to 6.
-pub(crate) fn optimize_png(bytes: &[u8], level: u32) -> Result<Vec<u8>, NodeError> {
-    codecs::optimize_png(bytes, level.min(6) as u8).map_err(|error| codec_error(&error))
+/// Makes a PNG file smaller without changing its pixels or metadata, at oxipng `level` 0 to 6,
+/// with Adam7 interlacing on or off.
+pub(crate) fn optimize_png(
+    bytes: &[u8],
+    level: u32,
+    interlace: bool,
+) -> Result<Vec<u8>, NodeError> {
+    codecs::optimize_png(bytes, level.min(6) as u8, interlace).map_err(|error| codec_error(&error))
+}
+
+#[cfg(test)]
+mod tests {
+    use hexlode_format::catalogue::output::{
+        AvifSettings, JpegSettings, JxlSettings, PngSettings, WebpSettings,
+    };
+
+    use super::*;
+    use crate::source::tests::halves;
+
+    fn encoded(pixels: &Pixels, settings: &EncoderSettings) -> Vec<u8> {
+        encode(pixels, settings, &ImageMetadata::default())
+            .unwrap()
+            .bytes
+    }
+
+    /// A 64 by 64 picture with more colours than a palette holds.
+    fn noisy() -> Pixels {
+        let mut state = 0x1234_5678_u32;
+        let data = (0..64 * 64)
+            .flat_map(|_| {
+                state ^= state << 13;
+                state ^= state >> 17;
+                state ^= state << 5;
+                let [red, green, blue, _] = state.to_le_bytes();
+                [red, green, blue, 255]
+            })
+            .collect();
+        Pixels::new(64, 64, data).unwrap()
+    }
+
+    #[test]
+    fn jpeg_settings_reach_the_encoder() {
+        for (progressive, chroma_subsampling, marker, sampling) in [
+            (true, ChromaSubsampling::Yuv420, 0xc2, 0x22),
+            (false, ChromaSubsampling::Yuv444, 0xc0, 0x11),
+        ] {
+            let bytes = encoded(
+                &halves(16, 16),
+                &EncoderSettings::Jpeg(JpegSettings {
+                    quality: 80,
+                    progressive,
+                    chroma_subsampling,
+                }),
+            );
+            let frame = bytes
+                .windows(2)
+                .position(|pair| pair == [0xff, marker])
+                .unwrap();
+            // Past the marker, length, precision, size, component count and first component id.
+            assert_eq!(bytes[frame + 11], sampling);
+        }
+    }
+
+    #[test]
+    fn lossless_avif_says_what_to_do_instead() {
+        let Some(EncoderSettings::Avif(avif)) = EncoderSettings::default_for(ItemFormat::Avif)
+        else {
+            panic!("AVIF has settings");
+        };
+        let lossless = EncoderSettings::Avif(AvifSettings {
+            lossless: true,
+            ..avif
+        });
+        let error = encode(&halves(4, 4), &lossless, &ImageMetadata::default())
+            .err()
+            .unwrap();
+        assert_eq!(error.code, codes::UNSUPPORTED_FORMAT);
+        assert!(
+            error.message.contains("Turn Lossless off"),
+            "{}",
+            error.message
+        );
+    }
+
+    #[test]
+    fn webp_png_and_jxl_settings_reach_their_encoders() {
+        let webp = |near_lossless| {
+            encoded(
+                &noisy(),
+                &EncoderSettings::Webp(WebpSettings {
+                    quality: 80,
+                    lossless: true,
+                    effort: 4,
+                    near_lossless,
+                    sharp_yuv: false,
+                }),
+            )
+        };
+        assert_ne!(webp(0), webp(100));
+        let lossy = |sharp_yuv| {
+            encoded(
+                &noisy(),
+                &EncoderSettings::Webp(WebpSettings {
+                    quality: 80,
+                    lossless: false,
+                    effort: 4,
+                    near_lossless: 100,
+                    sharp_yuv,
+                }),
+            )
+        };
+        assert_ne!(lossy(true), lossy(false));
+        let jxl = |progressive| {
+            encoded(
+                &noisy(),
+                &EncoderSettings::Jxl(JxlSettings {
+                    quality: 80,
+                    lossless: false,
+                    effort: 7,
+                    progressive,
+                }),
+            )
+        };
+        assert_ne!(jxl(true), jxl(false));
+        for interlace in [false, true] {
+            let png = encoded(
+                &noisy(),
+                &EncoderSettings::Png(PngSettings {
+                    optimisation_level: 1,
+                    interlace,
+                }),
+            );
+            // The interlace byte of the IHDR chunk.
+            assert_eq!(png[28], u8::from(interlace));
+        }
+    }
 }

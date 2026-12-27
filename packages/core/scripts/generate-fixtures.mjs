@@ -157,6 +157,18 @@ function jpegWithExif(jpeg, tiff) {
   return Uint8Array.from([...input.slice(0, 2), ...segment, ...input.slice(2)]);
 }
 
+/** A box of an MP4 file with text inside. */
+function mp4Box(type, text) {
+  const body = [...text].map((character) => character.charCodeAt(0));
+  return [0, 0, 0, body.length + 8, ...new TextEncoder().encode(type), ...body];
+}
+
+/** A photo as phones save a motion photo: a second picture and a video follow its end marker. */
+function motionPhoto(photo) {
+  const video = [...mp4Box("ftyp", "mp42\0\0\0\0mp42isom"), ...mp4Box("udta", "\xa9xyz+51.5000-000.1167/")];
+  return Uint8Array.from([...photo, ...photo, ...video]);
+}
+
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
   for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -206,7 +218,9 @@ await mkdir(out, { recursive: true });
 const save = (name, bytes) => writeFile(join(out, name), new Uint8Array(bytes));
 
 const jpeg = await jpegEncode.default(pixels(), { quality: 90 });
-await save("photo.jpg", jpegWithExif(jpeg, exif()));
+const photoJpeg = jpegWithExif(jpeg, exif());
+await save("photo.jpg", photoJpeg);
+await save("motion.jpg", motionPhoto(photoJpeg));
 await save("oriented.jpg", jpegWithExif(jpeg, exif({ orientation: 6, gps: false })));
 await save("plain.jpg", jpeg);
 const png = await pngEncode.default(pixels());

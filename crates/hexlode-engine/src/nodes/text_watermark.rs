@@ -1,11 +1,12 @@
 //! Text watermark: text drawn over the image at a position, or repeated across it at an angle.
-//! The native engine draws with its bundled font, so glyph shapes and widths differ from the
-//! browser's system font (see `text.rs`); placement, size, colour and opacity follow it.
+//! The native engine draws with its bundled fonts, so glyph shapes and widths differ from the
+//! browser's system fonts (see `text.rs`); placement, size, colour and opacity follow it. Text the
+//! bundled fonts cannot draw correctly fails the item.
 
 use hexlode_format::catalogue::TextWatermarkSettings;
 
 use crate::compose::{draw_over, js_round, rgba_of};
-use crate::error::NodeError;
+use crate::error::{NodeError, codes};
 use crate::image::{image_of, pixels_of, with_upright_pixels};
 use crate::node::{Node, NodeContext, NodeInput, NodeResult};
 use crate::pixels::Pixels;
@@ -61,6 +62,7 @@ impl TextWatermark {
             size: font_size,
             colour,
             bold: settings.bold,
+            font: settings.font,
             angle: if settings.tile { settings.angle } else { 0.0 },
         };
         let mark = text::render(settings.text.trim(), &style, max_pixels)?;
@@ -103,6 +105,9 @@ impl Node for TextWatermark {
         if self.settings.text.trim().is_empty() || self.settings.opacity == 0.0 {
             return Ok(vec![NodeResult::out(item)]);
         }
+        if let Some(message) = text::refusal(self.settings.text.trim(), self.settings.font) {
+            return Err(NodeError::new(codes::NOT_IMPLEMENTED, message));
+        }
         // Positions follow the image as it is shown, so turned photos are made upright first.
         let pixels = pixels_of(image, context)?
             .as_ref()
@@ -119,6 +124,7 @@ impl Node for TextWatermark {
 mod tests {
     use std::sync::Arc;
 
+    use hexlode_format::catalogue::overlay::WatermarkFont;
     use hexlode_format::catalogue::size::Position;
 
     use super::*;
@@ -171,6 +177,34 @@ mod tests {
         let before = pixels(&item);
         let (_, after) = only_output(Harness::new().run(&node, item, None).unwrap());
         assert!(Arc::ptr_eq(&before, &pixels(&after)));
+    }
+
+    #[test]
+    fn the_font_setting_changes_the_drawn_text() {
+        let drawn = |font| {
+            let node = TextWatermark::new(TextWatermarkSettings { font, ..settings() });
+            let (_, item) = only_output(
+                Harness::new()
+                    .run(&node, pixel_item("a.png", 160, 120, 1), None)
+                    .unwrap(),
+            );
+            pixels(&item)
+        };
+        assert_ne!(drawn(WatermarkFont::SansSerif), drawn(WatermarkFont::Serif));
+        assert_ne!(drawn(WatermarkFont::Serif), drawn(WatermarkFont::Monospace));
+    }
+
+    #[test]
+    fn text_that_would_be_drawn_wrongly_fails_the_item() {
+        let node = TextWatermark::new(TextWatermarkSettings {
+            text: "مرحبا".to_owned(),
+            ..settings()
+        });
+        let error = Harness::new()
+            .run(&node, pixel_item("a.png", 160, 120, 1), None)
+            .unwrap_err();
+        assert_eq!(error.code, codes::NOT_IMPLEMENTED);
+        assert!(error.message.contains("Arabic"), "{}", error.message);
     }
 
     #[test]

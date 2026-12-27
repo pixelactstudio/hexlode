@@ -6,7 +6,7 @@
  * The colour profile is a property of the primary image, next to its codec settings. It is read
  * so other formats keep the colours, and left in place when the file is rewritten.
  */
-import { ascii, viewOf } from "./bytes.ts";
+import { ascii, asciiBytes, viewOf } from "./bytes.ts";
 import type { ImageMetadata, MetadataPart } from "./types.ts";
 import { childBoxes, itemProperties, metaChildren, primaryItemId, readSized } from "../isobmff.ts";
 
@@ -129,6 +129,40 @@ export function readHeifMetadata(bytes: Uint8Array): ImageMetadata {
   const icc = colourProfile(bytes);
   if (icc) metadata.icc = icc;
   return metadata;
+}
+
+/** The top-level boxes that hold the picture, or the frames of an animated one. */
+const PICTURE_BOXES = new Set(["ftyp", "meta", "mdat", "moov"]);
+
+/**
+ * The picture alone: blanks every other top-level box, such as the `mpvd` box with the video of a
+ * motion photo, and ends the file where its boxes end. The boxes keep their places, because the
+ * picture's data is found by its offset in the file.
+ */
+export function cutHeifAttachments(bytes: Uint8Array) {
+  const output = bytes.slice();
+  const view = viewOf(output);
+  let at = 0;
+  while (at + 8 <= output.length) {
+    const type = ascii(output, at + 4, 4);
+    let size = view.getUint32(at);
+    let header = 8;
+    if (size === 1 && at + 16 <= output.length) {
+      size = Number(view.getBigUint64(at + 8));
+      header = 16;
+    }
+    if (size === 0) size = output.length - at;
+    const fits = size >= header && at + size <= output.length;
+    // A picture box cut short is a damaged file, which stays as it is.
+    if (!fits && PICTURE_BOXES.has(type)) return output;
+    if (!fits) break;
+    if (!PICTURE_BOXES.has(type)) {
+      output.set(asciiBytes("free"), at + 4);
+      output.fill(0, at + header, at + size);
+    }
+    at += size;
+  }
+  return output.subarray(0, at);
 }
 
 /** Writes `data` across the item's ranges in order and fills the rest. */

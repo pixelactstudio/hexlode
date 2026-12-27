@@ -287,6 +287,8 @@ mod tests {
         );
         let decoded = codec::decode(&pages[1].data, &crate::limits::ItemLimits::default()).unwrap();
         assert_eq!((decoded.width, decoded.height), (48, 32));
+        // A page Hexlode encodes is a baseline JPEG, as the browser writes it.
+        assert!(pages[1].data.windows(2).any(|pair| pair == [0xff, 0xc0]));
     }
 
     #[test]

@@ -1,7 +1,9 @@
 //! JPEG metadata: EXIF and XMP in APP1 segments, the ICC profile in numbered APP2 segments.
 
+use std::borrow::Cow;
+
 use super::{MetadataPart, Written};
-use crate::bytes::{be16, clamped};
+use crate::bytes::{be16, clamped, find, has_at, u8_at};
 use crate::types::Metadata;
 
 const EXIF_ID: &[u8] = b"Exif\0\0";
@@ -14,8 +16,10 @@ const APP0: u8 = 0xe0;
 const APP1: u8 = 0xe1;
 const APP2: u8 = 0xe2;
 const APP14: u8 = 0xee;
+const APP15: u8 = 0xef;
 const COMMENT: u8 = 0xfe;
 const START_OF_SCAN: u8 = 0xda;
+const END_OF_IMAGE: u8 = 0xd9;
 
 struct Segment {
     marker: u8,
@@ -29,6 +33,11 @@ fn segments(bytes: &[u8]) -> (Vec<Segment>, usize) {
     let mut offset = 2;
     while offset + 4 <= bytes.len() && bytes[offset] == 0xff {
         let marker = bytes[offset + 1];
+        // Any number of 0xff bytes may stand before a marker.
+        if marker == 0xff {
+            offset += 1;
+            continue;
+        }
         if marker == START_OF_SCAN {
             break;
         }
@@ -50,6 +59,47 @@ pub(crate) fn has_end_marker(bytes: &[u8]) -> bool {
     bytes
         .get(segments(bytes).1..)
         .is_some_and(|data| data.windows(2).any(|pair| pair == [0xff, 0xd9]))
+}
+
+/// The picture alone: the file up to its end marker, without APP segments and comments between the
+/// scans. Phones and cameras put more behind the end marker, such as the video of a motion photo, a
+/// preview or a second picture, each with a location of its own.
+pub(crate) fn cut_attachments(bytes: &[u8]) -> Cow<'_, [u8]> {
+    let scan_start = segments(bytes).1;
+    if !has_at(bytes, scan_start, &[0xff, START_OF_SCAN]) {
+        return Cow::Borrowed(bytes);
+    }
+    let mut output = Vec::with_capacity(bytes.len());
+    let mut from = 0;
+    let mut at = scan_start;
+    while let Some(next) = find(bytes, 0xff, at) {
+        at = next;
+        let Some(marker) = u8_at(bytes, at + 1) else {
+            break;
+        };
+        match marker {
+            END_OF_IMAGE => {
+                output.extend_from_slice(clamped(bytes, from, at + 2));
+                return Cow::Owned(output);
+            }
+            0xff => at += 1,
+            // A 0xff in the image data is followed by 0, and restart markers have no length.
+            0x00 | 0x01 | 0xd0..=0xd7 => at += 2,
+            _ => {
+                let Some(length) = be16(bytes, at + 2) else {
+                    break;
+                };
+                let end = at + 2 + usize::from(length).max(2);
+                if marker == COMMENT || (APP0..=APP15).contains(&marker) {
+                    output.extend_from_slice(clamped(bytes, from, at));
+                    from = end;
+                }
+                at = end;
+            }
+        }
+    }
+    output.extend_from_slice(clamped(bytes, from, bytes.len()));
+    Cow::Owned(output)
 }
 
 fn payload<'a>(bytes: &'a [u8], segment: &Segment) -> &'a [u8] {

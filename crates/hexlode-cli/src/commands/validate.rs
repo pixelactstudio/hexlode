@@ -1,7 +1,7 @@
 //! `hexlode validate`: checks a pipeline file or link without running it.
 
 use hexlode_engine::Registry;
-use hexlode_engine::compat::{ConnectionCheck, analyse};
+use hexlode_engine::compat::{ConnectionCheck, UnsupportedSetting, analyse, unsupported_settings};
 use hexlode_format::{IgnoredSetting, ValidPipeline, ignored_settings, node_info};
 use serde::Serialize;
 
@@ -43,6 +43,8 @@ pub struct Validation {
     pub connections: usize,
     /// Node types this build cannot run. The browser runs them.
     pub not_native: Vec<MissingNode>,
+    /// Settings this build cannot carry out. The browser runs them.
+    pub unsupported_settings: Vec<UnsupportedSetting>,
     /// Connections whose target accepts only some, or none, of what can arrive.
     pub connection_notes: Vec<ConnectionNote>,
     /// Settings the nodes do not have, such as a mistyped one.
@@ -70,6 +72,7 @@ pub fn check(pipeline: &ValidPipeline, registry: &Registry) -> Validation {
         nodes: pipeline.file.pipeline.nodes.len(),
         connections: pipeline.file.pipeline.connections.len(),
         not_native: missing_nodes(pipeline, registry),
+        unsupported_settings: unsupported_settings(pipeline),
         connection_notes,
         ignored_settings: ignored_settings(pipeline),
     }
@@ -104,6 +107,30 @@ pub fn not_native(missing: &[MissingNode]) -> Failure {
     )
 }
 
+/// The failure for a pipeline with settings this build cannot carry out.
+fn unsupported(found: &[UnsupportedSetting]) -> Failure {
+    let problems: Vec<String> = found.iter().map(setting_line).collect();
+    Failure::new(Exit::Pipeline, "not_implemented", problems.join("\n"))
+}
+
+fn setting_line(found: &UnsupportedSetting) -> String {
+    format!("{} ({}): {}", found.label, found.node, found.message)
+}
+
+/// Refuses a pipeline this build cannot run as written: node types it lacks, then settings it
+/// cannot carry out. Call it before any file is touched.
+pub fn require_native(pipeline: &ValidPipeline, registry: &Registry) -> Result<(), Failure> {
+    let missing = missing_nodes(pipeline, registry);
+    if !missing.is_empty() {
+        return Err(not_native(&missing));
+    }
+    let found = unsupported_settings(pipeline);
+    if !found.is_empty() {
+        return Err(unsupported(&found));
+    }
+    Ok(())
+}
+
 /// The lines people read.
 pub fn lines(validation: &Validation) -> Vec<String> {
     let mut lines = vec![format!(
@@ -121,6 +148,7 @@ pub fn lines(validation: &Validation) -> Vec<String> {
             names.join(", ")
         ));
     }
+    lines.extend(validation.unsupported_settings.iter().map(setting_line));
     for note in &validation.connection_notes {
         let text = match &note.check {
             ConnectionCheck::Ok => continue,
@@ -142,9 +170,10 @@ pub fn lines(validation: &Validation) -> Vec<String> {
 /// Checks the pipeline and prints what it found.
 pub fn command(args: &ValidateArgs) -> Result<Exit, Failure> {
     let pipeline = read_pipeline(&args.pipeline)?;
-    let validation = check(&pipeline, &Registry::builtin());
-    if args.native && !validation.not_native.is_empty() {
-        return Err(not_native(&validation.not_native));
+    let registry = Registry::builtin();
+    let validation = check(&pipeline, &registry);
+    if args.native {
+        require_native(&pipeline, &registry)?;
     }
     if args.json {
         print_json(&validation)?;
@@ -218,6 +247,30 @@ mod tests {
             "Not native yet, so it runs only in the browser: Optimize PNG, Palette."
         );
         assert!(lines[2].starts_with("Connection to-png: "));
+    }
+
+    #[test]
+    fn settings_this_build_cannot_carry_out_are_listed_and_refused() {
+        let mut file = pipeline().file;
+        file.pipeline.nodes[1].settings = serde_json::from_value(serde_json::json!({
+            "format": "avif",
+            "avif": { "lossless": true },
+        }))
+        .unwrap();
+        let pipeline = hexlode_format::validate(file).unwrap();
+        let line = "Convert (jpeg): The native engine cannot write lossless AVIF. Turn Lossless \
+                    off, or use lossless WebP, JPEG XL or PNG.";
+        let registry = Registry::builtin();
+        assert!(lines(&check(&pipeline, &registry)).contains(&line.to_owned()));
+        let failure = require_native(&pipeline, &registry).unwrap_err();
+        assert_eq!(
+            (
+                failure.exit,
+                failure.code.as_str(),
+                failure.message.as_str()
+            ),
+            (Exit::Pipeline, "not_implemented", line)
+        );
     }
 
     #[test]

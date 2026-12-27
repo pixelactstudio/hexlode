@@ -1,11 +1,63 @@
 //! What can travel along each connection, and whether the target accepts it
-//! (`compatibility.ts`).
+//! (`compatibility.ts`), and which settings a native build cannot carry out.
 
 use std::collections::HashMap;
 
+use hexlode_format::catalogue::output::ConvertFormat;
 use hexlode_format::items::Conjunction;
 use hexlode_format::{ItemKind, ItemTypeSet, NodeSettings, ValidPipeline};
 use serde::Serialize;
+
+use crate::text;
+
+/// Why lossless AVIF fails natively, and what to do about it.
+pub(crate) const LOSSLESS_AVIF: &str = "The native engine cannot write lossless AVIF. Turn \
+    Lossless off, or use lossless WebP, JPEG XL or PNG.";
+
+/// A node the native engine has, with settings it cannot carry out. The browser runs them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct UnsupportedSetting {
+    /// The node's id.
+    pub node: String,
+    /// The node's name, such as `Convert`.
+    pub label: String,
+    /// What cannot be done, and what to do instead.
+    pub message: String,
+}
+
+fn refusal(settings: &NodeSettings) -> Option<String> {
+    match settings {
+        // With Original, only AVIF images meet the setting, so they fail one by one instead.
+        NodeSettings::Convert(convert)
+            if convert.format == ConvertFormat::Avif && convert.avif.lossless =>
+        {
+            Some(LOSSLESS_AVIF.to_owned())
+        }
+        // At no opacity the node draws nothing.
+        NodeSettings::TextWatermark(mark) if mark.opacity != 0.0 => {
+            text::refusal(mark.text.trim(), mark.font)
+        }
+        _ => None,
+    }
+}
+
+/// The nodes whose settings ask for something a native build cannot do, in node order. The
+/// settings alone decide it, so a pipeline can be refused before any file is touched.
+pub fn unsupported_settings(pipeline: &ValidPipeline) -> Vec<UnsupportedSetting> {
+    pipeline
+        .pipeline()
+        .nodes
+        .iter()
+        .zip(&pipeline.settings)
+        .filter_map(|(node, settings)| {
+            Some(UnsupportedSetting {
+                node: node.id.clone(),
+                label: settings.info().label.to_owned(),
+                message: refusal(settings)?,
+            })
+        })
+        .collect()
+}
 
 /// The check of one connection.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -213,6 +265,59 @@ mod tests {
             }
         );
         assert_eq!(analysis.inputs[2], ItemTypeSet::single(ItemFormat::Jpeg));
+    }
+
+    #[test]
+    fn lossless_avif_is_known_from_the_settings() {
+        let avif = json!({ "lossless": true });
+        let valid = pipeline(
+            json!([
+                node("f", "files", json!({})),
+                node("a", "convert", json!({ "format": "avif", "avif": avif })),
+                node("lossy", "convert", json!({ "format": "avif" })),
+                // Switched to WebP, so the AVIF setting is left over and unused.
+                node("w", "convert", json!({ "format": "webp", "avif": avif })),
+                node(
+                    "kept",
+                    "convert",
+                    json!({ "format": "original", "avif": avif })
+                ),
+            ]),
+            json!([]),
+        );
+        let found = unsupported_settings(&valid);
+        assert_eq!(
+            found,
+            [UnsupportedSetting {
+                node: "a".to_owned(),
+                label: "Convert".to_owned(),
+                message: "The native engine cannot write lossless AVIF. Turn Lossless off, or \
+                          use lossless WebP, JPEG XL or PNG."
+                    .to_owned(),
+            }]
+        );
+    }
+
+    #[test]
+    fn text_the_bundled_fonts_cannot_draw_is_known_from_the_settings() {
+        let valid = pipeline(
+            json!([
+                node("f", "files", json!({})),
+                node("a", "text-watermark", json!({ "text": "Studio 漢" })),
+                node("greek", "text-watermark", json!({ "text": "Αθήνα" })),
+                node(
+                    "off",
+                    "text-watermark",
+                    json!({ "text": "漢", "opacity": 0 })
+                ),
+            ]),
+            json!([]),
+        );
+        let found = unsupported_settings(&valid);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].node, "a");
+        assert_eq!(found[0].label, "Text watermark");
+        assert!(found[0].message.contains("“漢”"), "{}", found[0].message);
     }
 
     #[test]

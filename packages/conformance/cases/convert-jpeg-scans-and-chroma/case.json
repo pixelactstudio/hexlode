@@ -1,0 +1,67 @@
+{
+  "description": "Convert writes the JPEG its settings ask for: baseline with 4:4:4 chroma, or progressive with 4:2:0.",
+  "pipeline": "pipeline.json",
+  "inputs": [
+    {
+      "fixture": "photo.png",
+      "name": "photo.png"
+    }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "baseline-output",
+        "path": "photo.jpg",
+        "format": "jpeg",
+        "width": 48,
+        "height": 32,
+        "encoding": {
+          "progressive": false,
+          "chroma": "444"
+        },
+        "pixels": [
+          {
+            "x": 8,
+            "y": 16,
+            "rgba": [255, 0, 0, 255],
+            "tolerance": 40
+          },
+          {
+            "x": 40,
+            "y": 16,
+            "rgba": [0, 0, 255, 255],
+            "tolerance": 40
+          }
+        ]
+      },
+      {
+        "node": "progressive-output",
+        "path": "photo.jpg",
+        "format": "jpeg",
+        "width": 48,
+        "height": 32,
+        "encoding": {
+          "progressive": true,
+          "chroma": "420"
+        },
+        "pixels": [
+          {
+            "x": 8,
+            "y": 16,
+            "rgba": [255, 0, 0, 255],
+            "tolerance": 40
+          },
+          {
+            "x": 40,
+            "y": 16,
+            "rgba": [0, 0, 255, 255],
+            "tolerance": 40
+          }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

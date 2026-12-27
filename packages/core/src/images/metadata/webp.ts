@@ -104,9 +104,12 @@ export function firstWebpFrame(bytes: Uint8Array) {
   };
 }
 
+/** The chunks that make up the picture. Any other chunk can hold anything, so a rewrite drops it. */
+const IMAGE_CHUNKS = new Set(["ALPH", "ANIM", "ANMF", "VP8 ", "VP8L"]);
+
 export function writeWebpMetadata(bytes: Uint8Array, metadata: ImageMetadata) {
   const all = chunks(bytes);
-  const image = all.filter(({ type }) => !["VP8X", "ICCP", "EXIF", "XMP "].includes(type));
+  const image = all.filter(({ type }) => IMAGE_CHUNKS.has(type));
   const hasMetadata = Boolean(metadata.exif || metadata.xmp || metadata.icc);
   const canvas = canvasOf(all, image);
   const needsExtended = hasMetadata || canvas.animated || image.some(({ type }) => type === "ALPH");

@@ -15,9 +15,6 @@ use crate::node::{Node, NodeContext, NodeInput, NodeResult};
 const LABEL: &str = "Optimize PNG";
 
 /// The Optimize PNG node.
-///
-/// Natively, oxipng does not change interlacing: files keep theirs, and new files are written
-/// without it.
 pub struct OptimizePng {
     settings: OptimizePngSettings,
 }
@@ -57,7 +54,7 @@ impl Node for OptimizePng {
             }
             return Ok(vec![NodeResult::out(made)]);
         };
-        let bytes = codec::optimize_png(encoded, self.settings.level)?;
+        let bytes = codec::optimize_png(encoded, self.settings.level, self.settings.interlace)?;
         if bytes.len() >= encoded.len() {
             return Ok(vec![NodeResult::out(item)]);
         }
@@ -179,6 +176,27 @@ mod tests {
             same.image().unwrap().encoded.as_ref().unwrap(),
             &before
         ));
+    }
+
+    #[test]
+    fn interlace_applies_to_files_and_to_changed_pixels() {
+        let interlacing = OptimizePng::new(OptimizePngSettings {
+            level: 2,
+            interlace: true,
+        });
+        for item in [
+            encoded_item("a.png", &loose_png()),
+            pixel_item("a.png", 64, 64, 1),
+        ] {
+            let (_, item) = only_output(Harness::new().run(&interlacing, item, None).unwrap());
+            let bytes = item.image().unwrap().encoded.clone().unwrap();
+            // The interlace byte of the IHDR chunk.
+            assert_eq!(bytes[28], 1);
+            assert_eq!(
+                codec::decode(&bytes, &ItemLimits::default()).unwrap(),
+                halves(64, 64)
+            );
+        }
     }
 
     #[test]

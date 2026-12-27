@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use super::{MetadataPart, Written};
-use crate::bytes::{be16, be32, clamped, find, to_usize, u8_at};
+use crate::bytes::{be16, be32, be64, clamped, find, to_usize, u8_at, usize_of};
 use crate::error::CodecError;
 use crate::isobmff::{self, BoxRange, child_boxes, item_properties, meta_children, read_sized};
 use crate::types::{Format, Metadata};
@@ -17,6 +17,42 @@ use crate::types::{Format, Metadata};
 const MAX_METADATA_ITEMS: usize = 64;
 /// More extents per metadata item than any real file has; a file with more is refused.
 const MAX_EXTENTS: usize = 1024;
+
+/// The top-level boxes that hold the picture, or the frames of an animated one.
+const PICTURE_BOXES: [&[u8; 4]; 4] = [b"ftyp", b"meta", b"mdat", b"moov"];
+
+/// The picture alone: blanks every other top-level box, such as the `mpvd` box with the video of a
+/// motion photo, and ends the file where its boxes end. The boxes keep their places, because the
+/// picture's data is found by its offset in the file.
+pub(crate) fn cut_attachments(bytes: &[u8]) -> Vec<u8> {
+    let mut output = bytes.to_vec();
+    let mut at = 0;
+    while let (Some(size), Some(kind)) = (be32(&output, at), output.get(at + 4..at + 8)) {
+        let is_picture = PICTURE_BOXES
+            .iter()
+            .any(|picture| kind == picture.as_slice());
+        let (header, size) = match (size, be64(&output, at + 8)) {
+            (0, _) => (8, output.len() - at),
+            (1, Some(large)) => (16, to_usize(large)),
+            _ => (8, usize_of(size)),
+        };
+        let end = at.saturating_add(size);
+        if size < header || end > output.len() {
+            // A picture box cut short is a damaged file, which stays as it is.
+            if is_picture {
+                return output;
+            }
+            break;
+        }
+        if !is_picture {
+            output[at + 4..at + 8].copy_from_slice(b"free");
+            output[at + header..end].fill(0);
+        }
+        at = end;
+    }
+    output.truncate(at);
+    output
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Part {

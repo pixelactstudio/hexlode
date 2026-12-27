@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packs the built `hexlode` binary for one target into an archive with the licence and readme, and
+# Packs the built `hexlode` binary for one target into an archive with the licences and readme, and
 # writes the archive's SHA-256 next to it.
 #   Linux and macOS: hexlode-<version>-<target>.tar.gz
 #   Windows:         hexlode-<version>-<target>.zip
@@ -47,6 +47,9 @@ main() {
   output_directory="$(cd "$output_directory" && pwd)"
   cp "$binary" "$staging/"
   cp LICENSE "$staging/LICENSE"
+  # The binary holds the fonts, and their licence asks to travel with every copy.
+  cp crates/hexlode-engine/fonts/OFL.txt "$staging/LICENSE-Poppins.txt"
+  cp crates/hexlode-engine/fonts/OFL-Noto.txt "$staging/LICENSE-Noto.txt"
   cp "$(readme)" "$staging/README.md"
 
   case "$target" in

@@ -1,6 +1,6 @@
 import type { ImageFormat } from "../../engine/types.ts";
 import { asImage, dropWarning, withMetadata } from "../../images/image-item.ts";
-import { writeMetadata } from "../../images/metadata/containers.ts";
+import { cutAttachments, writeMetadata } from "../../images/metadata/containers.ts";
 import { parseExif } from "../../images/metadata/exif.ts";
 import { stripMetadata } from "../../images/metadata/strip.ts";
 import { stripMetadataEntry } from "@hexlode/format";
@@ -18,7 +18,7 @@ export const stripMetadataNode = defineNode(stripMetadataEntry, {
     const { encoded } = item.payload;
     if (!encoded) return [{ port: "out", item: stripped }];
     const format = item.meta.format as ImageFormat;
-    const written = await writeMetadata(format, encoded, metadata);
+    const written = await writeMetadata(format, cutAttachments(format, encoded), metadata);
     if (written.dropped.length > 0) context.warn(dropWarning(format, written.dropped));
     return [
       {
