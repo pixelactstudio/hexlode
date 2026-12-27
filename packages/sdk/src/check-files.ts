@@ -2,7 +2,7 @@
  * Finds the pipeline files of a project and checks them, for the `hexlode-sdk` command and the Vite
  * plugin. Runs in Node.js. A pipeline file is known by what it holds, since any `.json` may be one.
  */
-import { open, readdir, readFile, stat } from "node:fs/promises";
+import { open, readdir, stat } from "node:fs/promises";
 import { extname, join } from "node:path";
 
 import { checkPipelineFile, PIPELINE_FILE_FORMAT } from "@hexlode/format";
@@ -31,11 +31,14 @@ function failed(code: string, message: string): PipelineCheck {
   return { ok: false, problems: [problem] };
 }
 
-async function readHead(file: string) {
+/** A file's text, or only its start when it is larger than a pipeline may be. */
+async function readBounded(file: string) {
   const handle = await open(file);
   try {
+    const { size } = await handle.stat();
+    if (size <= MAX_PIPELINE_BYTES) return { isLarge: false, text: await handle.readFile("utf8") };
     const { buffer, bytesRead } = await handle.read(Buffer.alloc(HEAD_BYTES), 0, HEAD_BYTES, 0);
-    return buffer.toString("utf8", 0, bytesRead);
+    return { isLarge: true, text: buffer.toString("utf8", 0, bytesRead) };
   } finally {
     await handle.close();
   }
@@ -55,9 +58,7 @@ function claimsToBePipeline(text: string) {
 /** Checks one file. Undefined for a file that is not a pipeline file, unless it was asked for by name. */
 export async function checkFile(file: string, isNamed = false): Promise<CheckedFile | undefined> {
   try {
-    const { size } = await stat(file);
-    const isLarge = size > MAX_PIPELINE_BYTES;
-    const text = isLarge ? await readHead(file) : await readFile(file, "utf8");
+    const { isLarge, text } = await readBounded(file);
     if (!isNamed && !claimsToBePipeline(text)) return undefined;
     const check = isLarge
       ? failed("pipeline_too_large", `The pipeline is larger than ${describeBytes(MAX_PIPELINE_BYTES)}.`)
