@@ -18,8 +18,13 @@ products already use this one with TanStack Start.
   point at the Hexlode theme in `styles.css`.
 - The SDK's drop zone runs live in the docs, from the workspace package. The service worker does not
   download its engine, since only that demo uses it.
-- The guides at `/guides` moved into the docs. `_redirects` and `nginx.conf` send the old addresses
-  there.
+- The guides at `/guides` use the same compiler and components, but not the docs' layout. They are
+  articles with a picture and a date, for people who arrive with a job to do and may not know
+  Hexlode. The docs are for people who use it.
+- Diagrams are written in MDX as steps (`Flow`), not drawn as pictures, so they follow the theme,
+  stack on a phone and can be searched and translated.
+- Figures and example pictures come from real runs of a released `hexlode` over public-domain photos
+  from NASA and The Met. A page that states a figure says how it was measured.
 
 ## Considered options
 

@@ -1,0 +1,93 @@
+---
+title: Cut a wide photo into a carousel that swipes as one
+description: Turn a panorama into three 4:5 slides that line up edge to edge, so people swipe through one picture. No design program needed.
+topic: Social
+date: 2026-12-27
+cover: launch-wide
+coverAlt: The golden streak of a rocket launch at night over water, with rocks in front
+steps: files rotate crop split resize convert output
+---
+
+A panorama looks tiny in a feed. Cut into slides, it fills the screen three times, and people swipe to see the rest.
+
+This is a real launch photo from NASA, 8192 pixels wide, cut into three:
+
+<Shots>
+  <Shot name="carousel-1" alt="The left third of the photo: dark water and rocks">
+    Slide 1
+  </Shot>
+  <Shot name="carousel-2" alt="The middle third: the rocket's golden streak rising from the horizon">
+    Slide 2
+  </Shot>
+  <Shot name="carousel-3" alt="The right third: a large rock in front of distant lights">
+    Slide 3
+  </Shot>
+</Shots>
+
+The edges meet exactly. Where one slide ends, the next begins.
+
+## The sums, so you do not have to
+
+A portrait post is 4:5, which is 1080 by 1350 pixels. Three of those side by side make a picture of **12:5**. So the photo has to be cropped to 12:5 first, and only then cut in three.
+
+<Flow label="One photo becomes three slides.">
+  <FlowStep icon="images" tone="blue" title="Panorama">
+    8192 × 3296
+  </FlowStep>
+  <FlowStep icon="resize" tone="purple" title="Crop to 12:5">
+    Trims the sides a little
+  </FlowStep>
+  <FlowStep icon="images" tone="purple" title="Split in 3">
+    Three pictures, each 4:5
+  </FlowStep>
+  <FlowStep icon="output" tone="green" title="Resize">
+    1080 × 1350, as JPEG
+  </FlowStep>
+</Flow>
+
+## Make yours
+
+<Steps>
+<Step>
+
+### Open the template
+
+In the [Studio](/studio), press **Templates** and choose **Instagram carousel**. It is ready to run.
+
+</Step>
+<Step>
+
+### Add your photo
+
+Drop a wide photo on the canvas. Every node shows its result, so you see the three slides at once.
+
+</Step>
+<Step>
+
+### Move the cut
+
+Select **Crop** and change the position when something important sits on a seam. A face cut in two does not swipe well.
+
+</Step>
+<Step>
+
+### Run and post
+
+Press **Run** and download the ZIP. The files are numbered in order, so post `-1`, `-2` and `-3`.
+
+</Step>
+</Steps>
+
+## More slides, or fewer
+
+Change two nodes together. The shape is always the number of slides times 4, to 5:
+
+| Slides | Crop to | Split columns | Photo should be at least |
+| ------ | ------- | ------------- | ------------------------ |
+| 2      | 8:5     | 2             | 2160 × 1350              |
+| 3      | 12:5    | 3             | 3240 × 1350              |
+| 4      | 16:5    | 4             | 4320 × 1350              |
+
+A smaller photo works too. Hexlode does not enlarge it, so the slides come out smaller but still line up.
+
+<PipelineExample id="carousel" />

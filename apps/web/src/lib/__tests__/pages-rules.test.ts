@@ -5,6 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { createId } from "@hexlode/core/engine";
 import { BUILT_IN_TOOLS, RETIRED_TOOLS } from "#/features/built-in-tools/tools";
 import { DOC_PATHS } from "#/features/docs/paths";
+import { GUIDE_PATHS } from "#/features/guides/paths";
 import { parseHeaders, parseRedirects, rulePattern } from "#/lib/pages-rules";
 
 const read = (name: string) => readFileSync(join(import.meta.dirname, "../../../public", name), "utf8");
@@ -16,12 +17,14 @@ describe("public/_redirects", () => {
     expect(ruleFor(`/tools/${slug}`)).toMatchObject({ to: "/studio", status: 301 });
   });
 
-  it("sends every old guide to a page of the docs that exists", () => {
-    const moved = redirects.filter(({ from }) => from.startsWith("/guides"));
-    expect(moved).toHaveLength(7);
-    for (const { to, status } of moved) {
+  it("sends every guide that moved to a page that exists, and none that is still there", () => {
+    const pages = [...DOC_PATHS, ...GUIDE_PATHS];
+    const moved = redirects.filter(({ from }) => /^\/(docs\/)?guides\//.test(from));
+    expect(moved).toHaveLength(6);
+    for (const { from, to, status } of moved) {
       expect(status, to).toBe(301);
-      expect(DOC_PATHS).toContain(to);
+      expect(pages).toContain(to);
+      expect(pages).not.toContain(from);
     }
   });
 

@@ -169,7 +169,7 @@ drop.clear();
 drop.addEventListener("hexlode-drop:processing", (event) => event.detail.count);
 drop.addEventListener("hexlode-drop:processed", (event) => {
   event.detail.files; // File[]
-  event.detail.summary; // [{ name, type, size, width, height, source: { name, type, size } }]
+  event.detail.summary; // [{ name, type, size, width, height, source: { name, type, size, file } }]
 });
 drop.addEventListener("hexlode-drop:error", (event) => {
   event.detail.code; // such as "file_too_large", "file_type", "pipeline_invalid"
@@ -210,10 +210,14 @@ hexlode-drop {
 | `setting-input`    | A number, text or colour field        |
 | `setting-select`   | A list of choices                     |
 | `setting-checkbox` | A checkbox                            |
+| `progress`         | The bar while images are processed    |
 | `list`             | The processed files                   |
 | `file`             | One file                              |
+| `thumbnail`        | Its picture                           |
 | `file-name`        | Its name                              |
+| `file-detail`      | Its pixels, and the size it had       |
 | `file-size`        | Its size                              |
+| `file-saved`       | How much smaller it is                |
 | `status`           | Progress                              |
 | `error`            | Why a drop was refused                |
 | `input`            | The hidden file input                 |

@@ -1,0 +1,68 @@
+---
+title: How nodes work
+description: Every step a pipeline can take, how images travel from node to node, and why an image sometimes skips one.
+---
+
+A **node** does one thing to an image, such as making it smaller. Connect nodes and you have a **pipeline**. There are 33 of them, and every one runs in the browser, in the [SDK](/docs/sdk) and on the [command line](/docs/cli).
+
+<Flow label="An image enters at Files and leaves at Output. Everything between is up to you.">
+  <FlowStep icon="images" tone="blue" title="Files">
+    Your images enter
+  </FlowStep>
+  <FlowStep icon="resize" tone="purple" title="Resize">
+    One step
+  </FlowStep>
+  <FlowStep icon="convert" tone="green" title="Convert">
+    The next step
+  </FlowStep>
+  <FlowStep icon="output" tone="green" title="Output">
+    The results leave
+  </FlowStep>
+</Flow>
+
+<Cards>
+  <Card title="Input and routing" href="/docs/nodes/input">
+    Files, Filter, Inspect, Deduplicate
+  </Card>
+  <Card title="Size and shape" href="/docs/nodes/size">
+    Resize, Crop, Rotate, Auto-trim, Pad, Pixel-art upscale, Split
+  </Card>
+  <Card title="Colour" href="/docs/nodes/colour">
+    Adjust, Filters, Sharpen and Blur, Background
+  </Card>
+  <Card title="Overlays" href="/docs/nodes/overlays">
+    Text watermark, Image watermark, Border
+  </Card>
+  <Card title="Metadata" href="/docs/nodes/metadata">
+    Strip metadata, Set copyright
+  </Card>
+  <Card title="Output and encoding" href="/docs/nodes/output">
+    Convert, Compress to size, Best format, Rename, PDF and more
+  </Card>
+</Cards>
+
+## One image at a time, or all together
+
+Most nodes work on each image by itself. The first image can be finished before the last one has started, so results appear at once, and a batch of a thousand needs about as much memory as a batch of ten.
+
+Three nodes need to see **every** image first, and wait for them: **Deduplicate**, **Contact sheet** and **Images to PDF**.
+
+## Branches
+
+Connect a node to several others and each branch gets every image. The work before the split is done once.
+
+<PipelineExample id="web-photos" />
+
+Add a second **Convert** after **Strip metadata**, set it to AVIF, give it its own **Output**, and one run delivers two sets.
+
+## Skipped is not failed
+
+Some nodes take only some formats. **Optimize PNG** takes PNG and nothing else. When a JPEG reaches it, the JPEG skips that branch and the run goes on. The Studio counts skipped images apart from failed ones and says why.
+
+A connection that could never pass an image is refused as you draw it.
+
+## Reading the settings
+
+The tables on these pages use the names a [pipeline file](/docs/reference/pipeline-files) uses. The Studio shows the same settings in plain words.
+
+Unless a node says otherwise, it takes every image format and passes the format on.

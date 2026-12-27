@@ -4,6 +4,7 @@
  */
 import { BUILT_IN_TOOLS } from "#/features/built-in-tools/tools";
 import { DOC_PATHS } from "#/features/docs/paths";
+import { GUIDE_PATHS } from "#/features/guides/paths";
 import { APP_SHELL_PATH } from "#/features/offline/constants";
 import { QUICK_TOOL_DEFINITIONS } from "#/features/quick-tools/tools";
 
@@ -14,5 +15,7 @@ export const OFFLINE_PAGES = [
   "/studio",
   "/privacy",
   ...DOC_PATHS,
+  "/guides",
+  ...GUIDE_PATHS,
   APP_SHELL_PATH,
 ];

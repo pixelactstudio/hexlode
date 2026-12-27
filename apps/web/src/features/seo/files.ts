@@ -5,6 +5,7 @@
  */
 import { DOCS_SEARCH_PATH } from "#/features/docs/constants";
 import { DOC_PATHS } from "#/features/docs/paths";
+import { GUIDE_PATHS } from "#/features/guides/paths";
 import { APP_SHELL_PATH } from "#/features/offline/constants";
 import { ICON_SIZES, SEO_PAGES, SITE_NAME, SITE_URL, THEME_COLOUR } from "#/features/seo/constants";
 import { absoluteUrl } from "#/features/seo/head";
@@ -13,12 +14,13 @@ import { absoluteUrl } from "#/features/seo/head";
 const DOCS = DOC_PATHS.filter((path) => path !== SEO_PAGES.docs.path);
 
 /**
- * Every page the build writes as HTML: the listed ones, the docs, Autopilot and the pipeline link page, which
+ * Every page the build writes as HTML: the listed ones, the docs, the guides, Autopilot and the pipeline link page, which
  * no search engine lists, the app shell and 404. A page route missing here is a 404 on the host.
  */
 export const PRERENDERED_PATHS = [
   ...Object.values(SEO_PAGES).map(({ path }) => path),
   ...DOCS,
+  ...GUIDE_PATHS,
   DOCS_SEARCH_PATH,
   "/autopilot",
   "/tools/shared",
@@ -38,8 +40,8 @@ export function robotsTxt({ indexable }: { indexable: boolean }) {
 }
 
 export function sitemapXml() {
-  const docs = DOCS.map((path) => ({ path, changeFrequency: "monthly", priority: 0.6 }));
-  const urls = [...Object.values(SEO_PAGES), ...docs].map(
+  const articles = [...DOCS, ...GUIDE_PATHS].map((path) => ({ path, changeFrequency: "monthly", priority: 0.6 }));
+  const urls = [...Object.values(SEO_PAGES), ...articles].map(
     ({ path, changeFrequency, priority }) =>
       `  <url>\n    <loc>${absoluteUrl(path)}</loc>\n    <changefreq>${changeFrequency}</changefreq>\n    <priority>${priority.toFixed(1)}</priority>\n  </url>`,
   );

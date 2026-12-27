@@ -33,8 +33,8 @@ Hexlode has two things: the tools and the Studio. The home page shows both: a he
 Hexlode is (image tools that run in the browser), then every tool sits in one of three short groups,
 Convert, Size and shape, and Mark and clean. Each tool is a card with its icon, its name and a line
 of a few words, and the whole card opens it. A last row leads to the Studio, for jobs that need more
-than one step. The page is plain and centred and fits one laptop screen without scrolling; on a
-narrower screen the groups stack. The footer is below that first screen.
+than one step. The page is plain and centred and fills one laptop screen together with the
+footer, without scrolling; on a narrower screen the groups stack.
 
 Images follow the user while the tab is open: from one tool to the next and into the Studio, until
 they are removed. Nothing is stored; a reload starts empty.
@@ -50,11 +50,11 @@ marketing sections.
 
 Every page shares one frame that stays mounted while pages change. The top bar holds the name,
 which links to the home page, a Tools menu with every tool in the home page's groups, the Studio, the
-docs, the SDK, a GitHub link and the colour mode. On a phone the links are in a drawer. It is opaque,
-lines up with the page under it, and spans the window on the Studio. The footer says what Hexlode is
-and who makes it, Damn Labs, a Pixelact Studio product, as the other Damn Labs products do. Its
-columns lead to the tools, the ways to build with Hexlode, the open-source project with Report a
-problem and the privacy page, and the other Damn Labs products. The Studio has no footer.
+docs, the SDK, the guides, a GitHub link and the colour mode. On a phone the links are in a drawer. It is opaque,
+lines up with the page under it, and spans the window on the Studio. The footer's columns
+lead to the tools in the home page's groups, the ways to build with Hexlode, the docs, guides and
+open-source project, and the other Damn Labs products. Under them it says who makes Hexlode, Damn
+Labs, a Pixelact Studio product, with the privacy page and the licences. The Studio has no footer.
 
 The colour mode is dark, light or the system's. Dark is the default and is pitch dark. The choice
 is kept in browser storage and applied before the page paints, so a light page never flashes dark.
@@ -189,8 +189,9 @@ quick tools.
 - A new Studio opens on a canvas with Files connected to Output. Templates in the header, or New
   pipeline in the menu, opens the template picker: Web-ready photos, Photos for email, Remove
   location, Square thumbnails, WebP and AVIF, Responsive image set, Watermark and compress,
-  Instagram carousel, and Blank (Files and Output). The picker also imports a `.hexlode` file and
-  opens saved pipelines.
+  Instagram carousel, and Blank (Files and Output). Each template is a card with a drawing of its
+  nodes on a piece of canvas. Above them the picker starts a blank canvas, imports a `.hexlode` file
+  and opens saved pipelines.
 - Each tab keeps its open pipeline as a draft, so a reload does not lose it, while a new tab or
   visit to `/studio` starts fresh. A new pipeline nobody has changed is not kept. A saved pipeline
   opens at `/studio?pipeline=<id>`. For a day, a new Studio opens the picker to offer the last
@@ -410,12 +411,18 @@ so. The Studio's pipeline menu opens it.
 ## Docs
 
 The docs are at `/docs`, with a sidebar, a search that runs in the browser, and a list of the page's
-headings. They cover the website, guides that each do one real job, the SDK, the command line with
-its MCP server and GitHub Action, and a reference: every node with its settings, the formats, the
-pipeline file, the limits and self-hosting. They show rather than tell: pipelines are drawn as their
-nodes and open in the Studio with one click, and the SDK pages run the real drop zone. The text is
-plain, with no marketing. Node settings come from the node catalogue, and tests check commands,
-options, error codes, action inputs, pipeline files and links against the code.
+headings. They cover how Hexlode works, the website, every node with its settings and a picture of
+what it does, the SDK, the command line with its MCP server and GitHub Action, and a reference: the
+formats, the pipeline file, the limits and self-hosting. They show rather than tell: diagrams explain
+what happens where, pipelines are drawn as their nodes and open in the Studio with one click, and the
+SDK pages run the real drop zone and show the photo before and after.
+
+The guides are at `/guides`, apart from the docs and written like a blog. Each one solves one real
+job, such as removing the location from photos, on real photos and with measured results.
+
+Both say proudly what Hexlode does well, and every claim is true: figures are measured, node settings
+come from the node catalogue, and tests check commands, options, error codes, action inputs, pipeline
+files, settings, pictures and links against the code.
 
 ## Analytics
 

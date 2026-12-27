@@ -1,0 +1,97 @@
+---
+title: How Hexlode works
+description: What happens to an image between dropping it and downloading it, why nothing needs an upload, and how one pipeline runs in four places.
+---
+
+Most image websites send your files to their computers, work on them there and send them back. Hexlode turns that around. It sends **the program** to your browser, and your images stay where they are.
+
+<Flow label="The program travels. Your images do not have to.">
+  <FlowStep icon="server" tone="gray" title="Our server">
+    Sends the page and the image codecs
+  </FlowStep>
+  <FlowGroup title="On your device" span={3}>
+    <FlowStep icon="images" tone="blue" title="Your images">
+      Read from your disk
+    </FlowStep>
+    <FlowStep icon="engine" tone="purple" title="The engine">
+      Runs your pipeline
+    </FlowStep>
+    <FlowStep icon="folder" tone="green" title="Your results">
+      Saved to your disk
+    </FlowStep>
+  </FlowGroup>
+</Flow>
+
+## Real codecs, not the browser's
+
+A browser can save an image by itself, but it gives you one quality number, and each browser writes something different. Hexlode brings the programs professionals use, compiled to **WebAssembly** so they run inside the page:
+
+| Format   | Codec                                     |
+| -------- | ----------------------------------------- |
+| JPEG     | MozJPEG                                   |
+| WebP     | libwebp                                   |
+| AVIF     | libavif                                   |
+| JPEG XL  | libjxl                                    |
+| PNG      | OxiPNG, which shrinks it without any loss |
+| HEIC     | libheif, for reading                      |
+
+Each one downloads the first time you need it. After your first visit the browser keeps a copy of the whole site, which is why it [works without a connection](/docs/website/tools#good-to-know).
+
+## It uses the whole computer
+
+An image travels through your pipeline inside a **worker**, a part of the browser that runs beside the page. Hexlode starts one for every processor core but one, so eight cores work on seven images at once and the page stays smooth.
+
+<Flow label="Each worker takes the next image as soon as it is free.">
+  <FlowStep icon="images" tone="blue" title="Your batch">
+    100 photos
+  </FlowStep>
+  <FlowGroup title="At the same time" span={3} isParallel>
+    <FlowStep icon="engine" tone="purple" title="Worker 1">
+      Photo 1, then 4
+    </FlowStep>
+    <FlowStep icon="engine" tone="purple" title="Worker 2">
+      Photo 2, then 5
+    </FlowStep>
+    <FlowStep icon="engine" tone="purple" title="Worker 3">
+      Photo 3, then 6
+    </FlowStep>
+  </FlowGroup>
+  <FlowStep icon="output" tone="green" title="ZIP">
+    100 results
+  </FlowStep>
+</Flow>
+
+With very large images it starts fewer workers, so they fit in half of the computer's memory. Memory depends on how many images are worked on **at once**, not on how many you drop. That is why a thousand photos are no problem.
+
+## It never does the same work twice
+
+The Studio keeps what each node made in the browser's private storage. Change the quality in **Convert** and run again: the photos are not read, cropped and resized a second time. Only **Convert** and what follows it runs.
+
+That storage is limited to 5 GB, and you can change the limit in the Studio's settings. When it is full, the oldest results go first.
+
+## One pipeline, four places
+
+<Flow label="Design it once by eye. Run it wherever the images are.">
+  <FlowStep icon="studio" tone="blue" title="Studio">
+    Build it and watch every step
+  </FlowStep>
+  <FlowStep icon="file" tone="purple" title="web.hexlode">
+    A small text file, or a link
+  </FlowStep>
+  <FlowGroup title="Run it" span={4} isParallel>
+    <FlowStep icon="browser" tone="green" title="Website" />
+    <FlowStep icon="code" tone="green" title="Your site" />
+    <FlowStep icon="terminal" tone="green" title="Terminal" />
+    <FlowStep icon="github" tone="green" title="GitHub" />
+  </FlowGroup>
+</Flow>
+
+There are two engines: one in the browser, and one written in Rust for the [command line](/docs/cli), which is a single program with nothing to install beside it. The same pipelines run through both engines on every change we make, and the results must agree in format, size, pixels and metadata. If they stop agreeing, the change is not released.
+
+The native engine is quick. On a six-core desktop computer, `hexlode` took seven photos of 28.6 MB, resized them to 1600 pixels, removed their metadata and saved them as WebP in **0.7 seconds**.
+
+## What the site knows about you
+
+It counts things such as pages opened, images processed and errors, without cookies. It never sends your images, their names or their metadata. The [privacy page](/privacy) lists every event, and the [source code](https://github.com/pixelactstudio/hexlode) shows that the list is complete.
+
+Prefer not to depend on us at all? [Run the whole website yourself](/docs/self-hosting).

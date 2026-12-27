@@ -80,10 +80,14 @@ describe("parts", () => {
       "setting-input",
       "setting-select",
       "setting-checkbox",
+      "progress",
       "list",
       "file",
+      "thumbnail",
       "file-name",
+      "file-detail",
       "file-size",
+      "file-saved",
       "status",
     ];
     // An outline is not inherited, so each part has to be reached itself.

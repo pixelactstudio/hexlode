@@ -24,6 +24,8 @@ import { Route as RotateRouteImport } from './routes/rotate'
 import { Route as StripMetadataRouteImport } from './routes/strip-metadata'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as DocsSplatRouteImport } from './routes/docs.$'
+import { Route as GuidesIndexRouteImport } from './routes/guides.index'
+import { Route as GuidesSlugRouteImport } from './routes/guides.$slug'
 import { Route as ToolsPipelineIdRouteImport } from './routes/tools.$pipelineId'
 import { Route as ToolsSharedRouteImport } from './routes/tools.shared'
 
@@ -102,6 +104,16 @@ const DocsSplatRoute = DocsSplatRouteImport.update({
   path: '/$',
   getParentRoute: () => DocsRoute,
 } as any)
+const GuidesIndexRoute = GuidesIndexRouteImport.update({
+  id: '/guides/',
+  path: '/guides/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidesSlugRoute = GuidesSlugRouteImport.update({
+  id: '/guides/$slug',
+  path: '/guides/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsPipelineIdRoute = ToolsPipelineIdRouteImport.update({
   id: '/tools/$pipelineId',
   path: '/tools/$pipelineId',
@@ -129,8 +141,10 @@ export interface FileRoutesByFullPath {
   '/strip-metadata': typeof StripMetadataRoute
   '/studio': typeof StudioRoute
   '/docs/$': typeof DocsSplatRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/tools/$pipelineId': typeof ToolsPipelineIdRoute
   '/tools/shared': typeof ToolsSharedRoute
+  '/guides/': typeof GuidesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -148,8 +162,10 @@ export interface FileRoutesByTo {
   '/strip-metadata': typeof StripMetadataRoute
   '/studio': typeof StudioRoute
   '/docs/$': typeof DocsSplatRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/tools/$pipelineId': typeof ToolsPipelineIdRoute
   '/tools/shared': typeof ToolsSharedRoute
+  '/guides': typeof GuidesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -168,8 +184,10 @@ export interface FileRoutesById {
   '/strip-metadata': typeof StripMetadataRoute
   '/studio': typeof StudioRoute
   '/docs/$': typeof DocsSplatRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/tools/$pipelineId': typeof ToolsPipelineIdRoute
   '/tools/shared': typeof ToolsSharedRoute
+  '/guides/': typeof GuidesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -189,8 +207,10 @@ export interface FileRouteTypes {
     | '/strip-metadata'
     | '/studio'
     | '/docs/$'
+    | '/guides/$slug'
     | '/tools/$pipelineId'
     | '/tools/shared'
+    | '/guides/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -208,8 +228,10 @@ export interface FileRouteTypes {
     | '/strip-metadata'
     | '/studio'
     | '/docs/$'
+    | '/guides/$slug'
     | '/tools/$pipelineId'
     | '/tools/shared'
+    | '/guides'
   id:
     | '__root__'
     | '/'
@@ -227,8 +249,10 @@ export interface FileRouteTypes {
     | '/strip-metadata'
     | '/studio'
     | '/docs/$'
+    | '/guides/$slug'
     | '/tools/$pipelineId'
     | '/tools/shared'
+    | '/guides/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -246,8 +270,10 @@ export interface RootRouteChildren {
   RotateRoute: typeof RotateRoute
   StripMetadataRoute: typeof StripMetadataRoute
   StudioRoute: typeof StudioRoute
+  GuidesSlugRoute: typeof GuidesSlugRoute
   ToolsPipelineIdRoute: typeof ToolsPipelineIdRoute
   ToolsSharedRoute: typeof ToolsSharedRoute
+  GuidesIndexRoute: typeof GuidesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -357,6 +383,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsSplatRouteImport
       parentRoute: typeof DocsRoute
     }
+    '/guides/': {
+      id: '/guides/'
+      path: '/guides'
+      fullPath: '/guides/'
+      preLoaderRoute: typeof GuidesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides/$slug': {
+      id: '/guides/$slug'
+      path: '/guides/$slug'
+      fullPath: '/guides/$slug'
+      preLoaderRoute: typeof GuidesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools/$pipelineId': {
       id: '/tools/$pipelineId'
       path: '/tools/$pipelineId'
@@ -399,9 +439,20 @@ const rootRouteChildren: RootRouteChildren = {
   RotateRoute: RotateRoute,
   StripMetadataRoute: StripMetadataRoute,
   StudioRoute: StudioRoute,
+  GuidesSlugRoute: GuidesSlugRoute,
   ToolsPipelineIdRoute: ToolsPipelineIdRoute,
   ToolsSharedRoute: ToolsSharedRoute,
+  GuidesIndexRoute: GuidesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}

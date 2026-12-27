@@ -19,6 +19,8 @@ description: Every attribute, property and event of the hexlode-drop form field.
 </form>
 ```
 
+<DropDemo />
+
 The form submits the processed files under `photos`. While images are still processing the field is invalid, so the form waits.
 
 ## Attributes
@@ -76,7 +78,7 @@ drop.addEventListener("hexlode-drop:error", (event) => {
 });
 ```
 
-`source` is missing for a file made from several images, such as a PDF. When files are refused, the field keeps the value it had. The codes are the same as [`runPipeline`'s](/docs/sdk/run-pipeline#errors).
+`source` is what the visitor chose: its `name`, `type`, `size` and the `file` itself, for a [picture before and after](/docs/sdk/recipes#show-the-photo-before-and-after). It is missing for a file made from several images, such as a PDF. When files are refused, the field keeps the value it had. The codes are the same as [`runPipeline`'s](/docs/sdk/run-pipeline#errors).
 
 ## Write the pipeline in the page
 

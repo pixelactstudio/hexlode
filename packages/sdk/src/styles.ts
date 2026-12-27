@@ -10,7 +10,9 @@ const FUNCTIONAL = `
 }
 
 :host([hidden]),
-.settings[hidden] {
+.settings[hidden],
+.progress[hidden],
+.thumbnail[hidden] {
   display: none;
 }
 
@@ -20,7 +22,9 @@ const FUNCTIONAL = `
 
 .error:empty,
 .status:empty,
-.list:empty {
+.list:empty,
+.file-detail:empty,
+.file-saved:empty {
   display: none;
 }
 
@@ -176,24 +180,64 @@ const LOOK = `
   outline-offset: 2px;
 }
 
+:host(:not([unstyled])) .progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--hexlode-drop-accent);
+}
+
 :host(:not([unstyled])) .list {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
   width: 100%;
   font-size: 0.875em;
+  text-align: start;
 }
 
 :host(:not([unstyled])) .file {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--hexlode-drop-gap);
-  padding: 4px 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "thumbnail name size" "thumbnail detail saved";
+  column-gap: var(--hexlode-drop-gap);
+  align-items: center;
+  padding: 8px 0;
   overflow-wrap: anywhere;
 }
 
+:host(:not([unstyled])) .file + .file {
+  border-top: 1px solid color-mix(in srgb, var(--hexlode-drop-border) 40%, transparent);
+}
+
+:host(:not([unstyled])) .thumbnail {
+  grid-area: thumbnail;
+  width: 44px;
+  height: 44px;
+  border-radius: calc(var(--hexlode-drop-radius) / 2);
+}
+
+:host(:not([unstyled])) .file-name {
+  grid-area: name;
+  font-weight: 600;
+}
+
 :host(:not([unstyled])) .file-size {
+  grid-area: size;
+  text-align: end;
+  white-space: nowrap;
+}
+
+:host(:not([unstyled])) .file-detail {
+  grid-area: detail;
   color: var(--hexlode-drop-muted);
+}
+
+:host(:not([unstyled])) .file-saved {
+  grid-area: saved;
+  color: var(--hexlode-drop-muted);
+  text-align: end;
   white-space: nowrap;
 }
 

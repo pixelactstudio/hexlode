@@ -1,0 +1,132 @@
+---
+title: Output and encoding nodes
+description: Convert, compress and name files, and make responsive sets, icons, palettes, contact sheets and PDFs.
+---
+
+These nodes decide what comes out: the format, the size of the file, its name, or something new made from your images.
+
+## Convert
+
+Saves in another format. Only the settings of the chosen `format` count. `original` keeps each image's format, and with `keepSmaller` an image that would not get smaller keeps its bytes. JPEG has no transparency, so transparent areas turn white.
+
+```json title="convert"
+{"format": "avif", "avif": {"quality": 70}}
+```
+
+Not sure which format? [We measured them](/guides/jpeg-webp-or-avif).
+
+<NodeSettings type="convert" />
+
+## Compress to size
+
+Finds the highest quality that fits. With `original`, it takes JPEG, WebP, AVIF, JPEG XL and HEIC, and other images skip it. HEIC becomes JPEG.
+
+```json title="compress-to-size"
+{"targetKilobytes": 300, "format": "jpeg"}
+```
+
+An image that cannot fit is saved as small as it can be, with a warning. [Put Resize before it](/guides/compress-a-folder#when-200-kb-is-not-enough).
+
+<NodeSettings type="compress-to-size" />
+
+## Best format
+
+Saves each image in every format in the list and keeps the smallest.
+
+<NodeSettings type="best-format" />
+
+## Optimize PNG
+
+Makes PNG files smaller without changing a pixel. It takes only PNG. A higher `level` takes longer.
+
+<NodeSettings type="optimize-png" />
+
+## Rename
+
+Builds each name from a template. `{name}`, `{width}`, `{height}` and `{format}` are filled in for each image, so `{name}-{width}w` gives `beach-1600w.webp`. The extension is added for you.
+
+```json title="rename"
+{"template": "{name}-{width}w", "lowercase": true, "replaceSpaces": true}
+```
+
+That turns `My Photo.webp` into `my-photo-1600w.webp`.
+
+<NodeSettings type="rename" />
+
+## Responsive set
+
+Makes one image in several widths, and an HTML snippet with a ready `srcset`. A width larger than the image becomes the image's own width.
+
+[Stop sending desktop photos to phones](/guides/responsive-images) shows what it writes.
+
+<NodeSettings type="responsive-set" />
+
+## Favicon / App icons
+
+Makes every icon a website needs from one image, with an ICO file, a web app manifest and the HTML tags.
+
+<NodeSettings type="favicon" />
+
+## Placeholder
+
+Makes a tiny blurred preview to show while an image loads, as JSON. `data-uri` works in plain HTML. `blurhash` is shorter and needs a small library to show it.
+
+This is what it wrote for the osprey, with `method` set to `blurhash`:
+
+```json
+{
+  "image": "osprey.png",
+  "width": 720,
+  "height": 480,
+  "colour": "#56758e",
+  "blurhash": "LEALFit8XAtmu6R*WAe-Mvj]R4aK"
+}
+```
+
+<NodeSettings type="placeholder" />
+
+## Palette
+
+Finds an image's main colours, as JSON or as CSS variables.
+
+These are the first colours it found in the osprey photo, with the share of the picture each one covers:
+
+```json
+{
+  "image": "osprey.png",
+  "colours": [
+    { "hex": "#35485b", "share": 0.2527 },
+    { "hex": "#50789a", "share": 0.2518 }
+  ]
+}
+```
+
+<NodeSettings type="palette" />
+
+## Contact sheet
+
+Puts many images into one grid. It starts a new sheet when one is full.
+
+<Shots>
+  <Shot name="contact-sheet" alt="Six photos in a grid of three columns">
+    `columns` 3, `fit` set to `cover`
+  </Shot>
+</Shots>
+
+<NodeSettings type="contact-sheet" />
+
+## Images to PDF
+
+Puts each image on its own page of one PDF. JPEG files go in as they are. `margin` is in millimetres.
+
+<NodeSettings type="images-to-pdf" />
+
+## Compare
+
+Shows a slider between before and after in the Studio, and passes images on unchanged.
+
+## Output
+
+Where results leave. A pipeline can have several. It also passes images on, so you can save a result and keep working on it. The settings are for the website. The command line always writes to its output folder.
+
+<NodeSettings type="output" />

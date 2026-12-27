@@ -3,7 +3,35 @@ title: AI agents with MCP
 description: Let an AI agent build and run image pipelines on your computer, only in the folders you allow.
 ---
 
-`hexlode mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server. An agent that supports MCP can use it to process images on your computer.
+The [Model Context Protocol](https://modelcontextprotocol.io), MCP, is a common plug between AI apps and programs. `hexlode mcp` is Hexlode's side of it: an app that supports MCP can process images on your computer when you ask it to.
+
+<Flow label="You ask in words. The images never leave your computer.">
+  <FlowStep icon="chat" tone="blue" title="You">
+    "Make these photos smaller"
+  </FlowStep>
+  <FlowGroup title="On your computer" span={3}>
+    <FlowStep icon="agent" tone="purple" title="AI app">
+      Works out the steps
+    </FlowStep>
+    <FlowStep icon="terminal" tone="teal" title="hexlode mcp">
+      Checks and runs them
+    </FlowStep>
+    <FlowStep icon="folder" tone="green" title="Your folder">
+      The only one it may use
+    </FlowStep>
+  </FlowGroup>
+</Flow>
+
+## Do you need it?
+
+**Not if your agent has a terminal.** A coding agent that runs commands can use `hexlode run` like you do. Tell it to read `hexlode --help` and it will find its way.
+
+**Yes, in two cases:**
+
+- **Your app has no terminal.** Desktop chat apps cannot run commands. They can only use the tools you connect, and this is one.
+- **You want a fence.** With MCP, Hexlode refuses every path outside the folders you name. An agent with a terminal can usually reach much more.
+
+## Set it up
 
 <Steps>
 <Step>
@@ -40,6 +68,15 @@ Restart the agent and try:
 
 </Step>
 </Steps>
+
+## What happens when you ask
+
+The app starts `hexlode mcp` itself and talks to it through its input and output. There is no port, no account and no key. For the request above, it goes like this:
+
+1. The app calls `list_nodes` and learns which steps exist and what each setting means.
+2. It writes a pipeline: Files, Resize, Convert, Output.
+3. It calls `validate_pipeline`. A mistake comes back with a reason, so it can fix it.
+4. It calls `run_pipeline` with your two folders, and tells you what was written.
 
 ## What the agent can do
 

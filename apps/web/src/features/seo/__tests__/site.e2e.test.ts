@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { DOC_PATHS } from "#/features/docs/paths";
+import { GUIDE_PATHS } from "#/features/guides/paths";
 import { SEO_PAGES } from "#/features/seo/constants";
 import { absoluteUrl, pageTitle } from "#/features/seo/head";
 import type { SeoPage } from "#/features/seo/types";
@@ -77,7 +78,7 @@ describe("the built site", () => {
   });
 
   it("serves every page of the docs with its text, and hydrates it without an error", async () => {
-    for (const path of DOC_PATHS) {
+    for (const path of [...DOC_PATHS, ...GUIDE_PATHS]) {
       const served = await fetch(`${app.base}${path}`, { redirect: "manual" });
       expect(served.status, path).toBe(200);
       const html = await served.text();
@@ -96,12 +97,12 @@ describe("the built site", () => {
       .first()
       .click();
     await page.getByRole("dialog").getByRole("combobox").fill("blurhash");
-    await page.getByRole("dialog").getByRole("option", { name: "Nodes" }).first().click();
-    await page.waitForURL(/\/docs\/reference\/nodes/);
+    await page.getByRole("dialog").getByRole("option", { name: "Output and encoding nodes" }).first().click();
+    await page.waitForURL(/\/docs\/nodes\/output/);
     await page.close();
   });
 
-  it("sends the old guides into the docs for good", async () => {
+  it("sends the guides that became docs there for good", async () => {
     const answer = await fetch(`${app.base}/guides/ai-agent`, { redirect: "manual" });
     expect(answer.status).toBe(301);
     expect(answer.headers.get("location")).toBe("/docs/cli/mcp");

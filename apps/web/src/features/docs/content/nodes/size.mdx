@@ -1,0 +1,113 @@
+---
+title: Size and shape nodes
+description: Resize, crop, rotate, trim, pad, split and enlarge images, with a picture of what each node does.
+---
+
+These nodes change how many pixels an image has, and which ones.
+
+## Resize
+
+`mode` decides which of the size settings counts. `box` uses `width` and `height`, and `fit` then says how: `fit` stays inside the box, `fill` covers it and cuts the rest, and `exact` stretches. Images are not enlarged unless `allowUpscale` is on.
+
+```json title="resize"
+{"mode": "box", "width": 800, "height": 800, "fit": "fill"}
+```
+
+That covers a square of 800 pixels and cuts off what hangs over.
+
+<NodeSettings type="resize" />
+
+## Crop
+
+Cuts to a shape and keeps the part at `position`. For another shape, set `aspect` to `custom` and give `customWidth` and `customHeight` as a ratio. Photos are turned upright first.
+
+<Shots>
+  <Shot name="osprey" alt="An osprey on a branch">
+    The photo
+  </Shot>
+  <Shot name="crop" alt="The same photo cut to a square">
+    `1:1` from the centre
+  </Shot>
+</Shots>
+
+<NodeSettings type="crop" />
+
+## Rotate / Flip
+
+`auto` turns a photo upright from the orientation its camera saved. `rotate` then turns it clockwise.
+
+<Shots>
+  <Shot name="osprey" alt="An osprey on a branch">
+    The photo
+  </Shot>
+  <Shot name="rotate" alt="The photo turned a quarter to the right">
+    `rotate` 90
+  </Shot>
+  <Shot name="flip" alt="The photo mirrored">
+    `flipHorizontal`
+  </Shot>
+</Shots>
+
+<NodeSettings type="rotate" />
+
+## Auto-trim
+
+Removes plain or transparent borders. A higher `tolerance` also removes borders that are not quite one colour. `padding` keeps that many pixels of border.
+
+<Shots>
+  <Shot name="teapot" alt="A small teapot in a large grey frame">
+    The photo
+  </Shot>
+  <Shot name="trim" alt="The teapot filling the picture">
+    `tolerance` 35
+  </Shot>
+</Shots>
+
+<NodeSettings type="auto-trim" />
+
+## Pad / Extend
+
+Adds space around an image until it has a shape, without cutting anything. `fill` is a colour or a blurred copy of the image. `margin` is in percent of the longer edge.
+
+<Shots>
+  <Shot name="osprey" alt="An osprey on a branch">
+    The photo
+  </Shot>
+  <Shot name="pad" alt="The whole photo in a square, with a blurred copy above and below">
+    `fill` set to `blur`
+  </Shot>
+</Shots>
+
+<NodeSettings type="pad" />
+
+## Pixel-art upscale
+
+Enlarges pixel art and keeps its edges sharp. `smooth` also rounds diagonal steps.
+
+<Shots>
+  <Shot name="pixel-art" alt="A round red face made of large square pixels">
+    16 pixels wide, enlarged 4 times, twice
+  </Shot>
+</Shots>
+
+<NodeSettings type="pixel-art" />
+
+## Split / Tile
+
+Cuts one image into a grid of images, for a carousel for example, from left to right and top to bottom.
+
+<Shots>
+  <Shot name="carousel-1" alt="The left third of a night photo">
+    1
+  </Shot>
+  <Shot name="carousel-2" alt="The middle third, with a rocket launch">
+    2
+  </Shot>
+  <Shot name="carousel-3" alt="The right third">
+    3
+  </Shot>
+</Shots>
+
+See it used in [Cut a wide photo into a carousel](/guides/instagram-carousel).
+
+<NodeSettings type="split" />

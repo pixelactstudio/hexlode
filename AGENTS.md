@@ -79,15 +79,18 @@ CI.
   `apps/web/src/features/theme/`) are generated too. Edit `hexlode-theme.ts`; the web app's
   `theme:build` script writes the rest.
 - The docs are MDX in `apps/web/src/features/docs/content/`, built with Fumadocs (ADR 0033). A page's
-  file is its address, and its folder's `meta.json` puts it in the sidebar. The components a page may
-  use are in `mdx-components.ts`. A new node, option, error code or action input needs its line in the
-  docs: that feature's tests check them, the samples and the links.
+  file is its address, and its folder's `meta.json` puts it in the sidebar. The guides are MDX in
+  `apps/web/src/features/guides/content/`, and `paths.ts` there sets their order. The components
+  both may use are in `mdx-components.ts`. A new node, option, error code or action input needs its
+  line in the docs: that feature's tests check them, the samples, the pictures and the links.
+- Figures and pictures in the docs and guides come from real runs. Measure again before changing one.
+  The pictures are in `apps/web/public/examples/`; `docs/example-pictures.md` says how to make them.
 - The share cards, app icons and favicon (`apps/web/public/og/`, `apps/web/public/icons/`,
   `apps/web/public/favicon.ico`) are generated too. Edit a page's entry in
   `apps/web/src/features/seo/constants.ts` or the template in
   `apps/web/src/features/seo/share-card.tsx`; the web app's `seo:build` script renders them
   (ADR 0010), and CI renders a card that is missing, through `generate`. A new indexable page gets an
-  entry in `SEO_PAGES` and uses `pageHead` in its route. A page of the docs needs neither.
+  entry in `SEO_PAGES` and uses `pageHead` in its route. A page of the docs or a guide needs neither.
 - Keep secrets in `apps/web/.env.local` or the root `.env` for `compose.yaml`.
   Every `.env.example` holds placeholders only.
 

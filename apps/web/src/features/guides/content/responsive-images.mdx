@@ -1,0 +1,98 @@
+---
+title: Stop sending desktop photos to phones
+description: Make every photo in four widths with the HTML already written, and avoid the hidden data that can triple the smallest file.
+topic: Websites
+date: 2026-12-27
+cover: peaks-wide
+coverAlt: Dark rocky peaks rising out of cloud above a snowy valley
+steps: files strip-metadata responsive-set output
+---
+
+A page has one photo for everyone: 1920 pixels wide, because it must look good on a desktop. A phone downloads all of it and shows a smaller one. So does the list of articles that shows it as a thumbnail.
+
+Browsers solved this years ago. You offer the same photo in several widths, and the browser takes the smallest that still looks sharp in that place on that screen. The boring part is making the files and writing the HTML. So let something else do it.
+
+## What it saves
+
+This is one photo in four widths, as WebP at quality 80:
+
+<SizeBars
+  label="The same photo at four widths, as WebP."
+  rows={[
+    ["1920 px", 116],
+    ["1440 px", 79],
+    ["960 px", 45],
+    ["480 px", 18],
+  ]}
+  highlight="480 px"
+/>
+
+A sharp phone screen is about 1,200 pixels wide, so for a photo across the whole screen it takes the 1440 file and saves **32%**. For a small thumbnail it takes the 480 file and saves **84%**.
+
+## The data that triples your smallest file
+
+We ran the same photo twice, and only once removed the metadata first:
+
+| Width | With metadata | Without |
+| ----- | ------------- | ------- |
+| 1920  | 153 KB        | 116 KB  |
+| 960   | 81 KB         | 45 KB   |
+| 480   | 55 KB         | 18 KB   |
+
+This photo carried 36 KB of camera settings and editing history, and **every copy got all of it**. On the smallest file that is two thirds of the download, for something nobody sees. Put **Strip metadata** first.
+
+## Make a set
+
+<Steps>
+<Step>
+
+### Open the pipeline
+
+<PipelineExample id="responsive" />
+
+</Step>
+<Step>
+
+### Set your widths
+
+Select **Responsive set** and list the widths your design needs. If a photo fills half of the page on a desktop, set `sizes` to say so, such as `(min-width: 800px) 50vw, 100vw`. Set the path to where the files will live on your site.
+
+</Step>
+<Step>
+
+### Run it
+
+The ZIP holds the four files and a small HTML file for each photo.
+
+</Step>
+</Steps>
+
+## Paste the HTML
+
+This is what it wrote for the photo above:
+
+```html
+<img
+  src="osprey-1920w.webp"
+  srcset="osprey-480w.webp 480w, osprey-960w.webp 960w, osprey-1440w.webp 1440w, osprey-1920w.webp 1920w"
+  sizes="100vw"
+  width="1920"
+  height="1260"
+  alt=""
+  loading="lazy"
+  decoding="async"
+/>
+```
+
+Before you publish, do two things:
+
+- **Write the `alt` text.** Say what is in the picture, for people who cannot see it.
+- **Remove `loading="lazy"` from the first big picture on the page.** It should load at once, not wait.
+
+`width` and `height` are there so the page does not jump while the photo loads.
+
+## Show something while it loads
+
+The [Placeholder](/docs/nodes/output#placeholder) node makes a blurred preview of about 130 bytes, small enough to write into the page. Add it as a second branch and it runs in the same go.
+
+Do you add photos to a site often? [Let GitHub do this on every push](/guides/images-in-ci).

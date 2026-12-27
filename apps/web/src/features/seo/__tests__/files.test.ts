@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 
 import { DOC_PATHS } from "#/features/docs/paths";
+import { GUIDE_PATHS } from "#/features/guides/paths";
 import { SEO_PAGES, SITE_URL } from "#/features/seo/constants";
 import { PRERENDERED_PATHS, robotsTxt, sitemapXml, webManifest } from "#/features/seo/files";
 
@@ -59,7 +60,7 @@ describe("sitemapXml", () => {
   it("lists every page at its production address", () => {
     const locations = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
     const pages = Object.values(SEO_PAGES).map((page) => (page.path === "/" ? SITE_URL : SITE_URL + page.path));
-    expect(locations).toEqual(expect.arrayContaining([...pages, ...DOC_PATHS.map((path) => SITE_URL + path)]));
+    expect(locations).toEqual(expect.arrayContaining([...pages, ...[...DOC_PATHS, ...GUIDE_PATHS].map((path) => SITE_URL + path)]));
     expect(new Set(locations).size).toBe(locations.length);
   });
 

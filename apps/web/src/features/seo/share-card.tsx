@@ -6,7 +6,7 @@
  *
  * Inline styles only: the screenshot is taken from a bare HTML page without the app's CSS.
  */
-import { BookOpen, ShieldCheck, Workflow } from "lucide-react";
+import { BookOpen, Newspaper, ShieldCheck, Workflow } from "lucide-react";
 import type { ComponentType, CSSProperties, SVGProps } from "react";
 
 import { BUILT_IN_TOOL_ICONS } from "#/features/built-in-tools/tool-ui";
@@ -36,6 +36,7 @@ const PAGE_ICONS: Record<SeoPage, ComponentType<SVGProps<SVGSVGElement>>> = {
   studio: Workflow,
   privacy: ShieldCheck,
   docs: BookOpen,
+  guides: Newspaper,
 };
 
 export interface ShareCardAssets {

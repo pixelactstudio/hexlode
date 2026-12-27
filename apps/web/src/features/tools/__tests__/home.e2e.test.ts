@@ -1,6 +1,6 @@
 /**
- * Exit gate for version 4: the home page fits a 1440 × 900 laptop screen, so every tool is found
- * without scrolling. Only the footer is below. Run `pnpm build` first.
+ * Exit gate for version 4: the home page fits a 1440 × 900 laptop screen with its footer, so every
+ * tool is found without scrolling. Run `pnpm build` first.
  */
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
@@ -24,25 +24,27 @@ beforeAll(async () => {
 afterAll(() => app?.close());
 
 describe("the home page", () => {
-  it("fits 1440 × 900 without scrolling, with only the footer below", async () => {
+  it.each([
+    [1440, 900],
+    // The same laptop, less the browser's own bars.
+    [1440, 790],
+    [2560, 1300],
+  ])("fits %i × %i with its footer, without scrolling", async (width, height) => {
     const page = await app.open("/");
-    expect(page.viewportSize()).toEqual({ width: 1440, height: 900 });
+    await page.setViewportSize({ width, height });
     await waitForHeading(page, "Image tools that run in your browser");
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
     const overflow = await page.evaluate(() => {
       const root = document.scrollingElement ?? document.documentElement;
       return {
-        main: Math.round(document.querySelector("main")?.getBoundingClientRect().bottom ?? 0) - root.clientHeight,
+        vertical: root.scrollHeight - root.clientHeight,
         horizontal: root.scrollWidth - root.clientWidth,
       };
     });
-    expect(overflow).toEqual({ main: 0, horizontal: 0 });
+    expect(overflow).toEqual({ vertical: 0, horizontal: 0 });
 
-    // The way into the Studio is on the screen.
-    const studio = await page.getByText("Open the Studio", { exact: true }).first().boundingBox();
-    expect(studio).not.toBeNull();
-    expect((studio?.y ?? 900) + (studio?.height ?? 0)).toBeLessThanOrEqual(900);
+    expect(await page.getByText("Open the Studio", { exact: true }).first().isVisible()).toBe(true);
     await page.close();
   });
 

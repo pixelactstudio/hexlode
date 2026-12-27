@@ -9,7 +9,7 @@ import { COLOUR_MODES } from "#/features/theme/constants";
 const count = z.number().int().nonnegative();
 const code = z.string().regex(/^[a-z0-9_]{1,40}$/);
 const nodeType = z.string().regex(/^[a-z0-9.-]{1,40}$/);
-const docPath = z.string().regex(/^\/docs[a-z0-9/-]{0,60}$/);
+const docPath = z.string().regex(/^\/(docs|guides)[a-z0-9/-]{0,60}$/);
 export const SURFACES = ["quick-tool", "pipeline-tool", "built-in-tool", "studio", "autopilot"] as const;
 const surface = z.enum(SURFACES);
 /** A built-in tool's slug, as in `/tools/<slug>`. */
@@ -48,10 +48,11 @@ export const EVENTS = {
           "privacy",
           "autopilot",
           "docs",
+          "guides",
         ]),
         tool: tool.optional(),
         builtInTool: builtInTool.optional(),
-        /** The path of a page of the docs, such as `/docs/sdk`. */
+        /** The path of a page of the docs or of a guide, such as `/docs/sdk`. */
         doc: docPath.optional(),
       })
       .strict(),

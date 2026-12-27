@@ -1,4 +1,4 @@
-/** The pipelines the docs show, which open in the Studio as they are. */
+/** The pipelines the docs and guides show, which open in the Studio as they are. */
 import { type NamedPipeline, NODE_CATALOGUE, type PipelineNode } from "@hexlode/format";
 
 type Step = [type: string, settings?: Record<string, unknown>];
@@ -32,6 +32,31 @@ const STEPS = {
       ["resize", { longestEdge: 512 }],
       ["convert", { format: "webp" }],
     ],
+  },
+  "no-location": {
+    name: "Remove location",
+    steps: [["strip-metadata", { mode: "location" }]],
+  },
+  "heic-to-jpeg": {
+    name: "HEIC to JPEG",
+    steps: [["convert", { format: "jpeg", jpeg: { quality: 90 } }]],
+  },
+  carousel: {
+    name: "Carousel",
+    steps: [
+      ["crop", { aspect: "custom", customWidth: 12, customHeight: 5 }],
+      ["split", { columns: 3 }],
+      ["resize", { mode: "box", width: 1080, height: 1350 }],
+      ["convert", { format: "jpeg", jpeg: { quality: 90 } }],
+    ],
+  },
+  "signed-photos": {
+    name: "Signed photos",
+    steps: [["text-watermark"], ["set-copyright"]],
+  },
+  responsive: {
+    name: "Responsive images",
+    steps: [["strip-metadata"], ["responsive-set"]],
   },
 } satisfies Record<string, { name: string; steps: Step[] }>;
 

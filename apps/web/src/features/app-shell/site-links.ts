@@ -11,6 +11,7 @@ export const HEADER_LINKS: readonly SiteLink[] = [
   { label: "Studio", href: "/studio" },
   { label: "Docs", href: "/docs" },
   { label: "SDK", href: "/docs/sdk" },
+  { label: "Guides", href: "/guides" },
 ];
 
 /** The footer's columns after its tools. */
@@ -18,23 +19,21 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly SiteLink[
   {
     title: "Build with it",
     links: [
-      { label: "Docs", href: "/docs" },
+      { label: "Studio", href: "/studio" },
       { label: "Website SDK", href: "/docs/sdk" },
       { label: "Command line", href: "/docs/cli" },
       { label: "GitHub Action", href: "/docs/cli/github-action" },
       { label: "AI agents (MCP)", href: "/docs/cli/mcp" },
-      { label: "Self-hosting", href: "/docs/self-hosting" },
     ],
   },
   {
-    title: "Open source",
+    title: "Resources",
     links: [
-      { label: "Source", href: REPOSITORY_URL },
+      { label: "Docs", href: "/docs" },
+      { label: "Guides", href: "/guides" },
+      { label: "Source code", href: REPOSITORY_URL },
       { label: "Releases", href: `${REPOSITORY_URL}/releases` },
       { label: "Report a problem", href: `${REPOSITORY_URL}/issues/new/choose` },
-      { label: "Apache License 2.0", href: `${REPOSITORY_URL}/blob/main/LICENSE` },
-      { label: "Codec licences", href: "/licenses/jsquash.txt" },
-      { label: "Privacy", href: "/privacy" },
     ],
   },
   {
@@ -47,4 +46,11 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly SiteLink[
       { label: "Pixelact Studio", href: PIXELACT_STUDIO_URL },
     ],
   },
+];
+
+/** The footer's small print. */
+export const LEGAL_LINKS: readonly SiteLink[] = [
+  { label: "Privacy", href: "/privacy" },
+  { label: "Apache License 2.0", href: `${REPOSITORY_URL}/blob/main/LICENSE` },
+  { label: "Codec licences", href: "/licenses/jsquash.txt" },
 ];

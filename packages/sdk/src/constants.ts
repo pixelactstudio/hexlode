@@ -17,6 +17,9 @@ export const WORKER_NAME = "hexlode-sdk";
 /** The button text when the page sets no `label`. */
 export const DEFAULT_LABEL = "Choose images";
 
+/** The side of a processed file's thumbnail, twice the size it shows at, for sharp screens. */
+export const THUMBNAIL_PIXELS = 88;
+
 /** Files the element takes in one go: 1 without `multiple`, this many with it unless `max-files` says. */
 export const DEFAULT_MAX_FILES = 10;
 /** `max-files` cannot go above this. */

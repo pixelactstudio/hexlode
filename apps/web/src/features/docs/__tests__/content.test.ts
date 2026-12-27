@@ -1,16 +1,18 @@
-/** The docs have to be right: what they show is checked against the code it speaks of. */
-import { existsSync, readFileSync } from "node:fs";
+/** The docs and the guides have to be right: what they show is checked against the code it speaks of. */
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 
-import { BUILT_IN_NODES, exportPipelineFile, importPipelineFile } from "@hexlode/format";
+import { BUILT_IN_NODES, exportPipelineFile, importPipelineFile, NODE_CATALOGUE } from "@hexlode/format";
 
 import { EXAMPLE_IDS, examplePipeline } from "#/features/docs/examples";
 import { DOC_PATHS } from "#/features/docs/paths";
 import { settingRows } from "#/features/docs/setting-rows";
+import { GUIDE_PATHS, GUIDES_INDEX } from "#/features/guides/paths";
 import { PRERENDERED_PATHS } from "#/features/seo/files";
 
 const CONTENT = join(import.meta.dirname, "../content");
+const GUIDES = join(import.meta.dirname, "../../guides/content");
 
 function fileOf(path: string) {
   const name = path.replace(/^\/docs\/?/, "") || "index";
@@ -19,10 +21,15 @@ function fileOf(path: string) {
 }
 
 const DOCS = new Map(DOC_PATHS.map((path) => [path, readFileSync(fileOf(path), "utf8")]));
-const TEXTS = [...DOCS.values()];
-const textOf = (path: string) => DOCS.get(path) ?? "";
+/** The docs and the guides. */
+const PAGES = new Map([
+  ...DOCS,
+  ...GUIDES_INDEX.map(({ slug }) => [`/guides/${slug}`, readFileSync(join(GUIDES, `${slug}.mdx`), "utf8")] as const),
+]);
+const TEXTS = [...PAGES.values()];
+const textOf = (path: string) => PAGES.get(path) ?? "";
 
-/** Every code sample of a language, across the docs. */
+/** Every code sample of a language, across the docs and the guides. */
 function samples(language: string) {
   const fence = new RegExp(`^\`\`\`${language}(?: [^\\n]*)?\\n([\\s\\S]*?)^\`\`\``, "gm");
   return TEXTS.flatMap((doc) => [...doc.matchAll(fence)].map(([, code = ""]) => code));
@@ -86,10 +93,19 @@ describe("the docs", () => {
     }
   });
 
+  it("show settings their node takes", () => {
+    const shown = TEXTS.flatMap((doc) => [...doc.matchAll(/^```json title="([\w-]+)"\n([\s\S]*?)^```/gm)]);
+    expect(shown.length).toBeGreaterThan(4);
+    for (const [, type = "", code = ""] of shown) {
+      const settings: unknown = JSON.parse(code);
+      expect(NODE_CATALOGUE.get(type)?.parseSettings(settings), type).toMatchObject(settings as object);
+    }
+  });
+
   it("have every node with its settings", () => {
-    const nodes = textOf("/docs/reference/nodes");
+    const nodes = [...DOCS].flatMap(([path, doc]) => (path.startsWith("/docs/nodes/") ? doc : [])).join("\n");
     for (const { type, label } of BUILT_IN_NODES) {
-      expect(nodes, label).toContain(`\n### ${label}\n`);
+      expect(nodes, label).toContain(`\n## ${label}\n`);
       if (settingRows(type).length > 0) expect(nodes, label).toContain(`<NodeSettings type="${type}" />`);
     }
   });
@@ -152,19 +168,49 @@ describe("the docs", () => {
 
   it("link only to pages and headings of the site that exist", () => {
     const paths = new Set(PRERENDERED_PATHS);
-    const links = [...DOCS].flatMap(([from, doc]) =>
+    const links = [...PAGES].flatMap(([from, doc]) =>
       [...doc.matchAll(/(?:\]\(|href=")(\/[^)"#]*)(?:#([^)"]+))?/g)].map(([, to = "", anchor]) => ({
         from,
         to,
         anchor,
       })),
     );
-    expect(links.length).toBeGreaterThan(40);
+    expect(links.length).toBeGreaterThan(60);
     for (const { from, to, anchor } of links) {
       if (/\.\w+$/.test(to)) expect(existsSync(join("public", to)), `${from} shows ${to}`).toBe(true);
       else expect(paths, `${from} links to ${to}`).toContain(to);
       if (anchor) expect(anchors(textOf(to)), `${from} links to ${to}#${anchor}`).toContain(anchor);
     }
+  });
+});
+
+describe("the docs' and guides' pictures", () => {
+  const names = TEXTS.flatMap((doc) => [
+    ...tableCodes(doc, /<Shot name="([\w-]+)"/g),
+    ...tableCodes(doc, /src: "\/examples\/([\w-]+)\.\w+"/g),
+  ]);
+
+  it("exist, and none is left over", () => {
+    const covers = GUIDES_INDEX.map(({ cover }) => cover);
+    const files = readdirSync("public/examples").map((file) => file.replace(/\.\w+$/, ""));
+    expect(files.toSorted()).toEqual([...new Set([...names, ...covers])].toSorted());
+  });
+});
+
+describe("the guides", () => {
+  it("have all their facts, short enough for search results", () => {
+    expect(GUIDES_INDEX.length).toBeGreaterThan(5);
+    for (const { slug, title, description, topic, date, coverAlt, steps } of GUIDES_INDEX) {
+      expect(title.length, slug).toBeLessThanOrEqual(65);
+      expect(description.length, slug).toBeGreaterThan(80);
+      expect(description.length, slug).toBeLessThanOrEqual(170);
+      expect(topic, slug).toBeTruthy();
+      expect(coverAlt, slug).toBeTruthy();
+      expect(new Date(date).toISOString().slice(0, 10), slug).toBe(date);
+      expect(steps.length, slug).toBeGreaterThan(2);
+      for (const step of steps) expect(NODE_CATALOGUE.get(step), `${slug}: ${step}`).toBeDefined();
+    }
+    expect(new Set(GUIDE_PATHS).size).toBe(GUIDE_PATHS.length);
   });
 });
 

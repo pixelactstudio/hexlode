@@ -3,14 +3,12 @@ title: SDK quick start
 description: Add @hexlode/sdk to a website to run a pipeline on your visitors' devices, in a form or from your own code.
 ---
 
-`@hexlode/sdk` runs a pipeline in your visitor's browser. It gives you two things:
+`@hexlode/sdk` runs a pipeline in your visitor's browser, before anything is uploaded. Your server gets small, clean files and needs no image library. It gives you two things:
 
 - **`<hexlode-drop>`**, a form field that uploads processed images instead of the originals.
 - **`runPipeline`**, a function that takes files and returns processed files.
 
 <DropDemo />
-
-That is the real element, running the pipeline from the [introduction](/docs). Drop a photo on it.
 
 ## Install
 
@@ -100,5 +98,11 @@ document.querySelector("hexlode-drop").pipeline = web;
   </Card>
   <Card title="Styling" href="/docs/sdk/styling">
     Colours, parts, states and Tailwind.
+  </Card>
+  <Card title="Recipes" href="/docs/sdk/recipes">
+    Profile pictures, uploads with fetch, before and after.
+  </Card>
+  <Card title="How it works" href="/docs/sdk/how-it-works">
+    What loads, what runs where, and what it never does.
   </Card>
 </Cards>

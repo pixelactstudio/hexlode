@@ -1,0 +1,94 @@
+---
+title: JPEG, WebP or AVIF? We measured the same photos in each
+description: Four real photos, four formats, one quality score. See how much smaller AVIF and WebP are, where they open, and which one to pick.
+topic: Formats
+date: 2026-12-27
+cover: anhinga-wide
+coverAlt: A dark bird with a long neck standing in a green tree in front of blue water
+steps: files resize convert output
+---
+
+Everyone says AVIF is smaller than WebP, and WebP is smaller than JPEG. That is true, but "how much" depends on the photo and on how you compare them. So we measured it.
+
+**The short answer:** use **WebP** for a website and stop thinking about it. Use **AVIF** when every kilobyte counts. Use **JPEG** when you do not know who will open the file.
+
+## How we compared them
+
+A quality of 80 means something different in every format, so comparing sizes at "the same quality" compares nothing. We did this instead:
+
+1. We took four photos and made each 1600 pixels wide.
+2. We saved each as JPEG at quality 82, a common choice for the web.
+3. We scored how close the JPEG was to the original, with a measure called SSIM.
+4. For each other format, we looked for the **lowest quality that scored at least as well as the JPEG**.
+
+What you see below is the size of files that are equally close to the original.
+
+## The result
+
+<SizeBars
+  label="Four photos together, each at least as close to the original as a JPEG at quality 82. Smaller is better."
+  rows={[
+    ["JPEG", 716],
+    ["WebP", 503],
+    ["JPEG XL", 484],
+    ["AVIF", 379],
+  ]}
+  highlight="AVIF"
+/>
+
+WebP saved **30%**, JPEG XL **32%** and AVIF **47%**, and none scored worse than the JPEG. Photo by photo:
+
+| Photo                 | JPEG   | WebP   | JPEG XL | AVIF   |
+| --------------------- | ------ | ------ | ------- | ------ |
+| Osprey on a branch    | 169 KB | 119 KB | 77 KB   | 70 KB  |
+| Bird in a leafy tree  | 278 KB | 172 KB | 236 KB  | 159 KB |
+| Snowy mountains       | 176 KB | 155 KB | 127 KB  | 114 KB |
+| Teapot on plain grey  | 93 KB  | 57 KB  | 44 KB   | 36 KB  |
+
+Two things stand out:
+
+- **Smooth pictures gain the most.** The teapot on a plain background shrank by 61% as AVIF.
+- **Fine detail gains the least.** All those leaves cost every format dearly. AVIF still saved 43%.
+
+## Where each one opens
+
+A smaller file is no use if it does not open. These are the browsers people use today, from [caniuse.com](https://caniuse.com):
+
+| Format  | Browsers in use that show it | Since                                             |
+| ------- | ---------------------------- | ------------------------------------------------- |
+| JPEG    | All of them                  | Always                                            |
+| WebP    | 97%                          | Chrome 32, Firefox 65, Safari 16, Edge 18         |
+| AVIF    | 97%                          | Chrome 85, Firefox 93, Safari 16.4, Edge 121      |
+| JPEG XL | 63%, and 15% in part         | Chrome 155, Firefox 158, Safari 17 in part        |
+
+Browsers are only half of the story. Upload forms, office programs, printers and older phones still trip over WebP and AVIF. JPEG opens in all of them.
+
+## Which one to pick
+
+- **Photos on your website: WebP.** It is quick to make and shows almost everywhere.
+- **Big pictures on busy pages: AVIF.** It takes longer to make, and it is the smallest here.
+- **Email, forms, printing, clients: JPEG.** Nobody will ask you what the file is.
+- **Screenshots and logos: PNG**, or WebP without loss. JPEG smears sharp edges.
+- **Your archive: JPEG XL**, if your programs open it. For websites it needs a fallback for now.
+
+Cannot decide? The [Best format](/docs/nodes/output#best-format) node saves each picture in several formats and keeps the smallest.
+
+## Try it on your photos
+
+Open [Convert](/convert), add your photos and move the quality slider. The preview shows the picture before and after, and the size as you change it.
+
+To do this for a folder again and again, make a pipeline of it:
+
+<PipelineExample id="web-photos" />
+
+<Accordions>
+<Accordion title="How we measured, so you can repeat it">
+
+We used `hexlode` 0.1.1, which writes WebP with libwebp and AVIF with rav1e. Metadata was removed first, so sizes are picture only. SSIM was calculated on brightness, in blocks of 8 by 8 pixels. SSIM is a rough stand-in for the eye, not a judge: look at your own photos before you choose a quality.
+
+The qualities that matched were 80 to 90 for WebP, 79 to 88 for AVIF and 86 to 91 for JPEG XL. The website uses other encoders for AVIF and JPEG XL, so its numbers differ a little.
+
+Photos: [NASA](https://images.nasa.gov) and [The Met](https://www.metmuseum.org/art/collection/search/687439).
+
+</Accordion>
+</Accordions>

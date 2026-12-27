@@ -1,0 +1,70 @@
+---
+title: What is a HEIC file, and how to open one anywhere
+description: iPhones save photos as HEIC, which many programs and websites refuse. Turn a whole batch into JPEG in your browser and keep the date and place.
+topic: iPhone
+date: 2026-12-27
+cover: egret-wide
+coverAlt: A white egret holding a small fish in its black bill
+steps: files convert output
+---
+
+Your friend sent the holiday photos. Your laptop shows a grey icon, the print shop's website says "unsupported file", and the names end in `.heic`. Nothing is broken. iPhones save photos that way.
+
+## Why Apple uses it
+
+HEIC squeezes a photo with the same method as modern video, so it takes much less room than a JPEG. iPhones have used it since iOS 11, in 2017.
+
+The method is covered by patents, so many programs never learned to read it. Among browsers, only Safari shows HEIC pictures. Chrome, Edge and Firefox do not.
+
+## Turn them into JPEG
+
+<Steps>
+<Step>
+
+### Open HEIC to JPG
+
+Go to [HEIC to JPG](/tools/heic-to-jpg). It works in every current browser, including the ones that cannot show HEIC, because it brings its own reader.
+
+</Step>
+<Step>
+
+### Add the photos
+
+Drop the whole folder on the page. The files are read in your browser, on your device.
+
+</Step>
+<Step>
+
+### Run and download
+
+One photo downloads as a file, several as a ZIP.
+
+</Step>
+</Steps>
+
+The photos come out upright and keep their date, camera and location, so your photo library still sorts them. Giving them away? [Remove the location](/guides/remove-location-from-photos) first.
+
+## Will I lose quality?
+
+A little, in theory. HEIC and JPEG both throw away detail you would not notice, and this does it once more. At the tool's quality you will not see it in a normal photo. Keep the originals if you may want to edit them later.
+
+The JPEG is usually **larger** than the HEIC. That is the price of a format that opens everywhere. If the files go on a website, choose WebP in [Convert](/convert) instead.
+
+## Stop the iPhone from making them
+
+- **For new photos:** in the Camera settings, open **Formats** and choose **Most Compatible**. New photos are then JPEG, and take more room.
+- **For copying to a computer:** in the Photos settings, choose **Automatic** under **Transfer to Mac or PC**.
+
+## Do it for a folder, every time
+
+If HEIC files keep arriving, let the computer handle them. Save this pipeline from the Studio as `jpeg.hexlode`:
+
+<PipelineExample id="heic-to-jpeg" />
+
+Then watch the folder they land in with the [hexlode command](/docs/cli/watch):
+
+```bash
+hexlode watch jpeg.hexlode incoming/ --output photos/
+```
+
+Each photo is converted a moment after it arrives.

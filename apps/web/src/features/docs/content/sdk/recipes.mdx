@@ -1,0 +1,103 @@
+---
+title: SDK recipes
+description: Ready answers for common jobs, such as square profile pictures, uploads with fetch, several sizes at once and a picture before and after.
+---
+
+Each recipe is complete. Copy it, change the names and it runs.
+
+## Square profile pictures
+
+<PipelineExample id="avatar" />
+
+People upload whatever they have. This turns it into a square of 512 pixels. Without `multiple`, the field takes one photo:
+
+```html
+<hexlode-drop name="avatar" required label="Choose a picture" pipeline="/avatar.hexlode"></hexlode-drop>
+```
+
+## Upload at once, without a form button
+
+```js
+const drop = document.querySelector("hexlode-drop");
+
+drop.addEventListener("hexlode-drop:processed", async (event) => {
+  const body = new FormData();
+  for (const file of event.detail.files) body.append("photos", file);
+  const response = await fetch("/upload", { method: "POST", body });
+  if (response.ok) drop.clear();
+});
+```
+
+## Show the photo before and after
+
+`source.file` is the photo as the visitor chose it, from version 0.3 on:
+
+```js
+drop.addEventListener("hexlode-drop:processed", (event) => {
+  const [result] = event.detail.summary;
+  const [file] = event.detail.files;
+  if (!result.source) return;
+  before.src = URL.createObjectURL(result.source.file);
+  after.src = URL.createObjectURL(file);
+});
+```
+
+Call `URL.revokeObjectURL` with each address when you no longer show the picture. Only Safari can show a HEIC original.
+
+## Say how much a visitor saved
+
+```js
+drop.addEventListener("hexlode-drop:processed", (event) => {
+  let before = 0;
+  let after = 0;
+  for (const { size, source } of event.detail.summary) {
+    before += source?.size ?? 0;
+    after += size;
+  }
+  message.textContent = `Your upload is ${Math.round((1 - after / before) * 100)}% smaller.`;
+});
+```
+
+## Several sizes from one photo
+
+Give the pipeline a branch for each size, with a **Rename** in each such as `{name}-large` and `{name}-small`. One photo then gives you several files, and the name says which is which:
+
+```js
+const files = await runPipeline(input.files, "/sizes.hexlode");
+const large = files.filter((file) => file.name.includes("-large."));
+const small = files.filter((file) => file.name.includes("-small."));
+```
+
+## Let visitors choose
+
+Pin a setting in the Studio, such as the width in **Resize** or the text of a watermark. The drop zone shows a field for it and runs the photos again when it changes. You write no code. See [Let visitors change a setting](/docs/sdk/drop-zone#let-visitors-change-a-setting).
+
+## Your own button and list
+
+Skip the element and use the function. This is a whole uploader:
+
+```html
+<input id="photos" type="file" multiple accept="image/*" />
+<progress id="progress" value="0" max="1" hidden></progress>
+<p id="message"></p>
+
+<script type="module">
+  import { HexlodeError, runPipeline } from "https://cdn.jsdelivr.net/npm/@hexlode/sdk/dist/index.js";
+
+  const [input, bar, message] = ["photos", "progress", "message"].map((id) => document.getElementById(id));
+
+  input.addEventListener("change", async () => {
+    bar.hidden = false;
+    try {
+      const files = await runPipeline(input.files, "/web.hexlode", {
+        onProgress: (done, total) => (bar.value = done / total),
+      });
+      message.textContent = `${files.length} ready to upload.`;
+    } catch (error) {
+      message.textContent = error instanceof HexlodeError ? error.message : "Something went wrong.";
+    } finally {
+      bar.hidden = true;
+    }
+  });
+</script>
+```

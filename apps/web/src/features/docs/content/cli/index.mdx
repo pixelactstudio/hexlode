@@ -3,7 +3,17 @@ title: Install the command line
 description: Install hexlode on Linux, macOS or Windows and run your first pipeline over a folder.
 ---
 
-`hexlode` runs the pipelines you build in the Studio, without a browser. It is one program with nothing else to install.
+`hexlode` runs the pipelines you build in the Studio, without a browser. It is one program with nothing else to install, no account and no internet connection needed. It is written in Rust, uses every core and is quick: seven photos of 28.6 MB took 0.7 seconds on a six-core desktop computer.
+
+<SizeBars
+  label="Those seven photos before and after: at most 1600 pixels, WebP, no metadata."
+  rows={[
+    ["Before", 28.6],
+    ["After", 0.54],
+  ]}
+  unit="MB"
+  highlight="After"
+/>
 
 ## Install
 
@@ -76,7 +86,7 @@ hexlode run "https://hexlode.damnlabs.com/tools/shared#1.…" photos/ --output o
 | `hexlode inspect`                  | Prints an image's format, size and metadata.          |
 | `hexlode nodes`                    | Lists every node type.                                |
 
-`--help` after any command lists its options.
+`--help` after any command lists its options. [Recipes](/docs/cli/recipes) has commands to copy.
 
 ## Check a pipeline or an image
 

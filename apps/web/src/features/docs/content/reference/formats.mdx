@@ -9,29 +9,55 @@ description: Which image formats Hexlode reads and writes, and which one to choo
 | PNG     | Yes   | Yes    | Yes          | Screenshots, logos and drawings, without loss |
 | WebP    | Yes   | Yes    | Yes          | Images on websites                            |
 | AVIF    | Yes   | Yes    | Yes          | Smaller files than WebP, slower to make       |
-| JPEG XL | Yes   | Yes    | Yes          | Archives. Many browsers do not show it yet    |
+| JPEG XL | Yes   | Yes    | Yes          | Archives. Not every browser shows it yet      |
 | QOI     | Yes   | Yes    | Yes          | Very fast to read and write, but large        |
 | HEIC    | Yes   | No     | Yes          | iPhone photos, as an input                    |
 
-Some nodes make other files: [Images to PDF](/docs/reference/nodes#images-to-pdf) makes a PDF, and [Favicon](/docs/reference/nodes#favicon--app-icons) makes an ICO.
+Some nodes make other files: [Images to PDF](/docs/nodes/output#images-to-pdf) makes a PDF, and [Favicon](/docs/nodes/output#favicon--app-icons) makes an ICO.
 
 GIF, TIFF, BMP, SVG and camera raw files are not read. A logo for a watermark can be an SVG.
 
 ## Which one to choose
 
-- **For a website:** WebP. Use [Best format](/docs/reference/nodes#best-format) to try AVIF too and keep the smaller file.
+- **For a website:** WebP. Use [Best format](/docs/nodes/output#best-format) to try AVIF too and keep the smaller file.
 - **For email, forms and printing:** JPEG.
-- **For screenshots and drawings:** PNG, with [Optimize PNG](/docs/reference/nodes#optimize-png).
+- **For screenshots and drawings:** PNG, with [Optimize PNG](/docs/nodes/output#optimize-png).
 
 ## Quality
 
-JPEG, WebP, AVIF and JPEG XL lose a little detail to make files small. The quality setting says how much, from 1 to 100. The same number does not mean the same thing in each format: AVIF at 60 looks close to JPEG at 82, which is why those are the defaults.
+JPEG, WebP, AVIF and JPEG XL lose a little detail to make files small. The quality setting says how much, from 1 to 100. The same number does not mean the same thing in each format, so each has its own default: 82 for JPEG and WebP, 80 for JPEG XL and 60 for AVIF.
+
+The default for AVIF favours small files. To match a JPEG at 82 on our test photos, AVIF needed about 80, and was still 47% smaller:
+
+<SizeBars
+  label="Four photos, each at least as close to the original as a JPEG at quality 82"
+  rows={[
+    ["JPEG", 716],
+    ["WebP", 503],
+    ["JPEG XL", 484],
+    ["AVIF", 379],
+  ]}
+  highlight="AVIF"
+/>
+
+[How we measured](/guides/jpeg-webp-or-avif), photo by photo.
 
 WebP, AVIF and JPEG XL can also save without any loss. PNG and QOI always do.
 
 ## HEIC
 
 Hexlode reads HEIC but does not write it. When a step changes a HEIC photo, it is saved as JPEG, or as PNG when it has transparency. A step that leaves the pixels alone, such as Strip metadata, keeps it HEIC.
+
+## Where they open
+
+| Format  | Browsers in use that show it          |
+| ------- | ------------------------------------- |
+| WebP    | 97%                                   |
+| AVIF    | 97%                                   |
+| JPEG XL | 63%, and 15% in part                  |
+| HEIC    | Only Safari                           |
+
+The figures are from [caniuse.com](https://caniuse.com) in December 2026. Every browser shows JPEG and PNG.
 
 ## Animated images
 

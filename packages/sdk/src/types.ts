@@ -33,8 +33,8 @@ export interface DropFileSummary {
   /** Pixels, for images. */
   width?: number;
   height?: number;
-  /** The file it came from. Absent for files made from several, such as a PDF of every image. */
-  source?: { name: string; type: string; size: number };
+  /** The file it came from, as the visitor gave it. Absent for files made from several, such as a PDF of every image. */
+  source?: { name: string; type: string; size: number; file: File };
 }
 
 /** `hexlode-drop:processing`: files were taken and are being processed. */

@@ -4,6 +4,7 @@
  * route sets what every page shares; each page route adds its own with `pageHead`. The router
  * keeps the deepest route's tag when two share a name or property.
  */
+import type { Guide } from "#/features/guides/types";
 import {
   ICON_SIZES,
   KEYWORDS,
@@ -55,6 +56,49 @@ export function docHead({ path, title, description }: { path: string; title: str
     { name: title, path },
   ]);
   return { meta: [...meta, { "script:ld+json": trail }], links };
+}
+
+/** The tags of a guide, which search engines and link previews show as an article. */
+export function guideHead(guide: Guide) {
+  const path = `/guides/${guide.slug}`;
+  const { meta, links } = headTags({
+    path,
+    title: guide.title,
+    fullTitle: `${guide.title}${TITLE_SEPARATOR}${SITE_NAME}`,
+    description: guide.description,
+    card: "guides",
+  });
+  const publisher = { "@id": `${PUBLISHER.url}/#organization` };
+  return {
+    meta: [
+      ...meta,
+      { property: "og:type", content: "article" },
+      { property: "article:published_time", content: guide.date },
+      {
+        "script:ld+json": {
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "BlogPosting",
+              headline: guide.title,
+              description: guide.description,
+              image: `${SITE_URL}/examples/${guide.cover}.webp`,
+              datePublished: guide.date,
+              mainEntityOfPage: absoluteUrl(path),
+              author: publisher,
+              publisher,
+            },
+            breadcrumbs([
+              { name: SITE_NAME, path: "/" },
+              { name: "Guides", path: SEO_PAGES.guides.path },
+              { name: guide.title, path },
+            ]),
+          ],
+        },
+      },
+    ],
+    links,
+  };
 }
 
 function headTags({

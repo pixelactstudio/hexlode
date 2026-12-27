@@ -1,0 +1,95 @@
+---
+title: Give every product photo the same shape
+description: Trim, square, resize and convert a pile of mismatched product photos in one run, then keep the pipeline for the next delivery.
+topic: Online shops
+date: 2026-12-27
+cover: teapot-wide
+coverAlt: A white porcelain teapot with painted flowers on a grey background
+steps: files auto-trim pad resize convert output
+---
+
+One supplier sends tall photos, another sends wide ones, and the third leaves half the frame empty. In your shop they stand side by side and look like a flea market.
+
+Shoppers compare products by eye. That works when every product fills the same square in the same way.
+
+<Shots>
+  <Shot name="teapot" alt="A small teapot in the middle of a large grey background">
+    As it arrived: the teapot is lost in the frame
+  </Shot>
+  <Shot name="trim" alt="The same teapot, filling the picture">
+    After Auto-trim: only the teapot
+  </Shot>
+</Shots>
+
+Trimming is the step that makes the difference. The rest gives every photo the same square and the same size.
+
+<PipelineExample id="product-photos" />
+
+Open it as it is, or build it yourself in five minutes. You will learn how the Studio works on the way.
+
+<Steps>
+<Step>
+
+### Add a few photos
+
+Open the [Studio](/studio), choose **Blank canvas** and drop some photos on it. Take the difficult ones. Every node will preview its result on the first photo.
+
+</Step>
+<Step>
+
+### Trim the background
+
+Click the connection between **Files** and **Output**, then click **Auto-trim** in the node list. It cuts away plain borders. Raise **Tolerance** if a soft shadow or an uneven background keeps it from trimming.
+
+</Step>
+<Step>
+
+### Make it square
+
+Add **Pad / Extend** after it. Set the shape to **1:1** and the margin to **5** percent, so the product does not touch the edge. Nothing is cut off: the space around it grows until the picture is square.
+
+</Step>
+<Step>
+
+### Set the size and format
+
+Add **Resize** with a longest edge of **1200**, then **Convert** to **WebP**.
+
+</Step>
+<Step>
+
+### Run it
+
+Press **Run**. Click through the results and compare a few with their originals, then download the ZIP.
+
+</Step>
+</Steps>
+
+## Make the thumbnail in the same run
+
+A shop needs a large picture and a small one. Do not run everything twice. **Branch** instead: connect **Pad / Extend** to a second **Resize** set to 300, then to its own **Convert** and **Output**.
+
+<Flow label="The work both sizes share is done once.">
+  <FlowStep icon="images" tone="blue" title="Photo">
+    Trimmed and squared
+  </FlowStep>
+  <FlowGroup title="Two branches" span={2} isParallel>
+    <FlowStep icon="resize" tone="purple" title="1200 pixels">
+      For the product page
+    </FlowStep>
+    <FlowStep icon="resize" tone="purple" title="300 pixels">
+      For the list
+    </FlowStep>
+  </FlowGroup>
+  <FlowStep icon="output" tone="green" title="Two downloads">
+    One for each Output
+  </FlowStep>
+</Flow>
+
+Add **Rename** before the second Output with the template `{name}-thumb`, and nobody mixes them up.
+
+## Keep it for the next delivery
+
+Press **Save**, then **Save in this browser**. The pipeline now sits on the [home page](/) under Your tools, as a page of its own. Next month it is: drop photos, run, done.
+
+Does someone else upload the photos? [Send them the pipeline as a simple page](/docs/website/save-and-share#make-a-tool-page) with only the settings you allow.
