@@ -59,7 +59,10 @@ export function DropDemo() {
     <div className="not-prose my-6 flex flex-col gap-3">
       <div ref={host} className="min-h-32" />
       {results.length > 0 ? (
-        <ul className="text-secondary m-0 flex list-none flex-col gap-1 p-0 text-sm" aria-label="What a form would upload">
+        <ul
+          className="text-secondary m-0 flex list-none flex-col gap-1 p-0 text-sm"
+          aria-label="What a form would upload"
+        >
           {results.map(({ name, before, after }) => (
             <li key={name}>
               <span className="text-primary font-medium">{name}</span>: {formatBytes(before)} before,{" "}

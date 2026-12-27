@@ -91,7 +91,10 @@ describe("the built site", () => {
 
   it("finds a page of the docs by a word in it", async () => {
     const page = await app.open("/docs");
-    await page.getByRole("button", { name: /Search/ }).first().click();
+    await page
+      .getByRole("button", { name: /Search/ })
+      .first()
+      .click();
     await page.getByRole("dialog").getByRole("textbox").fill("blurhash");
     await page.getByRole("dialog").getByText("Placeholder", { exact: true }).first().click();
     await page.waitForURL(/\/docs\/reference\/nodes/);

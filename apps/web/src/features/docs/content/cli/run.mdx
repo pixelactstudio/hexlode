@@ -13,17 +13,17 @@ Give it a pipeline, then any number of files and folders. Folders are read with 
 
 ## Options
 
-| Option                  | What it does                                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------ |
-| `-o`, `--output <DIR>`  | Where results go. Required.                                                                |
-| `--glob <PATTERN>`      | Takes only matching files from folders, such as `*.png` or `2024/**/*.jpg`. Repeat for more. |
-| `--overwrite`           | Replaces files that already exist. Without it they are kept and the new ones are refused.  |
-| `-j`, `--jobs <N>`      | How many images to work on at once. `0`, the default, uses every core.                     |
-| `--memory <MB>`         | The memory the run may plan to use. It works on fewer images at once to stay under it.     |
-| `--timeout <SECONDS>`   | Stops the run after this long.                                                             |
-| `--json`                | Prints a report as JSON when the run ends.                                                 |
-| `--events`              | Writes each step of the run as a line of JSON on stderr.                                   |
-| `-q`, `--quiet`         | Writes only errors.                                                                        |
+| Option                 | What it does                                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| `-o`, `--output <DIR>` | Where results go. Required.                                                                  |
+| `--glob <PATTERN>`     | Takes only matching files from folders, such as `*.png` or `2024/**/*.jpg`. Repeat for more. |
+| `--overwrite`          | Replaces files that already exist. Without it they are kept and the new ones are refused.    |
+| `-j`, `--jobs <N>`     | How many images to work on at once. `0`, the default, uses every core.                       |
+| `--memory <MB>`        | The memory the run may plan to use. It works on fewer images at once to stay under it.       |
+| `--timeout <SECONDS>`  | Stops the run after this long.                                                               |
+| `--json`               | Prints a report as JSON when the run ends.                                                   |
+| `--events`             | Writes each step of the run as a line of JSON on stderr.                                     |
+| `-q`, `--quiet`        | Writes only errors.                                                                          |
 
 ## Only some files
 
@@ -37,15 +37,15 @@ Patterns ignore upper and lower case, and apply only to folders. A file you name
 
 The exit code says how the run ended:
 
-| Code | Meaning                                                          |
-| ---- | ---------------------------------------------------------------- |
-| `0`  | Everything ran.                                                  |
-| `1`  | Some images failed. The others were written.                     |
-| `2`  | The command was typed wrong.                                     |
-| `3`  | The pipeline is not valid, or this version cannot run it.        |
-| `4`  | An input could not be read, or is not an image Hexlode takes.    |
-| `5`  | A result could not be written, for example because it exists.    |
-| `6`  | The run was stopped or ran out of time.                          |
+| Code | Meaning                                                                                              |
+| ---- | ---------------------------------------------------------------------------------------------------- |
+| `0`  | Everything ran.                                                                                      |
+| `1`  | Some images failed. The others were written.                                                         |
+| `2`  | The command was typed wrong.                                                                         |
+| `3`  | The pipeline is not valid, or this version cannot run it.                                            |
+| `4`  | An input could not be read, or is not an image Hexlode takes.                                        |
+| `5`  | A result could not be written, for example because it exists.                                        |
+| `6`  | The run was stopped or ran out of time.                                                              |
 | `70` | A fault in Hexlode. Please [report it](https://github.com/pixelactstudio/hexlode/issues/new/choose). |
 
 When several apply, you get the highest one. For the details, add `--json`:

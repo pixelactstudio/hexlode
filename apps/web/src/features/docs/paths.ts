@@ -7,7 +7,5 @@ const CONTENT = join(import.meta.dirname, "content");
 /** `sdk/index.mdx` is at `/docs/sdk`, and `sdk/styling.mdx` at `/docs/sdk/styling`. */
 export const DOC_PATHS = readdirSync(CONTENT, { recursive: true, encoding: "utf8" })
   .filter((file) => file.endsWith(".mdx"))
-  .map((file) =>
-    `/docs/${file.replaceAll("\\", "/").replace(/\.mdx$/, "")}`.replace(/\/index$/, ""),
-  )
+  .map((file) => `/docs/${file.replaceAll("\\", "/").replace(/\.mdx$/, "")}`.replace(/\/index$/, ""))
   .toSorted();

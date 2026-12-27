@@ -11,11 +11,11 @@ const files = await runPipeline(input.files, "/web.hexlode");
 
 It resolves with everything the pipeline's Output nodes wrote, as `File` objects. A pipeline that makes three sizes gives you three files per image.
 
-| Argument   | Takes                                                                             |
-| ---------- | --------------------------------------------------------------------------------- |
+| Argument   | Takes                                                                              |
+| ---------- | ---------------------------------------------------------------------------------- |
 | `files`    | A `FileList` or an array of `File`, up to 100 images of 100 MB each, 250 MB in all |
-| `pipeline` | A pipeline in [any of its forms](/docs/sdk#ways-to-give-a-pipeline)               |
-| `options`  | `onProgress` and `signal`, both optional                                          |
+| `pipeline` | A pipeline in [any of its forms](/docs/sdk#ways-to-give-a-pipeline)                |
+| `options`  | `onProgress` and `signal`, both optional                                           |
 
 ## Show progress and let people cancel
 
@@ -55,22 +55,22 @@ try {
 }
 ```
 
-| Code                   | Why                                                              |
-| ---------------------- | ---------------------------------------------------------------- |
-| `no_files`             | There were no files.                                             |
-| `too_many_files`       | There were more files than it takes.                             |
-| `file_type`            | A file is not of a type it takes.                                |
-| `file_too_large`       | A file is over the size limit.                                   |
-| `total_too_large`      | All files together are over 250 MB.                              |
-| `image_too_large`      | An image has more than 50 megapixels.                            |
-| `file_unreadable`      | A file is damaged, or is not the image its name says.            |
-| `pipeline_missing`     | No pipeline was given.                                           |
-| `pipeline_unavailable` | The pipeline file could not be downloaded.                       |
-| `pipeline_too_large`   | The pipeline is over 2 MB.                                       |
-| `pipeline_invalid`     | It is not a pipeline, or has no Files or Output node.            |
-| `processing_failed`    | A step failed.                                                   |
-| `no_output`            | The pipeline wrote nothing, as when every image was filtered out. |
-| `too_many_outputs`     | The pipeline wrote more than 500 files or 500 MB.                |
+| Code                   | Why                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `no_files`             | There were no files.                                                          |
+| `too_many_files`       | There were more files than it takes.                                          |
+| `file_type`            | A file is not of a type it takes.                                             |
+| `file_too_large`       | A file is over the size limit.                                                |
+| `total_too_large`      | All files together are over 250 MB.                                           |
+| `image_too_large`      | An image has more than 50 megapixels.                                         |
+| `file_unreadable`      | A file is damaged, or is not the image its name says.                         |
+| `pipeline_missing`     | No pipeline was given.                                                        |
+| `pipeline_unavailable` | The pipeline file could not be downloaded.                                    |
+| `pipeline_too_large`   | The pipeline is over 2 MB.                                                    |
+| `pipeline_invalid`     | It is not a pipeline, or has no Files or Output node.                         |
+| `processing_failed`    | A step failed.                                                                |
+| `no_output`            | The pipeline wrote nothing, as when every image was filtered out.             |
+| `too_many_outputs`     | The pipeline wrote more than 500 files or 500 MB.                             |
 | `engine_unavailable`   | The engine could not start. Check your [security policy](/docs/sdk/security). |
-| `cancelled`            | You stopped it.                                                  |
-| `disabled`             | The drop zone is disabled.                                       |
+| `cancelled`            | You stopped it.                                                               |
+| `disabled`             | The drop zone is disabled.                                                    |

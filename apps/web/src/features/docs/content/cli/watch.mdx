@@ -21,25 +21,26 @@ hexlode watch web.hexlode inbox/ --output out/ --state done.json --existing
 
 ## Options
 
-| Option                 | What it does                                                                                |
-| ---------------------- | ------------------------------------------------------------------------------------------- |
-| `-o`, `--output <DIR>` | Where results go. Required.                                                                 |
-| `-r`, `--recursive`    | Watches the folders inside it too.                                                          |
-| `--exclude <DIR>`      | A folder inside it to leave alone. Repeat for more.                                         |
-| `--glob <PATTERN>`     | Takes only matching files, such as `*.png`. Repeat for more.                                |
-| `--existing`           | Also runs the files that are there when it starts.                                          |
-| `--state <FILE>`       | Remembers finished files, so a later watch skips them.                                      |
-| `--settle <MS>`        | How long a file must stay unchanged before it is taken. Default 1000.                       |
-| `--batch <FILES>`      | How many files one run takes. Default 32.                                                   |
-| `--overwrite`          | Replaces existing results, such as those of an image that changed.                          |
-| `-j`, `--jobs <N>`     | How many images to work on at once. `0`, the default, uses every core.                      |
-| `--memory <MB>`        | The memory each run may plan to use.                                                        |
-| `--timeout <SECONDS>`  | Stops each run after this long.                                                             |
-| `--json`               | Prints a line of JSON for each file.                                                        |
-| `-q`, `--quiet`        | Writes only errors.                                                                         |
+| Option                 | What it does                                                           |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `-o`, `--output <DIR>` | Where results go. Required.                                            |
+| `-r`, `--recursive`    | Watches the folders inside it too.                                     |
+| `--exclude <DIR>`      | A folder inside it to leave alone. Repeat for more.                    |
+| `--glob <PATTERN>`     | Takes only matching files, such as `*.png`. Repeat for more.           |
+| `--existing`           | Also runs the files that are there when it starts.                     |
+| `--state <FILE>`       | Remembers finished files, so a later watch skips them.                 |
+| `--settle <MS>`        | How long a file must stay unchanged before it is taken. Default 1000.  |
+| `--batch <FILES>`      | How many files one run takes. Default 32.                              |
+| `--overwrite`          | Replaces existing results, such as those of an image that changed.     |
+| `-j`, `--jobs <N>`     | How many images to work on at once. `0`, the default, uses every core. |
+| `--memory <MB>`        | The memory each run may plan to use.                                   |
+| `--timeout <SECONDS>`  | Stops each run after this long.                                        |
+| `--json`               | Prints a line of JSON for each file.                                   |
+| `-q`, `--quiet`        | Writes only errors.                                                    |
 
 <Callout type="warn" title="Output inside the watched folder">
-  Results written inside the watched folder could be taken as new images. `hexlode` refuses such an output folder until you exclude it.
+  Results written inside the watched folder could be taken as new images. `hexlode` refuses such an output folder until
+  you exclude it.
 </Callout>
 
 ```bash

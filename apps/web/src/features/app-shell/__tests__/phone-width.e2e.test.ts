@@ -50,9 +50,12 @@ async function expectToFit(path: string) {
 }
 
 describe("on a narrow phone", () => {
-  it.each([...new Set([...Object.values(SEO_PAGES).map(({ path }) => path), ...DOC_PATHS])])("is no wider than the screen: %s", async (path) => {
-    await expectToFit(path);
-  });
+  it.each([...new Set([...Object.values(SEO_PAGES).map(({ path }) => path), ...DOC_PATHS])])(
+    "is no wider than the screen: %s",
+    async (path) => {
+      await expectToFit(path);
+    },
+  );
 
   it("is no wider than the screen on a shared tool", async () => {
     await expectToFit(await sharedToolPath());

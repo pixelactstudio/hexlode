@@ -27,7 +27,11 @@ const STEPS = {
   },
   avatar: {
     name: "Profile picture",
-    steps: [["crop", { aspect: "1:1" }], ["resize", { longestEdge: 512 }], ["convert", { format: "webp" }]],
+    steps: [
+      ["crop", { aspect: "1:1" }],
+      ["resize", { longestEdge: 512 }],
+      ["convert", { format: "webp" }],
+    ],
   },
 } satisfies Record<string, { name: string; steps: Step[] }>;
 

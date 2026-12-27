@@ -43,17 +43,18 @@ Restart the agent and try:
 
 ## What the agent can do
 
-| Tool                | What it does                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------- |
-| `list_nodes`        | Reads the list of nodes and their settings, to build a pipeline.                   |
-| `validate_pipeline` | Checks a pipeline before running it.                                               |
+| Tool                | What it does                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------- |
+| `list_nodes`        | Reads the list of nodes and their settings, to build a pipeline.                          |
+| `validate_pipeline` | Checks a pipeline before running it.                                                      |
 | `run_pipeline`      | Runs a pipeline over files and folders. It keeps existing files unless told to overwrite. |
-| `inspect_image`     | Reads an image's format, size and metadata.                                        |
+| `inspect_image`     | Reads an image's format, size and metadata.                                               |
 
 ## What it cannot do
 
 The tools read and write only inside the folders you name with `--allow`. Paths outside them are refused, and so are links that lead out of them. One call may take 10 minutes, or as long as `--timeout` says in seconds.
 
 <Callout title="What leaves your computer">
-  Hexlode processes the images on your computer. Your agent still sends what you type and what the tools answer, such as file names and sizes, to the company that runs its model.
+  Hexlode processes the images on your computer. Your agent still sends what you type and what the tools answer, such as
+  file names and sizes, to the company that runs its model.
 </Callout>

@@ -2,13 +2,7 @@ import type { BuiltInToolSlug } from "#/features/built-in-tools/types";
 import type { QuickTool } from "#/features/quick-tools/tools";
 
 /** The pages search engines may list. Each has its own title, description and share card. */
-export type SeoPage =
-  | "home"
-  | "studio"
-  | "privacy"
-  | "docs"
-  | QuickTool
-  | BuiltInToolSlug;
+export type SeoPage = "home" | "studio" | "privacy" | "docs" | QuickTool | BuiltInToolSlug;
 
 /** What the share card for a page shows. */
 export interface ShareCard {

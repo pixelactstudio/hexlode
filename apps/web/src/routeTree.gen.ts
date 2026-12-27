@@ -16,14 +16,14 @@ import { Route as AutopilotRouteImport } from './routes/autopilot'
 import { Route as CompressRouteImport } from './routes/compress'
 import { Route as ConvertRouteImport } from './routes/convert'
 import { Route as CropRouteImport } from './routes/crop'
+import { Route as DocsRouteImport } from './routes/docs'
+import { Route as DocsSearchDotjsonRouteImport } from './routes/docs-search[.]json'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResizeRouteImport } from './routes/resize'
 import { Route as RotateRouteImport } from './routes/rotate'
 import { Route as StripMetadataRouteImport } from './routes/strip-metadata'
 import { Route as StudioRouteImport } from './routes/studio'
-import { Route as DocsSdkRouteImport } from './routes/docs.sdk'
-import { Route as GuidesIndexRouteImport } from './routes/guides.index'
-import { Route as GuidesGuideRouteImport } from './routes/guides.$guide'
+import { Route as DocsSplatRouteImport } from './routes/docs.$'
 import { Route as ToolsPipelineIdRouteImport } from './routes/tools.$pipelineId'
 import { Route as ToolsSharedRouteImport } from './routes/tools.shared'
 
@@ -62,6 +62,16 @@ const CropRoute = CropRouteImport.update({
   path: '/crop',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsSearchDotjsonRoute = DocsSearchDotjsonRouteImport.update({
+  id: '/docs-search.json',
+  path: '/docs-search.json',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -87,20 +97,10 @@ const StudioRoute = StudioRouteImport.update({
   path: '/studio',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DocsSdkRoute = DocsSdkRouteImport.update({
-  id: '/docs/sdk',
-  path: '/docs/sdk',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const GuidesIndexRoute = GuidesIndexRouteImport.update({
-  id: '/guides/',
-  path: '/guides/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const GuidesGuideRoute = GuidesGuideRouteImport.update({
-  id: '/guides/$guide',
-  path: '/guides/$guide',
-  getParentRoute: () => rootRouteImport,
+const DocsSplatRoute = DocsSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => DocsRoute,
 } as any)
 const ToolsPipelineIdRoute = ToolsPipelineIdRouteImport.update({
   id: '/tools/$pipelineId',
@@ -121,16 +121,16 @@ export interface FileRoutesByFullPath {
   '/compress': typeof CompressRoute
   '/convert': typeof ConvertRoute
   '/crop': typeof CropRoute
+  '/docs': typeof DocsRouteWithChildren
+  '/docs-search.json': typeof DocsSearchDotjsonRoute
   '/privacy': typeof PrivacyRoute
   '/resize': typeof ResizeRoute
   '/rotate': typeof RotateRoute
   '/strip-metadata': typeof StripMetadataRoute
   '/studio': typeof StudioRoute
-  '/docs/sdk': typeof DocsSdkRoute
-  '/guides/$guide': typeof GuidesGuideRoute
+  '/docs/$': typeof DocsSplatRoute
   '/tools/$pipelineId': typeof ToolsPipelineIdRoute
   '/tools/shared': typeof ToolsSharedRoute
-  '/guides/': typeof GuidesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -140,16 +140,16 @@ export interface FileRoutesByTo {
   '/compress': typeof CompressRoute
   '/convert': typeof ConvertRoute
   '/crop': typeof CropRoute
+  '/docs': typeof DocsRouteWithChildren
+  '/docs-search.json': typeof DocsSearchDotjsonRoute
   '/privacy': typeof PrivacyRoute
   '/resize': typeof ResizeRoute
   '/rotate': typeof RotateRoute
   '/strip-metadata': typeof StripMetadataRoute
   '/studio': typeof StudioRoute
-  '/docs/sdk': typeof DocsSdkRoute
-  '/guides/$guide': typeof GuidesGuideRoute
+  '/docs/$': typeof DocsSplatRoute
   '/tools/$pipelineId': typeof ToolsPipelineIdRoute
   '/tools/shared': typeof ToolsSharedRoute
-  '/guides': typeof GuidesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -160,16 +160,16 @@ export interface FileRoutesById {
   '/compress': typeof CompressRoute
   '/convert': typeof ConvertRoute
   '/crop': typeof CropRoute
+  '/docs': typeof DocsRouteWithChildren
+  '/docs-search.json': typeof DocsSearchDotjsonRoute
   '/privacy': typeof PrivacyRoute
   '/resize': typeof ResizeRoute
   '/rotate': typeof RotateRoute
   '/strip-metadata': typeof StripMetadataRoute
   '/studio': typeof StudioRoute
-  '/docs/sdk': typeof DocsSdkRoute
-  '/guides/$guide': typeof GuidesGuideRoute
+  '/docs/$': typeof DocsSplatRoute
   '/tools/$pipelineId': typeof ToolsPipelineIdRoute
   '/tools/shared': typeof ToolsSharedRoute
-  '/guides/': typeof GuidesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -181,16 +181,16 @@ export interface FileRouteTypes {
     | '/compress'
     | '/convert'
     | '/crop'
+    | '/docs'
+    | '/docs-search.json'
     | '/privacy'
     | '/resize'
     | '/rotate'
     | '/strip-metadata'
     | '/studio'
-    | '/docs/sdk'
-    | '/guides/$guide'
+    | '/docs/$'
     | '/tools/$pipelineId'
     | '/tools/shared'
-    | '/guides/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -200,16 +200,16 @@ export interface FileRouteTypes {
     | '/compress'
     | '/convert'
     | '/crop'
+    | '/docs'
+    | '/docs-search.json'
     | '/privacy'
     | '/resize'
     | '/rotate'
     | '/strip-metadata'
     | '/studio'
-    | '/docs/sdk'
-    | '/guides/$guide'
+    | '/docs/$'
     | '/tools/$pipelineId'
     | '/tools/shared'
-    | '/guides'
   id:
     | '__root__'
     | '/'
@@ -219,16 +219,16 @@ export interface FileRouteTypes {
     | '/compress'
     | '/convert'
     | '/crop'
+    | '/docs'
+    | '/docs-search.json'
     | '/privacy'
     | '/resize'
     | '/rotate'
     | '/strip-metadata'
     | '/studio'
-    | '/docs/sdk'
-    | '/guides/$guide'
+    | '/docs/$'
     | '/tools/$pipelineId'
     | '/tools/shared'
-    | '/guides/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -239,16 +239,15 @@ export interface RootRouteChildren {
   CompressRoute: typeof CompressRoute
   ConvertRoute: typeof ConvertRoute
   CropRoute: typeof CropRoute
+  DocsRoute: typeof DocsRouteWithChildren
+  DocsSearchDotjsonRoute: typeof DocsSearchDotjsonRoute
   PrivacyRoute: typeof PrivacyRoute
   ResizeRoute: typeof ResizeRoute
   RotateRoute: typeof RotateRoute
   StripMetadataRoute: typeof StripMetadataRoute
   StudioRoute: typeof StudioRoute
-  DocsSdkRoute: typeof DocsSdkRoute
-  GuidesGuideRoute: typeof GuidesGuideRoute
   ToolsPipelineIdRoute: typeof ToolsPipelineIdRoute
   ToolsSharedRoute: typeof ToolsSharedRoute
-  GuidesIndexRoute: typeof GuidesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -302,6 +301,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CropRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs-search.json': {
+      id: '/docs-search.json'
+      path: '/docs-search.json'
+      fullPath: '/docs-search.json'
+      preLoaderRoute: typeof DocsSearchDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -337,26 +350,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudioRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/docs/sdk': {
-      id: '/docs/sdk'
-      path: '/docs/sdk'
-      fullPath: '/docs/sdk'
-      preLoaderRoute: typeof DocsSdkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/guides/': {
-      id: '/guides/'
-      path: '/guides'
-      fullPath: '/guides/'
-      preLoaderRoute: typeof GuidesIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/guides/$guide': {
-      id: '/guides/$guide'
-      path: '/guides/$guide'
-      fullPath: '/guides/$guide'
-      preLoaderRoute: typeof GuidesGuideRouteImport
-      parentRoute: typeof rootRouteImport
+    '/docs/$': {
+      id: '/docs/$'
+      path: '/$'
+      fullPath: '/docs/$'
+      preLoaderRoute: typeof DocsSplatRouteImport
+      parentRoute: typeof DocsRoute
     }
     '/tools/$pipelineId': {
       id: '/tools/$pipelineId'
@@ -375,6 +374,16 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface DocsRouteChildren {
+  DocsSplatRoute: typeof DocsSplatRoute
+}
+
+const DocsRouteChildren: DocsRouteChildren = {
+  DocsSplatRoute: DocsSplatRoute,
+}
+
+const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
@@ -383,16 +392,15 @@ const rootRouteChildren: RootRouteChildren = {
   CompressRoute: CompressRoute,
   ConvertRoute: ConvertRoute,
   CropRoute: CropRoute,
+  DocsRoute: DocsRouteWithChildren,
+  DocsSearchDotjsonRoute: DocsSearchDotjsonRoute,
   PrivacyRoute: PrivacyRoute,
   ResizeRoute: ResizeRoute,
   RotateRoute: RotateRoute,
   StripMetadataRoute: StripMetadataRoute,
   StudioRoute: StudioRoute,
-  DocsSdkRoute: DocsSdkRoute,
-  GuidesGuideRoute: GuidesGuideRoute,
   ToolsPipelineIdRoute: ToolsPipelineIdRoute,
   ToolsSharedRoute: ToolsSharedRoute,
-  GuidesIndexRoute: GuidesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

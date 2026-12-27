@@ -59,25 +59,25 @@ Replace `<commit-sha>` with the full commit of the newest `action-v1` release on
 
 ## Inputs
 
-| Input                | What it is                                                                                      |
-| -------------------- | ----------------------------------------------------------------------------------------------- |
-| `pipeline`           | A `.hexlode` file in the repository, or a pipeline link. Required.                              |
+| Input                | What it is                                                                                         |
+| -------------------- | -------------------------------------------------------------------------------------------------- |
+| `pipeline`           | A `.hexlode` file in the repository, or a pipeline link. Required.                                 |
 | `inputs`             | Files, folders or patterns, one per line. A pattern that matches nothing fails the step. Required. |
-| `output`             | The folder for the results. Required.                                                           |
-| `args`               | More options for [`hexlode run`](/docs/cli/run), such as `--overwrite --jobs 4`.                |
-| `version`            | A version of `hexlode`, or `latest`. Defaults to the one the action was released with.          |
-| `repository`         | The repository whose releases hold `hexlode`.                                                   |
-| `token`              | Used to find the latest release and check its attestation. Defaults to the workflow's token.    |
-| `verify-attestation` | Checks the archive's build attestation. On by default.                                          |
+| `output`             | The folder for the results. Required.                                                              |
+| `args`               | More options for [`hexlode run`](/docs/cli/run), such as `--overwrite --jobs 4`.                   |
+| `version`            | A version of `hexlode`, or `latest`. Defaults to the one the action was released with.             |
+| `repository`         | The repository whose releases hold `hexlode`.                                                      |
+| `token`              | Used to find the latest release and check its attestation. Defaults to the workflow's token.       |
+| `verify-attestation` | Checks the archive's build attestation. On by default.                                             |
 
 ## Outputs
 
-| Output      | What it is                                                             |
-| ----------- | ---------------------------------------------------------------------- |
-| `files`     | The files it wrote, as a JSON array of paths.                          |
-| `failed`    | How many images failed or were refused.                                |
-| `exit-code` | The [exit code](/docs/cli/run#use-it-in-a-script) of `hexlode run`.    |
-| `version`   | The version that ran.                                                  |
+| Output      | What it is                                                          |
+| ----------- | ------------------------------------------------------------------- |
+| `files`     | The files it wrote, as a JSON array of paths.                       |
+| `failed`    | How many images failed or were refused.                             |
+| `exit-code` | The [exit code](/docs/cli/run#use-it-in-a-script) of `hexlode run`. |
+| `version`   | The version that ran.                                               |
 
 The step fails when the exit code is not 0. To decide for yourself, set `continue-on-error: true` and read the outputs:
 
