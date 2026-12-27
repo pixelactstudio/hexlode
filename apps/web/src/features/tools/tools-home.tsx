@@ -105,11 +105,11 @@ function StudioRow() {
 
 /**
  * The home page: a heading, every tool in three groups, then the Studio. It fits one screen on a
- * laptop, so nothing needs scrolling to be found.
+ * laptop, so nothing needs scrolling to be found. The footer follows below that screen.
  */
 export function ToolsHome() {
   return (
-    <div className="flex flex-1 flex-col items-center px-4 py-8 sm:px-6">
+    <div className="flex min-h-[calc(100dvh-49px)] flex-1 flex-col items-center px-4 py-8 sm:px-6">
       {/* Spare height splits two to three, so on a tall screen the page sits just above the middle. */}
       <span aria-hidden="true" className="flex-2" />
       <VStack gap={8} width="100%" maxWidth={PAGE_WIDTH}>

@@ -1,0 +1,88 @@
+---
+title: Install the command line
+description: Install hexlode on Linux, macOS or Windows and run your first pipeline over a folder.
+---
+
+`hexlode` runs the pipelines you build in the Studio, without a browser. It is one program with nothing else to install.
+
+## Install
+
+Each [release](https://github.com/pixelactstudio/hexlode/releases) has an archive for your system with its SHA-256 checksum beside it.
+
+{/* x-release-please-start-version */}
+
+```bash tab="Linux and macOS"
+version=0.1.1
+target=x86_64-unknown-linux-musl # pick yours from the table below
+name=hexlode-$version-$target
+base=https://github.com/pixelactstudio/hexlode/releases/download/hexlode-cli-v$version
+
+curl -fsSLO "$base/$name.tar.gz"
+curl -fsSLO "$base/$name.tar.gz.sha256"
+sha256sum --check "$name.tar.gz.sha256" # on macOS: shasum -a 256 --check "$name.tar.gz.sha256"
+tar -xzf "$name.tar.gz"
+sudo install -m 755 "$name/hexlode" /usr/local/bin/hexlode
+```
+
+```powershell tab="Windows"
+$version = "0.1.1"
+$name = "hexlode-$version-x86_64-pc-windows-msvc"
+$base = "https://github.com/pixelactstudio/hexlode/releases/download/hexlode-cli-v$version"
+
+Invoke-WebRequest "$base/$name.zip" -OutFile "$name.zip"
+Invoke-WebRequest "$base/$name.zip.sha256" -OutFile "$name.zip.sha256"
+$expected = (Get-Content "$name.zip.sha256").Split(" ")[0]
+if ((Get-FileHash "$name.zip").Hash -ne $expected) { throw "Checksum mismatch" }
+Expand-Archive "$name.zip" -DestinationPath .
+# Then move hexlode.exe to a folder on your PATH.
+```
+
+{/* x-release-please-end */}
+
+| System               | `target`                     |
+| -------------------- | ---------------------------- |
+| Linux, x64           | `x86_64-unknown-linux-musl`  |
+| Linux, arm64         | `aarch64-unknown-linux-musl` |
+| macOS, Apple silicon | `aarch64-apple-darwin`       |
+| macOS, Intel         | `x86_64-apple-darwin`        |
+| Windows, x64         | `x86_64-pc-windows-msvc`     |
+
+The archives also carry a build attestation, which the GitHub CLI checks: `gh attestation verify <archive> --repo pixelactstudio/hexlode`.
+
+## Run a pipeline
+
+In the [Studio](/studio), choose **Share**, then **Download .hexlode file**. Then run it over a folder:
+
+```bash
+hexlode run web.hexlode photos/ --output out/
+```
+
+The results are in `out/`. Your originals are not touched.
+
+A pipeline link works in place of the file. Quote it, because it contains a `#`:
+
+```bash
+hexlode run "https://hexlode.damnlabs.com/tools/shared#1.…" photos/ --output out/
+```
+
+## Commands
+
+| Command                            | What it does                                          |
+| ---------------------------------- | ----------------------------------------------------- |
+| [`hexlode run`](/docs/cli/run)     | Runs a pipeline over files and folders.               |
+| [`hexlode watch`](/docs/cli/watch) | Runs a pipeline on images as they arrive in a folder. |
+| [`hexlode mcp`](/docs/cli/mcp)     | Lets an AI agent run pipelines in folders you allow.  |
+| `hexlode validate`                 | Checks a pipeline without running it.                 |
+| `hexlode inspect`                  | Prints an image's format, size and metadata.          |
+| `hexlode nodes`                    | Lists every node type.                                |
+
+`--help` after any command lists its options.
+
+## Check a pipeline or an image
+
+```bash
+hexlode validate web.hexlode --native
+hexlode inspect photo.jpg
+```
+
+`--native` also fails when this version of `hexlode` cannot run one of the pipeline's nodes. Add `--json` to either for output a script can read.

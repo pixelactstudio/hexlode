@@ -1,0 +1,49 @@
+---
+title: Security policy and limits
+description: The Content Security Policy the SDK needs, where files go, and its size limits.
+---
+
+## Where files go
+
+The SDK processes files in the visitor's browser and hands them to your page. It sends them nowhere. What your form or code does with them next is up to you.
+
+It has no analytics. It makes requests only for its own files and for the pipeline file you name.
+
+## Content Security Policy
+
+Skip this if your site sends no `Content-Security-Policy` header.
+
+The engine is WebAssembly in a worker, so the policy must allow both. When the SDK is bundled into your app or served from your own origin:
+
+```text
+script-src 'self' 'wasm-unsafe-eval';
+worker-src 'self';
+connect-src 'self';
+```
+
+From a CDN, a page cannot start another site's worker directly. The SDK starts a small `blob:` worker that loads the real one, so allow both:
+
+```text
+script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval';
+worker-src blob: https://cdn.jsdelivr.net;
+connect-src 'self' https://cdn.jsdelivr.net;
+```
+
+If the policy blocks it, you get the error `engine_unavailable`.
+
+## Limits
+
+|                        | `<hexlode-drop>`                    | `runPipeline`  |
+| ---------------------- | ----------------------------------- | -------------- |
+| Files at once          | 1, or 10 with `multiple`, up to 100 | 100            |
+| Size of each file      | 25 MB, up to 100 MB                 | 100 MB         |
+| All files together     | 250 MB                              | 250 MB         |
+| Pixels in each image   | 50 megapixels                       | 50 megapixels  |
+| Files a pipeline makes | 500, or 500 MB                      | 500, or 500 MB |
+| Pipeline               | 2 MB                                | 2 MB           |
+
+`max-files` and `max-file-size` change the first two for the drop zone.
+
+## Check files on your server
+
+A visitor can skip your page and send anything to your upload address. Check the type and size of each file there as well.

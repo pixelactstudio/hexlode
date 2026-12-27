@@ -1,0 +1,73 @@
+---
+title: Pipeline files
+description: What a .hexlode file contains, for writing one by hand, making one in a script or reading one in review.
+---
+
+A `.hexlode` file is JSON. The Studio writes it for you, and it is readable enough to review in a pull request.
+
+```json title="web.hexlode"
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Web photos",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      { "id": "resize", "type": "resize", "settings": { "longestEdge": 1600 }, "position": { "x": 320, "y": 0 } },
+      { "id": "convert", "type": "convert", "settings": { "format": "webp" }, "position": { "x": 640, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 960, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "a", "source": "files", "sourcePort": "out", "target": "resize" },
+      { "id": "b", "source": "resize", "sourcePort": "out", "target": "convert" },
+      { "id": "c", "source": "convert", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}
+```
+
+## Nodes
+
+| Key        | What it is                                                                                    |
+| ---------- | --------------------------------------------------------------------------------------------- |
+| `id`       | Any name, once per file. Connections use it.                                                  |
+| `type`     | The kind of node, such as `resize`. The [node reference](/docs/reference/nodes) has them all. |
+| `settings` | What to change. A setting you leave out keeps its default.                                    |
+| `position` | Where the node sits on the Studio's canvas. It does not affect the result.                    |
+
+## Connections
+
+`source` and `target` are node ids. `sourcePort` is `out` for most nodes. These have more than one output:
+
+| Node        | Its outputs                                           |
+| ----------- | ----------------------------------------------------- |
+| Filter      | The `id` of each rule, and `else` for everything else |
+| Deduplicate | `out` for the images it keeps, and `duplicates`       |
+
+## Tool page
+
+An optional `tool` holds what the [tool page](/docs/website/save-and-share#make-a-tool-page) shows and the settings people may change:
+
+```json
+{
+  "tool": {
+    "title": "Web photos",
+    "description": "Makes photos ready for our site.",
+    "pinned": [{ "node": "resize", "setting": "longestEdge", "label": "Size in pixels" }]
+  }
+}
+```
+
+It goes beside `pipeline`, at the top level of the file.
+
+## Check a file
+
+```bash
+hexlode validate web.hexlode
+```
+
+Editors can check it too, with the JSON Schema in the [`@hexlode/format`](https://www.npmjs.com/package/@hexlode/format) package, which also reads and writes these files from JavaScript.
+
+## Versions
+
+Hexlode opens files of older versions and updates them. It refuses a file from a newer version instead of guessing.

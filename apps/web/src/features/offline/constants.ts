@@ -41,7 +41,7 @@ export const NETWORK_ONLY_PREFIXES = ["/version.json"] as const;
 /**
  * Build output the worker does not download: source maps, the share cards only link previews
  * show, hidden files such as Vite's manifest, the worker itself, what only the host or a crawler
- * reads, and the threaded codecs. No browser can run those: the site is not cross-origin isolated, so codecs run on one thread.
+ * reads, the SDK's engine and the threaded codecs. No browser can run those: the site is not cross-origin isolated, so codecs run on one thread.
  */
 export const PRECACHE_SKIPPED: readonly RegExp[] = [
   /\.map$/,
@@ -51,4 +51,6 @@ export const PRECACHE_SKIPPED: readonly RegExp[] = [
   /^_(headers|redirects)$/,
   /^(robots\.txt|sitemap\.xml|version\.json)$/,
   /^assets\/\w+_enc_mt(_simd)?[.-]/,
+  // The SDK's own engine, which only the demo in the docs runs.
+  /^assets\/sdk\.worker[.-]/,
 ];

@@ -35,14 +35,7 @@ const PAGE_ICONS: Record<SeoPage, ComponentType<SVGProps<SVGSVGElement>>> = {
   home: Workflow,
   studio: Workflow,
   privacy: ShieldCheck,
-  "docs-sdk": BookOpen,
-  guides: BookOpen,
-  "guide-compress-a-folder": BookOpen,
-  "guide-build-a-pipeline": BookOpen,
-  "guide-process-before-upload": BookOpen,
-  "guide-github-action": BookOpen,
-  "guide-command-line": BookOpen,
-  "guide-ai-agent": BookOpen,
+  docs: BookOpen,
 };
 
 export interface ShareCardAssets {

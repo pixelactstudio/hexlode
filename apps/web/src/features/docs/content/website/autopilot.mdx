@@ -1,0 +1,27 @@
+---
+title: Autopilot
+description: Watch a folder in the browser and run each new image through a saved pipeline.
+---
+
+[Autopilot](/autopilot) runs new and changed images in a folder through a pipeline, for as long as its tab is open. Use it for a camera's import folder, a scanner or a downloads folder.
+
+It needs a Chromium browser, such as Chrome or Edge, because other browsers do not let a page watch a folder.
+
+## Set up a rule
+
+1. [Save a pipeline](/docs/website/save-and-share) in this browser.
+2. Open [Autopilot](/autopilot) and choose the pipeline.
+3. Choose the source folder, then a different output folder.
+4. Press **Add rule** and allow access to both folders.
+
+Leave the tab open. Autopilot looks at the folder every 10 seconds.
+
+## What to expect
+
+- Images that were already in the folder when you made the rule are left alone.
+- Results go to the output folder and never replace a file.
+- Each rule can be paused, resumed or removed. A browser keeps up to 8 rules.
+- After a restart, the browser may ask for access again. Press **Allow folders**.
+- Files over 200 MB are skipped and reported.
+
+To watch a folder without a browser, use [`hexlode watch`](/docs/cli/watch).

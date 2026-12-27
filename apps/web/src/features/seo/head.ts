@@ -35,14 +35,49 @@ export function pageTitle(page: SeoPage) {
   return page === "home" ? title : `${title}${TITLE_SEPARATOR}${SITE_NAME}`;
 }
 
-export function pageHead(page: SeoPage): { meta: HeadMeta[]; links: HeadLink[] } {
-  const { path, title, description, card } = SEO_PAGES[page];
+export function pageHead(page: SeoPage) {
+  const { path, title, description } = SEO_PAGES[page];
+  return headTags({ path, title, fullTitle: pageTitle(page), description, card: page });
+}
+
+/** The tags of a page of the docs, whose text says its title and description. */
+export function docHead({ path, title, description }: { path: string; title: string; description: string }) {
+  const { meta, links } = headTags({
+    path,
+    title,
+    fullTitle: `${title}${TITLE_SEPARATOR}${SITE_NAME} docs`,
+    description,
+    card: "docs",
+  });
+  const trail = breadcrumbs([
+    { name: SITE_NAME, path: "/" },
+    { name: "Docs", path: SEO_PAGES.docs.path },
+    { name: title, path },
+  ]);
+  return { meta: [...meta, { "script:ld+json": trail }], links };
+}
+
+function headTags({
+  path,
+  title,
+  fullTitle,
+  description,
+  card,
+}: {
+  path: string;
+  title: string;
+  /** The `<title>`, with the site's name. */
+  fullTitle: string;
+  description: string;
+  /** The page whose share card it shows. */
+  card: SeoPage;
+}): { meta: HeadMeta[]; links: HeadLink[] } {
   const url = absoluteUrl(path);
-  const image = shareCardUrl(page);
-  const imageAlt = `${card.title} ${card.accent}`;
+  const image = shareCardUrl(card);
+  const imageAlt = `${SEO_PAGES[card].card.title} ${SEO_PAGES[card].card.accent}`;
   return {
     meta: [
-      { title: pageTitle(page) },
+      { title: fullTitle },
       { name: "description", content: description },
       { property: "og:title", content: title },
       { property: "og:description", content: description },
@@ -91,17 +126,27 @@ export function applicationData() {
   };
 }
 
-/** Structured data for a quick tool: where it sits under the home page. */
-export function breadcrumbData(page: SeoPage) {
-  const { path, title } = SEO_PAGES[page];
+/** Structured data: the pages from the home page down to this one. */
+function breadcrumbs(trail: { name: string; path: string }[]) {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: SITE_NAME, item: SITE_URL },
-      { "@type": "ListItem", position: 2, name: title, item: absoluteUrl(path) },
-    ],
+    itemListElement: trail.map(({ name, path }, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name,
+      item: absoluteUrl(path),
+    })),
   };
+}
+
+/** Structured data for a page right under the home page. */
+export function breadcrumbData(page: SeoPage) {
+  const { path, title } = SEO_PAGES[page];
+  return breadcrumbs([
+    { name: SITE_NAME, path: "/" },
+    { name: title, path },
+  ]);
 }
 
 /**

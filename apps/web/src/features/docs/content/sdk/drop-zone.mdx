@@ -1,0 +1,91 @@
+---
+title: Drop zone
+description: Every attribute, property and event of the hexlode-drop form field.
+---
+
+`<hexlode-drop>` is a drop zone and file picker that belongs to its form like any other field. Importing the package defines it.
+
+```html
+<form action="/upload" method="post" enctype="multipart/form-data">
+  <hexlode-drop
+    name="photos"
+    multiple
+    max-files="5"
+    max-file-size="20MB"
+    required
+    pipeline="/web.hexlode"
+  ></hexlode-drop>
+  <button>Upload</button>
+</form>
+```
+
+The form submits the processed files under `photos`. While images are still processing the field is invalid, so the form waits.
+
+## Attributes
+
+| Attribute       | What it does                                                                                               |
+| --------------- | ---------------------------------------------------------------------------------------------------------- |
+| `pipeline`      | The pipeline, in [any of its forms](/docs/sdk#ways-to-give-a-pipeline). A file is fetched without cookies. |
+| `name`          | The form field's name.                                                                                     |
+| `multiple`      | Takes several files at once.                                                                               |
+| `max-files`     | How many files it takes with `multiple`. Default 10, at most 100.                                          |
+| `max-file-size` | The largest file, in bytes or with `KB` or `MB`. Default 25 MB, at most 100 MB.                            |
+| `accept`        | File types it takes, as on a file input. Defaults to every format Hexlode reads.                           |
+| `required`      | The form needs at least one processed file.                                                                |
+| `disabled`      | Takes no files and stays out of the form.                                                                  |
+| `label`         | The button's text. Default "Choose images".                                                                |
+| `unstyled`      | Removes the default look. See [Styling](/docs/sdk/styling#start-from-nothing).                             |
+
+## Let visitors change a setting
+
+Pin a setting in the Studio, such as the width in Resize. The drop zone shows a field for each pinned setting, and runs the visitor's images again when one changes.
+
+## Properties and methods
+
+```js
+const drop = document.querySelector("hexlode-drop");
+
+drop.files; // the processed files, as File objects
+drop.summary; // name, type, size, width, height and source of each
+drop.processing; // true while images are being processed
+
+await drop.process(fileList); // runs the pipeline and resolves with the files
+drop.clear(); // empties the field
+```
+
+Each attribute has a property too, such as `drop.maxFiles`. The `pipeline` property also takes an imported pipeline file.
+
+## Events
+
+| Event                     | When                                    | `event.detail`     |
+| ------------------------- | --------------------------------------- | ------------------ |
+| `hexlode-drop:processing` | Files were taken                        | `count`            |
+| `hexlode-drop:processed`  | The results are ready                   | `files`, `summary` |
+| `hexlode-drop:error`      | Files were refused, or could not be run | `code`, `message`  |
+| `input`, `change`         | The field's value changed               | none               |
+
+```js
+drop.addEventListener("hexlode-drop:processed", (event) => {
+  for (const { name, size, source } of event.detail.summary) {
+    console.log(`${name}: ${source?.size} bytes became ${size}`);
+  }
+});
+
+drop.addEventListener("hexlode-drop:error", (event) => {
+  console.log(event.detail.code, event.detail.message);
+});
+```
+
+`source` is missing for a file made from several images, such as a PDF. When files are refused, the field keeps the value it had. The codes are the same as [`runPipeline`'s](/docs/sdk/run-pipeline#errors).
+
+## Write the pipeline in the page
+
+To avoid a second request, put the pipeline file's text inside the element:
+
+```html
+<hexlode-drop name="photos">
+  <script type="application/hexlode+json">
+    { "format": "hexlode-pipeline", "version": 2, "name": "Web photos", "pipeline": { … } }
+  </script>
+</hexlode-drop>
+```

@@ -1,0 +1,74 @@
+---
+title: Process images in your website before upload
+description: Resize and convert photos on your visitor's device, so your server receives small, clean files.
+---
+
+A phone photo is often 5 MB or more, in HEIC, with the place it was taken inside. This puts a drop zone in your form that fixes all of that in the visitor's browser. Your server gets a small WebP without the location.
+
+<Steps>
+<Step>
+
+### Get a pipeline file
+
+Open this pipeline in the Studio, change what you like, then choose **Share**, **Embed on a website** and download the file.
+
+<PipelineExample id="web-photos" />
+
+</Step>
+<Step>
+
+### Put it on your site
+
+Save it among your site's public files, so it opens at an address such as `/web-photos.hexlode`.
+
+</Step>
+<Step>
+
+### Add the drop zone to your form
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/npm/@hexlode/sdk/dist/index.js"></script>
+
+<form action="/upload" method="post" enctype="multipart/form-data">
+  <hexlode-drop name="photos" multiple required pipeline="/web-photos.hexlode"></hexlode-drop>
+  <button>Upload</button>
+</form>
+```
+
+</Step>
+<Step>
+
+### Receive the files
+
+They arrive like any other upload, under the field's `name`. In a handler that gets a standard `Request`:
+
+```js
+export async function POST(request) {
+  const form = await request.formData();
+  for (const photo of form.getAll("photos")) {
+    console.log(photo.name, photo.type, photo.size); // beach.webp image/webp 184220
+  }
+  return new Response("Saved");
+}
+```
+
+</Step>
+</Steps>
+
+## Try it
+
+This is the real element with the pipeline above. Drop a photo and see what a form would send. Nothing is uploaded here.
+
+<DropDemo />
+
+<Callout type="warn" title="Still check files on your server">
+  The drop zone helps honest visitors. Anyone can send anything to a form's address, so check the type and size of what
+  arrives.
+</Callout>
+
+## Next
+
+- [Every attribute and event](/docs/sdk/drop-zone) of the drop zone.
+- [Match it to your design](/docs/sdk/styling).
+- [Use it in React](/docs/sdk/react), or [call it from code](/docs/sdk/run-pipeline).
+- [Content Security Policy](/docs/sdk/security), if your site sends one.

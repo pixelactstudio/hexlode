@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { SEO_PAGES, SITE_URL } from "#/features/seo/constants";
-import { pageHead, rootHead } from "#/features/seo/head";
+import { docHead, pageHead, rootHead } from "#/features/seo/head";
 
 type Meta = Record<string, unknown>;
 
@@ -61,6 +61,23 @@ describe("pageHead", () => {
       expect(description.length).toBeGreaterThan(80);
       expect(description.length).toBeLessThanOrEqual(170);
     }
+  });
+});
+
+describe("docHead", () => {
+  const { meta, links } = docHead({ path: "/docs/sdk/react", title: "React", description: "Use it in React." });
+
+  it("names the page and the docs, at its production address", () => {
+    expect(meta.find((tag) => "title" in tag)?.title).toBe("React | Hexlode docs");
+    expect(links).toContainEqual({ rel: "canonical", href: `${SITE_URL}/docs/sdk/react` });
+    expect(content(meta, "og:image")).toBe(`${SITE_URL}/og/docs.png`);
+  });
+
+  it("tells search engines the page is under the docs", () => {
+    const data = meta.find((tag) => "script:ld+json" in tag)?.["script:ld+json"] as {
+      itemListElement: { name: string }[];
+    };
+    expect(data.itemListElement.map(({ name }) => name)).toEqual(["Hexlode", "Docs", "React"]);
   });
 });
 

@@ -56,7 +56,6 @@ export const KEYWORDS = [
 ] as const;
 
 const TOOL_FREQUENCY = { changeFrequency: "monthly", priority: 0.9 } as const;
-const GUIDE = { changeFrequency: "monthly", priority: 0.6 } as const;
 
 /** Every page search engines may list, in sitemap order. */
 export const SEO_PAGES: Record<SeoPage, SeoPageDefinition> = {
@@ -257,125 +256,21 @@ export const SEO_PAGES: Record<SeoPage, SeoPageDefinition> = {
     },
     ...TOOL_FREQUENCY,
   },
-  "docs-sdk": {
-    path: "/docs/sdk",
-    title: "SDK: run image pipelines in your website",
+  docs: {
+    path: "/docs",
+    title: "Docs: tools, Studio, SDK and command line",
     description:
-      "Add @hexlode/sdk to a website to resize, convert and clean images in the visitor’s browser before a form uploads them, or call it from your own code.",
+      "Learn Hexlode: convert and compress images in the browser, build pipelines in the Studio, and run them in your website, on the command line, in CI and with AI agents.",
     card: {
       eyebrow: "Docs",
-      title: "The Hexlode SDK",
-      accent: "for your website.",
-      body: "A drop zone for your forms, or one function call.",
-      chips: ["hexlode-drop", "runPipeline", "React", "CDN"],
+      title: "Learn Hexlode,",
+      accent: "from one image to CI.",
+      body: "Guides and reference for the tools, the Studio, the SDK and the command line.",
+      chips: ["Studio", "SDK", "CLI", "GitHub Action", "MCP"],
       art: "icon",
     },
-    ...GUIDE,
-  },
-  guides: {
-    path: "/guides",
-    title: "Guides to batch image processing",
-    description:
-      "Short guides: compress a folder, build a pipeline, process images before upload, and run pipelines in CI, from the command line or with an AI agent.",
-    card: {
-      eyebrow: "Guides",
-      title: "Get one job done,",
-      accent: "step by step.",
-      body: "Short guides for the website, the SDK, CI, the command line and agents.",
-      chips: ["Website", "SDK", "CI", "CLI", "MCP"],
-      art: "icon",
-    },
-    ...GUIDE,
-  },
-  "guide-compress-a-folder": {
-    path: "/guides/compress-a-folder",
-    title: "Compress a folder of photos to a target size",
-    description:
-      "Compress every photo in a folder to fit a size such as 200 KB, in your browser: the steps, what to choose and what happens when an image cannot fit.",
-    card: {
-      eyebrow: "Guide",
-      title: "Compress a folder",
-      accent: "to a target size.",
-      body: "Every photo under 200 KB, in one run.",
-      chips: ["Folder", "200 KB", "WebP", "JPEG"],
-      art: "icon",
-    },
-    ...GUIDE,
-  },
-  "guide-build-a-pipeline": {
-    path: "/guides/build-a-pipeline",
-    title: "Build an image pipeline and reuse it",
-    description:
-      "Build a batch image pipeline in the Studio from nodes, save it in your browser or as a .hexlode file, share it as a link and run it again later.",
-    card: {
-      eyebrow: "Guide",
-      title: "Build a pipeline",
-      accent: "and run it again.",
-      body: "Connect steps once, then save, share and reuse them.",
-      chips: ["Studio", "Save", "Share"],
-      art: "icon",
-    },
-    ...GUIDE,
-  },
-  "guide-process-before-upload": {
-    path: "/guides/process-before-upload",
-    title: "Process images in your website before upload",
-    description:
-      "Put a drop zone in your form that resizes, converts and strips images in the visitor’s browser, so your server receives only the processed files.",
-    card: {
-      eyebrow: "Guide",
-      title: "Process images",
-      accent: "before upload.",
-      body: "Your form sends the processed files, not the originals.",
-      chips: ["SDK", "Forms", "No build step"],
-      art: "icon",
-    },
-    ...GUIDE,
-  },
-  "guide-github-action": {
-    path: "/guides/github-action",
-    title: "Optimize images in CI with GitHub Actions",
-    description:
-      "Run a Hexlode pipeline over a repository’s images on every push with the GitHub Action, and keep the results as a build artifact.",
-    card: {
-      eyebrow: "Guide",
-      title: "Images in CI",
-      accent: "with GitHub Actions.",
-      body: "The same pipeline, on every push.",
-      chips: ["GitHub Action", "YAML", "Artifacts"],
-      art: "icon",
-    },
-    ...GUIDE,
-  },
-  "guide-command-line": {
-    path: "/guides/command-line",
-    title: "Batch process images from the command line",
-    description:
-      "Run a Hexlode pipeline over a folder with the hexlode command, or watch a folder and process new and changed images as they arrive.",
-    card: {
-      eyebrow: "Guide",
-      title: "The command line",
-      accent: "and watched folders.",
-      body: "Run a pipeline over a folder, or watch one.",
-      chips: ["run", "watch", "validate"],
-      art: "icon",
-    },
-    ...GUIDE,
-  },
-  "guide-ai-agent": {
-    path: "/guides/ai-agent",
-    title: "Let an AI agent process images with MCP",
-    description:
-      "Connect an AI agent to the Hexlode MCP server so it can build and run image pipelines on your machine, only inside the folders you allow.",
-    card: {
-      eyebrow: "Guide",
-      title: "Image tools",
-      accent: "for AI agents.",
-      body: "An MCP server that works inside folders you allow.",
-      chips: ["MCP", "run_pipeline", "--allow"],
-      art: "icon",
-    },
-    ...GUIDE,
+    changeFrequency: "weekly",
+    priority: 0.8,
   },
   privacy: {
     path: "/privacy",

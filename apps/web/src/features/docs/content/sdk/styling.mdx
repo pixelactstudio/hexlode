@@ -1,0 +1,117 @@
+---
+title: Styling
+description: Change the drop zone's colours, style its parts and states, or remove its look and start from nothing.
+---
+
+Your CSS always wins over the drop zone's own. You never need `!important`.
+
+## Change the colours
+
+Most sites need only a few custom properties:
+
+```css
+hexlode-drop {
+  --hexlode-drop-accent: rebeccapurple;
+  --hexlode-drop-radius: 4px;
+  --hexlode-drop-font: inherit;
+}
+```
+
+| Property                           | What it colours or sets      |
+| ---------------------------------- | ---------------------------- |
+| `--hexlode-drop-background`        | The drop area                |
+| `--hexlode-drop-active-background` | The drop area while dragging |
+| `--hexlode-drop-foreground`        | Text                         |
+| `--hexlode-drop-muted`             | Quiet text, such as the hint |
+| `--hexlode-drop-border`            | Borders                      |
+| `--hexlode-drop-accent`            | The button                   |
+| `--hexlode-drop-accent-foreground` | The button's text            |
+| `--hexlode-drop-error`             | Error messages               |
+| `--hexlode-drop-focus`             | The focus ring               |
+| `--hexlode-drop-radius`            | Corner radius                |
+| `--hexlode-drop-padding`           | Space inside                 |
+| `--hexlode-drop-gap`               | Space between its parts      |
+| `--hexlode-drop-font`              | The font                     |
+
+The defaults follow the visitor's light or dark mode. If your site has its own switch, set the colours yourself.
+
+## Style a part
+
+```css
+hexlode-drop::part(zone) {
+  min-height: 12rem;
+}
+hexlode-drop::part(button) {
+  border-radius: 999px;
+}
+```
+
+| Part                                                  | What it is                                 |
+| ----------------------------------------------------- | ------------------------------------------ |
+| `zone`                                                | The whole drop area                        |
+| `button`                                              | The button that opens the file picker      |
+| `hint`                                                | The line under the button                  |
+| `settings`, `setting`, `setting-label`                | The pinned settings, one of them, its text |
+| `setting-input`, `setting-select`, `setting-checkbox` | A setting's control                        |
+| `list`, `file`, `file-name`, `file-size`              | The processed files, one of them, its text |
+| `status`                                              | Progress                                   |
+| `error`                                               | Why files were refused                     |
+| `input`                                               | The hidden file input                      |
+
+## Style a state
+
+The states are `dragging`, `processing`, `disabled`, `invalid` and `has-files`.
+
+```css
+hexlode-drop:state(dragging)::part(zone) {
+  border-style: solid;
+}
+```
+
+Safari before 17.4 does not know `:state()`. Each state is also a part name, which works everywhere:
+
+```css
+hexlode-drop::part(zone dragging) {
+  border-style: solid;
+}
+```
+
+Write the two as separate rules. A browser drops a whole list of selectors when it cannot read one of them.
+
+## Change the text
+
+Use `label` for the button, or put your own content in a slot:
+
+```html
+<hexlode-drop pipeline="/web.hexlode">
+  <span slot="label">Choisir des images</span>
+  <span slot="hint">ou déposez-les ici</span>
+  <small slot="extra">JPEG ou PNG</small>
+</hexlode-drop>
+```
+
+`label` and `hint` replace the default text. `extra` adds content under the hint. Progress and error messages are in English.
+
+## Start from nothing
+
+`unstyled` removes every default style and keeps what the element needs to work:
+
+```css
+hexlode-drop[unstyled]::part(zone) {
+  display: grid;
+  gap: 1rem;
+  border: 1px solid;
+}
+```
+
+## Tailwind
+
+Utilities style the element itself. Arbitrary variants reach its parts and states, with `_` for a space:
+
+```html
+<hexlode-drop
+  unstyled
+  pipeline="/web.hexlode"
+  class="rounded-lg border border-dashed p-6 [&::part(button)]:rounded-full [&::part(button)]:bg-black [&::part(button)]:px-4 [&::part(button)]:py-2 [&::part(button)]:text-white [&::part(zone_processing)]:opacity-60"
+></hexlode-drop>
+```

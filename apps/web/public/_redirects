@@ -4,6 +4,15 @@
 /tools/instagram-no-crop /studio 301
 /tools/favicon-generator /studio 301
 
+# The guides moved into the docs.
+/guides /docs 301
+/guides/compress-a-folder /docs/guides/compress-a-folder 301
+/guides/build-a-pipeline /docs/guides/build-a-pipeline 301
+/guides/process-before-upload /docs/guides/process-before-upload 301
+/guides/github-action /docs/cli/github-action 301
+/guides/command-line /docs/cli 301
+/guides/ai-agent /docs/cli/mcp 301
+
 # A saved pipeline's tool. Only one browser knows its id, a UUID, so the app shell renders it. The
 # rule takes four hyphens, more than any built-in tool's address has.
 /tools/:a-:b-:c-:d-:e /app-shell 200

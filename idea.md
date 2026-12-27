@@ -34,7 +34,7 @@ Hexlode is (image tools that run in the browser), then every tool sits in one of
 Convert, Size and shape, and Mark and clean. Each tool is a card with its icon, its name and a line
 of a few words, and the whole card opens it. A last row leads to the Studio, for jobs that need more
 than one step. The page is plain and centred and fits one laptop screen without scrolling; on a
-narrower screen the groups stack.
+narrower screen the groups stack. The footer is below that first screen.
 
 Images follow the user while the tab is open: from one tool to the next and into the Studio, until
 they are removed. Nothing is stored; a reload starts empty.
@@ -49,11 +49,12 @@ the device without uploading, never that nothing is ever uploaded. It has no scr
 marketing sections.
 
 Every page shares one frame that stays mounted while pages change. The top bar holds the name,
-which links to the home page, the Studio, a GitHub link and the colour mode. It is opaque, lines up
-with the 1080-pixel column, and spans the window on the Studio. The footer is one line: the licence,
-a credit to Damn Labs, and links to the SDK docs, the guides, the privacy page, the codec licences,
-the repository and Report a problem, which opens the repository's issue forms. The Studio has no
-footer.
+which links to the home page, a Tools menu with every tool in the home page's groups, the Studio, the
+docs, the SDK, a GitHub link and the colour mode. On a phone the links are in a drawer. It is opaque,
+lines up with the page under it, and spans the window on the Studio. The footer says what Hexlode is
+and who makes it, Damn Labs, a Pixelact Studio product, as the other Damn Labs products do. Its
+columns lead to the tools, the ways to build with Hexlode, the open-source project with Report a
+problem and the privacy page, and the other Damn Labs products. The Studio has no footer.
 
 The colour mode is dark, light or the system's. Dark is the default and is pitch dark. The choice
 is kept in browser storage and applied before the page paints, so a light page never flashes dark.
@@ -406,14 +407,15 @@ folder, never replacing a file. Files already in the folder when a rule is made 
 needs the File System Access API, so it works in Chromium; other browsers get one sentence saying
 so. The Studio's pipeline menu opens it.
 
-## Docs and guides
+## Docs
 
-The site has one page of SDK docs, at `/docs/sdk`, and short guides at `/guides`, each doing one real
-job: compressing a folder to a target size, building and reusing a pipeline, processing images in a
-website before upload, running a pipeline in CI, watching a folder from the command line and letting
-an AI agent process images through MCP. A guide is steps, code to copy and what to expect, in plain
-words with no marketing. Tests check the code samples against the pipeline format, the command line
-and the action.
+The docs are at `/docs`, with a sidebar, a search that runs in the browser, and a list of the page's
+headings. They cover the website, guides that each do one real job, the SDK, the command line with
+its MCP server and GitHub Action, and a reference: every node with its settings, the formats, the
+pipeline file, the limits and self-hosting. They show rather than tell: pipelines are drawn as their
+nodes and open in the Studio with one click, and the SDK pages run the real drop zone. The text is
+plain, with no marketing. Node settings come from the node catalogue, and tests check commands,
+options, error codes, action inputs, pipeline files and links against the code.
 
 ## Analytics
 

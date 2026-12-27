@@ -34,7 +34,8 @@
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
         { "type": "generic", "path": "/apps/action/action.yml" },
-        { "type": "generic", "path": "/README.md" }
+        { "type": "generic", "path": "/README.md" },
+        { "type": "generic", "path": "/apps/web/src/features/docs/content/cli/index.mdx" }
       ]
     },
     "apps/action": {

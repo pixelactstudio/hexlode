@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { createId } from "@hexlode/core/engine";
 import { BUILT_IN_TOOLS, RETIRED_TOOLS } from "#/features/built-in-tools/tools";
+import { DOC_PATHS } from "#/features/docs/paths";
 import { parseHeaders, parseRedirects, rulePattern } from "#/lib/pages-rules";
 
 const read = (name: string) => readFileSync(join(import.meta.dirname, "../../../public", name), "utf8");
@@ -13,6 +14,15 @@ const ruleFor = (path: string) => redirects.find(({ from }) => rulePattern(from)
 describe("public/_redirects", () => {
   it.each(RETIRED_TOOLS)("sends the retired tool %s to the Studio for good", (slug) => {
     expect(ruleFor(`/tools/${slug}`)).toMatchObject({ to: "/studio", status: 301 });
+  });
+
+  it("sends every old guide to a page of the docs that exists", () => {
+    const moved = redirects.filter(({ from }) => from.startsWith("/guides"));
+    expect(moved).toHaveLength(7);
+    for (const { to, status } of moved) {
+      expect(status, to).toBe(301);
+      expect(DOC_PATHS).toContain(to);
+    }
   });
 
   it("serves the app shell for a saved pipeline's tool", () => {
