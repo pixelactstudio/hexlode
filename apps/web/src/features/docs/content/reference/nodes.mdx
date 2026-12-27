@@ -1,0 +1,216 @@
+---
+title: Nodes
+description: Every node a pipeline can use, what it does, and each setting with its values and default.
+---
+
+The names in the **Setting** column are the ones a [pipeline file](/docs/reference/pipeline-files) uses. The Studio shows them in plain words.
+
+Every node runs in the browser, in the SDK and on the command line. Unless a node says otherwise, it takes every image format and passes the format on.
+
+## Input and routing
+
+### Files
+
+Where images enter. Every pipeline starts with one.
+
+### Filter
+
+Sends images to different branches. Each rule has its own output, and images that match no rule leave by **Everything else**. An image leaves by the first rule it matches. Rules can test the format, file size, width, height, longest edge, orientation or transparency.
+
+<NodeSettings type="filter" />
+
+### Inspect
+
+Shows each image's format, dimensions, size and metadata, and passes it on unchanged.
+
+### Deduplicate
+
+Finds copies of the same picture. `exact` compares every pixel. `near` also finds resized and resaved copies. Copies leave by a second output, **Duplicates**. It waits for every image before it passes any on.
+
+`difference` is how much two pictures may differ, in percent, and still count as the same.
+
+<NodeSettings type="deduplicate" />
+
+## Size and shape
+
+### Resize
+
+`mode` decides which of the size settings counts. `box` uses `width` and `height`, and `fit` then says how: `fit` stays inside the box, `fill` covers it and cuts the rest, and `exact` stretches. Images are not enlarged unless `allowUpscale` is on.
+
+<NodeSettings type="resize" />
+
+### Crop
+
+Cuts to a shape and keeps the part at `position`. For another shape, set `aspect` to `custom` and give `customWidth` and `customHeight` as a ratio. Photos are turned upright first.
+
+<NodeSettings type="crop" />
+
+### Rotate / Flip
+
+`auto` turns a photo upright from the orientation its camera saved. `rotate` then turns it clockwise.
+
+<NodeSettings type="rotate" />
+
+### Auto-trim
+
+Removes plain or transparent borders. A higher `tolerance` also removes borders that are not quite one colour. `padding` keeps that many pixels of border.
+
+<NodeSettings type="auto-trim" />
+
+### Pad / Extend
+
+Adds space around an image until it has a shape, without cutting anything. `fill` is a colour or a blurred copy of the image. `margin` is in percent of the longer edge.
+
+<NodeSettings type="pad" />
+
+### Pixel-art upscale
+
+Enlarges pixel art and keeps its edges sharp. `smooth` also rounds diagonal steps.
+
+<NodeSettings type="pixel-art" />
+
+### Split / Tile
+
+Cuts one image into a grid of images, for a carousel for example.
+
+<NodeSettings type="split" />
+
+## Colour and look
+
+### Adjust
+
+`exposure` is in stops. The others go from -100 to 100, and 0 changes nothing.
+
+<NodeSettings type="adjust" />
+
+### Filters
+
+`shadows` and `highlights` are the two colours of `duotone`.
+
+<NodeSettings type="filters" />
+
+### Sharpen / Blur
+
+Works on the whole image or on one area, to hide a number plate for example. The area is in percent of the image.
+
+<NodeSettings type="sharpen-blur" />
+
+### Background
+
+Puts a colour behind transparent images.
+
+<NodeSettings type="background" />
+
+## Overlays
+
+### Text watermark
+
+Sizes are in percent of the image's shorter edge, so the text looks the same on every photo. `tile` repeats it across the image at `angle`.
+
+<NodeSettings type="text-watermark" />
+
+On the command line, text is drawn in a built-in font, so it looks a little different than in the browser.
+
+### Image watermark
+
+Places a logo from a PNG, WebP or SVG file. Choose it in the Studio, which stores it inside the pipeline, up to 512 KB. `scale` is the logo's width in percent of the image's.
+
+<NodeSettings type="image-watermark" />
+
+### Border / Rounded corners
+
+Rounded corners are transparent, unless `corners` is `colour`. Save them in a format with transparency, such as PNG or WebP.
+
+<NodeSettings type="border" />
+
+## Metadata
+
+### Strip metadata
+
+Removes `all` hidden data, only the `location`, or everything except the `copyright`. Pixels are not touched, so no quality is lost. Photos stay upright.
+
+<NodeSettings type="strip-metadata" />
+
+### Set copyright / author
+
+Writes the two fields into each file. An empty setting leaves that field as it is.
+
+<NodeSettings type="set-copyright" />
+
+## Output and encoding
+
+### Convert
+
+Saves in another format. Only the settings of the chosen `format` count. `original` keeps each image's format, and with `keepSmaller` an image that would not get smaller keeps its bytes. JPEG has no transparency, so transparent areas turn white.
+
+<NodeSettings type="convert" />
+
+### Compress to size
+
+Finds the highest quality that fits. With `original`, it takes JPEG, WebP, AVIF, JPEG XL and HEIC, and other images skip it. HEIC becomes JPEG.
+
+<NodeSettings type="compress-to-size" />
+
+### Best format
+
+Saves each image in every format in the list and keeps the smallest.
+
+<NodeSettings type="best-format" />
+
+### Optimize PNG
+
+Makes PNG files smaller without changing a pixel. It takes only PNG. A higher `level` takes longer.
+
+<NodeSettings type="optimize-png" />
+
+### Rename
+
+Builds each name from a template. `{name}`, `{width}`, `{height}` and `{format}` are filled in for each image, so `{name}-{width}w` gives `beach-1600w.webp`. The extension is added for you.
+
+<NodeSettings type="rename" />
+
+### Responsive set
+
+Makes one image in several widths, and an HTML snippet with a ready `srcset`. A width larger than the image becomes the image's own width.
+
+<NodeSettings type="responsive-set" />
+
+### Favicon / App icons
+
+Makes every icon a website needs from one image, with an ICO file, a web app manifest and the HTML tags.
+
+<NodeSettings type="favicon" />
+
+### Placeholder
+
+Makes a tiny blurred preview to show while an image loads, as JSON. `data-uri` works in plain HTML. `blurhash` is shorter and needs a small library to show it.
+
+<NodeSettings type="placeholder" />
+
+### Palette
+
+Finds an image's main colours, as JSON or as CSS variables.
+
+<NodeSettings type="palette" />
+
+### Contact sheet
+
+Puts many images into one grid. It starts a new sheet when one is full.
+
+<NodeSettings type="contact-sheet" />
+
+### Images to PDF
+
+Puts each image on its own page of one PDF. JPEG files go in as they are. `margin` is in millimetres.
+
+<NodeSettings type="images-to-pdf" />
+
+### Compare
+
+Shows a slider between before and after in the Studio, and passes images on unchanged.
+
+### Output
+
+Where results leave. A pipeline can have several. It also passes images on, so you can save a result and keep working on it. The settings are for the website. The command line always writes to its output folder.
+
+<NodeSettings type="output" />

@@ -1,0 +1,91 @@
+---
+title: GitHub Action
+description: Run a pipeline over a repository's images on every push and keep the results.
+---
+
+The action installs `hexlode` on the runner and runs your pipeline. It works on GitHub's Linux, macOS and Windows runners.
+
+<Steps>
+<Step>
+
+### Commit your pipeline
+
+In the [Studio](/studio), choose **Share**, then **Download .hexlode file**, and commit it as `web.hexlode`.
+
+</Step>
+<Step>
+
+### Add a workflow
+
+```yaml title=".github/workflows/images.yml"
+name: Images
+
+on:
+  push:
+    paths: ["images/**", "web.hexlode"]
+
+permissions:
+  contents: read
+
+jobs:
+  optimise:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pixelactstudio/hexlode/apps/action@<commit-sha>
+        with:
+          pipeline: web.hexlode
+          inputs: |
+            images/**/*.jpg
+            images/**/*.png
+          output: dist/images
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: images
+          path: dist/images
+```
+
+</Step>
+<Step>
+
+### Pin the action
+
+Replace `<commit-sha>` with the full commit of the newest `action-v1` release on the [releases page](https://github.com/pixelactstudio/hexlode/releases). A tag can be moved to other code later, and a commit cannot.
+
+</Step>
+</Steps>
+
+## Inputs
+
+| Input                | What it is                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------- |
+| `pipeline`           | A `.hexlode` file in the repository, or a pipeline link. Required.                              |
+| `inputs`             | Files, folders or patterns, one per line. A pattern that matches nothing fails the step. Required. |
+| `output`             | The folder for the results. Required.                                                           |
+| `args`               | More options for [`hexlode run`](/docs/cli/run), such as `--overwrite --jobs 4`.                |
+| `version`            | A version of `hexlode`, or `latest`. Defaults to the one the action was released with.          |
+| `repository`         | The repository whose releases hold `hexlode`.                                                   |
+| `token`              | Used to find the latest release and check its attestation. Defaults to the workflow's token.    |
+| `verify-attestation` | Checks the archive's build attestation. On by default.                                          |
+
+## Outputs
+
+| Output      | What it is                                                             |
+| ----------- | ---------------------------------------------------------------------- |
+| `files`     | The files it wrote, as a JSON array of paths.                          |
+| `failed`    | How many images failed or were refused.                                |
+| `exit-code` | The [exit code](/docs/cli/run#use-it-in-a-script) of `hexlode run`.    |
+| `version`   | The version that ran.                                                  |
+
+The step fails when the exit code is not 0. To decide for yourself, set `continue-on-error: true` and read the outputs:
+
+```yaml
+- name: Say what was made
+  env:
+    FILES: ${{ steps.hexlode.outputs.files }}
+  run: echo "$FILES" | jq -r '.[]'
+```
+
+This needs `id: hexlode` on the action's step.

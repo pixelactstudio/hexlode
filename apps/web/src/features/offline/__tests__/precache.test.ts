@@ -54,6 +54,12 @@ describe("precacheUrls", () => {
     ).toEqual(["/assets/jxl_enc-Gh78.wasm", "/assets/webp_enc_simd-Ij90.wasm"]);
   });
 
+  it("leaves out the SDK's engine, which only a demo in the docs runs", () => {
+    expect(precacheUrls(["assets/sdk.worker-Ab12.js", "assets/engine.worker-Cd34.js"])).toEqual([
+      "/assets/engine.worker-Cd34.js",
+    ]);
+  });
+
   it("lists each file once, whichever way its path is written", () => {
     expect(precacheUrls(["assets/a.js", "/assets/a.js", "assets\\b.js"])).toEqual(["/assets/a.js", "/assets/b.js"]);
   });

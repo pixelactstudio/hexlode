@@ -1,0 +1,59 @@
+---
+title: AI agents with MCP
+description: Let an AI agent build and run image pipelines on your computer, only in the folders you allow.
+---
+
+`hexlode mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server. An agent that supports MCP can use it to process images on your computer.
+
+<Steps>
+<Step>
+
+### Install hexlode
+
+Follow [Install the command line](/docs/cli).
+
+</Step>
+<Step>
+
+### Add it to your agent
+
+Most agents take a block like this in their MCP settings. Name the folders it may use:
+
+```json
+{
+  "mcpServers": {
+    "hexlode": { "command": "hexlode", "args": ["mcp", "--allow", "/path/to/images"] }
+  }
+}
+```
+
+Repeat `"--allow"` and a folder to allow more. If the agent cannot find `hexlode`, give the program's full path as `command`.
+
+</Step>
+<Step>
+
+### Ask
+
+Restart the agent and try:
+
+> Resize the photos in /path/to/images/raw to 1600 pixels, convert them to WebP and save them in /path/to/images/web.
+
+</Step>
+</Steps>
+
+## What the agent can do
+
+| Tool                | What it does                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| `list_nodes`        | Reads the list of nodes and their settings, to build a pipeline.                   |
+| `validate_pipeline` | Checks a pipeline before running it.                                               |
+| `run_pipeline`      | Runs a pipeline over files and folders. It keeps existing files unless told to overwrite. |
+| `inspect_image`     | Reads an image's format, size and metadata.                                        |
+
+## What it cannot do
+
+The tools read and write only inside the folders you name with `--allow`. Paths outside them are refused, and so are links that lead out of them. One call may take 10 minutes, or as long as `--timeout` says in seconds.
+
+<Callout title="What leaves your computer">
+  Hexlode processes the images on your computer. Your agent still sends what you type and what the tools answer, such as file names and sizes, to the company that runs its model.
+</Callout>

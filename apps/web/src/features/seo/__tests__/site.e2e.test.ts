@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
+import { DOC_PATHS } from "#/features/docs/paths";
 import { SEO_PAGES } from "#/features/seo/constants";
 import { absoluteUrl, pageTitle } from "#/features/seo/head";
 import type { SeoPage } from "#/features/seo/types";
@@ -33,7 +34,7 @@ describe("the built site", () => {
     const sitemap = await (await fetch(`${app.base}/sitemap.xml`)).text();
     const listed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
     const pages = Object.keys(SEO_PAGES) as SeoPage[];
-    expect(listed).toEqual(pages.map((page) => absoluteUrl(SEO_PAGES[page].path)));
+    expect(listed).toEqual(expect.arrayContaining(pages.map((page) => absoluteUrl(SEO_PAGES[page].path))));
 
     const browser = await app.open("/");
     for (const page of pages) {
@@ -75,6 +76,34 @@ describe("the built site", () => {
     }
   });
 
+  it("serves every page of the docs with its text, and hydrates it without an error", async () => {
+    for (const path of DOC_PATHS) {
+      const served = await fetch(`${app.base}${path}`, { redirect: "manual" });
+      expect(served.status, path).toBe(200);
+      const html = await served.text();
+      expect(html, path).toContain(`<link rel="canonical" href="${absoluteUrl(path)}"`);
+      expect(html, path).toContain("</article>");
+      const { page, errors } = await openWatched(path);
+      expect(errors, path).toEqual([]);
+      await page.close();
+    }
+  });
+
+  it("finds a page of the docs by a word in it", async () => {
+    const page = await app.open("/docs");
+    await page.getByRole("button", { name: /Search/ }).first().click();
+    await page.getByRole("dialog").getByRole("textbox").fill("blurhash");
+    await page.getByRole("dialog").getByText("Placeholder", { exact: true }).first().click();
+    await page.waitForURL(/\/docs\/reference\/nodes/);
+    await page.close();
+  });
+
+  it("sends the old guides into the docs for good", async () => {
+    const answer = await fetch(`${app.base}/guides/ai-agent`, { redirect: "manual" });
+    expect(answer.status).toBe(301);
+    expect(answer.headers.get("location")).toBe("/docs/cli/mcp");
+  });
+
   it("opens the app for a saved pipeline's tool, whose id only a browser knows", async () => {
     const path = `/tools/${crypto.randomUUID()}`;
     const { page, errors, status } = await openWatched(path);
@@ -84,7 +113,7 @@ describe("the built site", () => {
     await page.close();
   });
 
-  it.each(["/no-such-page", "/a/b/c", "/guides/no-such-guide"])(
+  it.each(["/no-such-page", "/a/b/c", "/docs/no-such-page"])(
     "answers %s as a page not found, without an error",
     async (path) => {
       const served = await (await fetch(`${app.base}${path}`)).text();

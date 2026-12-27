@@ -14,8 +14,12 @@ describe("pageShape", () => {
     }
   });
 
+  it("gives the docs their own shape", () => {
+    for (const path of ["/docs", "/docs/", "/docs/sdk/styling"]) expect(pageShape(path), path).toBe("docs");
+  });
+
   it("keeps the other pages in the column", () => {
-    for (const path of ["/", "/privacy", "/autopilot", "/studio-notes"]) {
+    for (const path of ["/", "/privacy", "/autopilot", "/studio-notes", "/docs-search.json"]) {
       expect(pageShape(path), path).toBe("column");
     }
   });

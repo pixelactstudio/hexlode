@@ -2,7 +2,10 @@
   <img src="./apps/web/public/hexlode-mark.svg" alt="" width="64" height="64" />
   <h1>Hexlode</h1>
   <p>Open-source image tools that run in your browser, in your own site and from the command line.</p>
-  <p><a href="https://hexlode.damnlabs.com"><strong>hexlode.damnlabs.com</strong></a></p>
+  <p>
+    <a href="https://hexlode.damnlabs.com"><strong>hexlode.damnlabs.com</strong></a> ·
+    <a href="https://hexlode.damnlabs.com/docs"><strong>Docs</strong></a>
+  </p>
 </div>
 
 <p align="center">
@@ -151,8 +154,8 @@ instead of the originals:
 ```
 
 The [SDK readme](./packages/sdk/README.md) covers the CDN build, Vite settings, attributes, events,
-styling and Content Security Policy. The website has [SDK docs](https://hexlode.damnlabs.com/docs/sdk)
-and [guides](https://hexlode.damnlabs.com/guides).
+styling and Content Security Policy. [The docs](https://hexlode.damnlabs.com/docs)
+have a live demo, React examples and guides.
 
 ## Self-hosting
 

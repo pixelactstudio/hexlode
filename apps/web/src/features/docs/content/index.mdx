@@ -1,0 +1,50 @@
+---
+title: Introduction
+description: What Hexlode does, the four ways to run it, and where to start.
+---
+
+Hexlode converts, compresses, resizes, crops, watermarks and cleans up images. The website does the work in your browser, so your images can stay on your device.
+
+It has two parts. The **tools** each do one job, such as turning HEIC photos into JPEG. The **Studio** connects several jobs into a **pipeline** that runs over a whole batch of images.
+
+![The Studio running a pipeline that turns eight photos into three sets of files](/screenshots/studio-dark-1920.webp)
+
+## One pipeline, everywhere
+
+A pipeline is a small file. Build it once in the Studio, then run the same file wherever your images are:
+
+<Cards>
+  <Card icon={<DocIcon name="images" />} title="In the browser" href="/docs/website/tools">
+    Drop images on the website. Nothing to install, and it works offline after the first visit.
+  </Card>
+  <Card icon={<DocIcon name="code" />} title="In your website" href="/docs/sdk">
+    Shrink your visitors' photos on their own device, before your form uploads them.
+  </Card>
+  <Card icon={<DocIcon name="terminal" />} title="On the command line" href="/docs/cli">
+    Run a pipeline over a folder, or watch a folder and process what arrives.
+  </Card>
+  <Card icon={<DocIcon name="github" />} title="In GitHub Actions" href="/docs/cli/github-action">
+    Process a repository's images on every push.
+  </Card>
+</Cards>
+
+This one makes photos ready for a website. It limits them to 1600 pixels, removes location and camera data, and saves them as WebP:
+
+<PipelineExample id="web-photos" />
+
+## Where to start
+
+- **You have images to fix now.** Open a tool from the [home page](/), or read [how the tools work](/docs/website/tools).
+- **You do the same steps again and again.** [Build a pipeline](/docs/guides/build-a-pipeline) and save it.
+- **People upload photos to your site.** [Process them before upload](/docs/guides/process-before-upload).
+- **You want an AI agent to do it.** [Connect it to the MCP server](/docs/cli/mcp).
+
+## Words used in these docs
+
+| Word         | Meaning                                                                               |
+| ------------ | ------------------------------------------------------------------------------------- |
+| Node         | One step, such as Resize. The [node reference](/docs/reference/nodes) lists them all. |
+| Pipeline     | Nodes connected from Files, where images enter, to Output, where results leave.       |
+| Pipeline file | A pipeline saved as a `.hexlode` file.                                               |
+| Pipeline link | A pipeline packed into a web address.                                                |
+| Pinned setting | A setting you let other people change when they use your pipeline.                  |

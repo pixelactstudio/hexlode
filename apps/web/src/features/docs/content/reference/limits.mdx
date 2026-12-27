@@ -1,0 +1,63 @@
+---
+title: Limits and troubleshooting
+description: How large images may be, which browsers work, and what to do when something fails.
+---
+
+## Limits
+
+|                       | Website and command line                       | SDK                                    |
+| --------------------- | ---------------------------------------------- | -------------------------------------- |
+| Images in one run     | No fixed limit                                 | 100                                    |
+| Size of a file        | 256 MB                                         | 100 MB                                 |
+| Size of an image      | About 100 megapixels, 16,383 pixels on a side  | 50 megapixels                          |
+| Nodes in a pipeline   | 500                                            | 500                                    |
+
+## Browsers
+
+The website and the SDK need a current browser with WebAssembly and module workers. The website also stores results in the browser's private file storage while it works, which needs a secure address, `https` or `localhost`.
+
+Two features need a Chromium browser, such as Chrome or Edge: saving into a folder, and [Autopilot](/docs/website/autopilot).
+
+The Studio needs a desktop screen. The tools work on phones.
+
+## When something goes wrong
+
+<Accordions type="multiple">
+<Accordion title="An image was skipped">
+
+A node could not take its format, or a filter sent it elsewhere. It is not an error. Select the node in the Studio to read the reason, or add **Convert** before it.
+
+</Accordion>
+<Accordion title="An image failed">
+
+The file is damaged, cut off, or not the format its name says. Open it in an image viewer and save it again. The results list gives the reason for each image.
+
+</Accordion>
+<Accordion title="A photo is still too large after Compress">
+
+It has too many pixels to fit at any quality. [Resize it first](/docs/guides/compress-a-folder#when-a-photo-still-does-not-fit).
+
+</Accordion>
+<Accordion title="The website says storage is blocked">
+
+The browser blocks storage for this site, often in a private window or with a strict privacy setting. Allow storage for the site, or use a normal window.
+
+</Accordion>
+<Accordion title="A saved pipeline is gone">
+
+Saved pipelines live in one browser, and clearing its site data deletes them. Import the pipeline's `.hexlode` file if you downloaded it.
+
+</Accordion>
+<Accordion title="The SDK reports engine_unavailable">
+
+The page's security policy blocks the worker or WebAssembly. [Allow both](/docs/sdk/security#content-security-policy). With Vite, check the [two settings](/docs/sdk#install) as well.
+
+</Accordion>
+<Accordion title="hexlode refuses to write a file">
+
+A file with that name is already in the output folder. Use another folder, or add `--overwrite`.
+
+</Accordion>
+</Accordions>
+
+Still stuck? [Report a problem](https://github.com/pixelactstudio/hexlode/issues/new/choose) and say what you did, what you expected and what happened.

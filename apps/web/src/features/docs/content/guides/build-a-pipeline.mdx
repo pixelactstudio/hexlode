@@ -1,0 +1,62 @@
+---
+title: Build an image pipeline and reuse it
+description: Turn product photos of any shape into matching square WebP images, then save the pipeline for next time.
+---
+
+Say you photograph products for a shop. Every photo has a different shape and a lot of empty background. The shop needs square images of the same size.
+
+That takes four steps, so it is a job for the [Studio](/studio):
+
+<PipelineExample id="product-photos" />
+
+Open it as it is, or build it yourself.
+
+<Steps>
+<Step>
+
+### Add a photo
+
+Open the [Studio](/studio) and drop a few photos on the canvas. Every node will preview its result on the first one.
+
+</Step>
+<Step>
+
+### Trim the background
+
+Click the connection between **Files** and **Output**, then click **Auto-trim** in the node list. It cuts away plain borders. Raise **Tolerance** if a soft shadow keeps it from trimming.
+
+</Step>
+<Step>
+
+### Make it square
+
+Add **Pad / Extend** after it. Set the shape to **1:1** and the margin to **5** percent, so the product does not touch the edge.
+
+</Step>
+<Step>
+
+### Set the size and format
+
+Add **Resize** with a longest edge of **1200**, then **Convert** to **WebP**.
+
+</Step>
+<Step>
+
+### Run it
+
+Press **Run**. Compare a few results with their originals, then download the ZIP.
+
+</Step>
+</Steps>
+
+## Make two sizes at once
+
+Connect **Pad / Extend** to a second **Resize** set to 300, then to its own **Convert** and **Output**. One run now makes the shop image and its thumbnail, in two downloads.
+
+Add **Rename** before that Output with the template `{name}-thumb` to tell the files apart.
+
+## Use it again
+
+Press **Save**, then **Save in this browser**. The pipeline now sits on the [home page](/) under Your tools as a page of its own: drop photos, run, done.
+
+[Save and share](/docs/website/save-and-share) covers files, links and tool pages for your team.

@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { pipelineLinkUrl } from "@hexlode/format";
 
+import { DOC_PATHS } from "#/features/docs/paths";
 import { SEO_PAGES } from "#/features/seo/constants";
 import { QUICK_TOOL_DEFINITIONS, quickToolPipeline } from "#/features/quick-tools/tools";
 import { FIXTURES, type ProductionApp, startProductionApp } from "#/lib/__tests__/production-app";
@@ -49,7 +50,7 @@ async function expectToFit(path: string) {
 }
 
 describe("on a narrow phone", () => {
-  it.each(Object.values(SEO_PAGES).map(({ path }) => path))("is no wider than the screen: %s", async (path) => {
+  it.each([...new Set([...Object.values(SEO_PAGES).map(({ path }) => path), ...DOC_PATHS])])("is no wider than the screen: %s", async (path) => {
     await expectToFit(path);
   });
 

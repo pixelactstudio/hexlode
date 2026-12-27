@@ -1,6 +1,6 @@
 /**
  * Exit gate for version 4: the home page fits a 1440 × 900 laptop screen, so every tool is found
- * without scrolling. Run `pnpm build` first.
+ * without scrolling. Only the footer is below. Run `pnpm build` first.
  */
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
@@ -24,7 +24,7 @@ beforeAll(async () => {
 afterAll(() => app?.close());
 
 describe("the home page", () => {
-  it("fits 1440 × 900 without scrolling either way", async () => {
+  it("fits 1440 × 900 without scrolling, with only the footer below", async () => {
     const page = await app.open("/");
     expect(page.viewportSize()).toEqual({ width: 1440, height: 900 });
     await waitForHeading(page, "Image tools that run in your browser");
@@ -33,22 +33,44 @@ describe("the home page", () => {
     const overflow = await page.evaluate(() => {
       const root = document.scrollingElement ?? document.documentElement;
       return {
-        vertical: root.scrollHeight - root.clientHeight,
+        main: Math.round(document.querySelector("main")?.getBoundingClientRect().bottom ?? 0) - root.clientHeight,
         horizontal: root.scrollWidth - root.clientWidth,
       };
     });
-    expect(overflow).toEqual({ vertical: 0, horizontal: 0 });
-
-    // Trying to scroll moves nothing.
-    await page.mouse.move(720, 450);
-    await page.mouse.wheel(400, 600);
-    await page.waitForTimeout(200);
-    expect(await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }))).toEqual({ x: 0, y: 0 });
+    expect(overflow).toEqual({ main: 0, horizontal: 0 });
 
     // The way into the Studio is on the screen.
     const studio = await page.getByText("Open the Studio", { exact: true }).first().boundingBox();
     expect(studio).not.toBeNull();
     expect((studio?.y ?? 900) + (studio?.height ?? 0)).toBeLessThanOrEqual(900);
+    await page.close();
+  });
+
+  it("reaches a tool from the top bar, which closes its menu", async () => {
+    const page = await app.open("/");
+    await page.getByRole("button", { name: "Tools", exact: true }).click();
+    const menu = page.getByRole("group", { name: "Tools" });
+    await menu.getByRole("link", { name: /^Crop/ }).click();
+    await waitForHeading(page, "Crop images");
+    await menu.waitFor({ state: "hidden" });
+    await page.close();
+  });
+
+  it("reaches a tool from the menu on a phone", async () => {
+    const page = await app.open("/docs");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page.getByRole("navigation", { name: "Menu" }).getByRole("link", { name: "Crop" }).click();
+    await waitForHeading(page, "Crop images");
+    await page.close();
+  });
+
+  it("credits Damn Labs and Pixelact Studio in the footer", async () => {
+    const page = await app.open("/");
+    const footer = page.getByRole("contentinfo");
+    expect(await footer.innerText()).toContain("Built by Damn Labs, a Pixelact Studio product.");
+    const makers = footer.getByRole("link", { name: "Pixelact Studio" });
+    expect(await makers.first().getAttribute("href")).toBe("https://pixelactstudio.com");
     await page.close();
   });
 

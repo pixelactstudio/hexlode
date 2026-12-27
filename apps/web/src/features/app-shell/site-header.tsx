@@ -1,32 +1,50 @@
 import { Icon } from "@astryxdesign/core/Icon";
 import { HStack } from "@astryxdesign/core/Stack";
 import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
+import { useRouterState } from "@tanstack/react-router";
 
 import { REPOSITORY_URL } from "#/features/app-shell/constants";
 import { GitHubMark } from "#/features/app-shell/github-mark";
 import { HexlodeMark } from "#/features/app-shell/hexlode-mark";
-import type { PageShape } from "#/features/app-shell/pages";
+import { type PageShape, SHAPE_WIDTHS } from "#/features/app-shell/pages";
+import { PhoneMenu } from "#/features/app-shell/phone-menu";
+import { HEADER_LINKS } from "#/features/app-shell/site-links";
+import { ToolsMenu } from "#/features/app-shell/tools-menu";
 import { OfflineBadge } from "#/features/offline/offline-badge";
 import { ColourModeMenu } from "#/features/theme/colour-mode-menu";
 
-const WIDTHS: Record<PageShape, string> = {
-  studio: "px-1",
-  tool: "mx-auto w-full max-w-[1800px] px-1 sm:px-4",
-  column: "mx-auto w-full max-w-[calc(1080px_+_48px)] px-1 sm:px-4",
-};
+/** The link the page belongs to: the longest one its address starts with. */
+function currentLink(path: string) {
+  return HEADER_LINKS.filter(({ href }) => path === href || path.startsWith(`${href}/`)).toSorted(
+    (a, b) => b.href.length - a.href.length,
+  )[0]?.href;
+}
 
 /**
- * The top bar: the name, which links home, and the Studio; then a badge while offline, GitHub and
- * the colour mode. It stays mounted while pages change, and lines up with the page under it.
+ * The top bar: the name, which links home, the tools, the Studio and the docs; then a badge while
+ * offline, GitHub and the colour mode. On a phone the links are in a menu. It stays mounted while
+ * pages change, and lines up with the page under it.
  */
 export function SiteHeader({ shape }: { shape: PageShape }) {
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  // The app shell is served at other addresses than it was rendered for, and only the page's shape
+  // is corrected before hydrating, so the current link follows the shape.
+  const current = shape === "studio" ? "/studio" : shape === "docs" ? currentLink(path) : undefined;
   return (
     <header className="border-border bg-surface sticky top-0 z-40 border-b">
-      <div className={WIDTHS[shape]}>
+      <div className={`${SHAPE_WIDTHS[shape]} px-1 ${shape === "studio" ? "" : "sm:px-4"}`}>
         <TopNav
           label="Main navigation"
           heading={<TopNavHeading heading="Hexlode" headingHref="/" logo={<HexlodeMark />} />}
-          startContent={<TopNavItem label="Studio" href="/studio" isSelected={shape === "studio"} />}
+          startContent={
+            <div className="hidden items-center gap-1 md:flex">
+              {/* A new page gets a new menu, so the one just used closes. */}
+              <ToolsMenu key={path} />
+              {HEADER_LINKS.map(({ label, href }) => (
+                <TopNavItem key={href} label={label} href={href} isSelected={href === current} />
+              ))}
+            </div>
+          }
           endContent={
             <HStack gap={1} vAlign="center">
               <OfflineBadge />
@@ -37,6 +55,9 @@ export function SiteHeader({ shape }: { shape: PageShape }) {
                 isIconOnly
               />
               <ColourModeMenu />
+              <div className="md:hidden">
+                <PhoneMenu />
+              </div>
             </HStack>
           }
         />

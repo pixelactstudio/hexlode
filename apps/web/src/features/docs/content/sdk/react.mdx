@@ -1,0 +1,79 @@
+---
+title: React
+description: Use the drop zone in React 19 with types, events and server rendering.
+---
+
+The drop zone is a custom element, which React 19 renders like any other tag. Import the package once so the element exists, and import the types once so TypeScript knows it.
+
+```tsx
+import "@hexlode/sdk";
+import type {} from "@hexlode/sdk/react";
+import web from "./web.hexlode.json";
+
+export function Upload() {
+  return (
+    <form action="/upload" method="post" encType="multipart/form-data">
+      <hexlode-drop name="photos" multiple required pipeline={web} />
+      <button>Upload</button>
+    </form>
+  );
+}
+```
+
+## Listen to events
+
+Its events have a colon in their names, so add them through a ref:
+
+```tsx
+import { type HexlodeDropElement } from "@hexlode/sdk";
+import { useEffect, useRef, useState } from "react";
+
+export function PhotoField() {
+  const drop = useRef<HexlodeDropElement>(null);
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    const element = drop.current;
+    const onProcessed = () => setCount(element?.files.length ?? 0);
+    element?.addEventListener("hexlode-drop:processed", onProcessed);
+    return () => element?.removeEventListener("hexlode-drop:processed", onProcessed);
+  }, []);
+
+  return (
+    <>
+      <hexlode-drop ref={drop} name="photos" multiple pipeline="/web.hexlode" />
+      <p>{count} ready to upload</p>
+    </>
+  );
+}
+```
+
+## Server rendering
+
+<Callout type="warn" title="Pass text, not an object">
+  React leaves an object out of the HTML a server sends, and does not set it later. On a page rendered on a server, the drop zone would then have no pipeline.
+</Callout>
+
+Give an address or text instead:
+
+```tsx
+<hexlode-drop name="photos" pipeline="/web.hexlode" />
+<hexlode-drop name="photos" pipeline={JSON.stringify(web)} />
+```
+
+The package itself is safe to import on a server. The element starts working in the browser.
+
+## Without the element
+
+Call [`runPipeline`](/docs/sdk/run-pipeline) from your own file input when you want your own interface:
+
+```tsx
+<input
+  type="file"
+  multiple
+  accept="image/*"
+  onChange={async (event) => {
+    if (event.target.files?.length) onReady(await runPipeline(event.target.files, "/web.hexlode"));
+  }}
+/>
+```

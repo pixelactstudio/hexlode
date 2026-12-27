@@ -1,0 +1,17 @@
+{
+  "title": "Docs",
+  "pages": [
+    "index",
+    "---Website---",
+    "...website",
+    "---Guides---",
+    "...guides",
+    "---SDK---",
+    "...sdk",
+    "---Command line---",
+    "...cli",
+    "---Reference---",
+    "...reference",
+    "self-hosting"
+  ]
+}

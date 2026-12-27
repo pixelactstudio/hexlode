@@ -1,0 +1,61 @@
+---
+title: Studio
+description: Build a pipeline from nodes, preview every step on your own image, then run the whole batch.
+---
+
+The [Studio](/studio) is a canvas for jobs that need more than one step. It needs a desktop screen.
+
+![The Studio's canvas with a pipeline that branches into three outputs](/screenshots/studio-dark-1920.webp)
+
+## The screen
+
+- **Left:** every node, grouped by what it does. Click one to add it, or drag it onto the canvas.
+- **Middle:** the canvas, with your pipeline running from Files to Output.
+- **Right:** the settings of the node you select.
+- **Below:** the Viewer, which shows the selected node's result in full, and the run controls.
+
+Each node shows a live preview of its own result on your sample image. The first image you add is the sample. Click another in the strip, or press the left and right arrow keys, to change it.
+
+## Connect nodes
+
+Drag from a node's right edge to the next node's left edge. Let go over empty canvas to get a list of the nodes that fit there.
+
+To put a node between two others, drop it onto their connection. The nodes after it move to make room.
+
+Connect one node to several others to **branch**: every branch gets every image. A pipeline can have several Output nodes, and each one makes its own download.
+
+<Callout title="When a connection is refused">
+  Some nodes take only some formats. Optimize PNG takes only PNG, for example. The Studio refuses a connection that can never work and says how to fix it. When only some images fit, the connection is allowed and labelled, such as **PNG only**, and the rest skip that branch.
+</Callout>
+
+## Run it
+
+Press **Run**. Dots move along the connections while images pass, and each node counts what it has done, skipped and failed. The results open below the canvas, where you can compare each one with its original and download it alone.
+
+Change a setting and run again, and only that node and the ones after it do any work. Earlier results are kept.
+
+An Output node makes a ZIP. In Chromium browsers it can also save straight into a folder. It never replaces a file there: `photo.jpg` becomes `photo-1.jpg` when the name is taken.
+
+## Shortcuts
+
+| Keys                            | What they do                      |
+| ------------------------------- | --------------------------------- |
+| `Tab`                           | Add a node at the pointer         |
+| `Ctrl K`                        | Find a node                       |
+| `Ctrl D`, `Delete`              | Duplicate or delete the selection |
+| `Ctrl Z`, `Ctrl Shift Z`        | Undo, redo                        |
+| `Ctrl S`                        | Save                              |
+| `L`                             | Tidy the layout                   |
+| `F`                             | Frame the selection or everything |
+| `M`                             | Show or hide the minimap          |
+| `V`                             | Open or close the Viewer          |
+| `C`                             | Compare in the Viewer             |
+| `0`                             | Fit the image, or show it at 100% |
+
+On a Mac, use `Cmd` for `Ctrl`. The help button in the Studio shows the same list.
+
+## Next
+
+- [Build your first pipeline](/docs/guides/build-a-pipeline), step by step.
+- [Save it and share it](/docs/website/save-and-share).
+- [Look up a node](/docs/reference/nodes).

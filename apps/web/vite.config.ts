@@ -2,6 +2,7 @@ import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
+import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { defineConfig, type ViteUserConfig } from "vite-plus";
 
 import { isWebkitOnly } from "@hexlode/vite-config/browsers";
@@ -57,6 +58,8 @@ function appConfig(production: boolean): ViteUserConfig {
       ssr: { build: { outDir: ".output/server" } },
     },
     plugins: [
+      // Compiles the docs, `src/features/docs/content` (ADR 0033).
+      fumadocsMdx(),
       tailwindcss(),
       // Each page as a file at its own address: `/convert` is `convert.html`, served without a
       // trailing slash.

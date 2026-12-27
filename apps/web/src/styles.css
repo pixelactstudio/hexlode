@@ -10,6 +10,27 @@
 @import "@astryxdesign/core/tailwind-theme.css";
 @import "@xyflow/react/dist/style.css";
 @import "tailwindcss/utilities.css" layer(utilities);
+@import "fumadocs-ui/css/preset.css";
+
+/* The docs layout (ADR 0033) in the theme's colours, which hold a light and a dark value each. */
+@theme {
+  --color-fd-background: var(--color-background-surface);
+  --color-fd-foreground: var(--color-text-primary);
+  --color-fd-muted: var(--color-background-muted);
+  --color-fd-muted-foreground: var(--color-text-secondary);
+  --color-fd-popover: var(--color-background-popover);
+  --color-fd-popover-foreground: var(--color-text-primary);
+  --color-fd-card: var(--color-background-card);
+  --color-fd-card-foreground: var(--color-text-primary);
+  --color-fd-border: var(--color-border);
+  --color-fd-primary: var(--color-text-primary);
+  --color-fd-primary-foreground: var(--color-background-surface);
+  --color-fd-secondary: var(--color-background-muted);
+  --color-fd-secondary-foreground: var(--color-text-primary);
+  --color-fd-accent: var(--color-overlay-hover);
+  --color-fd-accent-foreground: var(--color-text-primary);
+  --color-fd-ring: var(--color-border-emphasized);
+}
 
 * {
   box-sizing: border-box;
@@ -23,6 +44,8 @@ body,
 
 body {
   margin: 0;
+  /* The docs' search opens outside the theme's wrapper, which sets the font for the rest. */
+  font-family: var(--font-family-body);
 }
 
 /*
@@ -38,6 +61,19 @@ html[data-colour-mode="dark"] [data-astryx-theme] {
 html[data-colour-mode="light"],
 html[data-colour-mode="light"] [data-astryx-theme] {
   color-scheme: light;
+}
+
+/*
+ * Fumadocs picks a code sample's dark colours with a `.dark` class. Hexlode's colour mode is a
+ * colour scheme, so both sets of colours follow that.
+ */
+.shiki:not(.not-fumadocs-codeblock *) code span {
+  color: light-dark(var(--shiki-light), var(--shiki-dark));
+}
+
+/* The docs' sidebar sits on the page, not on a panel of its own. */
+#nd-sidebar {
+  background: transparent;
 }
 
 /* Number fields are typed into; the browser's tiny up and down arrows are hidden everywhere. */

@@ -1,0 +1,41 @@
+---
+title: Self-hosting
+description: Run the Hexlode website on your own server with one Docker image and no database.
+---
+
+The website is a set of static files. One Docker image holds them behind nginx, for x86 and ARM:
+
+```bash
+docker run -p 3000:3000 ghcr.io/pixelactstudio/hexlode:latest
+```
+
+Open `http://localhost:3000`. There are no accounts, and there is no database to back up.
+
+<Callout type="warn" title="Use HTTPS">
+  Browsers allow the file storage Hexlode works in only on `https` addresses and on `localhost`. Put a reverse proxy with a certificate in front before others use it.
+</Callout>
+
+## Versions
+
+| Tag           | What you get                               |
+| ------------- | ------------------------------------------ |
+| `latest`      | The newest release                         |
+| `0.6`         | The newest release of that minor version   |
+| `sha-abc1234` | One commit, to pin or to go back to        |
+
+To update, pull the image and start the container again.
+
+## Analytics
+
+The published image has no analytics key, so it sends nothing.
+
+To use your own PostHog project, build the image from the repository, because a static site's settings are fixed when it is built:
+
+```bash
+git clone https://github.com/pixelactstudio/hexlode.git
+cd hexlode
+cp .env.example .env
+docker compose up -d --build
+```
+
+[DEPLOY.md](https://github.com/pixelactstudio/hexlode/blob/main/DEPLOY.md) explains each setting.

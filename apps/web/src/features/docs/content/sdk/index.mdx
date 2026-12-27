@@ -1,0 +1,104 @@
+---
+title: SDK quick start
+description: Add @hexlode/sdk to a website to run a pipeline on your visitors' devices, in a form or from your own code.
+---
+
+`@hexlode/sdk` runs a pipeline in your visitor's browser. It gives you two things:
+
+- **`<hexlode-drop>`**, a form field that uploads processed images instead of the originals.
+- **`runPipeline`**, a function that takes files and returns processed files.
+
+<DropDemo />
+
+That is the real element, running the pipeline from the [introduction](/docs). Drop a photo on it.
+
+## Install
+
+```bash tab="npm"
+npm install @hexlode/sdk
+```
+
+```bash tab="pnpm"
+pnpm add @hexlode/sdk
+```
+
+```bash tab="yarn"
+yarn add @hexlode/sdk
+```
+
+```html tab="CDN"
+<script type="module" src="https://cdn.jsdelivr.net/npm/@hexlode/sdk/dist/index.js"></script>
+```
+
+With Vite, add two settings. The package starts a worker that loads each image codec when it is needed, and Vite's defaults break that:
+
+```js title="vite.config.js"
+export default {
+  worker: { format: "es" },
+  optimizeDeps: { exclude: ["@hexlode/sdk"] },
+};
+```
+
+## Get a pipeline
+
+Build it in the [Studio](/studio), choose **Share**, then **Embed on a website**, and download the file. Put it among your site's public files, for example as `/web.hexlode`.
+
+## Use it
+
+In a form:
+
+```html
+<form action="/upload" method="post" enctype="multipart/form-data">
+  <hexlode-drop name="photos" multiple required pipeline="/web.hexlode"></hexlode-drop>
+  <button>Upload</button>
+</form>
+```
+
+Or from your code:
+
+```js
+import { runPipeline } from "@hexlode/sdk";
+
+const files = await runPipeline(input.files, "/web.hexlode");
+```
+
+## Ways to give a pipeline
+
+Both take a pipeline in any of these forms, up to 2 MB:
+
+| Form               | Looks like                             | Good for                                |
+| ------------------ | -------------------------------------- | --------------------------------------- |
+| Address of a file  | `"/web.hexlode"`                       | Changing the pipeline without a rebuild |
+| Imported file      | `import web from "./web.hexlode.json"` | A wrong path fails your build           |
+| Pipeline code      | `"1.q1ZKy…"`                           | No file to host                         |
+| Pipeline link      | `"https://hexlode.damnlabs.com/…#1.…"` | A pipeline someone sent you             |
+| The file's text    | `'{ "format": "hexlode-pipeline", … }'` | A server that already has the file     |
+
+**Embed on a website** in the Studio gives you the file, the import and the code.
+
+To import a file, save it as `web.hexlode.json`. Bundlers read JSON without a plugin:
+
+```js
+import { runPipeline } from "@hexlode/sdk";
+import web from "./web.hexlode.json";
+
+await runPipeline(input.files, web);
+document.querySelector("hexlode-drop").pipeline = web;
+```
+
+## Next
+
+<Cards>
+  <Card title="Drop zone" href="/docs/sdk/drop-zone">
+    Attributes, properties and events of the form field.
+  </Card>
+  <Card title="runPipeline" href="/docs/sdk/run-pipeline">
+    Progress, cancelling and errors.
+  </Card>
+  <Card title="React" href="/docs/sdk/react">
+    Types, events and server rendering.
+  </Card>
+  <Card title="Styling" href="/docs/sdk/styling">
+    Colours, parts, states and Tailwind.
+  </Card>
+</Cards>

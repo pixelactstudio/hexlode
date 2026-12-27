@@ -1,15 +1,5 @@
-/** The guides, in the order `/guides` lists them. Each is at `/guides/<slug>`. */
-export const GUIDE_SLUGS = [
-  "compress-a-folder",
-  "build-a-pipeline",
-  "process-before-upload",
-  "github-action",
-  "command-line",
-  "ai-agent",
-] as const;
+/** The search index of the docs, a file of the build that the search dialog downloads once. */
+export const DOCS_SEARCH_PATH = "/docs-search.json";
 
-export type GuideSlug = (typeof GUIDE_SLUGS)[number];
-
-export function isGuide(slug: string): slug is GuideSlug {
-  return (GUIDE_SLUGS as readonly string[]).includes(slug);
-}
+/** Where the docs' files are in the repository, for "Edit on GitHub". */
+export const DOCS_SOURCE_PATH = "apps/web/src/features/docs/content";
