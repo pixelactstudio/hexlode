@@ -1,6 +1,5 @@
 /** Never runs. Type checking it proves that the element's types reach JSX. */
 
-
 import web from "./web.json";
 
 export function Upload() {
