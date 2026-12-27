@@ -1,5 +1,5 @@
 /** Never runs. Type checking it proves that the element's types reach JSX. */
-import type {} from "@hexlode/sdk/react";
+
 
 import web from "./web.json";
 

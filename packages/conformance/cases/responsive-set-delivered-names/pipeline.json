@@ -17,11 +17,7 @@
         "id": "responsive-set",
         "type": "responsive-set",
         "settings": {
-          "widths": [
-            16,
-            32,
-            100
-          ],
+          "widths": [16, 32, 100],
           "format": "png",
           "quality": 80,
           "sizes": "100vw",

@@ -22,13 +22,13 @@ a file of a later release still opens. That is right for a visitor and wrong for
 mistyped `widht` ran at the default width and nobody was told. `checkPipelineFile` lists every
 problem, and calls an ignored setting an error. Both use the same finders in `problems.ts`.
 
-| Where           | What checks                                                                          |
-| --------------- | ------------------------------------------------------------------------------------ |
-| Editor          | The JSON Schema that `$schema` names, served by the website at `/schema/`            |
-| Development     | The Vite plugin, on the page; `<hexlode-drop>`, in the console, as it loads          |
-| Tests           | `checkPipeline`                                                                      |
-| Build and CI    | The Vite plugin, and the `hexlode-sdk check` command for every other tool            |
-| A visitor's use | `runPipeline` rejects with every problem; what only a developer can mend still runs  |
+| Where           | What checks                                                                         |
+| --------------- | ----------------------------------------------------------------------------------- |
+| Editor          | The JSON Schema that `$schema` names, served by the website at `/schema/`           |
+| Development     | The Vite plugin, on the page; `<hexlode-drop>`, in the console, as it loads         |
+| Tests           | `checkPipeline`                                                                     |
+| Build and CI    | The Vite plugin, and the `hexlode-sdk check` command for every other tool           |
+| A visitor's use | `runPipeline` rejects with every problem; what only a developer can mend still runs |
 
 - **A mistake that still runs does not stop a visitor.** They cannot mend it, and would lose their
   upload. The console names it.

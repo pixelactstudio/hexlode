@@ -68,7 +68,11 @@ function parse(file: unknown): { raw: unknown } | { reason: string } {
 }
 
 /** Settings a node was given and does not have. Opening the file drops them without a word. */
-function* ignoredKeys(given: unknown, used: unknown, path: PropertyKey[]): Generator<{ path: PropertyKey[]; known: string[] }> {
+function* ignoredKeys(
+  given: unknown,
+  used: unknown,
+  path: PropertyKey[],
+): Generator<{ path: PropertyKey[]; known: string[] }> {
   if (Array.isArray(given) && Array.isArray(used)) {
     for (const [index, value] of given.entries()) yield* ignoredKeys(value, used[index], [...path, index]);
   } else if (isRecord(given) && isRecord(used)) {
@@ -139,7 +143,11 @@ function* flowProblems(pipeline: Pipeline, catalogue: NodeCatalogue): Generator<
     }
   }
   if (![...outputs].some((id) => entered.has(id))) {
-    yield error("nothing_saved", "pipeline.connections", "No image can reach an Output node, so nothing would be saved.");
+    yield error(
+      "nothing_saved",
+      "pipeline.connections",
+      "No image can reach an Output node, so nothing would be saved.",
+    );
   }
 
   const saved = leadsToOutput(pipeline, outputs);
@@ -150,7 +158,11 @@ function* flowProblems(pipeline: Pipeline, catalogue: NodeCatalogue): Generator<
     if (entry?.hasInput && !targets.has(node.id)) {
       yield warning("not_connected", path, `Nothing is connected to ${entry.label}, so it does nothing.`);
     } else if (entry?.hasInput && !saved.has(node.id)) {
-      yield warning("not_saved", path, `${entry.label} does not lead to an Output node, so what it makes is not saved.`);
+      yield warning(
+        "not_saved",
+        path,
+        `${entry.label} does not lead to an Output node, so what it makes is not saved.`,
+      );
     }
   }
 }
@@ -178,10 +190,7 @@ function* fileProblems(file: unknown, catalogue: NodeCatalogue): Generator<Pipel
   }
 
   const { pipeline, tool } = namedPipelineOf(contents.data);
-  const refusals = [
-    ...pipelineProblems(pipeline, catalogue),
-    ...(tool ? toolProblems(pipeline, tool, catalogue) : []),
-  ];
+  const refusals = [...pipelineProblems(pipeline, catalogue), ...(tool ? toolProblems(pipeline, tool, catalogue) : [])];
   for (const { code, path, message, detail } of refusals) {
     yield error(code, path, detail ? `${message} ${detail}` : message);
   }

@@ -39,16 +39,7 @@ export const EVENTS = {
     description: "A page was opened.",
     properties: z
       .object({
-        page: z.enum([
-          "home",
-          "quick-tool",
-          "pipeline-tool",
-          "built-in-tool",
-          "studio",
-          "privacy",
-          "docs",
-          "guides",
-        ]),
+        page: z.enum(["home", "quick-tool", "pipeline-tool", "built-in-tool", "studio", "privacy", "docs", "guides"]),
         tool: tool.optional(),
         builtInTool: builtInTool.optional(),
         /** The path of a page of the docs or of a guide, such as `/docs/sdk`. */

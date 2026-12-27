@@ -5,7 +5,19 @@
   "pipeline": {
     "nodes": [
       { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
-      { "id": "border", "type": "border", "settings": { "unit": "percent", "border": 3, "borderColour": "#ffffff", "radius": 0, "corners": "transparent", "cornerColour": "#ffffff" }, "position": { "x": 240, "y": 0 } },
+      {
+        "id": "border",
+        "type": "border",
+        "settings": {
+          "unit": "percent",
+          "border": 3,
+          "borderColour": "#ffffff",
+          "radius": 0,
+          "corners": "transparent",
+          "cornerColour": "#ffffff"
+        },
+        "position": { "x": 240, "y": 0 }
+      },
       { "id": "output", "type": "output", "settings": {}, "position": { "x": 480, "y": 0 } }
     ],
     "connections": [

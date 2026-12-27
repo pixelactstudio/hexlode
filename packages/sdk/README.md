@@ -32,14 +32,7 @@ pipeline's file among your site's public files and give its path:
 
 ```html
 <form action="/upload" method="post" enctype="multipart/form-data">
-  <hexlode-drop
-    name="photos"
-    multiple
-    max-files="5"
-    max-file-size="20MB"
-    required
-    pipeline="/web.json"
-  ></hexlode-drop>
+  <hexlode-drop name="photos" multiple max-files="5" max-file-size="20MB" required pipeline="/web.json"></hexlode-drop>
   <button>Upload</button>
 </form>
 ```
@@ -103,8 +96,8 @@ same way, and may be up to 2 MB.
 
 | Form               | Looks like                                        | Good for                                |
 | ------------------ | ------------------------------------------------- | --------------------------------------- |
-| The URL of a file  | `"/web.json"`                                  | Changing the pipeline without a rebuild |
-| The file, imported | `import web from "./web.json"`            | A wrong path fails the build            |
+| The URL of a file  | `"/web.json"`                                     | Changing the pipeline without a rebuild |
+| The file, imported | `import web from "./web.json"`                    | A wrong path fails the build            |
 | A pipeline code    | `"1.q1ZKy…"`                                      | No file to host                         |
 | A pipeline link    | `"https://hexlode.damnlabs.com/tools/shared#1.…"` | Short pipelines shared as a link        |
 | The file's text    | `'{ "format": "hexlode-pipeline", … }'`           | A server that already has the file      |

@@ -68,7 +68,12 @@ async function startVite(...args) {
   });
 }
 
-const TYPES = { ".js": "text/javascript", ".wasm": "application/wasm", ".html": "text/html", ".json": "application/json" };
+const TYPES = {
+  ".js": "text/javascript",
+  ".wasm": "application/wasm",
+  ".html": "text/html",
+  ".json": "application/json",
+};
 
 /** Serves a folder on an origin of its own, to every other origin, as a CDN does. */
 async function serve(folder) {
@@ -172,7 +177,10 @@ const steps = {
     // The element says it too, for sites without the plugin.
     await page.waitForFunction(() => "site" in window);
     await onSite(page, "drop");
-    assert.ok(errors.some((text) => text.startsWith("Hexlode:") && text.includes(TYPO)), errors.join("\n"));
+    assert.ok(
+      errors.some((text) => text.startsWith("Hexlode:") && text.includes(TYPO)),
+      errors.join("\n"),
+    );
     await writePipeline("public/web.json", false);
     await overlay.waitFor({ state: "detached" });
     await page.waitForFunction(() => "site" in window);

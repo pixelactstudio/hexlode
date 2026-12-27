@@ -125,30 +125,30 @@ Two more habits keep a working page working:
 
 An error stops the pipeline, or makes it do something else than its file says. The last two are warnings: a part of the pipeline does nothing, and the check still passes.
 
-| Code                       | What is wrong                                                                             |
-| -------------------------- | ----------------------------------------------------------------------------------------- |
-| `not_pipeline_file`        | It is not JSON, or is JSON of another kind.                                               |
-| `newer_version`            | A newer Hexlode made the file. Update the SDK.                                            |
-| `too_old`                  | No version of Hexlode made such a file.                                                   |
-| `damaged`                  | A part is missing or of the wrong kind.                                                   |
-| `unknown_nodes`            | A node's `type` does not exist, or is newer than your SDK.                                |
-| `invalid_settings`         | A setting is out of range, or not one of its choices.                                     |
-| `unknown_setting`          | A setting does not exist, often because of a typo.                                        |
-| `duplicate_node_ids`       | Two nodes have the same `id`.                                                             |
-| `duplicate_connection_ids` | Two connections have the same `id`.                                                       |
-| `several_files_nodes`      | There is more than one Files node.                                                        |
-| `missing_node`             | A connection names a node that is not there.                                              |
-| `unknown_port`             | A connection leaves by an output the node does not have.                                  |
-| `loop`                     | The connections go round in a circle.                                                     |
-| `invalid_pin`              | The tool pins a setting that is not there, or one twice.                                  |
-| `link_empty`               | The link has nothing after its `#`.                                                       |
-| `link_damaged`             | The link or code was cut short or changed.                                                |
-| `link_newer_version`       | A newer Hexlode made the link. Update the SDK.                                            |
-| `no_files_node`            | There is no Files node, so no image can enter.                                            |
-| `no_output_node`           | There is no Output node, so nothing is saved.                                             |
-| `nothing_enters`           | A node cannot take what the one before it makes, such as Optimize PNG after a JPEG.       |
-| `nothing_saved`            | No image can reach an Output node.                                                        |
-| `not_connected`            | Warning: nothing leads to a node.                                                         |
-| `not_saved`                | Warning: a node does not lead to an Output node.                                          |
+| Code                       | What is wrong                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `not_pipeline_file`        | It is not JSON, or is JSON of another kind.                                         |
+| `newer_version`            | A newer Hexlode made the file. Update the SDK.                                      |
+| `too_old`                  | No version of Hexlode made such a file.                                             |
+| `damaged`                  | A part is missing or of the wrong kind.                                             |
+| `unknown_nodes`            | A node's `type` does not exist, or is newer than your SDK.                          |
+| `invalid_settings`         | A setting is out of range, or not one of its choices.                               |
+| `unknown_setting`          | A setting does not exist, often because of a typo.                                  |
+| `duplicate_node_ids`       | Two nodes have the same `id`.                                                       |
+| `duplicate_connection_ids` | Two connections have the same `id`.                                                 |
+| `several_files_nodes`      | There is more than one Files node.                                                  |
+| `missing_node`             | A connection names a node that is not there.                                        |
+| `unknown_port`             | A connection leaves by an output the node does not have.                            |
+| `loop`                     | The connections go round in a circle.                                               |
+| `invalid_pin`              | The tool pins a setting that is not there, or one twice.                            |
+| `link_empty`               | The link has nothing after its `#`.                                                 |
+| `link_damaged`             | The link or code was cut short or changed.                                          |
+| `link_newer_version`       | A newer Hexlode made the link. Update the SDK.                                      |
+| `no_files_node`            | There is no Files node, so no image can enter.                                      |
+| `no_output_node`           | There is no Output node, so nothing is saved.                                       |
+| `nothing_enters`           | A node cannot take what the one before it makes, such as Optimize PNG after a JPEG. |
+| `nothing_saved`            | No image can reach an Output node.                                                  |
+| `not_connected`            | Warning: nothing leads to a node.                                                   |
+| `not_saved`                | Warning: a node does not lead to an Output node.                                    |
 
 It can also report the [`runPipeline` codes](/docs/sdk/run-pipeline#errors) that start with `pipeline_`, such as `pipeline_unavailable` for a wrong address.

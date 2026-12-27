@@ -7,14 +7,7 @@ description: Every attribute, property and event of the hexlode-drop form field.
 
 ```html
 <form action="/upload" method="post" enctype="multipart/form-data">
-  <hexlode-drop
-    name="photos"
-    multiple
-    max-files="5"
-    max-file-size="20MB"
-    required
-    pipeline="/web.json"
-  ></hexlode-drop>
+  <hexlode-drop name="photos" multiple max-files="5" max-file-size="20MB" required pipeline="/web.json"></hexlode-drop>
   <button>Upload</button>
 </form>
 ```

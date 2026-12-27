@@ -5,7 +5,19 @@
   "pipeline": {
     "nodes": [
       { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
-      { "id": "images-to-pdf", "type": "images-to-pdf", "settings": { "pageSize": "a4", "orientation": "auto", "margin": 10, "compression": "jpeg", "quality": 85, "name": "album" }, "position": { "x": 240, "y": 0 } },
+      {
+        "id": "images-to-pdf",
+        "type": "images-to-pdf",
+        "settings": {
+          "pageSize": "a4",
+          "orientation": "auto",
+          "margin": 10,
+          "compression": "jpeg",
+          "quality": 85,
+          "name": "album"
+        },
+        "position": { "x": 240, "y": 0 }
+      },
       { "id": "output", "type": "output", "settings": {}, "position": { "x": 480, "y": 0 } }
     ],
     "connections": [

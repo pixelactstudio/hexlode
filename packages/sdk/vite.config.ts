@@ -74,9 +74,6 @@ export default defineConfig({
     },
   ],
   test: {
-    projects: [
-      unitProject(),
-      browserProject({ name: "browser", include: testFiles("browser"), testTimeout: 60_000 }),
-    ],
+    projects: [unitProject(), browserProject({ name: "browser", include: testFiles("browser"), testTimeout: 60_000 })],
   },
 });

@@ -3,7 +3,12 @@
  * migrates older versions one step at a time.
  */
 import { NODE_CATALOGUE } from "./catalogue/index.ts";
-import { PIPELINE_FILE_EXTENSION, PIPELINE_FILE_FORMAT, PIPELINE_FILE_VERSION, PIPELINE_SCHEMA_URL } from "./constants.ts";
+import {
+  PIPELINE_FILE_EXTENSION,
+  PIPELINE_FILE_FORMAT,
+  PIPELINE_FILE_VERSION,
+  PIPELINE_SCHEMA_URL,
+} from "./constants.ts";
 import {
   DAMAGED_FILE,
   type FoundProblem,

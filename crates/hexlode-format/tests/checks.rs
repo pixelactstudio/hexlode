@@ -38,7 +38,8 @@ fn checks() -> Checks {
 
 /// The text of a file. A file that is not JSON is written as text.
 fn text(file: &Value) -> String {
-    file.as_str().map_or_else(|| file.to_string(), str::to_owned)
+    file.as_str()
+        .map_or_else(|| file.to_string(), str::to_owned)
 }
 
 #[test]

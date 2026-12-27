@@ -57,7 +57,7 @@ its token. Tools such as Dependabot and Renovate keep SHA pins up to date.
 
 | Input                | Required | Default                                   | What it is                                                                                                                        |
 | -------------------- | -------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `pipeline`           | yes      |                                           | A pipeline file in the workspace, or a pipeline link.                                                                           |
+| `pipeline`           | yes      |                                           | A pipeline file in the workspace, or a pipeline link.                                                                             |
 | `inputs`             | yes      |                                           | Image files, folders or glob patterns, one per line. Folders are read recursively; a pattern that matches nothing fails the step. |
 | `output`             | yes      |                                           | The folder to deliver into. It is created when missing.                                                                           |
 | `version`            | no       | the CLI release this action was made with | A CLI version such as `0.2.0`, or `latest`.                                                                                       |

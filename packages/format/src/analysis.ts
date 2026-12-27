@@ -3,15 +3,7 @@
  * lets in. The Studio checks a connection with it as it is drawn, and `check.ts` a whole file.
  */
 import { topologicalOrder } from "./graph.ts";
-import {
-  describeTypes,
-  firstFormat,
-  FORMAT_LABELS,
-  intersect,
-  isSubset,
-  narrowingLabel,
-  union,
-} from "./item-types.ts";
+import { describeTypes, firstFormat, FORMAT_LABELS, intersect, isSubset, narrowingLabel, union } from "./item-types.ts";
 import type { AnyNodeCatalogueEntry, Connection, ItemTypeSet, NodeCatalogue, Pipeline, PipelineNode } from "./types.ts";
 
 export type ConnectionCheck =

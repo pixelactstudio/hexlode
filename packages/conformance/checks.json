@@ -1444,9 +1444,7 @@
     },
     {
       "name": "a setting the node does not have",
-      "ignored": [
-        "pipeline.nodes[1].settings.widht"
-      ],
+      "ignored": ["pipeline.nodes[1].settings.widht"],
       "file": {
         "format": "hexlode-pipeline",
         "version": 2,
@@ -1502,9 +1500,7 @@
     },
     {
       "name": "a setting within a setting that does not exist",
-      "ignored": [
-        "pipeline.nodes[1].settings.webp.qualty"
-      ],
+      "ignored": ["pipeline.nodes[1].settings.webp.qualty"],
       "file": {
         "format": "hexlode-pipeline",
         "version": 2,
