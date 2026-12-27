@@ -1,7 +1,10 @@
 export const PIPELINE_FILE_FORMAT = "hexlode-pipeline";
 /** Version 2 adds the optional `tool` field. */
 export const PIPELINE_FILE_VERSION = 2;
-export const PIPELINE_FILE_EXTENSION = ".hexlode";
+export const PIPELINE_FILE_EXTENSION = ".json";
+/** Where the website serves the JSON Schemas. */
+export const JSON_SCHEMA_BASE_URL = "https://hexlode.damnlabs.com/schema";
+export const PIPELINE_SCHEMA_URL = `${JSON_SCHEMA_BASE_URL}/pipeline.schema.json`;
 export const PIPELINE_FILE_MIME = "application/json";
 
 export const MAX_PIPELINE_NAME_LENGTH = 80;

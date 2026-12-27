@@ -5,7 +5,7 @@ import { inspectImageHeader } from "@hexlode/core/image-input";
 import { chain, fixtureBytes } from "@hexlode/core/testing";
 import { exportPipelineFile } from "@hexlode/format";
 
-import { ERROR_EVENT, INLINE_PIPELINE_TYPE, PROCESSED_EVENT } from "#/constants";
+import { ERROR_EVENT, PROCESSED_EVENT } from "#/constants";
 import { type HexlodeErrorDetail, type DropProcessedDetail, HexlodeDropElement } from "#/index";
 
 /** Narrower than the 48 by 32 pixel photo fixture: Resize shrinks images but does not enlarge them. */
@@ -24,7 +24,7 @@ function mount(pipelineText: string, attributes: Record<string, string> = {}) {
   const drop = document.createElement("hexlode-drop");
   for (const [name, value] of Object.entries(attributes)) drop.setAttribute(name, value);
   const script = document.createElement("script");
-  script.type = INLINE_PIPELINE_TYPE;
+  script.type = "application/json";
   script.textContent = pipelineText;
   drop.append(script);
   form.append(drop);
@@ -83,8 +83,32 @@ describe("<hexlode-drop>", () => {
       size: output?.size,
       width: WIDTH,
       height: pixels.height,
-      source: { name: "photo.jpg", type: "image/jpeg", size: file.size },
+      source: { name: "photo.jpg", type: "image/jpeg", size: file.size, file },
     });
+  });
+
+  it("shows each file with its picture, its pixels and what it saved", async () => {
+    const { drop } = mount(RESIZE_TO_WEBP, { name: "photos" });
+    const { file } = await photo();
+    await drop.process([file]);
+    const textOf = (name: string) => drop.shadowRoot?.querySelector(`[part="${name}"]`)?.textContent;
+    const size = drop.files[0]?.size ?? 0;
+    expect(textOf("file-detail")).toBe(`${WIDTH} × ${drop.summary[0]?.height}, was ${file.size} bytes`);
+    expect(textOf("file-saved")).toBe(`${Math.floor((1 - size / file.size) * 100)}% smaller`);
+
+    const canvas = drop.shadowRoot?.querySelector("canvas");
+    await expect.poll(() => canvas?.hidden).toBe(false);
+    expect(canvas?.getContext("2d")?.getImageData(44, 44, 1, 1).data[3]).toBe(255);
+  });
+
+  it("shows how far a run is, and hides the bar when it ends", async () => {
+    const { drop } = mount(RESIZE_TO_WEBP, { name: "photos" });
+    const bar = drop.shadowRoot?.querySelector("progress");
+    expect(bar?.hidden).toBe(true);
+    const done = drop.process([(await photo()).file]);
+    expect(bar?.hidden).toBe(false);
+    await done;
+    expect(bar).toMatchObject({ hidden: true, value: 1, max: 1 });
   });
 
   it("submits the processed files with its form, not the originals", async () => {

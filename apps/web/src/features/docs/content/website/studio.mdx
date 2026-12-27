@@ -34,7 +34,7 @@ Connect one node to several others to **branch**: every branch gets every image.
 
 Press **Run**. Dots move along the connections while images pass, and each node counts what it has done, skipped and failed. The results open below the canvas, where you can compare each one with its original and download it alone.
 
-Change a setting and run again, and only that node and the ones after it do any work. Earlier results are kept.
+Change a setting and run again, and the nodes before it do not start over. Their results are kept and read back wherever that is quicker than making them again.
 
 An Output node makes a ZIP. In Chromium browsers it can also save straight into a folder. It never replaces a file there: `photo.jpg` becomes `photo-1.jpg` when the name is taken.
 
@@ -58,6 +58,6 @@ On a Mac, use `Cmd` for `Ctrl`. The help button in the Studio shows the same lis
 
 ## Next
 
-- [Build your first pipeline](/docs/guides/build-a-pipeline), step by step.
+- [Build your first pipeline](/guides/build-a-pipeline), step by step.
 - [Save it and share it](/docs/website/save-and-share).
-- [Look up a node](/docs/reference/nodes).
+- [Look up a node](/docs/nodes).

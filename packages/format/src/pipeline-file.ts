@@ -1,42 +1,25 @@
 /**
- * The .hexlode pipeline file: versioned JSON. Every published version stays readable; import
+ * The pipeline file: versioned JSON. Every published version stays readable; import
  * migrates older versions one step at a time.
  */
 import { NODE_CATALOGUE } from "./catalogue/index.ts";
-import { PIPELINE_FILE_FORMAT, PIPELINE_FILE_VERSION } from "./constants.ts";
-import { topologicalOrder } from "./graph.ts";
+import {
+  PIPELINE_FILE_EXTENSION,
+  PIPELINE_FILE_FORMAT,
+  PIPELINE_FILE_VERSION,
+  PIPELINE_SCHEMA_URL,
+} from "./constants.ts";
+import {
+  DAMAGED_FILE,
+  type FoundProblem,
+  isRecord,
+  NOT_A_PIPELINE_FILE,
+  PipelineFileError,
+  pipelineProblems,
+  toolProblems,
+} from "./problems.ts";
 import type { NamedPipeline, NodeCatalogue, Pipeline, PipelineTool } from "./types.ts";
-import { pipelineFileSchema } from "./validators.ts";
-
-/** Why a pipeline file or link was refused, for code that reacts to a kind of refusal. */
-export type PipelineFileErrorCode =
-  | "not_pipeline_file"
-  | "newer_version"
-  | "too_old"
-  | "damaged"
-  | "unknown_nodes"
-  | "invalid_settings"
-  | "duplicate_node_ids"
-  | "duplicate_connection_ids"
-  | "several_files_nodes"
-  | "missing_node"
-  | "unknown_port"
-  | "loop"
-  | "invalid_pin"
-  | "link_empty"
-  | "link_damaged"
-  | "link_newer_version";
-
-export class PipelineFileError extends Error {
-  /** The message is for people; the code is for code. */
-  readonly code: PipelineFileErrorCode;
-
-  constructor(message: string, code: PipelineFileErrorCode) {
-    super(message);
-    this.name = "PipelineFileError";
-    this.code = code;
-  }
-}
+import { type PipelineFileContents, pipelineFileSchema } from "./validators.ts";
 
 export type Migration = (file: Record<string, unknown>) => Record<string, unknown>;
 
@@ -77,78 +60,25 @@ function toolData({ title, description, pinned }: PipelineTool, pipeline: Pipeli
   };
 }
 
+/** The file as text. It names its JSON Schema, so an editor checks it as someone types. */
 export function exportPipelineFile(named: NamedPipeline) {
-  return `${JSON.stringify(pipelineFileData(named), null, 2)}\n`;
+  return `${JSON.stringify({ $schema: PIPELINE_SCHEMA_URL, ...pipelineFileData(named) }, null, 2)}\n`;
+}
+
+/** Throws the first problem, as the refusal it is. */
+function refuse(problems: Iterable<FoundProblem>) {
+  const [problem] = problems;
+  if (problem) throw new PipelineFileError(problem.message, problem.code);
 }
 
 /** Checks a pipeline against a catalogue: node types, their settings and the connections. */
 export function validatePipeline(pipeline: Pipeline, catalogue: NodeCatalogue = NODE_CATALOGUE) {
-  const missing = [...new Set(pipeline.nodes.map((node) => node.type))].filter((type) => !catalogue.get(type));
-  if (missing.length > 0) {
-    throw new PipelineFileError(
-      `This pipeline uses nodes this version of Hexlode does not have: ${missing.join(", ")}.`,
-      "unknown_nodes",
-    );
-  }
-  /** The output ports of each node, from its settings. */
-  const ports = new Map<string, Set<string>>();
-  for (const node of pipeline.nodes) {
-    const entry = catalogue.get(node.type);
-    if (!entry) continue;
-    try {
-      const settings = entry.parseSettings(node.settings);
-      ports.set(node.id, new Set(entry.ports(settings).map((port) => port.id)));
-    } catch {
-      throw new PipelineFileError(`The settings of ${entry.label} are not valid.`, "invalid_settings");
-    }
-  }
-  if (pipeline.nodes.filter((node) => catalogue.get(node.type)?.hasInput === false).length > 1) {
-    throw new PipelineFileError("A pipeline can have only one Files node.", "several_files_nodes");
-  }
-  const ids = new Set(pipeline.nodes.map((node) => node.id));
-  if (ids.size !== pipeline.nodes.length) {
-    throw new PipelineFileError("Two nodes share the same id.", "duplicate_node_ids");
-  }
-  if (new Set(pipeline.connections.map((c) => c.id)).size !== pipeline.connections.length) {
-    throw new PipelineFileError("Two connections share the same id.", "duplicate_connection_ids");
-  }
-  for (const connection of pipeline.connections) {
-    if (!ids.has(connection.source) || !ids.has(connection.target)) {
-      throw new PipelineFileError("A connection points to a node that does not exist.", "missing_node");
-    }
-    if (!ports.get(connection.source)?.has(connection.sourcePort)) {
-      const source = pipeline.nodes.find((node) => node.id === connection.source);
-      const label = (source && catalogue.get(source.type)?.label) ?? "a node";
-      throw new PipelineFileError(`A connection leaves ${label} from an output it does not have.`, "unknown_port");
-    }
-  }
-  try {
-    topologicalOrder(pipeline);
-  } catch {
-    throw new PipelineFileError("The pipeline contains a loop.", "loop");
-  }
+  refuse(pipelineProblems(pipeline, catalogue));
 }
 
 /** Every pinned setting names a node of the pipeline and a setting that node has, once. */
 export function validateTool(pipeline: Pipeline, tool: PipelineTool, catalogue: NodeCatalogue = NODE_CATALOGUE) {
-  const nodes = new Map(pipeline.nodes.map((node) => [node.id, node]));
-  const seen = new Set<string>();
-  for (const pin of tool.pinned) {
-    const node = nodes.get(pin.node);
-    if (!node) {
-      throw new PipelineFileError("The tool pins a setting of a node the pipeline does not have.", "invalid_pin");
-    }
-    const keys = catalogue.get(node.type)?.defaults;
-    if (!keys || !Object.hasOwn(keys, pin.setting)) {
-      const label = catalogue.get(node.type)?.label ?? "a node";
-      throw new PipelineFileError(`The tool pins a setting ${label} does not have.`, "invalid_pin");
-    }
-    const key = JSON.stringify([pin.node, pin.setting]);
-    if (seen.has(key)) {
-      throw new PipelineFileError("The tool pins the same setting twice.", "invalid_pin");
-    }
-    seen.add(key);
-  }
+  refuse(toolProblems(pipeline, tool, catalogue));
 }
 
 /** Checks everything a file carries: the pipeline and its tool. */
@@ -157,8 +87,35 @@ export function validateNamedPipeline(named: NamedPipeline, catalogue: NodeCatal
   if (named.tool) validateTool(named.pipeline, named.tool, catalogue);
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+/** A parsed file, checked to be a pipeline file and brought to the current version. */
+export function currentFile(raw: unknown, migrations: Record<number, Migration> = MIGRATIONS) {
+  if (!isRecord(raw) || raw.format !== PIPELINE_FILE_FORMAT) {
+    throw new PipelineFileError(NOT_A_PIPELINE_FILE, "not_pipeline_file");
+  }
+  let file = raw;
+  let version = Number(file.version);
+  if (!Number.isInteger(version)) {
+    throw new PipelineFileError(NOT_A_PIPELINE_FILE, "not_pipeline_file");
+  }
+  if (version > PIPELINE_FILE_VERSION) {
+    throw new PipelineFileError("This file was made by a newer version of Hexlode.", "newer_version");
+  }
+  while (version < PIPELINE_FILE_VERSION) {
+    const migrate = migrations[version];
+    if (!migrate) throw new PipelineFileError("This pipeline file is too old to open.", "too_old");
+    file = migrate(file);
+    const next = Number(file.version);
+    if (!Number.isInteger(next) || next <= version) {
+      throw new PipelineFileError(DAMAGED_FILE, "damaged");
+    }
+    version = next;
+  }
+  return file;
+}
+
+/** What a file of the current version carries, once its structure is known to be right. */
+export function namedPipelineOf({ name, pipeline, tool }: PipelineFileContents): NamedPipeline {
+  return { name, pipeline, ...(tool === undefined ? {} : { tool }) };
 }
 
 export function importPipelineFile(
@@ -170,33 +127,11 @@ export function importPipelineFile(
   try {
     raw = JSON.parse(text);
   } catch {
-    throw new PipelineFileError("This is not a .hexlode file.", "not_pipeline_file");
+    throw new PipelineFileError(NOT_A_PIPELINE_FILE, "not_pipeline_file");
   }
-  if (!isRecord(raw) || raw.format !== PIPELINE_FILE_FORMAT) {
-    throw new PipelineFileError("This is not a .hexlode file.", "not_pipeline_file");
-  }
-  let file: Record<string, unknown> = raw;
-  let version = Number(file.version);
-  if (!Number.isInteger(version)) {
-    throw new PipelineFileError("This is not a .hexlode file.", "not_pipeline_file");
-  }
-  if (version > PIPELINE_FILE_VERSION) {
-    throw new PipelineFileError("This file was made by a newer version of Hexlode.", "newer_version");
-  }
-  while (version < PIPELINE_FILE_VERSION) {
-    const migrate = migrations[version];
-    if (!migrate) throw new PipelineFileError("This .hexlode file is too old to open.", "too_old");
-    file = migrate(file);
-    const next = Number(file.version);
-    if (!Number.isInteger(next) || next <= version) {
-      throw new PipelineFileError("This .hexlode file is damaged.", "damaged");
-    }
-    version = next;
-  }
-  const parsed = pipelineFileSchema.safeParse(file);
-  if (!parsed.success) throw new PipelineFileError("This .hexlode file is damaged.", "damaged");
-  const { name, pipeline, tool } = parsed.data;
-  const named: NamedPipeline = { name, pipeline, ...(tool === undefined ? {} : { tool }) };
+  const parsed = pipelineFileSchema.safeParse(currentFile(raw, migrations));
+  if (!parsed.success) throw new PipelineFileError(DAMAGED_FILE, "damaged");
+  const named = namedPipelineOf(parsed.data);
   validateNamedPipeline(named, catalogue);
   return named;
 }
@@ -206,5 +141,5 @@ export function pipelineFileName(name: string) {
     .replaceAll(/[^\p{L}\p{N}_ -]/gu, "")
     .trim()
     .replaceAll(/\s+/g, "-");
-  return `${safe || "pipeline"}.hexlode`;
+  return `${safe || "pipeline"}${PIPELINE_FILE_EXTENSION}`;
 }

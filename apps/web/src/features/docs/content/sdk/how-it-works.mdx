@@ -1,0 +1,79 @@
+---
+title: How the SDK works
+description: What the SDK loads and when, what runs on the page and what beside it, and why your server never sees the original photo.
+---
+
+Your page stays quick because almost nothing happens on it. The heavy part loads when a visitor adds a photo, and runs beside the page.
+
+<Flow label="From a visitor's photo to your server.">
+  <FlowGroup title="In your page" span={1}>
+    <FlowStep icon="form" tone="blue" title="hexlode-drop">
+      Takes the photo, shows progress
+    </FlowStep>
+  </FlowGroup>
+  <FlowGroup title="In a worker, beside it" span={2}>
+    <FlowStep icon="file" tone="purple" title="Pipeline">
+      Your steps
+    </FlowStep>
+    <FlowStep icon="engine" tone="purple" title="Codecs">
+      Only those it needs
+    </FlowStep>
+  </FlowGroup>
+  <FlowStep icon="server" tone="green" title="Your server">
+    Receives the result
+  </FlowStep>
+</Flow>
+
+## Step by step
+
+<Steps>
+<Step>
+
+### The page opens
+
+The element appears and reads its pipeline, so a wrong address shows up at once and not when a visitor drops a photo. The image engine is not loaded yet.
+
+</Step>
+<Step>
+
+### A visitor adds photos
+
+Their number, type and file size are checked first, so a refused file costs nothing. Then a worker starts and loads the codecs these photos and this pipeline need. A site that turns JPEG into WebP never loads the AVIF encoder.
+
+</Step>
+<Step>
+
+### The pipeline runs
+
+The worker reads each photo and runs your steps. The page can still scroll, and people can keep typing in your form.
+
+</Step>
+<Step>
+
+### The form holds the results
+
+The processed files are the field's value, exactly like files in a normal file input. The form submits them. The originals are not part of it.
+
+</Step>
+</Steps>
+
+## What it never does
+
+- **It does not upload.** It hands files to your page, and your page decides.
+- **It does not report.** There are no analytics in the package.
+- **It does not call us.** It loads its own files from where your page loads the package, and the pipeline from the address you give.
+
+Do not take our word for it: open your browser's network panel while you drop a photo, or read the [source](https://github.com/pixelactstudio/hexlode/tree/main/packages/sdk).
+
+## When something is not possible
+
+The engine needs WebAssembly and workers, which every current browser has. When your [security policy](/docs/sdk/security) blocks one, you get the error `engine_unavailable` or `processing_failed`. The second one also means a photo that is damaged inside. Show a plain file input in both cases, so nobody is locked out:
+
+```js
+drop.addEventListener("hexlode-drop:error", (event) => {
+  if (!["engine_unavailable", "processing_failed"].includes(event.detail.code)) return;
+  const input = document.createElement("input");
+  Object.assign(input, { type: "file", name: "photos", multiple: true, accept: "image/*" });
+  drop.replaceWith(input);
+});
+```

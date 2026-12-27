@@ -4,11 +4,16 @@
 /tools/instagram-no-crop /studio 301
 /tools/favicon-generator /studio 301
 
-# The guides moved into the docs.
-/guides /docs 301
-/guides/compress-a-folder /docs/guides/compress-a-folder 301
-/guides/build-a-pipeline /docs/guides/build-a-pipeline 301
-/guides/process-before-upload /docs/guides/process-before-upload 301
+# Autopilot is gone. The command line watches folders.
+/autopilot /docs/cli/watch 301
+/docs/website/autopilot /docs/cli/watch 301
+
+# The guides were in the docs for a day, three older ones became pages of the docs, and the nodes
+# got pages of their own.
+/docs/guides/compress-a-folder /guides/compress-a-folder 301
+/docs/guides/build-a-pipeline /guides/build-a-pipeline 301
+/docs/guides/process-before-upload /guides/process-before-upload 301
+/docs/reference/nodes /docs/nodes 301
 /guides/github-action /docs/cli/github-action 301
 /guides/command-line /docs/cli 301
 /guides/ai-agent /docs/cli/mcp 301

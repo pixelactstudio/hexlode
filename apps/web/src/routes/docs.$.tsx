@@ -29,5 +29,11 @@ export const Route = createFileRoute("/docs/$")({
 
 function DocRoute() {
   const page = Route.useLoaderData();
-  return page ? <DocPage {...page} /> : <NotFoundPage />;
+  if (page) return <DocPage {...page} />;
+  return (
+    // The docs' layout is a grid, and this is the area its pages go in.
+    <div className="[grid-area:main]">
+      <NotFoundPage />
+    </div>
+  );
 }

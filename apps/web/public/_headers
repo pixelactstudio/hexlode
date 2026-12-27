@@ -9,3 +9,7 @@
 
 /sw.js
   Cache-Control: no-cache
+
+# Editors in a browser read the JSON Schema of a pipeline file from here.
+/schema/*
+  Access-Control-Allow-Origin: *

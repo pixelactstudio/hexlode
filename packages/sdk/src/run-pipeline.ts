@@ -2,7 +2,7 @@
 import { DEFAULT_ACCEPT, MAX_FILE_BYTES_LIMIT, MAX_FILES_LIMIT } from "#/constants";
 import { HexlodeError } from "#/errors";
 import { outputFiles } from "#/output-files";
-import { loadPipeline, type PipelineSource, pipelineText } from "#/pipeline-source";
+import { loadPipeline, sourceOf } from "#/pipeline-source";
 import type { PipelineFile } from "#/types";
 import { checkFiles } from "#/validators";
 import { WorkerClient } from "#/worker-client";
@@ -14,19 +14,9 @@ export interface RunPipelineOptions {
   onProgress?: (done: number, total: number) => void;
 }
 
-function sourceOf(pipeline: string | PipelineFile): PipelineSource {
-  const value = pipelineText(pipeline);
-  if (!value.trim()) return { kind: "none" };
-  return {
-    kind: "attribute",
-    value,
-    base: typeof document === "undefined" ? globalThis.location.href : document.baseURI,
-  };
-}
-
 /**
  * Runs `pipeline` on up to 100 images and resolves with the files its Output nodes wrote.
- * `pipeline` is the URL of a `.hexlode` file, such as `/web.hexlode`, the file itself as imported
+ * `pipeline` is the URL of a pipeline file, such as `/web.json`, the file itself as imported
  * data or text, a pipeline link or a pipeline code. Rejects with a HexlodeError, and writes nothing
  * when any file is refused.
  */

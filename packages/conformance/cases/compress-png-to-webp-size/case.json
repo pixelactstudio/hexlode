@@ -1,6 +1,6 @@
 {
   "description": "Compress to size searches the WebP quality for the best file under 2 KB and names it after the new format.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
   "expect": {
     "status": "complete",

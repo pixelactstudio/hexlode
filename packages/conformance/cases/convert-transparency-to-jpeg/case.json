@@ -1,6 +1,6 @@
 {
   "description": "A PNG whose top half is transparent, converted to JPEG, has that half white rather than black.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [
     {
       "fixture": "alpha.png",

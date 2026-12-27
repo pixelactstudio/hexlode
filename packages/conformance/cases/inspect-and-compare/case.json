@@ -1,6 +1,6 @@
 {
   "description": "Inspect and Compare record facts about each item and pass it on untouched, so Output saves the PNG as it came in.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
   "expect": {
     "status": "complete",

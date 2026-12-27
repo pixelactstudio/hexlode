@@ -49,7 +49,7 @@ pub enum Command {
 /// Arguments of `hexlode run`.
 #[derive(Debug, Args)]
 pub struct RunArgs {
-    /// A .hexlode file, or a pipeline link (the full URL, or the part from `#`).
+    /// A pipeline file, or a pipeline link (the full URL, or the part from `#`).
     pub pipeline: String,
 
     /// Image files and folders. Folders are read recursively, in name order; hidden files and
@@ -102,7 +102,7 @@ pub struct RunArgs {
 /// Arguments of `hexlode validate`.
 #[derive(Debug, Args)]
 pub struct ValidateArgs {
-    /// A .hexlode file, or a pipeline link (the full URL, or the part from `#`).
+    /// A pipeline file, or a pipeline link (the full URL, or the part from `#`).
     pub pipeline: String,
 
     /// Also fail, with exit code 3, when this build cannot run every node of the pipeline.
@@ -136,7 +136,7 @@ pub struct InspectArgs {
 /// Arguments of `hexlode watch`.
 #[derive(Debug, Args)]
 pub struct WatchArgs {
-    /// A .hexlode file, or a pipeline link (the full URL, or the part from `#`).
+    /// A pipeline file, or a pipeline link (the full URL, or the part from `#`).
     pub pipeline: String,
 
     /// The folder to watch. Each file keeps its path inside it as its item name, so outputs
@@ -236,18 +236,8 @@ mod tests {
     #[test]
     fn run_takes_a_pipeline_inputs_and_an_output() {
         let cli = Cli::try_parse_from([
-            "hexlode",
-            "run",
-            "p.hexlode",
-            "a.jpg",
-            "photos",
-            "-o",
-            "out",
-            "--glob",
-            "*.png",
-            "--jobs",
-            "4",
-            "--json",
+            "hexlode", "run", "p.json", "a.jpg", "photos", "-o", "out", "--glob", "*.png",
+            "--jobs", "4", "--json",
         ])
         .unwrap();
         let Command::Run(args) = &cli.command else {
@@ -265,38 +255,17 @@ mod tests {
 
     #[test]
     fn run_needs_inputs_and_bounded_numbers() {
-        assert!(Cli::try_parse_from(["hexlode", "run", "p.hexlode", "-o", "out"]).is_err());
+        assert!(Cli::try_parse_from(["hexlode", "run", "p.json", "-o", "out"]).is_err());
         let too_many_jobs = [
-            "hexlode",
-            "run",
-            "p.hexlode",
-            "a.jpg",
-            "-o",
-            "out",
-            "-j",
-            "5000",
+            "hexlode", "run", "p.json", "a.jpg", "-o", "out", "-j", "5000",
         ];
         assert!(Cli::try_parse_from(too_many_jobs).is_err());
         let tiny_memory = [
-            "hexlode",
-            "run",
-            "p.hexlode",
-            "a.jpg",
-            "-o",
-            "out",
-            "--memory",
-            "1",
+            "hexlode", "run", "p.json", "a.jpg", "-o", "out", "--memory", "1",
         ];
         assert!(Cli::try_parse_from(tiny_memory).is_err());
         let both = [
-            "hexlode",
-            "run",
-            "p.hexlode",
-            "a.jpg",
-            "-o",
-            "out",
-            "--events",
-            "-q",
+            "hexlode", "run", "p.json", "a.jpg", "-o", "out", "--events", "-q",
         ];
         assert!(Cli::try_parse_from(both).is_err());
     }
@@ -306,7 +275,7 @@ mod tests {
         let cli = Cli::try_parse_from([
             "hexlode",
             "watch",
-            "p.hexlode",
+            "p.json",
             "inbox",
             "-o",
             "inbox/done",
@@ -330,17 +299,10 @@ mod tests {
         assert_eq!((args.settle, args.batch), (250, 32));
         assert!(cli.json());
         let too_quick = [
-            "hexlode",
-            "watch",
-            "p.hexlode",
-            "in",
-            "-o",
-            "out",
-            "--settle",
-            "10",
+            "hexlode", "watch", "p.json", "in", "-o", "out", "--settle", "10",
         ];
         assert!(Cli::try_parse_from(too_quick).is_err());
-        assert!(Cli::try_parse_from(["hexlode", "watch", "p.hexlode", "in"]).is_err());
+        assert!(Cli::try_parse_from(["hexlode", "watch", "p.json", "in"]).is_err());
     }
 
     #[test]

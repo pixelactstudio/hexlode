@@ -9,7 +9,7 @@ import { type Case, caseSchema, type Support, supportSchema } from "#/validators
 import supportJson from "../support.json";
 
 const CASE_FILES = import.meta.glob<unknown>("../cases/*/case.json", { eager: true, import: "default" });
-const PIPELINE_FILES = import.meta.glob<string>("../cases/**/*.hexlode", {
+const PIPELINE_FILES = import.meta.glob<string>("../cases/*/pipeline.json", {
   eager: true,
   query: "?raw",
   import: "default",

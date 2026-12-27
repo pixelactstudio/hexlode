@@ -44,7 +44,7 @@ fn convert_pipeline(folder: &Path) -> PathBuf {
             ],
         },
     });
-    let path = folder.join("pipeline.hexlode");
+    let path = folder.join("pipeline.json");
     fs::write(&path, text.to_string()).unwrap();
     path
 }

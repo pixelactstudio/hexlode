@@ -1,6 +1,6 @@
 {
   "description": "Best format leaves JPEG out for an image with transparency, although JPEG would be the smaller file.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [
     {
       "fixture": "speckled.png",

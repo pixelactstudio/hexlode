@@ -12,13 +12,14 @@ import {
   PIPELINE_LINK_PATH,
   PIPELINE_LINK_VERSION,
 } from "./constants.ts";
-import { importPipelineFile, PipelineFileError, pipelineFileData } from "./pipeline-file.ts";
+import { importPipelineFile, pipelineFileData } from "./pipeline-file.ts";
+import { PipelineFileError } from "./problems.ts";
 import type { NamedPipeline, NodeCatalogue } from "./types.ts";
 
 /** The pipeline is too large for a link, usually because of a watermark logo. */
 export class PipelineLinkTooLong extends Error {
   constructor() {
-    super("This pipeline is too large for a link. Export the .hexlode file and send that instead.");
+    super("This pipeline is too large for a link. Export the pipeline file and send that instead.");
     this.name = "PipelineLinkTooLong";
   }
 }
@@ -77,10 +78,10 @@ export async function pipelineLinkUrl(origin: string, named: NamedPipeline) {
 }
 
 /**
- * Reads the pipeline from the part of a link after `#`, with or without the `#`. Throws a
- * PipelineFileError that says what is wrong, in words for the person who opened the link.
+ * The text of the pipeline file in the part of a link after `#`, with or without the `#`. Throws a
+ * PipelineFileError when nothing can be unpacked. The file itself is not checked.
  */
-export async function readPipelineLink(hash: string, catalogue: NodeCatalogue = NODE_CATALOGUE) {
+export async function pipelineLinkText(hash: string) {
   const fragment = hash.startsWith("#") ? hash.slice(1) : hash;
   if (!fragment) throw new PipelineFileError("This link has no pipeline in it.", "link_empty");
   const dot = fragment.indexOf(".");
@@ -89,14 +90,21 @@ export async function readPipelineLink(hash: string, catalogue: NodeCatalogue = 
   if (version > PIPELINE_LINK_VERSION) {
     throw new PipelineFileError("This link was made by a newer version of Hexlode.", "link_newer_version");
   }
-  let text: string;
   try {
     const packed = base64UrlToBytes(fragment.slice(dot + 1));
     const bytes = await transform(packed, new DecompressionStream("deflate-raw"), MAX_PIPELINE_LINK_BYTES);
-    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
     throw new PipelineFileError(DAMAGED, "link_damaged");
   }
+}
+
+/**
+ * Reads the pipeline from the part of a link after `#`, with or without the `#`. Throws a
+ * PipelineFileError that says what is wrong, in words for the person who opened the link.
+ */
+export async function readPipelineLink(hash: string, catalogue: NodeCatalogue = NODE_CATALOGUE) {
+  const text = await pipelineLinkText(hash);
   try {
     return importPipelineFile(text, catalogue) satisfies NamedPipeline;
   } catch (reason) {

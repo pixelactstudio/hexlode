@@ -1,21 +1,23 @@
 /**
- * Where the element's pipeline comes from: its `pipeline` attribute, holding a pipeline link, a
- * pipeline code, the URL or the text of a `.hexlode` file, or a
- * `<script type="application/hexlode+json">` child holding the file. Every pipeline is checked
- * against the node catalogue before it runs.
+ * Where a pipeline comes from: a pipeline link, a pipeline code, the URL or the text of a pipeline
+ * file, or a `<script type="application/json">` child of the element holding the file. Every
+ * pipeline is checked against the node catalogue before it runs, and what is wrong with it is
+ * written to the console with its place in the file.
  */
 import {
+  checkPipelineFile,
   filesEntry,
   importPipelineFile,
   type NamedPipeline,
   outputEntry,
   PipelineFileError,
-  readPipelineLink,
+  pipelineLinkText,
 } from "@hexlode/format";
 
 import { MAX_PIPELINE_BYTES, PIPELINE_FETCH_TIMEOUT_MS } from "#/constants";
 import { HexlodeError } from "#/errors";
-import type { PipelineFile } from "#/types";
+import { logProblems } from "#/problems";
+import type { PipelineFile, PipelineProblem } from "#/types";
 import { describeBytes } from "#/validators";
 
 export type PipelineSource =
@@ -76,7 +78,7 @@ async function readBounded(response: Response) {
   }
 }
 
-/** Fetches a `.hexlode` file without cookies or other credentials. */
+/** Fetches a pipeline file without cookies or other credentials. */
 async function fetchPipelineFile(url: URL, signal: AbortSignal) {
   if (!FETCHABLE_PROTOCOLS.has(url.protocol)) {
     throw new HexlodeError("pipeline_unavailable", "The pipeline must be an http or https URL or a pipeline link.");
@@ -100,7 +102,12 @@ async function fetchPipelineFile(url: URL, signal: AbortSignal) {
     await response.body?.cancel();
     throw new HexlodeError("pipeline_unavailable", `The pipeline file could not be downloaded (${response.status}).`);
   }
-  return readBounded(response);
+  const text = await readBounded(response);
+  // Many servers answer a wrong path with the site's own page, and say it was found.
+  if (text.trimStart().startsWith("<")) {
+    throw new HexlodeError("pipeline_unavailable", `There is a web page at ${url.pathname}, not a pipeline file.`);
+  }
+  return text;
 }
 
 /** Refuses what this element cannot run, after the format has accepted the file. */
@@ -113,36 +120,39 @@ function checkRunnable({ pipeline }: NamedPipeline) {
   }
 }
 
-function asHexlodeError(reason: unknown) {
-  if (reason instanceof HexlodeError) return reason;
-  if (reason instanceof PipelineFileError) return new HexlodeError("pipeline_invalid", reason.message);
+export function asHexlodeError(reason: unknown, problems: PipelineProblem[] = []) {
+  if (reason instanceof HexlodeError) {
+    return problems.length > 0 ? new HexlodeError(reason.code, reason.message, problems) : reason;
+  }
+  if (reason instanceof PipelineFileError) return new HexlodeError("pipeline_invalid", reason.message, problems);
   return new HexlodeError("pipeline_invalid", "The pipeline could not be read.");
 }
 
-function readText(text: string) {
+function bounded(text: string) {
   if (new TextEncoder().encode(text).byteLength > MAX_PIPELINE_BYTES) {
     throw new HexlodeError("pipeline_too_large", TOO_LARGE);
   }
-  return importPipelineFile(text);
+  return text;
 }
 
 async function readCode(code: string) {
   if (code.length > MAX_CODE_LENGTH) throw new HexlodeError("pipeline_too_large", TOO_LARGE);
-  return readPipelineLink(code);
+  return pipelineLinkText(code);
 }
 
-async function readSource(source: PipelineSource, signal: AbortSignal) {
+/** The text of the pipeline file a source gives, not yet checked. */
+export async function readSource(source: PipelineSource, signal: AbortSignal) {
   switch (source.kind) {
     case "none":
       throw new HexlodeError(
         "pipeline_missing",
-        'Set a pipeline link or file URL in the pipeline attribute, or add a <script type="application/hexlode+json">.',
+        'Set a pipeline link or file URL in the pipeline attribute, or add a <script type="application/json">.',
       );
     case "inline":
-      return readText(source.text);
+      return bounded(source.text);
     case "attribute": {
       const value = source.value.trim();
-      if (value.startsWith("{")) return readText(value);
+      if (value.startsWith("{")) return bounded(value);
       if (LINK_FRAGMENT.test(value)) return readCode(value);
       let url: URL;
       try {
@@ -151,18 +161,37 @@ async function readSource(source: PipelineSource, signal: AbortSignal) {
         throw new HexlodeError("pipeline_unavailable", "The pipeline is not a URL or a pipeline link.");
       }
       if (LINK_FRAGMENT.test(url.hash)) return readCode(url.hash);
-      return importPipelineFile(await fetchPipelineFile(url, signal));
+      return fetchPipelineFile(url, signal);
     }
   }
 }
 
-/** The pipeline from its source, checked. Throws a HexlodeError that says what is wrong. */
+/** A pipeline given to a function, as the source an element would have. */
+export function sourceOf(pipeline: string | PipelineFile): PipelineSource {
+  const value = pipelineText(pipeline);
+  if (!value.trim()) return { kind: "none" };
+  // Outside a browser there is no page to complete an address with, so it must be a full one.
+  const base = typeof document === "undefined" ? (globalThis.location?.href ?? "") : document.baseURI;
+  return { kind: "attribute", value, base };
+}
+
+/**
+ * The pipeline from its source, checked. Throws a HexlodeError that says what is wrong. A pipeline
+ * that runs with settings it ignores or steps that do nothing still runs: a visitor should not lose
+ * an upload to what a developer can read in the console.
+ */
 export async function loadPipeline(source: PipelineSource, signal: AbortSignal) {
+  let problems: PipelineProblem[] = [];
   try {
-    const named = await readSource(source, signal);
+    const text = await readSource(source, signal);
+    ({ problems } = checkPipelineFile(text));
+    const named = importPipelineFile(text);
     checkRunnable(named);
+    if (problems.length > 0) logProblems("This pipeline runs, but not as its file says.", problems);
     return named;
   } catch (reason) {
-    throw asHexlodeError(reason);
+    const error = asHexlodeError(reason, problems);
+    if (error.code !== "cancelled") logProblems(`This pipeline cannot run. ${error.message}`, problems);
+    throw error;
   }
 }

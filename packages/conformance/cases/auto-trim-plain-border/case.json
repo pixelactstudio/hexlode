@@ -1,6 +1,6 @@
 {
   "description": "Auto-trim takes its border colour from the top-left corner. Every column of the red half matches it, so the red half is trimmed away and the blue half is left.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
   "expect": {
     "status": "complete",

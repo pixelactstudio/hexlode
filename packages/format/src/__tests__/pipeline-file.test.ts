@@ -37,6 +37,7 @@ describe("pipeline file", () => {
   it("writes versioned JSON", () => {
     const parsed = JSON.parse(exportPipelineFile({ name: "Empty", pipeline: { nodes: [], connections: [] } }));
     expect(parsed).toEqual({
+      $schema: "https://hexlode.damnlabs.com/schema/pipeline.schema.json",
       format: "hexlode-pipeline",
       version: 2,
       name: "Empty",
@@ -82,11 +83,11 @@ describe("pipeline file", () => {
   });
 
   it.each([
-    ["not json", "not_pipeline_file", "This is not a .hexlode file."],
-    [JSON.stringify({ format: "other", version: 1 }), "not_pipeline_file", "This is not a .hexlode file."],
-    [file({ version: "two" }), "not_pipeline_file", "This is not a .hexlode file."],
+    ["not json", "not_pipeline_file", "This is not a pipeline file."],
+    [JSON.stringify({ format: "other", version: 1 }), "not_pipeline_file", "This is not a pipeline file."],
+    [file({ version: "two" }), "not_pipeline_file", "This is not a pipeline file."],
     [file({ version: 99 }), "newer_version", "This file was made by a newer version of Hexlode."],
-    [file({ name: "n".repeat(81) }), "damaged", "This .hexlode file is damaged."],
+    [file({ name: "n".repeat(81) }), "damaged", "This pipeline file is damaged."],
     [
       file({ pipeline: { nodes: [node("a", "dither")], connections: [] } }),
       "unknown_nodes",
@@ -289,9 +290,9 @@ describe("pipeline checks", () => {
 
 describe("file names", () => {
   it.each([
-    ["Web photos", "Web-photos.hexlode"],
-    ["  a/b\\c  ", "abc.hexlode"],
-    ["***", "pipeline.hexlode"],
+    ["Web photos", "Web-photos.json"],
+    ["  a/b\\c  ", "abc.json"],
+    ["***", "pipeline.json"],
   ])("names %j %s", (name, expected) => {
     expect(pipelineFileName(name)).toBe(expected);
   });

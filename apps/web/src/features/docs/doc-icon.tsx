@@ -1,11 +1,7 @@
-import { Bot, Code, Images, Terminal, Workflow } from "lucide-react";
-
-import { GitHubMark } from "#/features/app-shell/github-mark";
-
-const ICONS = { agent: Bot, code: Code, github: GitHubMark, images: Images, studio: Workflow, terminal: Terminal };
+import { DOC_ICONS, type DocIconName } from "#/features/docs/doc-icons";
 
 /** An icon for a card in the docs. */
-export function DocIcon({ name }: { name: keyof typeof ICONS }) {
-  const Icon = ICONS[name];
+export function DocIcon({ name }: { name: DocIconName }) {
+  const Icon = DOC_ICONS[name];
   return <Icon className="size-4" />;
 }

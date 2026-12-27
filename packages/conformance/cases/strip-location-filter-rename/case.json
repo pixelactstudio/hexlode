@@ -1,6 +1,6 @@
 {
   "description": "Filter sends PNG files on and leaves the JPEG on its unconnected else port; Strip metadata removes only the location and keeps the copyright; Rename adds the width; Output saves the PNG without decoding it.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [
     { "fixture": "location.png", "name": "location.png" },
     { "fixture": "photo.jpg", "name": "photo.jpg" }

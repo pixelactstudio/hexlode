@@ -13,6 +13,9 @@
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 
+/* A laptop's window: the home page closes up a little, so its footer still fits the screen. */
+@custom-variant short (@media (min-width: 1024px) and (max-height: 920px));
+
 /* The docs layout (ADR 0033) in the theme's colours, which hold a light and a dark value each. */
 @theme {
   --color-fd-background: var(--color-background-surface);
@@ -77,6 +80,7 @@ html[data-colour-mode="light"] [data-astryx-theme] {
  * search opens outside the layout, in a dialog.
  */
 #nd-docs-layout,
+.site-article,
 [role="dialog"]:has(#fd-search-list) {
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
@@ -84,8 +88,8 @@ html[data-colour-mode="light"] [data-astryx-theme] {
   --radius-page: 0.75rem;
 }
 
-/* The theme sets paragraphs in the interface's text size. The docs' text is larger. */
-#nd-page .prose :where(p):not(:where(.not-prose, .not-prose *)) {
+/* The theme sets paragraphs in the interface's text size. The docs' and guides' text is larger. */
+:is(#nd-page, .site-article) .prose :where(p):not(:where(.not-prose, .not-prose *)) {
   font-size: inherit;
   line-height: inherit;
 }

@@ -1,5 +1,5 @@
 /** Every form a page can give a pipeline in, beyond a link and the text of an inline script. */
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { jsquashCodecs } from "@hexlode/core/codecs";
 import { fixtureBytes } from "@hexlode/core/testing";
@@ -7,7 +7,7 @@ import { bytesToBase64, importPipelineFile, MAX_PIPELINE_LINK_PAYLOAD, pipelineC
 
 import { runPipeline } from "#/index";
 
-import web from "./web.hexlode.json";
+import web from "./web.json";
 
 async function photo() {
   return new File([await fixtureBytes("photo.jpg")], "photo.jpg", { type: "image/jpeg" });
@@ -40,10 +40,11 @@ async function longCode() {
 
 afterEach(() => {
   document.body.replaceChildren();
+  vi.restoreAllMocks();
 });
 
 describe("runPipeline", () => {
-  it("runs a .hexlode file imported as data", async () => {
+  it("runs a pipeline file imported as data", async () => {
     const files = await runPipeline([await photo()], web);
     expect(await width(files[0])).toBe(24);
   });
@@ -84,5 +85,41 @@ describe("<hexlode-drop> pipelines", () => {
     document.body.append(drop);
     // Its pinned setting shows once it is read.
     await expect.poll(() => drop.shadowRoot?.querySelector("fieldset")?.textContent).toBe("Width");
+  });
+});
+
+describe("a broken pipeline", () => {
+  const typo = JSON.stringify(web).replace('"width":', '"widht":');
+
+  it("is explained in the console as soon as the page has it, before any drop", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const drop = document.createElement("hexlode-drop");
+    drop.setAttribute("pipeline", typo);
+    document.body.append(drop);
+    await expect.poll(() => log.mock.calls.flat().join("\n")).toContain("pipeline.nodes[1].settings.widht: Resize has");
+    // The images still go through: the visitor can do nothing about the mistake.
+    expect(await drop.process([await photo()])).toHaveLength(1);
+  });
+
+  it("rejects with every problem when it cannot run", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const nodes = web.pipeline.nodes.map((node) =>
+      node.type === "resize" ? { ...node, settings: { width: 0, height: 0 } } : node,
+    );
+    const run = runPipeline([await photo()], { ...web, pipeline: { ...web.pipeline, nodes } });
+    await expect(run).rejects.toMatchObject({
+      code: "pipeline_invalid",
+      problems: [{ path: "pipeline.nodes[1].settings.width" }, { path: "pipeline.nodes[1].settings.height" }],
+    });
+  });
+
+  it("says so when a server answers the path with a web page", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const file = await photo();
+    vi.spyOn(globalThis, "fetch").mockImplementation(() => Promise.resolve(new Response("<!doctype html>")));
+    await expect(runPipeline([file], "/web.json")).rejects.toMatchObject({
+      code: "pipeline_unavailable",
+      message: "There is a web page at /web.json, not a pipeline file.",
+    });
   });
 });

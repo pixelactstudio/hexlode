@@ -1,0 +1,84 @@
+---
+title: Pipeline files in code
+description: Use @hexlode/format to read, check, change and write pipeline files and links in Node.js or a browser. It never touches images.
+---
+
+A pipeline is a small text file. `@hexlode/format` is the rulebook for that file: what may be in it, what each setting takes, and how a link holds it. The website and the SDK are built on it, and the command line follows the same rules.
+
+<Flow label="Format handles the recipe. It does no cooking.">
+  <FlowStep icon="file" tone="blue" title="A file or a link">
+    Text from anywhere
+  </FlowStep>
+  <FlowStep icon="safe" tone="purple" title="@hexlode/format">
+    Reads, checks, updates old versions
+  </FlowStep>
+  <FlowStep icon="code" tone="green" title="Your code">
+    Gets a pipeline it can trust
+  </FlowStep>
+</Flow>
+
+**You probably do not need it.** To process images, use [`runPipeline`](/docs/sdk/run-pipeline) or the [command line](/docs/cli). Use Format when your own program has to understand pipelines, for example to store them, make them from a template or check them in a test.
+
+```bash
+npm install @hexlode/format
+```
+
+## Check a file
+
+```js
+import { importPipelineFile, PipelineFileError } from "@hexlode/format";
+
+try {
+  const { name, pipeline } = importPipelineFile(text);
+  console.log(`${name} has ${pipeline.nodes.length} nodes`);
+} catch (error) {
+  if (error instanceof PipelineFileError) console.log(error.code, error.message);
+  else throw error;
+}
+```
+
+It accepts files of older versions and updates them. A damaged file, an unknown node or a setting out of range throws a `PipelineFileError`. The `message` is for people and the `code` is for your program, such as `newer_version` or `invalid_settings`.
+
+To list everything that is wrong, instead of stopping at the first problem, use `checkPipelineFile`, from version 0.3 on. It never throws, and its codes are [those of the SDK's check](/docs/sdk/check#what-it-reports):
+
+```js
+import { checkPipelineFile } from "@hexlode/format";
+
+const { ok, problems } = checkPipelineFile(text);
+for (const { level, path, message } of problems) console.log(level, path, message);
+```
+
+## Change a file
+
+```js
+import { exportPipelineFile, importPipelineFile } from "@hexlode/format";
+
+const named = importPipelineFile(text);
+for (const node of named.pipeline.nodes) {
+  if (node.type === "resize") node.settings = { ...node.settings, longestEdge: 2000 };
+}
+const updated = exportPipelineFile(named);
+```
+
+## Make and read links
+
+```js
+import { pipelineLinkUrl, readPipelineLink } from "@hexlode/format";
+
+const link = await pipelineLinkUrl("https://hexlode.damnlabs.com", named);
+const again = await readPipelineLink(new URL(link).hash);
+```
+
+The link holds the whole pipeline after its `#`, compressed. Nothing is stored on a server.
+
+## Know every node
+
+`NODE_CATALOGUE` holds each node's name, settings and defaults:
+
+```js
+import { NODE_CATALOGUE } from "@hexlode/format";
+
+NODE_CATALOGUE.get("convert").parseSettings({ format: "avif" }); // every setting, with its default
+```
+
+For other languages, the package has JSON Schemas in its `schema` folder: `pipeline.schema.json` for the file and `nodes/<type>.schema.json` for each node's settings. Files from the Studio name the first one, at `https://hexlode.damnlabs.com/schema/pipeline.schema.json`, so editors check them.

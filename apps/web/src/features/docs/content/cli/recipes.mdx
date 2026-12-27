@@ -1,0 +1,84 @@
+---
+title: Command line recipes
+description: Copy these commands to convert folders, make PDFs, watch a scanner, clean photos before a release and find images that are too large.
+---
+
+Build the pipeline in the [Studio](/studio), choose **Share** and **Download pipeline file**, then use it here.
+
+## Make a folder of photos ready for the web
+
+<PipelineExample id="web-photos" />
+
+```bash
+hexlode run web.json photos/ --output web/
+```
+
+The results are in `web/photos/`, because a folder keeps its name. Seven photos of 28.6 MB became 549 KB, in 0.7 seconds on a six-core desktop computer.
+
+## Run it again after adding photos
+
+Results that already exist are never replaced unless you say so. To make everything fresh:
+
+```bash
+hexlode run web.json photos/ --output web/ --overwrite
+```
+
+## Take only some of the files
+
+```bash
+hexlode run web.json photos/ --glob "2026/**/*.jpg" --output web/
+```
+
+## Turn scans into one PDF
+
+Use a pipeline of **Files**, **Images to PDF** and **Output**. Pages follow the order of the file names:
+
+```bash
+hexlode run pdf.json scans/ --output documents/
+```
+
+## Convert whatever lands in a folder
+
+```bash
+hexlode watch jpeg.json incoming/ --output photos/ --state done.json --existing
+```
+
+It keeps running, and with `--state` it knows after a restart what is already done.
+
+On Linux, systemd can keep it running. Save this as `~/.config/systemd/user/hexlode.service`:
+
+```ini
+[Service]
+WorkingDirectory=%h/pictures
+ExecStart=/usr/local/bin/hexlode watch jpeg.json incoming/ --output photos/ --state done.json --existing
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+```
+
+Then start it, now and at every login:
+
+```bash
+systemctl --user enable --now hexlode
+```
+
+## Find photos that still hold a location
+
+```bash
+for photo in photos/*.jpg; do
+  hexlode inspect "$photo" --json | jq -r 'select(.metadata.gps) | .path'
+done
+```
+
+It prints the path of each photo with a GPS position in its EXIF data. It needs [jq](https://jqlang.org).
+
+## Stop a build when an image fails
+
+`hexlode run` ends with a [code](/docs/cli/run#use-it-in-a-script) that is not 0 when something went wrong, so a script can stop there:
+
+```bash
+set -e
+hexlode run web.json photos/ --output public/images --overwrite
+npm run build
+```

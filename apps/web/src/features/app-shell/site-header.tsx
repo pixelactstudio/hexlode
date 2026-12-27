@@ -28,8 +28,8 @@ function currentLink(path: string) {
 export function SiteHeader({ shape }: { shape: PageShape }) {
   const path = useRouterState({ select: (state) => state.location.pathname });
   // The app shell is served at other addresses than it was rendered for, and only the page's shape
-  // is corrected before hydrating, so the current link follows the shape.
-  const current = shape === "studio" ? "/studio" : shape === "docs" ? currentLink(path) : undefined;
+  // is corrected before hydrating, so the current link follows the shape. No tool has a link here.
+  const current = shape === "studio" ? "/studio" : shape === "tool" ? undefined : currentLink(path);
   return (
     <header className="border-border bg-surface sticky top-0 z-40 border-b">
       <div className={`${SHAPE_WIDTHS[shape]} px-1 ${shape === "studio" ? "" : "sm:px-4"}`}>

@@ -6,7 +6,7 @@ pub const PIPELINE_FILE_FORMAT: &str = "hexlode-pipeline";
 /// The version this crate writes. Older versions are migrated one step at a time on import.
 pub const PIPELINE_FILE_VERSION: u32 = 2;
 /// The extension of a pipeline file, with its dot.
-pub const PIPELINE_FILE_EXTENSION: &str = ".hexlode";
+pub const PIPELINE_FILE_EXTENSION: &str = ".json";
 /// The longest pipeline name, in UTF-16 code units as the browser counts them.
 pub const MAX_PIPELINE_NAME_LENGTH: usize = 80;
 

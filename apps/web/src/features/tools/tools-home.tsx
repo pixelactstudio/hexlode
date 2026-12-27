@@ -41,7 +41,7 @@ function ToolCard({
   tone?: Tone;
 }) {
   return (
-    <ClickableCard label={name} href={href} padding={3}>
+    <ClickableCard label={name} href={href} padding={3} className="short:py-1.5">
       <HStack gap={3} vAlign="center">
         <IconTile icon={icon} tone={tone} size="lg" />
         <VStack gap={0.5} className="min-w-0">
@@ -81,7 +81,7 @@ function SavedTools() {
 /** The way into the Studio, for the jobs one tool cannot do. */
 function StudioRow() {
   return (
-    <Card padding={5}>
+    <Card padding={3}>
       <HStack gap={4} vAlign="center" hAlign="between" wrap="wrap">
         <HStack gap={4} vAlign="center">
           <IconTile icon={Workflow} size="lg" />
@@ -104,15 +104,15 @@ function StudioRow() {
 }
 
 /**
- * The home page: a heading, every tool in three groups, then the Studio. It fits one screen on a
- * laptop, so nothing needs scrolling to be found. The footer follows below that screen.
+ * The home page: a heading, every tool in three groups, then the Studio. With the top bar and the
+ * footer it fills one screen on a laptop, so nothing needs scrolling to be found.
  */
 export function ToolsHome() {
   return (
-    <div className="flex min-h-[calc(100dvh-49px)] flex-1 flex-col items-center px-4 py-8 sm:px-6">
+    <div className="short:py-3 flex flex-1 flex-col items-center px-4 py-6 sm:px-6">
       {/* Spare height splits two to three, so on a tall screen the page sits just above the middle. */}
       <span aria-hidden="true" className="flex-2" />
-      <VStack gap={8} width="100%" maxWidth={PAGE_WIDTH}>
+      <div className="short:gap-4 flex w-full flex-col gap-6" style={{ maxWidth: PAGE_WIDTH }}>
         <VStack gap={3} hAlign="center">
           <Heading level={1} type="display-2" justify="center" textWrap="balance">
             Image tools that run in your browser
@@ -121,10 +121,10 @@ export function ToolsHome() {
             Convert, compress and fix whole batches of images on your device.
           </Text>
         </VStack>
-        <nav aria-label="Tools" className="flex flex-col gap-8">
+        <nav aria-label="Tools" className="short:gap-4 flex flex-col gap-6">
           <div className={`${COLUMNS} gap-y-6`}>
             {GROUPS.map(({ group, entries }) => (
-              <VStack key={group.label} gap={3}>
+              <div key={group.label} className="short:gap-2 flex flex-col gap-3">
                 <GroupHeading label={group.label} />
                 {entries.map((entry) => (
                   <ToolCard
@@ -136,13 +136,13 @@ export function ToolsHome() {
                     tone={entry.tone}
                   />
                 ))}
-              </VStack>
+              </div>
             ))}
           </div>
           <SavedTools />
         </nav>
         <StudioRow />
-      </VStack>
+      </div>
       <span aria-hidden="true" className="flex-3" />
     </div>
   );

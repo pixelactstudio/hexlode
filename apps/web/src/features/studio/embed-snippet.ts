@@ -54,12 +54,12 @@ export function dropEmbedSnippet(pipeline: string) {
   ].join("\n");
 }
 
-/** The script that gives the element a pipeline file imported as data, saved as `<fileName>.json`. */
+/** The script that gives the element a pipeline file imported as data. */
 export function dropImportSnippet(fileName: string) {
   return [
     `// For <${DROP_TAG_NAME} name="${DROP_FIELD_NAME}" multiple></${DROP_TAG_NAME}> in your page.`,
     'import "@hexlode/sdk";',
-    `import pipeline from ${JSON.stringify(`./${fileName}.json`)};`,
+    `import pipeline from ${JSON.stringify(`./${fileName}`)};`,
     "",
     `document.querySelector("${DROP_TAG_NAME}").pipeline = pipeline;`,
   ].join("\n");

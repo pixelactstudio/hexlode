@@ -1,6 +1,6 @@
 {
   "description": "Best format with WebP as its only candidate and the original not kept writes the image as WebP.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
   "expect": {
     "status": "complete",

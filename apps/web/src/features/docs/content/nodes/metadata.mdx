@@ -1,0 +1,18 @@
+---
+title: Metadata nodes
+description: Remove the location and camera data hidden in photos, or write your name and copyright into them.
+---
+
+Metadata is the text inside an image file: where and when it was taken, with which camera, and by whom. [One real photo shows what that gives away](/guides/remove-location-from-photos).
+
+## Strip metadata
+
+Removes `all` hidden data, only the `location`, or everything except the `copyright`. Pixels are not touched, so no quality is lost. Photos stay upright.
+
+<NodeSettings type="strip-metadata" />
+
+## Set copyright / author
+
+Writes the two fields into JPEG, PNG, WebP and JPEG XL files. AVIF and QOI files cannot keep them, and the run warns you. An empty setting leaves that field as it is.
+
+<NodeSettings type="set-copyright" />

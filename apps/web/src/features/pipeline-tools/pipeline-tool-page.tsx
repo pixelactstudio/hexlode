@@ -94,7 +94,7 @@ export function PipelineToolBody({
 }: {
   pipeline: Pipeline;
   tool?: PipelineTool;
-  surface?: Exclude<Surface, "studio" | "quick-tool" | "autopilot">;
+  surface?: Exclude<Surface, "studio" | "quick-tool">;
   builtInTool?: string;
   /** Ids of the nodes whose settings the page shows. */
   adjustable?: readonly string[];

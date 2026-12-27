@@ -53,10 +53,17 @@ hexlode-drop::part(button) {
 | `hint`                                                | The line under the button                  |
 | `settings`, `setting`, `setting-label`                | The pinned settings, one of them, its text |
 | `setting-input`, `setting-select`, `setting-checkbox` | A setting's control                        |
-| `list`, `file`, `file-name`, `file-size`              | The processed files, one of them, its text |
-| `status`                                              | Progress                                   |
+| `progress`                                            | The bar while images are processed         |
+| `list`, `file`                                        | The processed files, one of them           |
+| `thumbnail`                                           | A file's picture                           |
+| `file-name`, `file-size`                              | Its name and size                          |
+| `file-detail`                                         | Its pixels, and the size it had            |
+| `file-saved`                                          | How much smaller it is                     |
+| `status`                                              | Progress in words                          |
 | `error`                                               | Why files were refused                     |
 | `input`                                               | The hidden file input                      |
+
+`progress`, `thumbnail`, `file-detail` and `file-saved` are new in version 0.3.
 
 ## Style a state
 
@@ -83,7 +90,7 @@ Write the two as separate rules. A browser drops a whole list of selectors when 
 Use `label` for the button, or put your own content in a slot:
 
 ```html
-<hexlode-drop pipeline="/web.hexlode">
+<hexlode-drop pipeline="/web.json">
   <span slot="label">Choisir des images</span>
   <span slot="hint">ou déposez-les ici</span>
   <small slot="extra">JPEG ou PNG</small>
@@ -111,7 +118,7 @@ Utilities style the element itself. Arbitrary variants reach its parts and state
 ```html
 <hexlode-drop
   unstyled
-  pipeline="/web.hexlode"
+  pipeline="/web.json"
   class="rounded-lg border border-dashed p-6 [&::part(button)]:rounded-full [&::part(button)]:bg-black [&::part(button)]:px-4 [&::part(button)]:py-2 [&::part(button)]:text-white [&::part(zone_processing)]:opacity-60"
 ></hexlode-drop>
 ```

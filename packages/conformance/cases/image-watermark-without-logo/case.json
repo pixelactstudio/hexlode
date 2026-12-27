@@ -1,6 +1,6 @@
 {
   "description": "Image watermark without a logo warns once per item and passes the image on unchanged.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
   "expect": {
     "status": "complete",

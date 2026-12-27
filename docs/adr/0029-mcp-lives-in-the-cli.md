@@ -6,7 +6,7 @@ server and stdio transport only) and serves four tools:
 
 - `list_nodes`: every node type, whether this build runs it, its default settings and a JSON Schema
   of its settings inferred from those defaults.
-- `validate_pipeline`: checks a pipeline given as `.hexlode` text or a pipeline link.
+- `validate_pipeline`: checks a pipeline given as the text of its file or a pipeline link.
 - `run_pipeline`: runs a pipeline over image files and folders into an output folder, and returns
   the delivered files, warnings, failures and refused inputs and files.
 
@@ -42,7 +42,7 @@ untrusted.
   staged inside the folder, links are never followed, and existing files are kept unless the call
   asks to overwrite.
 - **No downloads.** The server opens no network connection.
-- **Pipelines are text, never paths.** A pipeline arrives as `.hexlode` text or a link and is
+- **Pipelines are text, never paths.** A pipeline arrives as the text of its file or a link and is
   checked by `hexlode-format` with the browser's limits. Folders inside inputs are walked without
   following links or reading hidden files.
 - **Bounded calls.** A call names at most 1000 paths and runs at most 1000 files, within a 2 GB

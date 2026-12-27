@@ -1,13 +1,17 @@
 import { DAMN_LABS_URL, PIXELACT_STUDIO_URL } from "#/features/app-shell/constants";
 import { HexlodeMark } from "#/features/app-shell/hexlode-mark";
 import { type PageShape, SHAPE_WIDTHS } from "#/features/app-shell/pages";
-import { FOOTER_COLUMNS, type SiteLink } from "#/features/app-shell/site-links";
+import { FOOTER_COLUMNS, LEGAL_LINKS, type SiteLink } from "#/features/app-shell/site-links";
 import { groupedTools } from "#/features/tools/catalogue";
 import { RouterLink } from "#/lib/router-link";
 
-const TOOL_LINKS: SiteLink[] = [
-  ...groupedTools().flatMap(({ entries }) => entries.map(({ name, href }) => ({ label: name, href }))),
-  { label: "Studio", href: "/studio" },
+/** The tools in the home page's groups, then the rest of the site. */
+const COLUMNS = [
+  ...groupedTools().map(({ group, entries }) => ({
+    title: group.label,
+    links: entries.map(({ name, href }) => ({ label: name, href })),
+  })),
+  ...FOOTER_COLUMNS,
 ];
 
 function FooterLink({ href, label }: SiteLink) {
@@ -17,32 +21,10 @@ function FooterLink({ href, label }: SiteLink) {
       href={href}
       target={external ? "_blank" : undefined}
       rel={external ? "noreferrer" : undefined}
-      className="text-secondary hover:text-primary w-fit py-1 text-base no-underline transition-colors"
+      className="text-secondary hover:text-primary short:py-0.5 w-fit py-1 text-base whitespace-nowrap no-underline transition-colors"
     >
       {label}
     </RouterLink>
-  );
-}
-
-/** A titled list of links. A wide one takes two columns. */
-function FooterColumn({
-  title,
-  links,
-  isWide = false,
-}: {
-  title: string;
-  links: readonly SiteLink[];
-  isWide?: boolean;
-}) {
-  return (
-    <div className={`flex flex-col ${isWide ? "col-span-2" : ""}`}>
-      <span className="text-primary py-1 text-base font-medium">{title}</span>
-      <div className={isWide ? "columns-2 gap-x-8 *:flex" : "flex flex-col"}>
-        {links.map((link) => (
-          <FooterLink key={link.href} {...link} />
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -63,30 +45,38 @@ function MakerLink({ href, label }: SiteLink) {
 export function SiteFooter({ shape }: { shape: PageShape }) {
   return (
     <footer className="border-border border-t">
-      <div className={`${SHAPE_WIDTHS[shape]} grid gap-x-16 gap-y-10 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_3fr]`}>
-        <div className="flex max-w-xs flex-col gap-4">
-          <RouterLink
-            href="/"
-            aria-label="Hexlode home"
-            className="text-primary flex w-fit items-center gap-2 text-lg font-semibold no-underline"
-          >
-            <HexlodeMark />
-            Hexlode
-          </RouterLink>
-          <p className="text-secondary m-0 leading-relaxed">
-            Image tools that run in your browser, in your own website and on the command line. Free and open source.
-          </p>
-          <p className="text-secondary m-0 leading-relaxed">
-            Built by <MakerLink href={DAMN_LABS_URL} label="Damn Labs" />, a{" "}
-            <MakerLink href={PIXELACT_STUDIO_URL} label="Pixelact Studio" /> product.
-          </p>
-        </div>
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-5">
-          <FooterColumn title="Tools" links={TOOL_LINKS} isWide />
-          {FOOTER_COLUMNS.map((column) => (
-            <FooterColumn key={column.title} {...column} />
+      <div className={`${SHAPE_WIDTHS[shape]} short:gap-4 short:py-4 flex flex-col gap-6 px-4 py-8 sm:px-6`}>
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:flex lg:justify-between">
+          {COLUMNS.map(({ title, links }) => (
+            <div key={title} className="flex flex-col">
+              <span className="text-primary short:py-0.5 py-1 text-base font-medium whitespace-nowrap">{title}</span>
+              {links.map((link) => (
+                <FooterLink key={link.href} {...link} />
+              ))}
+            </div>
           ))}
         </nav>
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+          <p className="text-secondary m-0 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <RouterLink
+              href="/"
+              aria-label="Hexlode home"
+              className="text-primary flex w-fit items-center gap-2 font-semibold no-underline"
+            >
+              <HexlodeMark />
+              Hexlode
+            </RouterLink>
+            <span>
+              Built by <MakerLink href={DAMN_LABS_URL} label="Damn Labs" />, a{" "}
+              <MakerLink href={PIXELACT_STUDIO_URL} label="Pixelact Studio" /> product.
+            </span>
+          </p>
+          <div className="flex flex-wrap gap-x-5">
+            {LEGAL_LINKS.map((link) => (
+              <FooterLink key={link.href} {...link} />
+            ))}
+          </div>
+        </div>
       </div>
     </footer>
   );

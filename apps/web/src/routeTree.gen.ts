@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AppShellRouteImport } from './routes/app-shell'
-import { Route as AutopilotRouteImport } from './routes/autopilot'
 import { Route as CompressRouteImport } from './routes/compress'
 import { Route as ConvertRouteImport } from './routes/convert'
 import { Route as CropRouteImport } from './routes/crop'
@@ -24,6 +23,8 @@ import { Route as RotateRouteImport } from './routes/rotate'
 import { Route as StripMetadataRouteImport } from './routes/strip-metadata'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as DocsSplatRouteImport } from './routes/docs.$'
+import { Route as GuidesIndexRouteImport } from './routes/guides.index'
+import { Route as GuidesSlugRouteImport } from './routes/guides.$slug'
 import { Route as ToolsPipelineIdRouteImport } from './routes/tools.$pipelineId'
 import { Route as ToolsSharedRouteImport } from './routes/tools.shared'
 
@@ -40,11 +41,6 @@ const SplatRoute = SplatRouteImport.update({
 const AppShellRoute = AppShellRouteImport.update({
   id: '/app-shell',
   path: '/app-shell',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AutopilotRoute = AutopilotRouteImport.update({
-  id: '/autopilot',
-  path: '/autopilot',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompressRoute = CompressRouteImport.update({
@@ -102,6 +98,16 @@ const DocsSplatRoute = DocsSplatRouteImport.update({
   path: '/$',
   getParentRoute: () => DocsRoute,
 } as any)
+const GuidesIndexRoute = GuidesIndexRouteImport.update({
+  id: '/guides/',
+  path: '/guides/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidesSlugRoute = GuidesSlugRouteImport.update({
+  id: '/guides/$slug',
+  path: '/guides/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsPipelineIdRoute = ToolsPipelineIdRouteImport.update({
   id: '/tools/$pipelineId',
   path: '/tools/$pipelineId',
@@ -117,7 +123,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/app-shell': typeof AppShellRoute
-  '/autopilot': typeof AutopilotRoute
   '/compress': typeof CompressRoute
   '/convert': typeof ConvertRoute
   '/crop': typeof CropRoute
@@ -129,14 +134,15 @@ export interface FileRoutesByFullPath {
   '/strip-metadata': typeof StripMetadataRoute
   '/studio': typeof StudioRoute
   '/docs/$': typeof DocsSplatRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/tools/$pipelineId': typeof ToolsPipelineIdRoute
   '/tools/shared': typeof ToolsSharedRoute
+  '/guides/': typeof GuidesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/app-shell': typeof AppShellRoute
-  '/autopilot': typeof AutopilotRoute
   '/compress': typeof CompressRoute
   '/convert': typeof ConvertRoute
   '/crop': typeof CropRoute
@@ -148,15 +154,16 @@ export interface FileRoutesByTo {
   '/strip-metadata': typeof StripMetadataRoute
   '/studio': typeof StudioRoute
   '/docs/$': typeof DocsSplatRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/tools/$pipelineId': typeof ToolsPipelineIdRoute
   '/tools/shared': typeof ToolsSharedRoute
+  '/guides': typeof GuidesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/app-shell': typeof AppShellRoute
-  '/autopilot': typeof AutopilotRoute
   '/compress': typeof CompressRoute
   '/convert': typeof ConvertRoute
   '/crop': typeof CropRoute
@@ -168,8 +175,10 @@ export interface FileRoutesById {
   '/strip-metadata': typeof StripMetadataRoute
   '/studio': typeof StudioRoute
   '/docs/$': typeof DocsSplatRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/tools/$pipelineId': typeof ToolsPipelineIdRoute
   '/tools/shared': typeof ToolsSharedRoute
+  '/guides/': typeof GuidesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -177,7 +186,6 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/app-shell'
-    | '/autopilot'
     | '/compress'
     | '/convert'
     | '/crop'
@@ -189,14 +197,15 @@ export interface FileRouteTypes {
     | '/strip-metadata'
     | '/studio'
     | '/docs/$'
+    | '/guides/$slug'
     | '/tools/$pipelineId'
     | '/tools/shared'
+    | '/guides/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/$'
     | '/app-shell'
-    | '/autopilot'
     | '/compress'
     | '/convert'
     | '/crop'
@@ -208,14 +217,15 @@ export interface FileRouteTypes {
     | '/strip-metadata'
     | '/studio'
     | '/docs/$'
+    | '/guides/$slug'
     | '/tools/$pipelineId'
     | '/tools/shared'
+    | '/guides'
   id:
     | '__root__'
     | '/'
     | '/$'
     | '/app-shell'
-    | '/autopilot'
     | '/compress'
     | '/convert'
     | '/crop'
@@ -227,15 +237,16 @@ export interface FileRouteTypes {
     | '/strip-metadata'
     | '/studio'
     | '/docs/$'
+    | '/guides/$slug'
     | '/tools/$pipelineId'
     | '/tools/shared'
+    | '/guides/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
   AppShellRoute: typeof AppShellRoute
-  AutopilotRoute: typeof AutopilotRoute
   CompressRoute: typeof CompressRoute
   ConvertRoute: typeof ConvertRoute
   CropRoute: typeof CropRoute
@@ -246,8 +257,10 @@ export interface RootRouteChildren {
   RotateRoute: typeof RotateRoute
   StripMetadataRoute: typeof StripMetadataRoute
   StudioRoute: typeof StudioRoute
+  GuidesSlugRoute: typeof GuidesSlugRoute
   ToolsPipelineIdRoute: typeof ToolsPipelineIdRoute
   ToolsSharedRoute: typeof ToolsSharedRoute
+  GuidesIndexRoute: typeof GuidesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -271,13 +284,6 @@ declare module '@tanstack/react-router' {
       path: '/app-shell'
       fullPath: '/app-shell'
       preLoaderRoute: typeof AppShellRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/autopilot': {
-      id: '/autopilot'
-      path: '/autopilot'
-      fullPath: '/autopilot'
-      preLoaderRoute: typeof AutopilotRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/compress': {
@@ -357,6 +363,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsSplatRouteImport
       parentRoute: typeof DocsRoute
     }
+    '/guides/': {
+      id: '/guides/'
+      path: '/guides'
+      fullPath: '/guides/'
+      preLoaderRoute: typeof GuidesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides/$slug': {
+      id: '/guides/$slug'
+      path: '/guides/$slug'
+      fullPath: '/guides/$slug'
+      preLoaderRoute: typeof GuidesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools/$pipelineId': {
       id: '/tools/$pipelineId'
       path: '/tools/$pipelineId'
@@ -388,7 +408,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
   AppShellRoute: AppShellRoute,
-  AutopilotRoute: AutopilotRoute,
   CompressRoute: CompressRoute,
   ConvertRoute: ConvertRoute,
   CropRoute: CropRoute,
@@ -399,8 +418,10 @@ const rootRouteChildren: RootRouteChildren = {
   RotateRoute: RotateRoute,
   StripMetadataRoute: StripMetadataRoute,
   StudioRoute: StudioRoute,
+  GuidesSlugRoute: GuidesSlugRoute,
   ToolsPipelineIdRoute: ToolsPipelineIdRoute,
   ToolsSharedRoute: ToolsSharedRoute,
+  GuidesIndexRoute: GuidesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

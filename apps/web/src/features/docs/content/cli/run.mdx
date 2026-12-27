@@ -4,12 +4,12 @@ description: Run a pipeline over files and folders, choose which images it takes
 ---
 
 ```bash
-hexlode run web.hexlode photos/ cover.png --output out/
+hexlode run web.json photos/ cover.png --output out/
 ```
 
 Give it a pipeline, then any number of files and folders. Folders are read with everything inside them. Hidden files and symbolic links are left out.
 
-`hexlode` writes only inside the output folder, and creates it when it is missing. A pipeline with several Output nodes gets a folder for each.
+`hexlode` writes only inside the output folder, and creates it when it is missing. A folder keeps its name there: `photos/beach.jpg` becomes `out/photos/beach.webp`. A pipeline with several Output nodes gets a folder for each.
 
 ## Options
 
@@ -28,7 +28,7 @@ Give it a pipeline, then any number of files and folders. Folders are read with 
 ## Only some files
 
 ```bash
-hexlode run web.hexlode photos/ --glob "*.jpg" --glob "*.png" --output out/
+hexlode run web.json photos/ --glob "*.jpg" --glob "*.png" --output out/
 ```
 
 Patterns ignore upper and lower case, and apply only to folders. A file you name yourself is always taken.
@@ -51,7 +51,7 @@ The exit code says how the run ended:
 When several apply, you get the highest one. For the details, add `--json`:
 
 ```bash
-hexlode run web.hexlode photos/ --output out/ --json > report.json
+hexlode run web.json photos/ --output out/ --json > report.json
 ```
 
 The report names the pipeline, every input that was refused and why, what each node did, and the files each Output wrote.

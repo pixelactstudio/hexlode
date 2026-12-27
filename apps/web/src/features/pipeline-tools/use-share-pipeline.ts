@@ -13,10 +13,10 @@ import { linkTooLongMessage } from "#/features/pipelines/link-message";
 import { track } from "#/features/usage/usage";
 import { downloadBlob } from "#/lib/download";
 
-/** Downloads a pipeline as a .hexlode file, or as `.hexlode.json` for code that imports it. */
-export function downloadPipelineFile(named: NamedPipeline, suffix: "" | ".json" = "") {
+/** Downloads a pipeline as its file. */
+export function downloadPipelineFile(named: NamedPipeline) {
   const text = exportPipelineFile(named);
-  downloadBlob(new Blob([text], { type: "application/json" }), pipelineFileName(named.name) + suffix);
+  downloadBlob(new Blob([text], { type: "application/json" }), pipelineFileName(named.name));
   track("pipeline_file", { action: "export", result: "ok", nodeCount: named.pipeline.nodes.length });
 }
 
@@ -58,7 +58,7 @@ export function useSharePipeline() {
       await navigator.clipboard.writeText(url);
     } catch {
       showToast({
-        body: "The browser did not allow copying. Try again, or download the .hexlode file.",
+        body: "The browser did not allow copying. Try again, or download the pipeline file.",
         type: "error",
         uniqueID: "pipeline-link",
       });

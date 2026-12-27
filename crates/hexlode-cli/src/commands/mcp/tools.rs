@@ -66,7 +66,7 @@ pub struct ToolSpec {
     pub input_schema: Value,
 }
 
-const PIPELINE_DESCRIPTION: &str = "The pipeline: the text of a .hexlode file (JSON), or a \
+const PIPELINE_DESCRIPTION: &str = "The pipeline: the text of a pipeline file (JSON), or a \
     pipeline link (the full URL, or the part from `#`).";
 
 /// Every tool, in the order the client lists them.
@@ -190,7 +190,7 @@ pub fn read_pipeline_text(text: &str) -> Result<ValidPipeline, Failure> {
         Err(Failure::new(
             Exit::Pipeline,
             "not_pipeline_file",
-            "Give the text of a .hexlode file, or a pipeline link with its `#`.",
+            "Give the text of a pipeline file, or a pipeline link with its `#`.",
         ))
     }
 }

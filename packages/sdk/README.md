@@ -16,32 +16,23 @@ Or load it from a CDN, with no build step:
 <script type="module" src="https://cdn.jsdelivr.net/npm/@hexlode/sdk/dist/index.js"></script>
 ```
 
-With Vite, add two settings to `vite.config.js`. The package runs in a worker that loads each codec
-when it needs it, which Vite's default worker format cannot build, and pre-bundling breaks how the
-package finds that worker.
+With Vite 6 or later, add the plugin to `vite.config.js`. It sets Vite up for the package's worker and
+[checks your pipelines](#check-before-you-ship).
 
 ```js
-export default {
-  worker: { format: "es" },
-  optimizeDeps: { exclude: ["@hexlode/sdk"] },
-};
+import { hexlode } from "@hexlode/sdk/vite";
+
+export default { plugins: [hexlode()] };
 ```
 
 ## Use it in a form
 
 Importing the package also defines `<hexlode-drop>`, a drop zone for your forms. Put the
-pipeline's `.hexlode` file among your site's public files and give its path:
+pipeline's file among your site's public files and give its path:
 
 ```html
 <form action="/upload" method="post" enctype="multipart/form-data">
-  <hexlode-drop
-    name="photos"
-    multiple
-    max-files="5"
-    max-file-size="20MB"
-    required
-    pipeline="/web.hexlode"
-  ></hexlode-drop>
+  <hexlode-drop name="photos" multiple max-files="5" max-file-size="20MB" required pipeline="/web.json"></hexlode-drop>
   <button>Upload</button>
 </form>
 ```
@@ -54,7 +45,7 @@ is invalid and will not submit.
 ```js
 import { runPipeline } from "@hexlode/sdk";
 
-const files = await runPipeline(input.files, "/web.hexlode");
+const files = await runPipeline(input.files, "/web.json");
 // File[]: what the pipeline's Output nodes wrote
 ```
 
@@ -62,7 +53,7 @@ It takes up to 100 images of 100 MB each, 250 MB together. Options:
 
 ```js
 const stop = new AbortController();
-await runPipeline(files, "/web.hexlode", {
+await runPipeline(files, "/web.json", {
   signal: stop.signal,
   onProgress: (done, total) => console.log(`${done} of ${total}`),
 });
@@ -71,6 +62,33 @@ await runPipeline(files, "/web.hexlode", {
 It rejects with a `HexlodeError`, whose `code` says why, such as `file_type`, `pipeline_invalid` or
 `cancelled`. One refused file refuses the whole call.
 
+## Check before you ship
+
+A mistyped setting, such as `widht`, is ignored when a pipeline runs, so only a check finds it. Each
+of these names every problem and its place in the file:
+
+- **The Vite plugin** covers the page with what is wrong while you develop, and stops a build.
+- **The command** does the same for any other tool. Run it before a build or in CI. Without a path it
+  finds every pipeline file in the project.
+
+  ```sh
+  npx hexlode-sdk check
+  ```
+
+- **`checkPipeline`** is for your tests, in Node.js or a browser:
+
+  ```js
+  import { checkPipeline } from "@hexlode/sdk";
+  import web from "./web.json";
+
+  expect(await checkPipeline(web)).toEqual({ ok: true, problems: [] });
+  ```
+
+- **Your editor** follows the `$schema` of files from the Studio, and marks a mistake as you type.
+- **`<hexlode-drop>`** checks its pipeline when the page loads and writes problems to the console.
+
+[The docs](https://hexlode.damnlabs.com/docs/sdk/check) list what it reports.
+
 ## Ways to give a pipeline
 
 `runPipeline`, the `pipeline` property and the `pipeline` attribute take these. Each is checked the
@@ -78,8 +96,8 @@ same way, and may be up to 2 MB.
 
 | Form               | Looks like                                        | Good for                                |
 | ------------------ | ------------------------------------------------- | --------------------------------------- |
-| The URL of a file  | `"/web.hexlode"`                                  | Changing the pipeline without a rebuild |
-| The file, imported | `import web from "./web.hexlode.json"`            | A wrong path fails the build            |
+| The URL of a file  | `"/web.json"`                                     | Changing the pipeline without a rebuild |
+| The file, imported | `import web from "./web.json"`                    | A wrong path fails the build            |
 | A pipeline code    | `"1.q1ZKy…"`                                      | No file to host                         |
 | A pipeline link    | `"https://hexlode.damnlabs.com/tools/shared#1.…"` | Short pipelines shared as a link        |
 | The file's text    | `'{ "format": "hexlode-pipeline", … }'`           | A server that already has the file      |
@@ -89,12 +107,12 @@ A pipeline code is what a pipeline link carries after `#`, without a link's leng
 
 ### Import the file
 
-Save the pipeline as `web.hexlode.json`. Bundlers import JSON with no plugin, and TypeScript checks
+Bundlers import JSON with no plugin, and TypeScript checks
 the path with `resolveJsonModule`:
 
 ```ts
 import { runPipeline } from "@hexlode/sdk";
-import web from "./web.hexlode.json";
+import web from "./web.json";
 
 await runPipeline(files, web);
 document.querySelector("hexlode-drop")!.pipeline = web;
@@ -106,7 +124,7 @@ The attribute holds text, so the property keeps an imported file as its JSON tex
 
 ```html
 <hexlode-drop name="photos">
-  <script type="application/hexlode+json">
+  <script type="application/json">
     { "format": "hexlode-pipeline", "version": 2, "name": "Web photos", "pipeline": { … } }
   </script>
 </hexlode-drop>
@@ -129,14 +147,14 @@ exists. Type the element in JSX with one type-only import; it adds no code:
 ```tsx
 import "@hexlode/sdk";
 import type {} from "@hexlode/sdk/react";
-import web from "./web.hexlode.json";
+import web from "./web.json";
 
 export function Upload() {
   return <hexlode-drop name="photos" pipeline={web} />;
 }
 ```
 
-A page **rendered on a server** must pass text: `pipeline="/web.hexlode"`, or
+A page **rendered on a server** must pass text: `pipeline="/web.json"`, or
 `pipeline={JSON.stringify(web)}`. React leaves an object out of the server's HTML and does not set
 it when it hydrates.
 
@@ -169,7 +187,7 @@ drop.clear();
 drop.addEventListener("hexlode-drop:processing", (event) => event.detail.count);
 drop.addEventListener("hexlode-drop:processed", (event) => {
   event.detail.files; // File[]
-  event.detail.summary; // [{ name, type, size, width, height, source: { name, type, size } }]
+  event.detail.summary; // [{ name, type, size, width, height, source: { name, type, size, file } }]
 });
 drop.addEventListener("hexlode-drop:error", (event) => {
   event.detail.code; // such as "file_too_large", "file_type", "pipeline_invalid"
@@ -210,10 +228,14 @@ hexlode-drop {
 | `setting-input`    | A number, text or colour field        |
 | `setting-select`   | A list of choices                     |
 | `setting-checkbox` | A checkbox                            |
+| `progress`         | The bar while images are processed    |
 | `list`             | The processed files                   |
 | `file`             | One file                              |
+| `thumbnail`        | Its picture                           |
 | `file-name`        | Its name                              |
+| `file-detail`      | Its pixels, and the size it had       |
 | `file-size`        | Its size                              |
+| `file-saved`       | How much smaller it is                |
 | `status`           | Progress                              |
 | `error`            | Why a drop was refused                |
 | `input`            | The hidden file input                 |
@@ -252,7 +274,7 @@ Write them as two rules: a browser drops a whole selector list it cannot read. F
 | `extra` | Nothing: your own content, under the hint |
 
 ```html
-<hexlode-drop pipeline="/web.hexlode">
+<hexlode-drop pipeline="/web.json">
   <span slot="label">Choisir des images</span>
   <span slot="hint">ou déposez-les ici</span>
   <small slot="extra">JPEG ou PNG</small>
@@ -279,11 +301,11 @@ Utilities style the element itself, and arbitrary variants reach its parts and s
 list, write `_` for the space.
 
 ```html
-<hexlode-drop pipeline="/web.hexlode" class="mx-auto max-w-md [&::part(button)]:bg-black"></hexlode-drop>
+<hexlode-drop pipeline="/web.json" class="mx-auto max-w-md [&::part(button)]:bg-black"></hexlode-drop>
 
 <hexlode-drop
   unstyled
-  pipeline="/web.hexlode"
+  pipeline="/web.json"
   class="rounded-lg border border-dashed p-6 [&::part(button)]:rounded-full [&::part(button)]:bg-black [&::part(button)]:px-4 [&::part(button)]:py-2 [&::part(button)]:text-white [&::part(zone_processing)]:opacity-60 [&:state(dragging)]:bg-sky-50"
 ></hexlode-drop>
 ```

@@ -1,0 +1,64 @@
+---
+title: Colour nodes
+description: Change exposure, contrast and saturation, apply filters, sharpen, blur a part, or fill the background.
+---
+
+These nodes change how an image looks and keep its size.
+
+## Adjust
+
+`exposure` is in stops. The others go from -100 to 100, and 0 changes nothing.
+
+<Shots>
+  <Shot name="osprey" alt="An osprey on a branch">
+    The photo
+  </Shot>
+  <Shot name="adjust" alt="The same photo with stronger colours">
+    `exposure` 0.4, `contrast` 20, `saturation` 40
+  </Shot>
+</Shots>
+
+<NodeSettings type="adjust" />
+
+## Filters
+
+`shadows` and `highlights` are the two colours of `duotone`.
+
+<Shots>
+  <Shot name="osprey" alt="An osprey on a branch">
+    The photo
+  </Shot>
+  <Shot name="grayscale" alt="The photo in shades of grey">
+    `grayscale`
+  </Shot>
+  <Shot name="duotone" alt="The photo in dark blue and gold">
+    `duotone`
+  </Shot>
+</Shots>
+
+<NodeSettings type="filters" />
+
+## Sharpen / Blur
+
+Works on the whole image or on one area, to hide a number plate for example. The area is in percent of the image.
+
+<Shots>
+  <Shot name="osprey" alt="An osprey on a branch">
+    The photo
+  </Shot>
+  <Shot name="blur-area" alt="The osprey's head blurred, the rest sharp">
+    One area blurred
+  </Shot>
+</Shots>
+
+```json title="sharpen-blur"
+{ "effect": "blur", "radius": 18, "region": "area", "area": { "x": 38, "y": 14, "width": 28, "height": 28 } }
+```
+
+<NodeSettings type="sharpen-blur" />
+
+## Background
+
+Puts a colour behind transparent images.
+
+<NodeSettings type="background" />

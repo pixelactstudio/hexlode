@@ -8,5 +8,7 @@
     // The engine's sources are checked as part of this program, under the settings they are
     // written for.
     "noUncheckedIndexedAccess": false
-  }
+  },
+  // `consumer` is a project of its own, which has the published package.
+  "exclude": ["node_modules", "dist", ".cache", ".turbo", "consumer"]
 }

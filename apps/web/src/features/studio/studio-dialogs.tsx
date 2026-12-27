@@ -1,6 +1,7 @@
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
+import { ClickableCard } from "@astryxdesign/core/ClickableCard";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { Divider } from "@astryxdesign/core/Divider";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
@@ -12,10 +13,11 @@ import { NumberInput } from "@astryxdesign/core/NumberInput";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Heading, Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { FilePlus, FolderOpen, History, Upload } from "lucide-react";
+import { FolderOpen, History, Plus, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { GIGABYTE, type NodeRegistry } from "@hexlode/core/engine";
 import { MAX_PIPELINE_NAME_LENGTH } from "@hexlode/format";
+import { IconTile } from "#/features/app-shell/icon-tile";
 import { SAVE_NOTICE } from "#/features/pipelines/constants";
 import type { RecoverableDraft } from "#/features/pipelines/draft";
 import { availableTemplates } from "#/features/pipelines/templates";
@@ -23,7 +25,7 @@ import type { SavedPipeline, Template } from "#/features/pipelines/types";
 import { engineRuntime } from "#/features/runs/engine-runtime";
 import { MAX_STEP_CACHE_GIGABYTES, MIN_STEP_CACHE_GIGABYTES } from "#/features/settings/constants";
 import { readSettings, writeSettings } from "#/features/settings/settings";
-import { PipelineSteps } from "#/features/studio/pipeline-steps";
+import { PipelineGraph } from "#/features/studio/pipeline-graph";
 import { useNow } from "#/features/studio/use-now";
 import { track } from "#/features/usage/usage";
 import { localStore } from "#/lib/browser-storage";
@@ -33,6 +35,52 @@ import { formatAge, formatBytes } from "#/lib/format";
 function RecoveryAge({ updatedAt }: { updatedAt: number }) {
   const now = useNow();
   return <Text type="supporting">Unsaved changes from another tab, {formatAge(now - updatedAt)}</Text>;
+}
+
+/** A way to start without a template. */
+function StartCard({
+  label,
+  detail,
+  icon,
+  onClick,
+}: {
+  label: string;
+  detail: string;
+  icon: typeof Plus;
+  onClick: () => void;
+}) {
+  return (
+    <ClickableCard label={label} onClick={onClick} padding={3}>
+      <HStack gap={3} vAlign="center">
+        <IconTile icon={icon} />
+        <VStack gap={0.5}>
+          <Text type="body" weight="medium">
+            {label}
+          </Text>
+          <Text type="supporting">{detail}</Text>
+        </VStack>
+      </HStack>
+    </ClickableCard>
+  );
+}
+
+/** A template as a piece of the canvas, with its nodes, over its name and what it does. */
+function TemplateCard({ template, onChoose }: { template: Template; onChoose: () => void }) {
+  return (
+    <ClickableCard label={template.name} onClick={onChoose} padding={0} className="group overflow-hidden">
+      <div className="bg-surface border-border flex h-28 items-center justify-center border-b bg-[radial-gradient(var(--color-border)_1px,transparent_1px)] bg-size-[14px_14px]">
+        <div className="transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none">
+          <PipelineGraph pipeline={template.pipeline} />
+        </div>
+      </div>
+      <VStack gap={1} padding={3}>
+        <Text type="body" weight="semibold">
+          {template.name}
+        </Text>
+        <Text type="supporting">{template.description}</Text>
+      </VStack>
+    </ClickableCard>
+  );
 }
 
 export function TemplatePicker({
@@ -63,13 +111,13 @@ export function TemplatePicker({
   const templates = availableTemplates(registry);
   const blank = templates.find((template) => template.id === "blank");
   return (
-    <Dialog isOpen={isOpen} onOpenChange={onOpenChange} width={640}>
+    <Dialog isOpen={isOpen} onOpenChange={onOpenChange} width={1000}>
       <DialogHeader
         title="Start a pipeline"
-        subtitle="Pick a template to begin with. You can change every step afterwards."
+        subtitle="Begin with an empty canvas, or with a template you can change."
         onOpenChange={onOpenChange}
       />
-      <VStack gap={4} padding={4}>
+      <div className="flex flex-col gap-6 p-4 pt-2">
         {recovery ? (
           <Card variant="muted" padding={3}>
             <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
@@ -87,43 +135,38 @@ export function TemplatePicker({
             </HStack>
           </Card>
         ) : null}
-        <List hasDividers>
-          {templates
-            .filter((template) => template.id !== "blank")
-            .map((template) => (
-              <ListItem
-                key={template.id}
-                label={template.name}
-                description={
-                  <VStack gap={2} paddingBlock={1}>
-                    <Text type="supporting">{template.description}</Text>
-                    <PipelineSteps pipeline={template.pipeline} registry={registry} />
-                  </VStack>
-                }
-                onClick={() => onChoose(template)}
-              />
-            ))}
-        </List>
-        <HStack gap={2} vAlign="center" wrap="wrap">
+        <div className="grid gap-3 sm:auto-cols-fr sm:grid-flow-col">
           {blank ? (
-            <Button label="Start blank" icon={<Icon icon={FilePlus} size="sm" />} onClick={() => onChoose(blank)} />
+            <StartCard
+              label="Blank canvas"
+              detail="Files connected to Output"
+              icon={Plus}
+              onClick={() => onChoose(blank)}
+            />
           ) : null}
-          <Button
-            label="Import a .hexlode file"
-            variant="ghost"
-            icon={<Icon icon={Upload} size="sm" />}
-            onClick={onImport}
-          />
+          <StartCard label="Import a file" detail="Open a pipeline file" icon={Upload} onClick={onImport} />
           {hasSaved ? (
-            <Button
+            <StartCard
               label="Open a saved pipeline"
-              variant="ghost"
-              icon={<Icon icon={FolderOpen} size="sm" />}
+              detail="Kept in this browser"
+              icon={FolderOpen}
               onClick={onOpenSaved}
             />
           ) : null}
-        </HStack>
-      </VStack>
+        </div>
+        <section className="flex flex-col gap-3" aria-label="Templates">
+          <Text type="label" color="secondary">
+            Templates
+          </Text>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {templates
+              .filter((template) => template.id !== "blank")
+              .map((template) => (
+                <TemplateCard key={template.id} template={template} onChoose={() => onChoose(template)} />
+              ))}
+          </div>
+        </section>
+      </div>
     </Dialog>
   );
 }

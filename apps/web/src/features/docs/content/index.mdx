@@ -9,6 +9,21 @@ It has two parts. The **tools** each do one job, such as turning HEIC photos int
 
 ![The Studio running a pipeline that turns eight photos into three sets of files](/screenshots/studio-dark-1920.webp)
 
+You need no account and it costs nothing. The code is [open](https://github.com/pixelactstudio/hexlode), and you can [host it yourself](/docs/self-hosting).
+
+## See it work
+
+Drag the handle. The photo on the left is 1.6 MB, and the one on the right is 74 KB:
+
+<BeforeAfter
+  alt="Snowy mountain tops in pink evening light"
+  before={{ src: "/examples/sample.jpg", label: "Before, 1.6 MB" }}
+  after={{ src: "/examples/sample-web.webp", label: "After, 74 KB" }}
+  ratio="4 / 3"
+/>
+
+It was resized to 1600 pixels, its hidden GPS position was removed, and it was saved as WebP. [How Hexlode works](/docs/how-it-works) explains what happened in between.
+
 ## One pipeline, everywhere
 
 A pipeline is a small file. Build it once in the Studio, then run the same file wherever your images are:
@@ -35,16 +50,17 @@ This one makes photos ready for a website. It limits them to 1600 pixels, remove
 ## Where to start
 
 - **You have images to fix now.** Open a tool from the [home page](/), or read [how the tools work](/docs/website/tools).
-- **You do the same steps again and again.** [Build a pipeline](/docs/guides/build-a-pipeline) and save it.
-- **People upload photos to your site.** [Process them before upload](/docs/guides/process-before-upload).
-- **You want an AI agent to do it.** [Connect it to the MCP server](/docs/cli/mcp).
+- **You do the same steps again and again.** [Build a pipeline](/guides/build-a-pipeline) and save it.
+- **People upload photos to your site.** [Process them before upload](/guides/process-before-upload).
+- **You want an AI agent to do it.** [See what it needs](/docs/cli/mcp).
+- **You want to learn something first.** The [guides](/guides) solve real jobs with real photos.
 
 ## Words used in these docs
 
-| Word           | Meaning                                                                               |
-| -------------- | ------------------------------------------------------------------------------------- |
-| Node           | One step, such as Resize. The [node reference](/docs/reference/nodes) lists them all. |
-| Pipeline       | Nodes connected from Files, where images enter, to Output, where results leave.       |
-| Pipeline file  | A pipeline saved as a `.hexlode` file.                                                |
-| Pipeline link  | A pipeline packed into a web address.                                                 |
-| Pinned setting | A setting you let other people change when they use your pipeline.                    |
+| Word           | Meaning                                                                         |
+| -------------- | ------------------------------------------------------------------------------- |
+| Node           | One step, such as Resize. The [node reference](/docs/nodes) lists them all.     |
+| Pipeline       | Nodes connected from Files, where images enter, to Output, where results leave. |
+| Pipeline file  | A pipeline saved as JSON, in one file.                                          |
+| Pipeline link  | A pipeline packed into a web address.                                           |
+| Pinned setting | A setting you let other people change when they use your pipeline.              |

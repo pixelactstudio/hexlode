@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { DocsIndex } from "#/features/docs/types";
+import { frontmatterField as field } from "#/lib/frontmatter";
 
 const CONTENT = join(import.meta.dirname, "content");
 
@@ -10,9 +11,6 @@ const files = readdirSync(CONTENT, { recursive: true, encoding: "utf8" })
   .map((file) => file.replaceAll("\\", "/"))
   .toSorted();
 const read = (file: string) => readFileSync(join(CONTENT, file), "utf8");
-
-/** A line of a page's frontmatter. The docs' tests hold every page to this form. */
-const field = (text: string, name: string) => new RegExp(`^${name}: (.+)$`, "m").exec(text)?.[1] ?? "";
 
 /** Every page's title and description and every folder's order, which the build writes into the app. */
 export const DOCS_INDEX: DocsIndex = {

@@ -25,12 +25,14 @@ pub enum FileErrorCode {
     DuplicateConnectionIds,
     /// More than one Files node.
     SeveralFilesNodes,
-    /// A connection or pinned setting names a node that does not exist.
+    /// A connection names a node that does not exist.
     MissingNode,
     /// A connection leaves a node from a port it does not have.
     UnknownPort,
     /// The connections form a loop.
     Loop,
+    /// The tool pins a setting that does not exist, or one setting twice.
+    InvalidPin,
     /// A link with nothing after `#`.
     LinkEmpty,
     /// A link that does not unpack to a pipeline file.
@@ -57,6 +59,7 @@ impl FileErrorCode {
             Self::MissingNode => "missing_node",
             Self::UnknownPort => "unknown_port",
             Self::Loop => "loop",
+            Self::InvalidPin => "invalid_pin",
             Self::LinkEmpty => "link_empty",
             Self::LinkDamaged => "link_damaged",
             Self::LinkNewerVersion => "link_newer_version",
@@ -101,12 +104,12 @@ impl FileError {
     pub(crate) fn not_pipeline_file() -> Self {
         Self::new(
             FileErrorCode::NotPipelineFile,
-            "This is not a .hexlode file.",
+            "This is not a pipeline file.",
         )
     }
 
     pub(crate) fn damaged(detail: impl Into<String>) -> Self {
-        Self::new(FileErrorCode::Damaged, "This .hexlode file is damaged.").with_detail(detail)
+        Self::new(FileErrorCode::Damaged, "This pipeline file is damaged.").with_detail(detail)
     }
 
     pub(crate) fn link_damaged() -> Self {
@@ -122,7 +125,7 @@ impl FileError {
 pub enum LinkError {
     /// The pipeline does not fit, usually because of a watermark logo.
     #[error(
-        "This pipeline is too large for a link. Export the .hexlode file and send that instead."
+        "This pipeline is too large for a link. Export the pipeline file and send that instead."
     )]
     TooLong,
     /// Writing or compressing the pipeline failed.

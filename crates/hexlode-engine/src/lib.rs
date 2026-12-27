@@ -1,4 +1,4 @@
-//! The native Hexlode engine. It runs `.hexlode` pipelines with the browser engine's semantics:
+//! The native Hexlode engine. It runs pipelines with the browser engine's semantics:
 //! the same item types and skipping rules (ADR 0003), the same order of work, combining nodes
 //! that pass items on by reference (ADR 0011), the same delivered names, and the same warnings.
 //! Conformance cases in `packages/conformance/` hold both engines to the same outputs.

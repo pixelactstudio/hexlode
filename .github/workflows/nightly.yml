@@ -185,7 +185,7 @@ jobs:
         id: hexlode
         uses: ./apps/action
         with:
-          pipeline: packages/conformance/cases/convert-jpeg-to-webp/pipeline.hexlode
+          pipeline: packages/conformance/cases/convert-jpeg-to-webp/pipeline.json
           inputs: packages/core/src/images/__tests__/fixtures/photo.jp*
           output: delivered
 

@@ -28,7 +28,7 @@
 Hexlode converts, compresses, resizes, crops and watermarks images. Images can be processed on your
 own device, without uploading them. There are no accounts and no database.
 
-You build a pipeline once and save it as a `.hexlode` file or a link. The same pipeline then runs on
+You build a pipeline once and save it as a JSON file or a link. The same pipeline then runs on
 the website, in other websites, on folders, on the command line and in CI.
 
 ## What you can do with it
@@ -39,8 +39,6 @@ the website, in other websites, on folders, on the command line and in CI.
 - **Studio.** A node canvas that runs many images through one pipeline, with branches and several
   outputs. A desktop screen is needed.
 - **Tool pages.** Pin the settings other people may change and share the pipeline as a simple page.
-- **Autopilot.** While its tab is open, it runs new files in a folder through a pipeline and writes
-  the results to another folder. Chromium browsers only.
 - **[SDK](#sdk).** `@hexlode/sdk` runs a pipeline in your website, on your visitor's device.
 - **[Command line](#command-line).** `hexlode` runs the same pipelines with a native engine in Rust.
 - **[GitHub Action](./apps/action/README.md).** Runs a pipeline over a repository's images in CI.
@@ -107,12 +105,12 @@ The archives also carry a build provenance attestation:
 
 ### Use it
 
-Export a `.hexlode` file from the Studio, or copy a pipeline link.
+Download the pipeline file from the Studio, or copy a pipeline link.
 
 ```bash
-hexlode run web.hexlode photos/ --output out/   # run a pipeline over a folder
-hexlode watch web.hexlode inbox/ --output out/  # run new and changed files as they arrive
-hexlode validate web.hexlode                    # check a pipeline without running it
+hexlode run web.json photos/ --output out/   # run a pipeline over a folder
+hexlode watch web.json inbox/ --output out/  # run new and changed files as they arrive
+hexlode validate web.json                    # check a pipeline without running it
 hexlode inspect photo.jpg                       # format, size and metadata
 hexlode nodes                                   # list the node types
 ```
@@ -142,18 +140,21 @@ npm install @hexlode/sdk
 ```js
 import { runPipeline } from "@hexlode/sdk";
 
-// The path of a .hexlode file, the file imported as data, a pipeline code or a pipeline link.
-const files = await runPipeline(input.files, "/web-photos.hexlode");
+// The path of the pipeline file, the file imported as data, a pipeline code or a pipeline link.
+const files = await runPipeline(input.files, "/web-photos.json");
 ```
 
 Importing the package also defines `<hexlode-drop>`, a form field that submits the processed images
 instead of the originals:
 
 ```html
-<hexlode-drop name="photos" multiple pipeline="/web-photos.hexlode"></hexlode-drop>
+<hexlode-drop name="photos" multiple pipeline="/web-photos.json"></hexlode-drop>
 ```
 
-The [SDK readme](./packages/sdk/README.md) covers the CDN build, Vite settings, attributes, events,
+`hexlode-sdk check` finds broken pipelines before a build, and a Vite plugin shows them on the page as
+you develop.
+
+The [SDK readme](./packages/sdk/README.md) covers the CDN build, checks, attributes, events,
 styling and Content Security Policy. [The docs](https://hexlode.damnlabs.com/docs)
 have a live demo, React examples and guides.
 
@@ -182,7 +183,7 @@ has no PostHog key, so it sends nothing.
 
 | Path          | What it holds                                                           |
 | ------------- | ----------------------------------------------------------------------- |
-| `apps/web`    | The website: tools, the Studio, tool pages and Autopilot.               |
+| `apps/web`    | The website: tools, the Studio and tool pages.                          |
 | `apps/action` | The GitHub Action.                                                      |
 | `packages/`   | Shared TypeScript: the pipeline format, the browser engine and the SDK. |
 | `crates/`     | The native engine in Rust, its codecs and the `hexlode` command.        |

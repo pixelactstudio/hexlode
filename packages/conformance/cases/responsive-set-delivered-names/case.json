@@ -1,6 +1,6 @@
 {
   "description": "Responsive set's snippet names the files as they are delivered, and encodes # and ? in its path.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [
     {
       "fixture": "photo.png",

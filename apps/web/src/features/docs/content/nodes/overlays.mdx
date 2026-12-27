@@ -1,0 +1,47 @@
+---
+title: Overlay nodes
+description: Put text, a logo, a frame or rounded corners on every image, in the same place whatever its size.
+---
+
+These nodes draw on top of an image. Sizes are in percent, so a small photo and a large one come out looking alike.
+
+## Text watermark
+
+Sizes are in percent of the image's shorter edge, so the text looks the same on every photo. `tile` repeats it across the image at `angle`.
+
+<Shots>
+  <Shot name="osprey" alt="An osprey on a branch">
+    The photo
+  </Shot>
+  <Shot name="watermark" alt="A name in the lower right corner">
+    In a corner
+  </Shot>
+  <Shot name="watermark-tile" alt="A name repeated across the photo">
+    `tile` on
+  </Shot>
+</Shots>
+
+<NodeSettings type="text-watermark" />
+
+On the command line, text is always drawn in Poppins, whatever `font` says. Poppins has no Cyrillic, Greek, Chinese, Japanese or Korean letters. For those, run the pipeline in the browser.
+
+## Image watermark
+
+Places a logo from a PNG, WebP or SVG file. Choose it in the Studio, which stores it inside the pipeline, up to 512 KB. `scale` is the logo's width in percent of the image's.
+
+<NodeSettings type="image-watermark" />
+
+## Border / Rounded corners
+
+Rounded corners are transparent, unless `corners` is `colour`. Save them in a format with transparency, such as PNG or WebP.
+
+<Shots>
+  <Shot name="framed" alt="The photo in a white frame">
+    `border` 4
+  </Shot>
+  <Shot name="rounded" alt="The photo with round transparent corners">
+    `border` 0, `radius` 12
+  </Shot>
+</Shots>
+
+<NodeSettings type="border" />

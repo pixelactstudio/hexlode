@@ -1,6 +1,6 @@
 {
   "description": "Contact sheet fits two images inside 64 pixel cells, two to a row with 8 pixel gaps, centred on a white sheet that shows through transparency.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [
     { "fixture": "photo.png", "name": "photo.png" },
     { "fixture": "alpha.png", "name": "alpha.png" }

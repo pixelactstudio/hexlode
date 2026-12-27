@@ -1,0 +1,115 @@
+---
+title: Let GitHub shrink your images on every push
+description: Keep original photos in your repository and let a GitHub Action make the web versions, so nobody has to remember to compress anything.
+topic: Automation
+date: 2026-12-27
+cover: sheet-wide
+coverAlt: Eight photos of birds, mountains, a launch and a teapot in a grid
+steps: files resize strip-metadata convert output
+---
+
+Every team has the rule "compress images before you add them". Every team has a 6 MB photo on the homepage.
+
+A rule that a machine follows is better. Commit the originals, and let the build make the versions your visitors get.
+
+<Flow label="You push a photo. The site goes out with a small one.">
+  <FlowStep icon="folder" tone="blue" title="You push">
+    `photos/team.jpg`, 5 MB
+  </FlowStep>
+  <FlowGroup title="On GitHub's machine" span={2}>
+    <FlowStep icon="terminal" tone="purple" title="Hexlode">
+      Runs your pipeline over the folder
+    </FlowStep>
+    <FlowStep icon="code" tone="teal" title="Your build">
+      Uses the small files
+    </FlowStep>
+  </FlowGroup>
+  <FlowStep icon="browser" tone="green" title="Your site">
+    `team.webp`, a fraction of the size
+  </FlowStep>
+</Flow>
+
+## What to expect
+
+We ran this pipeline over seven full-size photos, 28.6 MB in all, on a six-core desktop computer:
+
+<SizeBars
+  label="Seven photos before and after: at most 1600 pixels, WebP, no metadata. It took 0.7 seconds."
+  rows={[
+    ["Before", 28.6],
+    ["After", 0.54],
+  ]}
+  unit="MB"
+  highlight="After"
+/>
+
+That is **98% smaller**. Most of it comes from the pixels: these photos are 3,000 to 8,000 pixels wide, far more than a web page shows. GitHub's machines are slower than that desktop, but images will not be the slow part of your build.
+
+## Set it up
+
+<Steps>
+<Step>
+
+### Save the pipeline
+
+Open this in the Studio, change what you like, then choose **Share** and **Download pipeline file**. Commit it as `web.json`.
+
+<PipelineExample id="web-photos" />
+
+</Step>
+<Step>
+
+### Add the step before your build
+
+```yaml title=".github/workflows/deploy.yml"
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pixelactstudio/hexlode/apps/action@<commit-sha>
+        with:
+          pipeline: web.json
+          inputs: photos
+          output: public/images
+
+      # Your own build and deploy steps follow.
+      - run: npm ci
+      - run: npm run build
+```
+
+Replace `<commit-sha>` with the commit of the newest `action-v1` release from the [releases page](https://github.com/pixelactstudio/hexlode/releases).
+
+</Step>
+<Step>
+
+### Use the new names
+
+The folder keeps its name, so `photos/team.jpg` comes out as `public/images/photos/team.webp`. Point your pages at that. Add `public/images` to `.gitignore`, because the build makes it fresh every time.
+
+</Step>
+</Steps>
+
+## See it before you push
+
+The same pipeline runs on your computer with the [hexlode command](/docs/cli), so your local site has the same files:
+
+```bash
+hexlode run web.json photos/ --output public/images --overwrite
+```
+
+## Change every image at once
+
+This is the part you will like in a year. The design changes and photos must be 2000 pixels, or you want AVIF. Edit one file, push, and every image on the site is made again from its original, never from an earlier result. If you change the format, change the file names in your pages too.
+
+All inputs and outputs are in [GitHub Action](/docs/cli/github-action).

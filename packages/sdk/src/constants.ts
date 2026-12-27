@@ -6,8 +6,8 @@ export const PROCESSING_EVENT = "hexlode-drop:processing";
 export const PROCESSED_EVENT = "hexlode-drop:processed";
 export const ERROR_EVENT = "hexlode-drop:error";
 
-/** The type of an inline pipeline: `<script type="application/hexlode+json">`. */
-export const INLINE_PIPELINE_TYPE = "application/hexlode+json";
+/** The types of an inline pipeline's `<script>`. The second was the only one up to version 0.2. */
+export const INLINE_PIPELINE_TYPES = ["application/json", "application/hexlode+json"];
 
 /** The engine worker's source, beside this module, and the file the worker build writes. */
 export const WORKER_SOURCE_FILE = "sdk.worker.ts";
@@ -16,6 +16,9 @@ export const WORKER_NAME = "hexlode-sdk";
 
 /** The button text when the page sets no `label`. */
 export const DEFAULT_LABEL = "Choose images";
+
+/** The side of a processed file's thumbnail, twice the size it shows at, for sharp screens. */
+export const THUMBNAIL_PIXELS = 88;
 
 /** Files the element takes in one go: 1 without `multiple`, this many with it unless `max-files` says. */
 export const DEFAULT_MAX_FILES = 10;
@@ -37,7 +40,7 @@ export const MAX_OUTPUT_FILES = 500;
 /** Bytes of the files a pipeline writes for one drop. */
 export const MAX_OUTPUT_BYTES = 500 * MEGABYTE;
 
-/** A `.hexlode` file fetched from `pipeline` or written inline. Pipeline links unpack to this much. */
+/** A pipeline file fetched from `pipeline` or written inline. Pipeline links unpack to this much. */
 export const MAX_PIPELINE_BYTES = 2 * MEGABYTE;
 /** How long fetching a pipeline file may take. */
 export const PIPELINE_FETCH_TIMEOUT_MS = 15_000;

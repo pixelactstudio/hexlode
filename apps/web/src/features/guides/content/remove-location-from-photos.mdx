@@ -1,0 +1,108 @@
+---
+title: Your photos remember where you took them
+description: A phone writes your exact position into every photo. See what one real photo gives away, and remove it without losing any quality.
+topic: Privacy
+date: 2026-12-27
+cover: mountains-wide
+coverAlt: Snowy mountain tops in pink evening light, seen from a plane
+steps: files strip-metadata output
+---
+
+NASA published this photo of Arctic mountains. It looks like it came from a survey camera. The file says otherwise:
+
+| Hidden in the file | What it says                       |
+| ------------------ | ---------------------------------- |
+| Camera             | Apple iPhone 6 Plus                |
+| Taken              | 9 March 2017, 09:17:12             |
+| Position           | 82° 23′ 5″ north, 76° 14′ 54″ west |
+| Height             | 2,554 metres                       |
+
+Someone held a phone to a plane window over Ellesmere Island in Canada, and the photo still says where. For a science flight that is charming. For a photo of your child, your new bike or your front door, it is your home address.
+
+## What a photo carries
+
+<Flow label="One file holds the picture and a lot of text about it.">
+  <FlowStep icon="images" tone="blue" title="The picture">
+    What you see
+  </FlowStep>
+  <FlowStep icon="location" tone="orange" title="Location">
+    Latitude, longitude, height, sometimes the direction you faced
+  </FlowStep>
+  <FlowStep icon="document" tone="purple" title="Camera data">
+    Phone model, date and time, lens and exposure
+  </FlowStep>
+  <FlowStep icon="user" tone="teal" title="Names">
+    Author and copyright, if someone set them
+  </FlowStep>
+</Flow>
+
+It is called metadata, or EXIF. It is useful: it sorts your photo library and puts pictures on a map. You only want it gone from the copies you **give away**.
+
+## Who removes it for you, and who does not
+
+Many social networks remove the location from what they show to others. That does not help with the network itself, which received the original. And plenty of ways to send a photo keep the file exactly as it is: an email attachment, a shared drive, a chat's "send as file", your own website.
+
+Do not try to remember which is which. Clean the photo before it leaves.
+
+## Remove it
+
+<Steps>
+<Step>
+
+### Open Strip metadata
+
+Go to [Strip metadata](/strip-metadata) and add your photos, one or hundreds.
+
+</Step>
+<Step>
+
+### Choose what goes
+
+- **All** removes the location, the camera data and the names. Choose this when you are not sure.
+- **Location** removes the position and place names. The date and camera stay.
+- **Everything except copyright** keeps the copyright line. The author field goes too.
+
+</Step>
+<Step>
+
+### Run and download
+
+You get the same photos back, without the data.
+
+</Step>
+</Steps>
+
+The photos are processed in your browser. Uploading a photo to a website to remove its location would rather miss the point.
+
+## Nothing is lost
+
+The picture is not saved again, so not one pixel changes. Hexlode cuts out the text and leaves the image data alone. That is what happened to the NASA photo:
+
+|                 | Original    | Location removed | Everything removed |
+| --------------- | ----------- | ---------------- | ------------------ |
+| Pixels          | 3264 × 2448 | 3264 × 2448      | 3264 × 2448        |
+| Position        | Yes         | No               | No                 |
+| Camera and date | Yes         | Yes              | No                 |
+
+Photos taken sideways stay the right way up, because the one note that says "turn me" is kept.
+
+<Callout type="warn" title="Moving photos">
+  A motion photo has a short video attached to the picture. Hexlode leaves that part as it is, so turn motion off, or
+  convert the photo with [Convert](/convert), which keeps only the picture.
+</Callout>
+
+## Check a photo yourself
+
+Drop it into the [Studio](/studio) and add an **Inspect** node, which lists what is inside. On the command line:
+
+```bash
+hexlode inspect photo.jpg
+```
+
+It says so in plain words when a photo's EXIF data holds a position.
+
+## Clean every photo your website receives
+
+If people upload photos to you, you are storing their addresses. The [drop zone for your website](/guides/process-before-upload) removes the location in their browser, before the photo reaches you.
+
+<PipelineExample id="no-location" />

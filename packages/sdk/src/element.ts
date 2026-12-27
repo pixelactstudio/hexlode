@@ -9,7 +9,7 @@ import {
   DEFAULT_ACCEPT,
   DEFAULT_LABEL,
   ERROR_EVENT,
-  INLINE_PIPELINE_TYPE,
+  INLINE_PIPELINE_TYPES,
   PROCESSED_EVENT,
   PROCESSING_EVENT,
 } from "#/constants";
@@ -19,6 +19,7 @@ import { outputFiles } from "#/output-files";
 import { loadPipeline, type PipelineSource, pipelineText } from "#/pipeline-source";
 import { pinnedControls } from "#/setting-controls";
 import { STYLES } from "#/styles";
+import { drawThumbnail } from "#/thumbnail";
 import type {
   DropFileSummary,
   DropProcessedDetail,
@@ -83,6 +84,26 @@ function plural(count: number, one: string, many: string) {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+/** A piece of a file's row, styled and reached by the same name. */
+function line(part: string, text: string) {
+  const span = element("span", { class: part, part });
+  span.textContent = text;
+  return span;
+}
+
+/** "1600 × 1067, was 4.8 MB". */
+function describeFile({ width, height, source }: DropFileSummary) {
+  return [width && height ? `${width} × ${height}` : "", source ? `was ${describeBytes(source.size)}` : ""]
+    .filter(Boolean)
+    .join(", ");
+}
+
+/** "88% smaller", or nothing for a file that did not shrink or came from several. */
+function describeSaving({ size, source }: DropFileSummary) {
+  const percent = source ? Math.floor((1 - size / source.size) * 100) : 0;
+  return percent > 0 ? `${percent}% smaller` : "";
+}
+
 export class HexlodeDropElement extends ElementBase {
   static readonly formAssociated = true;
 
@@ -98,6 +119,7 @@ export class HexlodeDropElement extends ElementBase {
   readonly #labelSlot: HTMLSlotElement;
   readonly #hintSlot: HTMLSlotElement;
   readonly #settings: HTMLFieldSetElement;
+  readonly #progress: HTMLProgressElement;
   readonly #list: HTMLUListElement;
   readonly #status: HTMLParagraphElement;
   readonly #error: HTMLParagraphElement;
@@ -149,6 +171,9 @@ export class HexlodeDropElement extends ElementBase {
     this.#settings.hidden = true;
     // Only the element's own input event, sent when its value changes, may reach the page.
     this.#settings.addEventListener("input", (event) => event.stopPropagation());
+    // The status line says the same in words.
+    this.#progress = element("progress", { class: "progress", part: "progress", "aria-hidden": "true" });
+    this.#progress.hidden = true;
     this.#list = element("ul", { class: "list", part: "list", "aria-label": "Processed files" });
     this.#status = element("p", { class: "status", part: "status", role: "status", "aria-live": "polite" });
     this.#error = element("p", { class: "error", part: "error", role: "alert" });
@@ -160,6 +185,7 @@ export class HexlodeDropElement extends ElementBase {
       hint,
       element("slot", { name: "extra" }),
       this.#settings,
+      this.#progress,
       this.#list,
       this.#status,
       this.#error,
@@ -242,7 +268,7 @@ export class HexlodeDropElement extends ElementBase {
   }
 
   /**
-   * The `pipeline` attribute: the URL or text of a `.hexlode` file, a pipeline link or a pipeline
+   * The `pipeline` attribute: the URL or text of a pipeline file, a pipeline link or a pipeline
    * code. A file imported as data may be set too, and is kept as its text.
    */
   get pipeline(): string | null {
@@ -387,13 +413,17 @@ export class HexlodeDropElement extends ElementBase {
       this.#setBusy(true);
       this.#showError("");
       this.#showStatus(`Processing ${plural(files.length, "image", "images")}…`);
+      this.#progress.removeAttribute("value");
       this.#dispatch<DropProcessingDetail>(PROCESSING_EVENT, { count: files.length });
       const named = await this.#pipelinePromise();
       this.#assertCurrent(generation);
       this.#client ??= new WorkerClient();
       const pipeline = this.#current?.named === named ? this.#current.pipeline : named.pipeline;
       const written = await this.#client.run(pipeline, files, (done, total) => {
-        if (generation === this.#generation) this.#showStatus(`Processed ${done} of ${total}…`);
+        if (generation !== this.#generation) return;
+        this.#showStatus(`Processed ${done} of ${total}…`);
+        this.#progress.max = total;
+        this.#progress.value = done;
       });
       this.#assertCurrent(generation);
       const outputs = outputFiles(written);
@@ -405,7 +435,7 @@ export class HexlodeDropElement extends ElementBase {
           size: file.bytes.byteLength,
           ...(file.width === undefined ? {} : { width: file.width }),
           ...(file.height === undefined ? {} : { height: file.height }),
-          ...(source ? { source: { name: source.name, type: source.type, size: source.size } } : {}),
+          ...(source ? { source: { name: source.name, type: source.type, size: source.size, file: source } } : {}),
         };
       });
       this.#files = outputs;
@@ -467,7 +497,7 @@ export class HexlodeDropElement extends ElementBase {
     if (attribute?.trim()) return { kind: "attribute", value: attribute, base: document.baseURI };
     const script = [...this.children].find(
       (child): child is HTMLScriptElement =>
-        child instanceof HTMLScriptElement && child.type.trim().toLowerCase() === INLINE_PIPELINE_TYPE,
+        child instanceof HTMLScriptElement && INLINE_PIPELINE_TYPES.includes(child.type.trim().toLowerCase()),
     );
     if (script) return { kind: "inline", text: script.textContent ?? "" };
     return { kind: "none" };
@@ -539,6 +569,7 @@ export class HexlodeDropElement extends ElementBase {
     this.#busy = busy;
     this.#zone.toggleAttribute("data-busy", busy);
     this.#zone.setAttribute("aria-busy", String(busy));
+    this.#progress.hidden = !busy;
     this.#setState("processing", busy);
     this.#updateValidity();
   }
@@ -617,14 +648,35 @@ export class HexlodeDropElement extends ElementBase {
 
   #renderList() {
     this.#setState("has-files", this.#files.length > 0);
-    const items = this.#summary.map((file) => {
-      const size = element("span", { class: "file-size", part: "file-size" });
-      size.textContent = describeBytes(file.size);
-      const name = element("span", { class: "file-name", part: "file-name" });
-      name.textContent = file.name;
-      return element("li", { class: "file", part: "file" }, name, size);
+    const thumbnails = this.#files.map((file) => {
+      const canvas = element("canvas", { class: "thumbnail", part: "thumbnail", "aria-hidden": "true" });
+      canvas.hidden = true;
+      return { canvas, file };
     });
-    this.#list.replaceChildren(...items);
+    this.#list.replaceChildren(
+      ...this.#summary.map((file, index) => {
+        const row = element(
+          "li",
+          { class: "file", part: "file" },
+          line("file-name", file.name),
+          line("file-detail", describeFile(file)),
+          line("file-size", describeBytes(file.size)),
+          line("file-saved", describeSaving(file)),
+        );
+        const thumbnail = thumbnails[index];
+        if (thumbnail) row.prepend(thumbnail.canvas);
+        return row;
+      }),
+    );
+    void this.#drawThumbnails(thumbnails);
+  }
+
+  /** One at a time, so a long list never decodes everything at once. Stops when the list changes. */
+  async #drawThumbnails(thumbnails: { canvas: HTMLCanvasElement; file: File }[]) {
+    for (const { canvas, file } of thumbnails) {
+      if (canvas.parentNode?.parentNode !== this.#list) return;
+      await drawThumbnail(canvas, file);
+    }
   }
 
   #showStatus(message: string) {

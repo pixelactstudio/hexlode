@@ -1,6 +1,6 @@
 {
   "description": "Favicon / App icons writes an ICO with three sizes, six PNG icons, a web app manifest and the HTML that links them, in a folder named after the image.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
   "expect": {
     "status": "complete",

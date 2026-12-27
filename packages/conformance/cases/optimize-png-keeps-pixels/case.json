@@ -1,6 +1,6 @@
 {
   "description": "Optimize PNG recompresses a PNG losslessly: the name, size and every pixel stay the same.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
   "expect": {
     "status": "complete",

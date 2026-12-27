@@ -1,0 +1,47 @@
+---
+title: Input and routing nodes
+description: Bring images in, look inside them, send them different ways, and drop the copies.
+---
+
+Everything starts here. These nodes decide **which** images go **where**. None of them changes a picture.
+
+## Files
+
+Where images enter. Every pipeline starts with one.
+
+## Filter
+
+Sends images to different branches. Each rule has its own output, and images that match no rule leave by **Everything else**. An image leaves by the first rule it matches. Rules can test the format, file size, width, height, longest edge, orientation or transparency.
+
+For example, send screenshots one way and photos another: give PNG files a rule of their own, then connect it to **Optimize PNG** and **Everything else** to **Convert**.
+
+<Flow label="Each image leaves by the first rule it matches.">
+  <FlowStep icon="images" tone="blue" title="Files">
+    Screenshots and photos
+  </FlowStep>
+  <FlowStep icon="code" tone="blue" title="Filter">
+    Is it a PNG?
+  </FlowStep>
+  <FlowGroup title="Two branches" span={2} isParallel>
+    <FlowStep icon="document" tone="green" title="Yes">
+      Optimize PNG
+    </FlowStep>
+    <FlowStep icon="images" tone="green" title="No">
+      Convert to WebP
+    </FlowStep>
+  </FlowGroup>
+</Flow>
+
+<NodeSettings type="filter" />
+
+## Inspect
+
+Shows each image's format, dimensions, size and metadata, and passes it on unchanged.
+
+## Deduplicate
+
+Finds copies of the same picture. `exact` compares every pixel. `near` also finds resized and resaved copies. Copies leave by a second output, **Duplicates**. It waits for every image before it passes any on.
+
+`difference` is how much two pictures may differ, in percent, and still count as the same.
+
+<NodeSettings type="deduplicate" />

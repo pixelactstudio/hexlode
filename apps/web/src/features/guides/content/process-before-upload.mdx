@@ -1,0 +1,106 @@
+---
+title: Shrink photos before your visitors upload them
+description: Add one tag to your form, and photos are resized, converted and cleaned on the visitor's device before your server sees them.
+topic: Developers
+date: 2026-12-27
+cover: osprey-wide
+coverAlt: An osprey sitting on a bare branch in front of blue water
+steps: files resize strip-metadata convert output
+---
+
+A visitor on a train wants to send you a photo. It is 5 MB, in a format your server cannot read, with their home address inside. The upload crawls, the train enters a tunnel, and you lose them.
+
+Everything wrong with that photo can be fixed **before** it is sent, on the phone that took it.
+
+<Flow label="The heavy work moves to the visitor's device. Your server receives a file it can use at once.">
+  <FlowGroup title="On the visitor's device" span={3}>
+    <FlowStep icon="images" tone="blue" title="Photo">
+      Large, maybe HEIC, with a location
+    </FlowStep>
+    <FlowStep icon="engine" tone="purple" title="Your pipeline">
+      Resize, strip, convert
+    </FlowStep>
+    <FlowStep icon="form" tone="green" title="Your form">
+      Holds the small file
+    </FlowStep>
+  </FlowGroup>
+  <FlowStep icon="server" tone="orange" title="Your server">
+    Gets WebP, without the location
+  </FlowStep>
+</Flow>
+
+You need no image library on the server, no queue and no image service. The photo goes to nobody but you.
+
+## Try it
+
+This is the real thing, running in this page:
+
+<DropDemo />
+
+## Add it to your site
+
+<Steps>
+<Step>
+
+### Get a pipeline file
+
+Open this pipeline in the Studio, change what you like, then choose **Share**, **Embed on a website** and download the file.
+
+<PipelineExample id="web-photos" />
+
+</Step>
+<Step>
+
+### Put it on your site
+
+Save it among your site's public files, so it opens at an address such as `/web-photos.json`.
+
+</Step>
+<Step>
+
+### Add the drop zone to your form
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/npm/@hexlode/sdk/dist/index.js"></script>
+
+<form action="/upload" method="post" enctype="multipart/form-data">
+  <hexlode-drop name="photos" multiple required pipeline="/web-photos.json"></hexlode-drop>
+  <button>Upload</button>
+</form>
+```
+
+</Step>
+<Step>
+
+### Receive the files
+
+They arrive like any other upload, under the field's `name`. In a handler that gets a standard `Request`:
+
+```js
+export async function POST(request) {
+  const form = await request.formData();
+  for (const photo of form.getAll("photos")) {
+    console.log(photo.name, photo.type, photo.size); // mountains.webp image/webp 75726
+  }
+  return new Response("Saved");
+}
+```
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Still check files on your server">
+  The drop zone helps honest visitors. Anyone can send anything to a form's address, so check the type and size of what
+  arrives.
+</Callout>
+
+## Change the rules without touching the code
+
+The pipeline is a file. Want 2000 pixels instead of 1600, or your logo in the corner? Edit it in the Studio and replace the file on your site. The page, the form and the server stay as they are.
+
+## Next
+
+- [Every attribute and event](/docs/sdk/drop-zone) of the drop zone.
+- [Match it to your design](/docs/sdk/styling), with plain CSS or Tailwind.
+- [Use it in React](/docs/sdk/react), or [call it from code](/docs/sdk/run-pipeline).
+- [How the SDK works](/docs/sdk/how-it-works), for the curious and the careful.

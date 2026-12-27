@@ -29,7 +29,7 @@ worker-src blob: https://cdn.jsdelivr.net;
 connect-src 'self' https://cdn.jsdelivr.net;
 ```
 
-If the policy blocks it, you get the error `engine_unavailable`.
+If the policy blocks the worker, you get the error `engine_unavailable`. If it blocks WebAssembly or a codec, you get `processing_failed`.
 
 ## Limits
 

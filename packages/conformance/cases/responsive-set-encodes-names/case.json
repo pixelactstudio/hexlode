@@ -1,6 +1,6 @@
 {
   "description": "Responsive set URL-encodes the path and the file names in its snippet, so a space or a comma does not break srcset.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [
     {
       "fixture": "photo.png",

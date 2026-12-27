@@ -3,14 +3,38 @@ title: GitHub Action
 description: Run a pipeline over a repository's images on every push and keep the results.
 ---
 
-The action installs `hexlode` on the runner and runs your pipeline. It works on GitHub's Linux, macOS and Windows runners.
+A GitHub Action is a ready-made step for GitHub's automation. This one runs your pipeline over the images in a repository each time you push, on GitHub's computers. Nobody has to remember to compress anything.
+
+<Flow label="What the action does on every push.">
+  <FlowStep icon="github" tone="blue" title="You push">
+    New or changed images
+  </FlowStep>
+  <FlowGroup title="On GitHub's computer" span={3}>
+    <FlowStep icon="safe" tone="purple" title="Install">
+      Downloads `hexlode` and checks it is genuine
+    </FlowStep>
+    <FlowStep icon="terminal" tone="purple" title="Run">
+      Your pipeline, over your images
+    </FlowStep>
+    <FlowStep icon="folder" tone="purple" title="Hand over">
+      A folder and a list of files
+    </FlowStep>
+  </FlowGroup>
+  <FlowStep icon="output" tone="green" title="Your next step">
+    Build, deploy or keep them
+  </FlowStep>
+</Flow>
+
+It works on GitHub's Linux, macOS and Windows runners. [Let GitHub shrink your images](/guides/images-in-ci) shows it in a real deploy.
+
+## Set it up
 
 <Steps>
 <Step>
 
 ### Commit your pipeline
 
-In the [Studio](/studio), choose **Share**, then **Download .hexlode file**, and commit it as `web.hexlode`.
+In the [Studio](/studio), choose **Share**, then **Download pipeline file**, and commit it as `web.json`.
 
 </Step>
 <Step>
@@ -22,7 +46,7 @@ name: Images
 
 on:
   push:
-    paths: ["images/**", "web.hexlode"]
+    paths: ["images/**", "web.json"]
 
 permissions:
   contents: read
@@ -35,10 +59,8 @@ jobs:
 
       - uses: pixelactstudio/hexlode/apps/action@<commit-sha>
         with:
-          pipeline: web.hexlode
-          inputs: |
-            images/**/*.jpg
-            images/**/*.png
+          pipeline: web.json
+          inputs: images
           output: dist/images
 
       - uses: actions/upload-artifact@v7
@@ -61,7 +83,7 @@ Replace `<commit-sha>` with the full commit of the newest `action-v1` release on
 
 | Input                | What it is                                                                                         |
 | -------------------- | -------------------------------------------------------------------------------------------------- |
-| `pipeline`           | A `.hexlode` file in the repository, or a pipeline link. Required.                                 |
+| `pipeline`           | A pipeline file in the repository, or a pipeline link. Required.                                   |
 | `inputs`             | Files, folders or patterns, one per line. A pattern that matches nothing fails the step. Required. |
 | `output`             | The folder for the results. Required.                                                              |
 | `args`               | More options for [`hexlode run`](/docs/cli/run), such as `--overwrite --jobs 4`.                   |
@@ -69,6 +91,8 @@ Replace `<commit-sha>` with the full commit of the newest `action-v1` release on
 | `repository`         | The repository whose releases hold `hexlode`.                                                      |
 | `token`              | Used to find the latest release and check its attestation. Defaults to the workflow's token.       |
 | `verify-attestation` | Checks the archive's build attestation. On by default.                                             |
+
+A folder is the safest input: it takes every image inside, whatever the type. The pattern `**` does not work on macOS runners.
 
 ## Outputs
 

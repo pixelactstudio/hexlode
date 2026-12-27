@@ -2,10 +2,11 @@
   "title": "Docs",
   "pages": [
     "index",
+    "how-it-works",
     "---Website---",
     "...website",
-    "---Guides---",
-    "...guides",
+    "---Nodes---",
+    "...nodes",
     "---SDK---",
     "...sdk",
     "---Command line---",

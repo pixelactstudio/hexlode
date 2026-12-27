@@ -1,5 +1,7 @@
 # Autopilot runs pipelines on folders while a tab is open
 
+> Superseded (2026-12-27) by [ADR 0034](./0034-one-json-file-checked-before-it-ships.md): Autopilot was removed.
+
 Autopilot at `/autopilot` keeps rules of a source folder, a saved pipeline and an output folder.
 While the tab is open, each rule looks at its source folder every ten seconds, runs the files added
 or changed since it last looked through the pipeline with the same engine and run plumbing as every

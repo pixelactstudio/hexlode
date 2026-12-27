@@ -1,6 +1,6 @@
 {
   "description": "A CMYK JPEG converts to RGB.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [
     {
       "fixture": "cmyk.jpg",

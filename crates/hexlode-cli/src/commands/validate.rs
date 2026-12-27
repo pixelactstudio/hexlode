@@ -2,7 +2,7 @@
 
 use hexlode_engine::Registry;
 use hexlode_engine::compat::{ConnectionCheck, analyse};
-use hexlode_format::{ValidPipeline, node_info};
+use hexlode_format::{IgnoredSetting, ValidPipeline, ignored_settings, node_info};
 use serde::Serialize;
 
 use crate::cli::ValidateArgs;
@@ -45,6 +45,8 @@ pub struct Validation {
     pub not_native: Vec<MissingNode>,
     /// Connections whose target accepts only some, or none, of what can arrive.
     pub connection_notes: Vec<ConnectionNote>,
+    /// Settings the nodes do not have, such as a mistyped one.
+    pub ignored_settings: Vec<IgnoredSetting>,
 }
 
 /// Checks a pipeline that was read: which nodes this build runs, and which connections narrow.
@@ -69,6 +71,7 @@ pub fn check(pipeline: &ValidPipeline, registry: &Registry) -> Validation {
         connections: pipeline.file.pipeline.connections.len(),
         not_native: missing_nodes(pipeline, registry),
         connection_notes,
+        ignored_settings: ignored_settings(pipeline),
     }
 }
 
@@ -126,6 +129,12 @@ pub fn lines(validation: &Validation) -> Vec<String> {
             }
         };
         lines.push(format!("Connection {}: {text}", note.id));
+    }
+    for setting in &validation.ignored_settings {
+        lines.push(format!(
+            "{}: {} has no such setting, so it is ignored.",
+            setting.path, setting.label
+        ));
     }
     lines
 }
@@ -209,6 +218,18 @@ mod tests {
             "Not native yet, so it runs only in the browser: Optimize PNG, Palette."
         );
         assert!(lines[2].starts_with("Connection to-png: "));
+    }
+
+    #[test]
+    fn mistyped_settings_are_listed() {
+        let mut file = pipeline().file;
+        let settings = &mut file.pipeline.nodes[1].settings;
+        settings.insert("fromat".to_owned(), "png".into());
+        let validation = check(&hexlode_format::validate(file).unwrap(), &registry());
+        assert_eq!(
+            lines(&validation).last().unwrap(),
+            "pipeline.nodes[1].settings.fromat: Convert has no such setting, so it is ignored."
+        );
     }
 
     #[test]

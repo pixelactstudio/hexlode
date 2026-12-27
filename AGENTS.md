@@ -29,6 +29,9 @@ When the user changes a decision, update the document that owns it in the same c
   `src/index.ts`. `@hexlode/format` and `@hexlode/sdk` are also built and published to npm.
   `tooling/typescript-config` and `tooling/vite-config`: the shared tsconfig bases and Vitest
   project helpers. `crates/*`: the Rust workspace, the native engine and the `hexlode` command.
+- A pipeline file is plain JSON named `<name>.json` (ADR 0034). A new reason to refuse one goes in
+  `packages/format/src/problems.ts`, in `crates/hexlode-format` and in
+  `packages/conformance/checks.json`, which holds both engines to it.
 - Import boundaries live in the root `vite.config.ts` and lint enforces them: packages never import
   an app, `@hexlode/format` imports no other workspace, `@hexlode/core` imports only
   `@hexlode/format` and no React.
@@ -79,15 +82,18 @@ CI.
   `apps/web/src/features/theme/`) are generated too. Edit `hexlode-theme.ts`; the web app's
   `theme:build` script writes the rest.
 - The docs are MDX in `apps/web/src/features/docs/content/`, built with Fumadocs (ADR 0033). A page's
-  file is its address, and its folder's `meta.json` puts it in the sidebar. The components a page may
-  use are in `mdx-components.ts`. A new node, option, error code or action input needs its line in the
-  docs: that feature's tests check them, the samples and the links.
+  file is its address, and its folder's `meta.json` puts it in the sidebar. The guides are MDX in
+  `apps/web/src/features/guides/content/`, and `paths.ts` there sets their order. The components
+  both may use are in `mdx-components.ts`. A new node, option, error code or action input needs its
+  line in the docs: that feature's tests check them, the samples, the pictures and the links.
+- Figures and pictures in the docs and guides come from real runs. Measure again before changing one.
+  The pictures are in `apps/web/public/examples/`; `docs/example-pictures.md` says how to make them.
 - The share cards, app icons and favicon (`apps/web/public/og/`, `apps/web/public/icons/`,
   `apps/web/public/favicon.ico`) are generated too. Edit a page's entry in
   `apps/web/src/features/seo/constants.ts` or the template in
   `apps/web/src/features/seo/share-card.tsx`; the web app's `seo:build` script renders them
   (ADR 0010), and CI renders a card that is missing, through `generate`. A new indexable page gets an
-  entry in `SEO_PAGES` and uses `pageHead` in its route. A page of the docs needs neither.
+  entry in `SEO_PAGES` and uses `pageHead` in its route. A page of the docs or a guide needs neither.
 - Keep secrets in `apps/web/.env.local` or the root `.env` for `compose.yaml`.
   Every `.env.example` holds placeholders only.
 
@@ -100,6 +106,8 @@ CI.
 - Put tests in a `__tests__/` folder beside the code they cover. The suffix picks the project:
   `.test.ts` in Node, `.browser.test.ts` in real browsers, `.e2e.test.ts` against a production build.
 - Import test APIs from `vite-plus/test` and browser-mode APIs from `vite-plus/test/browser`.
+- `packages/sdk/scripts/test-package.mjs` uses the packed packages in a site outside the workspace,
+  `packages/sdk/consumer/`. A new export or file of the SDK gets a step there.
 - Add every new node to the node pair matrix, and a node the native engine runs to a conformance
   case in `packages/conformance/cases/`.
 - Rust tests follow Cargo's layout: a `#[cfg(test)]` module at the end of each file, and

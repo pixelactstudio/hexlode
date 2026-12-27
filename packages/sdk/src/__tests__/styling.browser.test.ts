@@ -6,7 +6,7 @@ import { fixtureBytes } from "@hexlode/core/testing";
 import { PROCESSING_EVENT } from "#/constants";
 import "#/index";
 
-import web from "./web.hexlode.json";
+import web from "./web.json";
 
 /** The test pipeline with a tool that pins one setting of each kind of control. */
 const PINNED = {
@@ -80,10 +80,14 @@ describe("parts", () => {
       "setting-input",
       "setting-select",
       "setting-checkbox",
+      "progress",
       "list",
       "file",
+      "thumbnail",
       "file-name",
+      "file-detail",
       "file-size",
+      "file-saved",
       "status",
     ];
     // An outline is not inherited, so each part has to be reached itself.

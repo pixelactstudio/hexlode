@@ -1,0 +1,82 @@
+---
+title: Make every photo fit under 200 KB
+description: Forms and job portals refuse large photos. Fit a whole folder under a size limit, and see why fewer pixels beat a lower quality.
+topic: Compression
+date: 2026-12-27
+cover: eagle-wide
+coverAlt: A bald eagle flying across a blue sky
+steps: files resize compress-to-size output
+---
+
+"The file must be smaller than 200 KB." Your photo is 5 MB. You could open it in an editor, guess a quality, save, check the size, and guess again. For forty photos.
+
+Or you could give a computer the number and let it guess.
+
+## Fit a folder in one go
+
+<Steps>
+<Step>
+
+### Add the folder
+
+Open [Compress](/compress), press **Add a folder** and pick it.
+
+</Step>
+<Step>
+
+### Set the limit
+
+Set **Compress by** to **File size**, then type the **Largest size**, such as 200 KB. Some forms count 1 KB as 1,000 bytes and Hexlode counts 1,024, so type 195 to be safe.
+
+</Step>
+<Step>
+
+### Choose a format
+
+**Keep format** saves JPEG, WebP, AVIF and JPEG XL files in the format they have, and skips PNG files, which have no quality to lower. Choose **JPEG** when the form takes nothing else, or **WebP** for a better picture in the same space.
+
+</Step>
+<Step>
+
+### Run and download
+
+Press the compress button, then download the ZIP.
+
+</Step>
+</Steps>
+
+Hexlode tries one quality after another on each photo and keeps the highest that fits. A simple picture gets a high quality, and a busy one gets a lower one.
+
+## When 200 KB is not enough
+
+We gave seven full-size photos a limit of 200 KB. Four of them did not make it, even at the lowest quality:
+
+| Photo          | Size in pixels | Quality alone     | Fewer pixels first |
+| -------------- | -------------- | ----------------- | ------------------ |
+| Eagle          | 4036 × 2691    | 200 KB            | 195 KB             |
+| Mountains      | 3264 × 2448    | 197 KB            | 198 KB             |
+| Teapot         | 4000 × 3055    | 199 KB            | 195 KB             |
+| Osprey         | 5560 × 3649    | 288 KB, too large | 199 KB             |
+| Bird in a tree | 5665 × 3776    | 321 KB, too large | 197 KB             |
+| Rocket launch  | 8192 × 3296    | 356 KB, too large | 198 KB             |
+| White egret    | 6720 × 4480    | 392 KB, too large | 196 KB             |
+
+The last column is the same limit, after making each photo at most 2000 pixels long. **All seven fit.**
+
+The egret photo has 30 million pixels. Sharing 200 KB between them leaves about half a bit for every ten pixels, and no format can draw a feather with that. At 2000 pixels there are eleven times fewer, so each gets eleven times more. The photo looks better **and** fits.
+
+So when a limit is tight, limit the pixels first. This pipeline does both:
+
+<PipelineExample id="fit-200-kb" />
+
+2000 pixels is more than most screens show. For a passport-style photo on a form, 1000 is plenty.
+
+## Do it from the command line
+
+Open that pipeline in the Studio, download it as `fit.json`, and run:
+
+```bash
+hexlode run fit.json photos/ --output small/
+```
+
+A photo that cannot fit is saved as small as it can be, with a warning, so nothing goes missing without a word. See [Command line](/docs/cli) to install `hexlode`.

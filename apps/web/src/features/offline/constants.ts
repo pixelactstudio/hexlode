@@ -51,6 +51,10 @@ export const PRECACHE_SKIPPED: readonly RegExp[] = [
   /^_(headers|redirects)$/,
   /^(robots\.txt|sitemap\.xml|version\.json)$/,
   /^assets\/\w+_enc_mt(_simd)?[.-]/,
+  // Read by editors, never by the site.
+  /^schema\//,
+  // The pictures of the docs and the guides.
+  /^examples\//,
   // The SDK's own engine, which only the demo in the docs runs.
   /^assets\/sdk\.worker[.-]/,
 ];

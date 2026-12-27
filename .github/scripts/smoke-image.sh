@@ -97,6 +97,8 @@ main() {
   check_answer /tools/instagram-no-crop "301 /studio"
   check_answer /guides/ai-agent "301 /docs/cli/mcp"
   check_answer /docs/sdk 200
+  check_answer /schema/pipeline.schema.json 200
+  check_answer /autopilot "301 /docs/cli/watch"
   check_answer /no-such-page 404
   check_version
   wait_for_health || fail "The container never reported healthy."
