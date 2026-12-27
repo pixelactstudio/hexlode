@@ -18,56 +18,7 @@ pub struct ValidPipeline {
     pub file: PipelineFile,
     /// Each node's settings, in the order of `file.pipeline.nodes`.
     pub settings: Vec<NodeSettings>,
-    /// A setting a file gives a node that the node does not have. Reading the file drops it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct IgnoredSetting {
-    /// Where in the file, such as `pipeline.nodes[1].settings.width`.
-    pub path: String,
-    /// The node's name.
-    pub label: String,
-}
-
-/// The settings of a pipeline file that are ignored, such as a mistyped one, as the browser's
-/// `checkPipelineFile` finds them.
-pub fn ignored_settings(pipeline: &ValidPipeline) -> Vec<IgnoredSetting> {
-    let mut ignored = Vec::new();
-    for (index, (node, settings)) in pipeline.pipeline().nodes.iter().zip(&pipeline.settings).enumerate() {
-        let mut paths = Vec::new();
-        ignored_keys(
-            &Value::Object(node.settings.clone()),
-            &settings.to_json(),
-            &format!("pipeline.nodes[{index}].settings"),
-            &mut paths,
-        );
-        ignored.extend(paths.into_iter().map(|path| IgnoredSetting {
-            path,
-            label: settings.info().label.to_owned(),
-        }));
-    }
-    ignored
-}
-
-fn ignored_keys(given: &Value, used: &Value, path: &str, found: &mut Vec<String>) {
-    match (given, used) {
-        (Value::Array(given), Value::Array(used)) => {
-            for (index, (given, used)) in given.iter().zip(used).enumerate() {
-                ignored_keys(given, used, &format!("{path}[{index}]"), found);
-            }
-        }
-        (Value::Object(given), Value::Object(used)) => {
-            for (key, value) in given {
-                let path = format!("{path}.{key}");
-                match used.get(key) {
-                    Some(used) => ignored_keys(value, used, &path, found),
-                    None => found.push(path),
-                }
-            }
-        }
-        _ => {}
-    }
-}
-
-/// Node indices in an order where every node follows the nodes that feed it.
+    /// Node indices in an order where every node follows the nodes that feed it.
     pub order: Vec<usize>,
 }
 
@@ -220,6 +171,56 @@ pub fn validate(file: PipelineFile) -> Result<ValidPipeline, FileError> {
         settings,
         order,
     })
+}
+
+/// A setting a file gives a node that the node does not have. Reading the file drops it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct IgnoredSetting {
+    /// Where in the file, such as `pipeline.nodes[1].settings.width`.
+    pub path: String,
+    /// The node's name.
+    pub label: String,
+}
+
+/// The settings of a pipeline file that are ignored, such as a mistyped one, as the browser's
+/// `checkPipelineFile` finds them.
+pub fn ignored_settings(pipeline: &ValidPipeline) -> Vec<IgnoredSetting> {
+    let mut ignored = Vec::new();
+    let nodes = pipeline.pipeline().nodes.iter();
+    for (index, (node, settings)) in nodes.zip(&pipeline.settings).enumerate() {
+        let mut paths = Vec::new();
+        ignored_keys(
+            &Value::Object(node.settings.clone()),
+            &settings.to_json(),
+            &format!("pipeline.nodes[{index}].settings"),
+            &mut paths,
+        );
+        ignored.extend(paths.into_iter().map(|path| IgnoredSetting {
+            path,
+            label: settings.info().label.to_owned(),
+        }));
+    }
+    ignored
+}
+
+fn ignored_keys(given: &Value, used: &Value, path: &str, found: &mut Vec<String>) {
+    match (given, used) {
+        (Value::Array(given), Value::Array(used)) => {
+            for (index, (given, used)) in given.iter().zip(used).enumerate() {
+                ignored_keys(given, used, &format!("{path}[{index}]"), found);
+            }
+        }
+        (Value::Object(given), Value::Object(used)) => {
+            for (key, value) in given {
+                let path = format!("{path}.{key}");
+                match used.get(key) {
+                    Some(used) => ignored_keys(value, used, &path, found),
+                    None => found.push(path),
+                }
+            }
+        }
+        _ => {}
+    }
 }
 
 /// Node indices in an order where every node follows the nodes that feed it, as Kahn's algorithm

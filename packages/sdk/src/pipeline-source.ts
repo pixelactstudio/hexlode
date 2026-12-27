@@ -17,7 +17,7 @@ import {
 import { MAX_PIPELINE_BYTES, PIPELINE_FETCH_TIMEOUT_MS } from "#/constants";
 import { HexlodeError } from "#/errors";
 import { logProblems } from "#/problems";
-import type { PipelineCheck, PipelineFile, PipelineProblem } from "#/types";
+import type { PipelineFile, PipelineProblem } from "#/types";
 import { describeBytes } from "#/validators";
 
 export type PipelineSource =
@@ -120,7 +120,7 @@ function checkRunnable({ pipeline }: NamedPipeline) {
   }
 }
 
-function asHexlodeError(reason: unknown, problems: PipelineProblem[] = []) {
+export function asHexlodeError(reason: unknown, problems: PipelineProblem[] = []) {
   if (reason instanceof HexlodeError) {
     return problems.length > 0 ? new HexlodeError(reason.code, reason.message, problems) : reason;
   }
@@ -141,7 +141,7 @@ async function readCode(code: string) {
 }
 
 /** The text of the pipeline file a source gives, not yet checked. */
-async function readSource(source: PipelineSource, signal: AbortSignal) {
+export async function readSource(source: PipelineSource, signal: AbortSignal) {
   switch (source.kind) {
     case "none":
       throw new HexlodeError(
@@ -193,18 +193,5 @@ export async function loadPipeline(source: PipelineSource, signal: AbortSignal) 
     const error = asHexlodeError(reason, problems);
     if (error.code !== "cancelled") logProblems(`This pipeline cannot run. ${error.message}`, problems);
     throw error;
-  }
-}
-
-/**
- * Checks a pipeline without running it, and lists all that is wrong with it. Takes a pipeline in
- * every form `runPipeline` does, in a browser or in Node.js, such as in a test. Never rejects.
- */
-export async function checkPipeline(pipeline: string | PipelineFile): Promise<PipelineCheck> {
-  try {
-    return checkPipelineFile(await readSource(sourceOf(pipeline), new AbortController().signal));
-  } catch (reason) {
-    const { code, message } = reason instanceof PipelineFileError ? reason : asHexlodeError(reason);
-    return { ok: false, problems: [{ level: "error", code, message, path: "" }] };
   }
 }

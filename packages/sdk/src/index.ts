@@ -20,7 +20,7 @@ export {
 } from "#/constants";
 export { HexlodeDropElement } from "#/element";
 export { HexlodeError } from "#/errors";
-export { checkPipeline } from "#/pipeline-source";
+export { checkPipeline } from "#/check-pipeline";
 export { runPipeline, type RunPipelineOptions } from "#/run-pipeline";
 export type * from "#/types";
 

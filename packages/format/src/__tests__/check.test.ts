@@ -30,11 +30,23 @@ describe("checkPipelineFile", () => {
   });
 
   it("finds nothing wrong with any node at its defaults", () => {
-    for (const { type } of BUILT_IN_NODES) {
+    for (const { type, ports, defaults } of BUILT_IN_NODES) {
       if (type === "files" || type === "output") continue;
-      // Some nodes take only one format, so each gets PNG images.
-      const file = data(chain(["convert", { format: "png" }], [type], ["output"]));
-      expect(found(file), type).toEqual([]);
+      // Optimize PNG takes nothing else, and Compress to size takes everything but PNG.
+      const format = type === "optimize-png" ? "png" : "jpeg";
+      const nodes = [
+        node("files", "files"),
+        node("convert", "convert", { format }),
+        node("step", type),
+        node("output", "output"),
+      ];
+      const connections = [
+        connect("files", "convert"),
+        connect("convert", "step"),
+        // A Filter's last output takes what its rules leave.
+        connect("step", "output", ports(defaults).at(-1)?.id),
+      ];
+      expect(found(data({ nodes, connections })), type).toEqual([]);
     }
   });
 
