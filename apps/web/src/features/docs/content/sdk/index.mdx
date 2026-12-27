@@ -28,7 +28,20 @@ yarn add @hexlode/sdk
 <script type="module" src="https://cdn.jsdelivr.net/npm/@hexlode/sdk/dist/index.js"></script>
 ```
 
-With Vite, add two settings. The package starts a worker that loads each image codec when it is needed, and Vite's defaults break that:
+With Vite, add the plugin, from version 0.3 on. It sets Vite up for the SDK's worker and [checks your pipelines](/docs/sdk/check) while you develop and build:
+
+```js title="vite.config.js"
+import { hexlode } from "@hexlode/sdk/vite";
+
+export default {
+  plugins: [hexlode()],
+};
+```
+
+<Accordions>
+  <Accordion title="Without the plugin">
+
+The package starts a worker that loads each image codec when it is needed, and Vite's defaults break that. These two settings are what the plugin sets:
 
 ```js title="vite.config.js"
 export default {
@@ -37,9 +50,12 @@ export default {
 };
 ```
 
+  </Accordion>
+</Accordions>
+
 ## Get a pipeline
 
-Build it in the [Studio](/studio), choose **Share**, then **Embed on a website**, and download the file. Put it among your site's public files, for example as `/web.hexlode`.
+Build it in the [Studio](/studio), choose **Share**, then **Embed on a website**, and download the file. Put it among your site's public files, for example as `/web.json`.
 
 ## Use it
 
@@ -47,7 +63,7 @@ In a form:
 
 ```html
 <form action="/upload" method="post" enctype="multipart/form-data">
-  <hexlode-drop name="photos" multiple required pipeline="/web.hexlode"></hexlode-drop>
+  <hexlode-drop name="photos" multiple required pipeline="/web.json"></hexlode-drop>
   <button>Upload</button>
 </form>
 ```
@@ -57,7 +73,7 @@ Or from your code:
 ```js
 import { runPipeline } from "@hexlode/sdk";
 
-const files = await runPipeline(input.files, "/web.hexlode");
+const files = await runPipeline(input.files, "/web.json");
 ```
 
 ## Ways to give a pipeline
@@ -66,19 +82,19 @@ Both take a pipeline in any of these forms, up to 2 MB:
 
 | Form              | Looks like                              | Good for                                |
 | ----------------- | --------------------------------------- | --------------------------------------- |
-| Address of a file | `"/web.hexlode"`                        | Changing the pipeline without a rebuild |
-| Imported file     | `import web from "./web.hexlode.json"`  | A wrong path fails your build           |
+| Address of a file | `"/web.json"`                        | Changing the pipeline without a rebuild |
+| Imported file     | `import web from "./web.json"`  | A wrong path fails your build           |
 | Pipeline code     | `"1.q1ZKy…"`                            | No file to host                         |
 | Pipeline link     | `"https://hexlode.damnlabs.com/…#1.…"`  | A pipeline someone sent you             |
 | The file's text   | `'{ "format": "hexlode-pipeline", … }'` | A server that already has the file      |
 
 **Embed on a website** in the Studio gives you the file, the import and the code.
 
-To import a file, save it as `web.hexlode.json`. Bundlers read JSON without a plugin:
+Bundlers read the file without a plugin, since it is plain JSON:
 
 ```js
 import { runPipeline } from "@hexlode/sdk";
-import web from "./web.hexlode.json";
+import web from "./web.json";
 
 await runPipeline(input.files, web);
 document.querySelector("hexlode-drop").pipeline = web;
@@ -92,6 +108,9 @@ document.querySelector("hexlode-drop").pipeline = web;
   </Card>
   <Card title="runPipeline" href="/docs/sdk/run-pipeline">
     Progress, cancelling and errors.
+  </Card>
+  <Card title="Check before you ship" href="/docs/sdk/check">
+    Find a broken pipeline before your visitors do.
   </Card>
   <Card title="React" href="/docs/sdk/react">
     Types, events and server rendering.

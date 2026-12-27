@@ -1,4 +1,4 @@
-//! The `hexlode` command. It runs `.hexlode` pipelines and pipeline links on local files with the
+//! The `hexlode` command. It runs pipeline files and pipeline links on local files with the
 //! native engine, checks pipelines, lists the node types this build runs, inspects images,
 //! watches folders (`hexlode watch`), and serves the same functions to agents as a Model Context
 //! Protocol server (`hexlode mcp`).

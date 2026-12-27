@@ -145,8 +145,8 @@ describe("the Studio", () => {
       pipeline: { nodes: [{ id: "output", type: "output", settings: {}, position: { x: 0, y: 0 } }], connections: [] },
     });
     await page
-      .locator('input[type=file][accept*=".hexlode"]')
-      .setInputFiles({ name: "no-input.hexlode", mimeType: "application/json", buffer: Buffer.from(file) });
+      .locator('input[type=file][accept*=".json"]')
+      .setInputFiles({ name: "no-input.json", mimeType: "application/json", buffer: Buffer.from(file) });
     await page.getByText("This pipeline has no Files node", { exact: false }).first().waitFor();
     await page.close();
   });

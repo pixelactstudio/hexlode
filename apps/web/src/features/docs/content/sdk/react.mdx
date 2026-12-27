@@ -8,7 +8,7 @@ The drop zone is a custom element, which React 19 renders like any other tag. Im
 ```tsx
 import "@hexlode/sdk";
 import type {} from "@hexlode/sdk/react";
-import web from "./web.hexlode.json";
+import web from "./web.json";
 
 export function Upload() {
   return (
@@ -41,7 +41,7 @@ export function PhotoField() {
 
   return (
     <>
-      <hexlode-drop ref={drop} name="photos" multiple pipeline="/web.hexlode" />
+      <hexlode-drop ref={drop} name="photos" multiple pipeline="/web.json" />
       <p>{count} ready to upload</p>
     </>
   );
@@ -58,7 +58,7 @@ export function PhotoField() {
 Give an address or text instead:
 
 ```tsx
-<hexlode-drop name="photos" pipeline="/web.hexlode" />
+<hexlode-drop name="photos" pipeline="/web.json" />
 <hexlode-drop name="photos" pipeline={JSON.stringify(web)} />
 ```
 
@@ -74,7 +74,7 @@ Call [`runPipeline`](/docs/sdk/run-pipeline) from your own file input when you w
   multiple
   accept="image/*"
   onChange={async (event) => {
-    if (event.target.files?.length) onReady(await runPipeline(event.target.files, "/web.hexlode"));
+    if (event.target.files?.length) onReady(await runPipeline(event.target.files, "/web.json"));
   }}
 />
 ```

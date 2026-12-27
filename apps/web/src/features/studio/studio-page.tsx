@@ -435,10 +435,9 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
               { label: "Open saved pipeline…", onClick: () => setDialog("open") },
               { label: "Save in this browser…", onClick: () => setDialog("save") },
               { type: "divider" },
-              { label: "Import .hexlode file…", onClick: () => importInput.current?.click() },
-              { label: "Download .hexlode file", onClick: downloadFile },
+              { label: "Import pipeline file…", onClick: () => importInput.current?.click() },
+              { label: "Download pipeline file", onClick: downloadFile },
               { type: "divider" },
-              { label: "Autopilot…", onClick: () => void navigate({ to: "/autopilot" }) },
             ]}
           />
           <PipelineName name={studio.name} onRename={(name) => store.rename(name)} />
@@ -510,7 +509,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
             placement="below"
             items={[
               { label: "Save in this browser", icon: Save, onClick: () => setDialog("save") },
-              { label: "Download .hexlode file", icon: Download, onClick: downloadFile },
+              { label: "Download pipeline file", icon: Download, onClick: downloadFile },
             ]}
           />
           <DropdownMenu
@@ -519,7 +518,7 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
             placement="below"
             items={[
               { label: "Copy pipeline link", onClick: () => void share(store.named()) },
-              { label: "Download .hexlode file", onClick: downloadFile },
+              { label: "Download pipeline file", onClick: downloadFile },
               { type: "divider" },
               { label: "Share as a tool", onClick: shareAsTool },
               { label: "Tool page…", onClick: () => setDialog("tool") },
@@ -658,7 +657,8 @@ function Studio({ session, savedPipelineId }: { session: StudioSession; savedPip
         ref={importInput}
         type="file"
         hidden
-        accept=".hexlode,.json,application/json"
+        // Files downloaded before pipelines were .json files are named .hexlode.
+        accept=".json,application/json,.hexlode"
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) void importFile(file);

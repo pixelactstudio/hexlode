@@ -3,7 +3,7 @@
   // in the worker is not part of them.
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "types": []
+    "types": ["node"]
   },
-  "include": ["src/index.ts"]
+  "include": ["src/index.ts", "src/vite.ts", "src/cli.ts"]
 }

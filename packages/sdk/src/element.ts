@@ -9,7 +9,7 @@ import {
   DEFAULT_ACCEPT,
   DEFAULT_LABEL,
   ERROR_EVENT,
-  INLINE_PIPELINE_TYPE,
+  INLINE_PIPELINE_TYPES,
   PROCESSED_EVENT,
   PROCESSING_EVENT,
 } from "#/constants";
@@ -268,7 +268,7 @@ export class HexlodeDropElement extends ElementBase {
   }
 
   /**
-   * The `pipeline` attribute: the URL or text of a `.hexlode` file, a pipeline link or a pipeline
+   * The `pipeline` attribute: the URL or text of a pipeline file, a pipeline link or a pipeline
    * code. A file imported as data may be set too, and is kept as its text.
    */
   get pipeline(): string | null {
@@ -497,7 +497,7 @@ export class HexlodeDropElement extends ElementBase {
     if (attribute?.trim()) return { kind: "attribute", value: attribute, base: document.baseURI };
     const script = [...this.children].find(
       (child): child is HTMLScriptElement =>
-        child instanceof HTMLScriptElement && child.type.trim().toLowerCase() === INLINE_PIPELINE_TYPE,
+        child instanceof HTMLScriptElement && INLINE_PIPELINE_TYPES.includes(child.type.trim().toLowerCase()),
     );
     if (script) return { kind: "inline", text: script.textContent ?? "" };
     return { kind: "none" };

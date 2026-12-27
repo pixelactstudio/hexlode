@@ -13,7 +13,7 @@ description: Every attribute, property and event of the hexlode-drop form field.
     max-files="5"
     max-file-size="20MB"
     required
-    pipeline="/web.hexlode"
+    pipeline="/web.json"
   ></hexlode-drop>
   <button>Upload</button>
 </form>
@@ -86,7 +86,7 @@ To avoid a second request, put the pipeline file's text inside the element:
 
 ```html
 <hexlode-drop name="photos">
-  <script type="application/hexlode+json">
+  <script type="application/json">
     { "format": "hexlode-pipeline", "version": 2, "name": "Web photos", "pipeline": { … } }
   </script>
 </hexlode-drop>

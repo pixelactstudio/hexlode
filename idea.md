@@ -16,7 +16,7 @@ Hexlode is an open-source image-processing app that runs in the browser. It has 
 Images are processed on the user's device. Hexlode is a helper website, not a platform: there are no
 accounts, nothing is published to it, and it has no database
 ([ADR 0031](./docs/adr/0031-a-helper-website-not-a-platform.md)). A pipeline designed in the Studio
-also works elsewhere: the same `.hexlode` file becomes a tool page for people, an uploader for
+also works elsewhere: the same pipeline file becomes a tool page for people, an uploader for
 websites, a command for developers and CI, and an automation for a user's own folders.
 
 The project is open source first: someone who finds the repository should be able to clone it and
@@ -141,10 +141,10 @@ quick tools.
   that connection, with room made for it in one undo step, so a chain grows click by click; the
   node it just added may stay selected. Ctrl K opens the quick add search box. The library folds
   into a rail of node icons to give the canvas more room.
-- The header is about the pipeline: its menu (new, open, save, import, download, Autopilot), its name
+- The header is about the pipeline: its menu (new, open, save, import, download), its name
   as plain text that a click makes editable, a dot while changes are unsaved, Templates, undo and
   redo, help, settings, Save, and Share with every way to pass the pipeline on. Save offers "Save in
-  this browser" and "Download .hexlode file", and Share offers the download too. A new pipeline asks
+  this browser" and "Download pipeline file", and Share offers the download too. A new pipeline asks
   first when there are unsaved changes.
 - The run dock floats over the bottom of the canvas and is about the run: add images, how many there
   are and the estimate, Run, progress and Cancel, then Download.
@@ -190,7 +190,7 @@ quick tools.
   pipeline in the menu, opens the template picker: Web-ready photos, Photos for email, Remove
   location, Square thumbnails, WebP and AVIF, Responsive image set, Watermark and compress,
   Instagram carousel, and Blank (Files and Output). Each template is a card with a drawing of its
-  nodes on a piece of canvas. Above them the picker starts a blank canvas, imports a `.hexlode` file
+  nodes on a piece of canvas. Above them the picker starts a blank canvas, imports a pipeline file
   and opens saved pipelines.
 - Each tab keeps its open pipeline as a draft, so a reload does not lose it, while a new tab or
   visit to `/studio` starts fresh. A new pipeline nobody has changed is not kept. A saved pipeline
@@ -341,15 +341,15 @@ transparency, and the run warns. Batch numbers match the phases in
 ## Saving and sharing pipelines
 
 - Clicking Save stores the pipeline in the browser. The save dialog always shows one line: "Saved in
-  this browser only. Clearing site data deletes it; download a .hexlode file to keep a copy."
+  this browser only. Clearing site data deletes it; download a pipeline file to keep a copy."
 - Nothing is stored in the browser until the user clicks Save or starts a run.
-- A pipeline exports to and imports from a `.hexlode` file. The file is versioned JSON, and older
+- A pipeline exports to and imports from a pipeline file, `<name>.json`. It is versioned JSON, and older
   versions are migrated on import.
 - Share copies a pipeline link: the pipeline file, compressed, after the `#` of a link to Hexlode.
   The part after `#` never reaches the server, so the pipeline is not stored anywhere but the link.
   Opening the link shows the pipeline as a pipeline tool page, with Save and Open in the Studio.
   A pipeline too large for a link says why (usually a watermark logo) and offers to download its
-  `.hexlode` file instead. A damaged or unreadable link says so and opens nothing.
+  pipeline file instead. A damaged or unreadable link says so and opens nothing.
 - Each saved pipeline counts its runs in the browser, and the run event carries that count, so
   Hexlode can see whether people come back to their pipelines.
 
@@ -368,7 +368,7 @@ transparency, and the run warns. Batch numbers match the phases in
 
 ## Pipelines elsewhere
 
-Every surface below reads the same `.hexlode` file, so a pipeline made in the Studio works everywhere
+Every surface below reads the same pipeline file, so a pipeline made in the Studio works everywhere
 without changes.
 
 ### Tool pages
@@ -382,12 +382,16 @@ changes on a tool page is never saved.
 ### The SDK
 
 `@hexlode/sdk` runs a pipeline inside other websites, on the visitor's device. `runPipeline(files,
-pipeline)` does it from a site's own code. A site gives the pipeline as the path of its `.hexlode`
+pipeline)` does it from a site's own code. A site gives the pipeline as the path of its
 file, as that file imported by its code, as a pipeline code or as a pipeline link.
 
 `<hexlode-drop>` is a form field any website can add. It runs a pipeline on the visitor's device and
 uploads the processed images instead of the originals, so a site receives only what it asked for. It
 shows a field for each setting the pipeline pins, so visitors can change what the site allows.
+The SDK also checks pipelines before they ship: `checkPipeline` in a site's tests, the
+`hexlode-sdk check` command before a build or in CI, and a Vite plugin that shows a broken pipeline on
+the page during development and stops a build. A mistyped setting is an error there.
+
 A page's CSS can restyle every part of it, by its states too, or drop the default look. The
 Studio's embed dialog offers the file, the import and the code, so no pipeline is too large for a
 link to embed. The SDK is published to npm and loads from a CDN with no build step.
@@ -399,14 +403,6 @@ browser: `hexlode run`, `validate`, `inspect` and `nodes`. It never writes outsi
 and never replaces a file unless asked. `hexlode watch` runs a pipeline on new files in a folder,
 `hexlode mcp` lets AI agents run the same pipelines on folders they are allowed, and a GitHub Action
 runs a pipeline over a repository's images in CI.
-
-### Autopilot
-
-Rules of a source folder, a saved pipeline and an output folder. While the Autopilot tab is open,
-each rule runs new and changed files through its pipeline and writes the results to the output
-folder, never replacing a file. Files already in the folder when a rule is made are left alone. It
-needs the File System Access API, so it works in Chromium; other browsers get one sentence saying
-so. The Studio's pipeline menu opens it.
 
 ## Docs
 

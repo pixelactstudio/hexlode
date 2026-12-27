@@ -1,6 +1,6 @@
 {
   "description": "Rotate / Flip turns a photo tagged with orientation 6 upright and resets the tag; Crop then keeps the centre square; Output encodes the changed pixels as JPEG under the original name.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [{ "fixture": "oriented.jpg", "name": "oriented.jpg" }],
   "expect": {
     "status": "complete",

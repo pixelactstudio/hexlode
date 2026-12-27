@@ -17,7 +17,7 @@ background) was removed in version 3.
 Version 3 cuts Hexlode down to two things, the tools and the Studio, and makes the Studio better.
 
 Version 4 let one pipeline work everywhere. It is designed once in the Studio, and the same
-`.hexlode` file becomes a tool for people, an uploader for websites, a command for developers and
+pipeline file becomes a tool for people, an uploader for websites, a command for developers and
 CI, an action for AI agents, and an automation for a user's own folders.
 
 Version 5 makes Hexlode a helper website again: the platform parts of version 4 are removed, the SDK
@@ -65,7 +65,7 @@ Active phase: the version 5 review round. Phases 1 to 6 and versions 3, 4 and 5 
 14. Studio: node library with every category, drag, search, category filter and a folded rail,
     inspector, template picker, live previews, run statistics on nodes and connections, undo and
     redo, right-click menus, a per-tab draft that survives a reload, narrow-screen message.
-15. Save in browser storage, `.hexlode` export and import, pipeline tools.
+15. Save in browser storage, pipeline file export and import, pipeline tools.
 16. Search and sharing: page titles and descriptions written for the searches in
     `apps/web/src/features/seo/constants.ts`, canonical links, Open Graph and X cards with a share card
     per page, structured data, `/robots.txt`, `/sitemap.xml` and `/manifest.webmanifest`.
@@ -85,7 +85,7 @@ Photos for email, Remove location, Square thumbnails, WebP and AVIF, and Blank.
 - Every quick tool and template runs on real JPEG, PNG, WebP, AVIF, JPEG XL and QOI fixtures.
 - A batch of 500 generated 12-megapixel images completes without memory growing with batch size.
 - Changing a node's setting and running again executes only that node and the nodes after it.
-- A `.hexlode` file round-trips without changes.
+- A pipeline file round-trips without changes.
 - The node pair matrix passes (see Testing).
 - `pnpm validate` passes and the app runs in the Docker image.
 
@@ -122,7 +122,7 @@ a palette or a snippet, in the inspector.
 1. Pipeline links. The Studio and every pipeline tool page copy a link that carries the whole
    pipeline after `#`, compressed. The part after `#` never reaches the server. Opening the link
    shows the pipeline tool page with Save and Open in the Studio. A pipeline too large for a link
-   offers its `.hexlode` file instead.
+   offers its pipeline file instead.
 2. Built-in tools: pipeline tools that ship with Hexlode at `/tools/<slug>`, rendered on the
    server, each with an entry in `SEO_PAGES`, a share card and a place in the sitemap. Only jobs
    people search for by name and repeat; the list and the reason for each entry live in
@@ -255,18 +255,13 @@ removed them ([ADR 0031](./docs/adr/0031-a-helper-website-not-a-platform.md)).
 10. `@hexlode/sdk` publishes `<hexlode-drop>`, a form field that runs a pipeline on the visitor's
     device before upload ([ADR 0027](./docs/adr/0027-drop-processes-images-before-upload.md)). The
     Studio copies the HTML that embeds the open pipeline with Drop. Drop needs an Output node, so
-    the Studio's menu item is disabled, with the reason, for any other pipeline.
-
-### Autopilot
-
-11. `/autopilot` keeps rules of a source folder, a saved pipeline and an output folder, and runs
-    new files while the tab is open, in Chromium only
-    ([ADR 0028](./docs/adr/0028-autopilot.md)).
+    the Studio's menu item is disabled, with the reason, for any other pipeline. The package also
+    checks pipelines in a site's tests, before its build and while it is developed
+    ([ADR 0034](./docs/adr/0034-one-json-file-checked-before-it-ships.md)).
 
 ### Watch mode, MCP and the GitHub Action
 
-12. `hexlode watch` runs a pipeline on new and changed files in a folder, the native side of
-    Autopilot. It waits for each file to settle, keeps a state file so a restart does not repeat
+12. `hexlode watch` runs a pipeline on new and changed files in a folder. It waits for each file to settle, keeps a state file so a restart does not repeat
     work, and refuses an output folder inside the watched folder unless it is excluded.
 13. `hexlode mcp` is an MCP server inside the CLI, on stdio, so AI agents run the same pipelines
     ([ADR 0029](./docs/adr/0029-mcp-lives-in-the-cli.md)). It reads and writes only inside the
@@ -316,7 +311,7 @@ the end-to-end tests on a laptop and a phone size.
 3. Studio previews are drawn as each node finishes, the one in the Viewer first, and a newer change
    stops the render before it. Each node renders once however many paths reach it.
 4. A new Studio starts with Files connected to Output. Side panels animate, node settings share one
-   set of fields, results open large and download one at a time, and the `.hexlode` file downloads
+   set of fields, results open large and download one at a time, and the pipeline file downloads
    from the Save and Share menus.
 5. Runs of a few images use the whole pool: idle workers take encodes, unchanged items keep their
    key, and cheap steps are rebuilt instead of stored.

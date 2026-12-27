@@ -28,6 +28,7 @@
     "./react": {
       "types": "./react.d.ts"
     },
+    "./vite": "./src/vite.ts",
     "./package.json": "./package.json"
   },
   "jsdelivr": "./dist/index.js",
@@ -38,6 +39,9 @@
   ],
   "publishConfig": {
     "access": "public",
+    "bin": {
+      "hexlode-sdk": "./dist/cli.js"
+    },
     "provenance": true,
     "exports": {
       ".": {
@@ -48,13 +52,20 @@
       "./react": {
         "types": "./react.d.ts"
       },
+      "./vite": {
+        "types": "./dist/vite.d.ts",
+        "import": "./dist/vite.js",
+        "default": "./dist/vite.js"
+      },
       "./package.json": "./package.json"
     }
   },
   "scripts": {
     "build": "vp build && vp pack",
     "check-types": "tsc --noEmit --checkers 1",
+    "test:unit": "vp test --project unit",
     "test:browser": "vp test --project browser",
+    "test:package": "node scripts/test-package.mjs",
     "clean": "git clean -xdf .cache .turbo dist node_modules"
   },
   "devDependencies": {

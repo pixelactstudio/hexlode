@@ -7,7 +7,7 @@ it builds with Vite, tests with Vitest, lints with Oxlint and formats with Oxfmt
 `package.json` holds only the scripts CI calls. The setup copies the Pixelact Studio monorepo, which
 runs the same stack in production, with one exception: there are no git hooks and no local checks.
 
-The same `.hexlode` contract is read by the web app, the drop-in
+The same pipeline file contract is read by the web app, the drop-in
 element and the native engine, so the pipeline format and the browser engine are
 packages that several apps import. One repository keeps a change to the format and every reader of
 it in one pull request.

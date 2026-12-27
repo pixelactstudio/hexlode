@@ -29,6 +29,9 @@ When the user changes a decision, update the document that owns it in the same c
   `src/index.ts`. `@hexlode/format` and `@hexlode/sdk` are also built and published to npm.
   `tooling/typescript-config` and `tooling/vite-config`: the shared tsconfig bases and Vitest
   project helpers. `crates/*`: the Rust workspace, the native engine and the `hexlode` command.
+- A pipeline file is plain JSON named `<name>.json` (ADR 0034). A new reason to refuse one goes in
+  `packages/format/src/problems.ts`, in `crates/hexlode-format` and in
+  `packages/conformance/checks.json`, which holds both engines to it.
 - Import boundaries live in the root `vite.config.ts` and lint enforces them: packages never import
   an app, `@hexlode/format` imports no other workspace, `@hexlode/core` imports only
   `@hexlode/format` and no React.
@@ -103,6 +106,8 @@ CI.
 - Put tests in a `__tests__/` folder beside the code they cover. The suffix picks the project:
   `.test.ts` in Node, `.browser.test.ts` in real browsers, `.e2e.test.ts` against a production build.
 - Import test APIs from `vite-plus/test` and browser-mode APIs from `vite-plus/test/browser`.
+- `packages/sdk/scripts/test-package.mjs` uses the packed packages in a site outside the workspace,
+  `packages/sdk/consumer/`. A new export or file of the SDK gets a step there.
 - Add every new node to the node pair matrix, and a node the native engine runs to a conformance
   case in `packages/conformance/cases/`.
 - Rust tests follow Cargo's layout: a `#[cfg(test)]` module at the end of each file, and

@@ -1,6 +1,6 @@
 {
   "description": "An animated WebP gives its first frame on the full canvas.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [
     {
       "fixture": "animated.webp",

@@ -8,5 +8,5 @@ export function linkTooLongMessage({ pipeline }: NamedPipeline) {
   const why = pipeline.nodes.some((node) => node.settings.logo)
     ? "The logo makes this pipeline too big for a link."
     : "This pipeline is too big for a link.";
-  return `${why} Send the .hexlode file instead.`;
+  return `${why} Send the pipeline file instead.`;
 }

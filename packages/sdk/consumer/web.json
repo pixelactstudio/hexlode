@@ -1,0 +1,24 @@
+{
+  "$schema": "https://hexlode.damnlabs.com/schema/pipeline.schema.json",
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "Web photos",
+  "pipeline": {
+    "nodes": [
+      { "id": "files", "type": "files", "settings": {}, "position": { "x": 0, "y": 0 } },
+      {
+        "id": "resize",
+        "type": "resize",
+        "settings": { "mode": "width", "width": 24 },
+        "position": { "x": 320, "y": 0 }
+      },
+      { "id": "convert", "type": "convert", "settings": { "format": "webp" }, "position": { "x": 640, "y": 0 } },
+      { "id": "output", "type": "output", "settings": {}, "position": { "x": 960, "y": 0 } }
+    ],
+    "connections": [
+      { "id": "a", "source": "files", "sourcePort": "out", "target": "resize" },
+      { "id": "b", "source": "resize", "sourcePort": "out", "target": "convert" },
+      { "id": "c", "source": "convert", "sourcePort": "out", "target": "output" }
+    ]
+  }
+}

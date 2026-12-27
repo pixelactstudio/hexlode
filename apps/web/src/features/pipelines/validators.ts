@@ -9,7 +9,7 @@ export const savedPipelinesSchema = z.array(
     updatedAt: z.number(),
     runs: z.number().int().nonnegative().optional(),
     pipeline: pipelineSchema,
-    // Kept from the .hexlode file or link the pipeline came from, so saving it again loses nothing.
+    // Kept from the pipeline file or link the pipeline came from, so saving it again loses nothing.
     tool: toolSchema.optional(),
   }),
 );

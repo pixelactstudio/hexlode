@@ -4,7 +4,7 @@ description: Process images as they arrive in a folder, and remember what was do
 ---
 
 ```bash
-hexlode watch web.hexlode inbox/ --output out/
+hexlode watch web.json inbox/ --output out/
 ```
 
 It runs each new or changed image in `inbox/` through the pipeline, until you press `Ctrl C`. An image is taken once it has stopped changing, so a slow copy is never read half way.
@@ -14,7 +14,7 @@ It runs each new or changed image in `inbox/` through the pipeline, until you pr
 A plain watch ignores what was in the folder when it started. For a watch that survives restarts, let it remember its work in a file:
 
 ```bash
-hexlode watch web.hexlode inbox/ --output out/ --state done.json --existing
+hexlode watch web.json inbox/ --output out/ --state done.json --existing
 ```
 
 `--state` records each finished file, and `--existing` also takes files that arrived while it was not running.
@@ -44,5 +44,5 @@ hexlode watch web.hexlode inbox/ --output out/ --state done.json --existing
 </Callout>
 
 ```bash
-hexlode watch web.hexlode photos/ --recursive --output photos/web --exclude photos/web
+hexlode watch web.json photos/ --recursive --output photos/web --exclude photos/web
 ```

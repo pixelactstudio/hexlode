@@ -39,6 +39,15 @@ try {
 
 It accepts files of older versions and updates them. A damaged file, an unknown node or a setting out of range throws a `PipelineFileError`. The `message` is for people and the `code` is for your program, such as `newer_version` or `invalid_settings`.
 
+To list everything that is wrong, instead of stopping at the first problem, use `checkPipelineFile`, from version 0.3 on. It never throws, and its codes are [those of the SDK's check](/docs/sdk/check#what-it-reports):
+
+```js
+import { checkPipelineFile } from "@hexlode/format";
+
+const { ok, problems } = checkPipelineFile(text);
+for (const { level, path, message } of problems) console.log(level, path, message);
+```
+
 ## Change a file
 
 ```js
@@ -72,4 +81,4 @@ import { NODE_CATALOGUE } from "@hexlode/format";
 NODE_CATALOGUE.get("convert").parseSettings({ format: "avif" }); // every setting, with its default
 ```
 
-For other languages, the package has JSON Schemas in its `schema` folder: `pipeline.schema.json` for the file and `nodes/<type>.schema.json` for each node's settings. Many editors can check a `.hexlode` file with the first one.
+For other languages, the package has JSON Schemas in its `schema` folder: `pipeline.schema.json` for the file and `nodes/<type>.schema.json` for each node's settings. Files from the Studio name the first one, at `https://hexlode.damnlabs.com/schema/pipeline.schema.json`, so editors check them.

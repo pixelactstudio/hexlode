@@ -41,7 +41,7 @@ beforeAll(async () => {
 afterAll(() => app?.close());
 
 describe("with storage blocked", () => {
-  it.each(["/", "/docs/sdk", "/autopilot"])("shows %s", async (path) => {
+  it.each(["/", "/docs/sdk"])("shows %s", async (path) => {
     const page = await app.open(path);
     await page.getByRole("heading", { level: 1 }).waitFor();
     expect(await page.getByText("Something went wrong").count()).toBe(0);

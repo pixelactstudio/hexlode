@@ -5,7 +5,7 @@ import { inspectImageHeader } from "@hexlode/core/image-input";
 import { chain, fixtureBytes } from "@hexlode/core/testing";
 import { exportPipelineFile } from "@hexlode/format";
 
-import { ERROR_EVENT, INLINE_PIPELINE_TYPE, PROCESSED_EVENT } from "#/constants";
+import { ERROR_EVENT, PROCESSED_EVENT } from "#/constants";
 import { type HexlodeErrorDetail, type DropProcessedDetail, HexlodeDropElement } from "#/index";
 
 /** Narrower than the 48 by 32 pixel photo fixture: Resize shrinks images but does not enlarge them. */
@@ -24,7 +24,7 @@ function mount(pipelineText: string, attributes: Record<string, string> = {}) {
   const drop = document.createElement("hexlode-drop");
   for (const [name, value] of Object.entries(attributes)) drop.setAttribute(name, value);
   const script = document.createElement("script");
-  script.type = INLINE_PIPELINE_TYPE;
+  script.type = "application/json";
   script.textContent = pipelineText;
   drop.append(script);
   form.append(drop);

@@ -7,7 +7,7 @@ visitor's device, and becomes a form field whose value is the files the pipeline
 site receives and stores only what it asked for.
 
 - **The pipeline is a pipeline file.** The `pipeline` attribute holds a pipeline link or the URL of
-  a `.hexlode` file; a `<script type="application/hexlode+json">` child can hold the file instead.
+  a pipeline file; a `<script type="application/json">` child can hold the file instead.
   The element checks it with `@hexlode/format`, the same contract the Studio and the native engine
   read, so a pipeline made in the Studio runs as it is. Files are fetched with
   `credentials: "omit"` and refused past 2 MB.

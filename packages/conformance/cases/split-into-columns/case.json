@@ -1,6 +1,6 @@
 {
   "description": "Split / Tile cuts the 48 by 32 PNG into three 16 by 32 tiles numbered after the name. The middle tile holds the red and blue edge.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
   "expect": {
     "status": "complete",

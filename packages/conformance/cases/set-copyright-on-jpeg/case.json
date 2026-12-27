@@ -1,6 +1,6 @@
 {
   "description": "Set copyright / author replaces the artist and copyright in the JPEG's EXIF block without re-encoding, and keeps the rest of the block.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [{ "fixture": "photo.jpg", "name": "photo.jpg" }],
   "expect": {
     "status": "complete",

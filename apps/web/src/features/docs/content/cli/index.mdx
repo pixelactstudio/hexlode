@@ -61,10 +61,10 @@ The archives also carry a build attestation, which the GitHub CLI checks: `gh at
 
 ## Run a pipeline
 
-In the [Studio](/studio), choose **Share**, then **Download .hexlode file**. Then run it over a folder:
+In the [Studio](/studio), choose **Share**, then **Download pipeline file**. Then run it over a folder:
 
 ```bash
-hexlode run web.hexlode photos/ --output out/
+hexlode run web.json photos/ --output out/
 ```
 
 A folder keeps its name, so the results are in `out/photos/`. Your originals are not touched.
@@ -91,7 +91,7 @@ hexlode run "https://hexlode.damnlabs.com/tools/shared#1.…" photos/ --output o
 ## Check a pipeline or an image
 
 ```bash
-hexlode validate web.hexlode --native
+hexlode validate web.json --native
 hexlode inspect photo.jpg
 ```
 

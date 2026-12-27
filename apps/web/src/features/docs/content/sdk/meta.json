@@ -1,4 +1,4 @@
 {
   "title": "SDK",
-  "pages": ["index", "drop-zone", "run-pipeline", "recipes", "react", "styling", "security", "how-it-works", "format"]
+  "pages": ["index", "drop-zone", "run-pipeline", "check", "recipes", "react", "styling", "security", "how-it-works", "format"]
 }

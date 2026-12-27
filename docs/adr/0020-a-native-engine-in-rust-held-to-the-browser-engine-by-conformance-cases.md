@@ -3,7 +3,7 @@
 Pipelines also run outside the browser, through a second engine written in Rust. It lives in a
 Cargo workspace at the repository root with three crates of its own:
 
-- `crates/hexlode-format` reads, checks and migrates `.hexlode` files and pipeline links, with the
+- `crates/hexlode-format` reads, checks and migrates pipeline files and pipeline links, with the
   browser's limits, settings defaults and error codes.
 - `crates/hexlode-engine` runs a checked pipeline over source items. It reads and writes images only
   through `crates/hexlode-codecs` ([ADR 0021](./0021-native-codecs.md)).

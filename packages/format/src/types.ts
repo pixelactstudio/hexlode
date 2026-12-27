@@ -1,5 +1,5 @@
 /**
- * The contract every engine reads: item types, the pipeline a `.hexlode` file carries, and the node
+ * The contract every engine reads: item types, what a pipeline file carries, and the node
  * catalogue. Plain data and pure functions, so it runs in browsers, Node and Bun alike.
  */
 import type { z } from "zod";

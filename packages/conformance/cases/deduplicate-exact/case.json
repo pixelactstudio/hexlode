@@ -1,6 +1,6 @@
 {
   "description": "Deduplicate in exact mode passes the first of two identical images on by Unique and drops the copy, while a different image passes too.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [
     { "fixture": "photo.png", "name": "a.png" },
     { "fixture": "photo.png", "name": "b.png" },

@@ -6,7 +6,7 @@ import { fixtureBytes } from "@hexlode/core/testing";
 import { PROCESSING_EVENT } from "#/constants";
 import "#/index";
 
-import web from "./web.hexlode.json";
+import web from "./web.json";
 
 /** The test pipeline with a tool that pins one setting of each kind of control. */
 const PINNED = {

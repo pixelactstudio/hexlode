@@ -1,6 +1,6 @@
 name: Hexlode
 description: >-
-  Run a Hexlode pipeline (.hexlode file or pipeline link) over images with the native hexlode
+  Run a Hexlode pipeline (a file or a pipeline link) over images with the native hexlode
   command, and deliver what it produces into a folder.
 author: Pixelact Studio
 branding:
@@ -9,7 +9,7 @@ branding:
 
 inputs:
   pipeline:
-    description: A .hexlode file in the workspace, or a pipeline link (the full URL, or the part from `#`).
+    description: A pipeline file in the workspace, or a pipeline link (the full URL, or the part from `#`).
     required: true
   inputs:
     description: >-

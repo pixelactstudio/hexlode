@@ -1,12 +1,13 @@
 ---
 title: Pipeline files
-description: What a .hexlode file contains, for writing one by hand, making one in a script or reading one in review.
+description: What a pipeline file contains, for writing one by hand, making one in a script or reading one in review.
 ---
 
-A `.hexlode` file is JSON. The Studio writes it for you, and it is readable enough to review in a pull request.
+A pipeline file is plain JSON, with a name such as `web.json`. The Studio writes it for you, and it is readable enough to review in a pull request.
 
-```json title="web.hexlode"
+```json title="web.json"
 {
+  "$schema": "https://hexlode.damnlabs.com/schema/pipeline.schema.json",
   "format": "hexlode-pipeline",
   "version": 2,
   "name": "Web photos",
@@ -63,10 +64,14 @@ It goes beside `pipeline`, at the top level of the file.
 ## Check a file
 
 ```bash
-hexlode validate web.hexlode
+hexlode validate web.json
 ```
 
-Editors can check it too, with the JSON Schema in the [`@hexlode/format`](https://www.npmjs.com/package/@hexlode/format) package, which also reads and writes these files from JavaScript.
+It refuses a file that cannot run, and lists settings it would ignore, such as a mistyped one. In a website, [the SDK checks its pipelines](/docs/sdk/check) as you develop and before you ship.
+
+`$schema` is optional. It tells editors such as VS Code where the rules are, so they complete settings and mark mistakes as you type. From JavaScript, [`@hexlode/format`](/docs/sdk/format) reads, checks and writes these files.
+
+A name ending in `.hexlode`, which the Studio gave these files until December 2026, still works everywhere. What is inside has not changed, so you can rename such a file to `.json`.
 
 ## Versions
 

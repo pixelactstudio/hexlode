@@ -49,7 +49,7 @@ pub enum Command {
 /// Arguments of `hexlode run`.
 #[derive(Debug, Args)]
 pub struct RunArgs {
-    /// A .hexlode file, or a pipeline link (the full URL, or the part from `#`).
+    /// A pipeline file, or a pipeline link (the full URL, or the part from `#`).
     pub pipeline: String,
 
     /// Image files and folders. Folders are read recursively, in name order; hidden files and
@@ -102,7 +102,7 @@ pub struct RunArgs {
 /// Arguments of `hexlode validate`.
 #[derive(Debug, Args)]
 pub struct ValidateArgs {
-    /// A .hexlode file, or a pipeline link (the full URL, or the part from `#`).
+    /// A pipeline file, or a pipeline link (the full URL, or the part from `#`).
     pub pipeline: String,
 
     /// Also fail, with exit code 3, when this build cannot run every node of the pipeline.
@@ -136,7 +136,7 @@ pub struct InspectArgs {
 /// Arguments of `hexlode watch`.
 #[derive(Debug, Args)]
 pub struct WatchArgs {
-    /// A .hexlode file, or a pipeline link (the full URL, or the part from `#`).
+    /// A pipeline file, or a pipeline link (the full URL, or the part from `#`).
     pub pipeline: String,
 
     /// The folder to watch. Each file keeps its path inside it as its item name, so outputs
@@ -238,7 +238,7 @@ mod tests {
         let cli = Cli::try_parse_from([
             "hexlode",
             "run",
-            "p.hexlode",
+            "p.json",
             "a.jpg",
             "photos",
             "-o",
@@ -265,11 +265,11 @@ mod tests {
 
     #[test]
     fn run_needs_inputs_and_bounded_numbers() {
-        assert!(Cli::try_parse_from(["hexlode", "run", "p.hexlode", "-o", "out"]).is_err());
+        assert!(Cli::try_parse_from(["hexlode", "run", "p.json", "-o", "out"]).is_err());
         let too_many_jobs = [
             "hexlode",
             "run",
-            "p.hexlode",
+            "p.json",
             "a.jpg",
             "-o",
             "out",
@@ -280,7 +280,7 @@ mod tests {
         let tiny_memory = [
             "hexlode",
             "run",
-            "p.hexlode",
+            "p.json",
             "a.jpg",
             "-o",
             "out",
@@ -291,7 +291,7 @@ mod tests {
         let both = [
             "hexlode",
             "run",
-            "p.hexlode",
+            "p.json",
             "a.jpg",
             "-o",
             "out",
@@ -306,7 +306,7 @@ mod tests {
         let cli = Cli::try_parse_from([
             "hexlode",
             "watch",
-            "p.hexlode",
+            "p.json",
             "inbox",
             "-o",
             "inbox/done",
@@ -332,7 +332,7 @@ mod tests {
         let too_quick = [
             "hexlode",
             "watch",
-            "p.hexlode",
+            "p.json",
             "in",
             "-o",
             "out",
@@ -340,7 +340,7 @@ mod tests {
             "10",
         ];
         assert!(Cli::try_parse_from(too_quick).is_err());
-        assert!(Cli::try_parse_from(["hexlode", "watch", "p.hexlode", "in"]).is_err());
+        assert!(Cli::try_parse_from(["hexlode", "watch", "p.json", "in"]).is_err());
     }
 
     #[test]

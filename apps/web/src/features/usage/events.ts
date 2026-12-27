@@ -10,7 +10,7 @@ const count = z.number().int().nonnegative();
 const code = z.string().regex(/^[a-z0-9_]{1,40}$/);
 const nodeType = z.string().regex(/^[a-z0-9.-]{1,40}$/);
 const docPath = z.string().regex(/^\/(docs|guides)[a-z0-9/-]{0,60}$/);
-export const SURFACES = ["quick-tool", "pipeline-tool", "built-in-tool", "studio", "autopilot"] as const;
+export const SURFACES = ["quick-tool", "pipeline-tool", "built-in-tool", "studio"] as const;
 const surface = z.enum(SURFACES);
 /** A built-in tool's slug, as in `/tools/<slug>`. */
 const builtInTool = z.string().regex(/^[a-z0-9-]{1,40}$/);
@@ -46,7 +46,6 @@ export const EVENTS = {
           "built-in-tool",
           "studio",
           "privacy",
-          "autopilot",
           "docs",
           "guides",
         ]),
@@ -139,7 +138,7 @@ export const EVENTS = {
     properties: z.object({ pipeline: shape }).strict(),
   },
   pipeline_file: {
-    description: "A .hexlode file was exported or imported, with an error code when import failed.",
+    description: "A pipeline file was exported or imported, with an error code when import failed.",
     properties: z
       .object({
         action: z.enum(["export", "import"]),
@@ -173,23 +172,6 @@ export const EVENTS = {
         action: z.enum(["share", "remove", "open"]),
         pinnedCount: count,
         source: z.enum(["link", "saved"]).optional(),
-      })
-      .strict(),
-  },
-  autopilot_rule: {
-    description: "An Autopilot rule was added, removed, paused or resumed, or its folders were allowed again.",
-    properties: z.object({ action: z.enum(["add", "remove", "pause", "resume", "allow"]), ruleCount: count }).strict(),
-  },
-  autopilot_pass: {
-    description:
-      "An Autopilot rule found new or changed files and ran its pipeline on them: file counts, written outputs and an error code.",
-    properties: z
-      .object({
-        fileCount: count,
-        tooLarge: count,
-        written: count,
-        failed: count,
-        errorCode: code.optional(),
       })
       .strict(),
   },

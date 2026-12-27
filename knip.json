@@ -46,8 +46,13 @@
       "project": ["src/**/*.ts"]
     },
     "packages/sdk": {
-      "entry": ["src/index.ts", "src/sdk.worker.ts", "src/**/__tests__/**/*.ts"],
-      "project": ["src/**/*.ts"],
+      "entry": [
+        "src/{index,vite,cli}.ts",
+        "src/sdk.worker.ts",
+        "scripts/*.mjs",
+        "src/**/__tests__/**/*.ts"
+      ],
+      "project": ["src/**/*.ts", "scripts/*.mjs"],
       "ignoreDependencies": ["react"]
     },
     "packages/*": {

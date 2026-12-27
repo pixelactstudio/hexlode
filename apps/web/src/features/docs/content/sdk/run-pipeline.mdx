@@ -6,7 +6,7 @@ description: Run a pipeline from your own code, show progress, cancel it and han
 ```js
 import { runPipeline } from "@hexlode/sdk";
 
-const files = await runPipeline(input.files, "/web.hexlode");
+const files = await runPipeline(input.files, "/web.json");
 ```
 
 It resolves with everything the pipeline's Output nodes wrote, as `File` objects. A pipeline that makes three sizes gives you three files per image.
@@ -23,7 +23,7 @@ It resolves with everything the pipeline's Output nodes wrote, as `File` objects
 const stop = new AbortController();
 cancelButton.onclick = () => stop.abort();
 
-const files = await runPipeline(input.files, "/web.hexlode", {
+const files = await runPipeline(input.files, "/web.json", {
   signal: stop.signal,
   onProgress: (done, total) => {
     progress.value = done / total;
@@ -47,13 +47,15 @@ It rejects with a `HexlodeError`. Its `message` is written for people, and its `
 import { HexlodeError, runPipeline } from "@hexlode/sdk";
 
 try {
-  await runPipeline(files, "/web.hexlode");
+  await runPipeline(files, "/web.json");
 } catch (error) {
   if (error instanceof HexlodeError && error.code === "file_type") {
     showMessage("Please choose photos.");
   } else throw error;
 }
 ```
+
+From version 0.3 on, a `pipeline_invalid` error also has `problems`, a list of everything that is wrong with the pipeline and where. Find those [before you ship](/docs/sdk/check).
 
 | Code                   | Why                                                                           |
 | ---------------------- | ----------------------------------------------------------------------------- |

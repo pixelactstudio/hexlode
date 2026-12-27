@@ -1,4 +1,4 @@
-//! The `.hexlode` pipeline file, shared by the browser engine and the native engine.
+//! The pipeline file, shared by the browser engine and the native engine.
 //!
 //! - [`PipelineFile::import`] reads a file: it migrates older versions, checks the structure and
 //!   the limits, then checks the graph against the node catalogue and returns a
@@ -32,4 +32,4 @@ pub use file::{
 };
 pub use items::{ItemFormat, ItemKind, ItemTypeSet};
 pub use link::{decode_link, link_payload, link_url};
-pub use validate::{ValidPipeline, topological_order, validate};
+pub use validate::{IgnoredSetting, ValidPipeline, ignored_settings, topological_order, validate};

@@ -28,6 +28,13 @@ describe("public/_redirects", () => {
     }
   });
 
+  it("sends Autopilot, which is gone, to the command that watches folders", () => {
+    for (const path of ["/autopilot", "/docs/website/autopilot"]) {
+      expect(ruleFor(path)).toMatchObject({ to: "/docs/cli/watch", status: 301 });
+    }
+    expect(DOC_PATHS).toContain("/docs/cli/watch");
+  });
+
   it("serves the app shell for a saved pipeline's tool", () => {
     expect(ruleFor(`/tools/${createId()}`)).toMatchObject({ to: "/app-shell", status: 200 });
   });
@@ -48,6 +55,7 @@ describe("public/_headers", () => {
   it("keeps build files forever and checks the worker every time", () => {
     expect(headersFor("/assets/index-Ab12.js")["cache-control"]).toContain("immutable");
     expect(headersFor("/sw.js")["cache-control"]).toBe("no-cache");
+    expect(headersFor("/schema/pipeline.schema.json")["access-control-allow-origin"]).toBe("*");
     expect(headersFor("/convert")).toEqual({
       "x-content-type-options": "nosniff",
       "referrer-policy": "strict-origin-when-cross-origin",

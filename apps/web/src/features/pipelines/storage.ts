@@ -20,7 +20,7 @@ export interface KeyValueStorage {
 /** The browser has no room left in local storage for the saved pipelines. */
 export class PipelineStorageFull extends Error {
   constructor() {
-    super("This browser has no room left to save it. Download a .hexlode file instead.");
+    super("This browser has no room left to save it. Download a pipeline file instead.");
     this.name = "PipelineStorageFull";
   }
 }
@@ -28,7 +28,7 @@ export class PipelineStorageFull extends Error {
 /** The user has blocked this site's storage, so there is nowhere to save. */
 export class PipelineStorageBlocked extends Error {
   constructor() {
-    super("This browser blocks storage, so nothing can be saved here. Download a .hexlode file instead.");
+    super("This browser blocks storage, so nothing can be saved here. Download a pipeline file instead.");
     this.name = "PipelineStorageBlocked";
   }
 }
@@ -37,7 +37,7 @@ export class PipelineStorageBlocked extends Error {
 export class PipelineStorageDamaged extends Error {
   constructor() {
     super(
-      "The pipelines saved in this browser cannot be read, so nothing was changed. Download a .hexlode file instead.",
+      "The pipelines saved in this browser cannot be read, so nothing was changed. Download a pipeline file instead.",
     );
     this.name = "PipelineStorageDamaged";
   }
@@ -123,7 +123,7 @@ export function createPipelineStore(
         id: existing?.id ?? createId(),
         name: pipeline.name,
         pipeline: pipeline.pipeline,
-        // What the .hexlode file carries besides the pipeline, kept for the next export.
+        // What the pipeline file carries besides the pipeline, kept for the next export.
         ...(pipeline.tool ? { tool: pipeline.tool } : {}),
         createdAt: existing?.createdAt ?? now(),
         updatedAt: now(),

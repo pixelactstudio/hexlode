@@ -1,0 +1,154 @@
+---
+title: Check before you ship
+description: Catch a broken pipeline in your editor, on the page while you develop, in your tests and before a build, so it never reaches your visitors.
+---
+
+A pipeline is a file, and files get edited, merged and mistyped. One wrong letter, `widht` for `width`, still runs, with the wrong size. So the SDK checks a pipeline at every step on its way to your visitors:
+
+<Flow label="Four chances to catch a mistake before a visitor does.">
+  <FlowStep icon="code" tone="blue" title="Editor">
+    Marks a typo as you type
+  </FlowStep>
+  <FlowStep icon="browser" tone="purple" title="Development">
+    Covers the page with what is wrong
+  </FlowStep>
+  <FlowStep icon="safe" tone="teal" title="Tests and CI">
+    Fail with the exact place
+  </FlowStep>
+  <FlowStep icon="output" tone="green" title="Build">
+    Stops, so nothing broken ships
+  </FlowStep>
+</Flow>
+
+<Callout title="From version 0.3">
+  `checkPipeline`, the `hexlode-sdk` command and the Vite plugin are in `@hexlode/sdk` from version 0.3 on.
+</Callout>
+
+Every check says what is wrong, where, and what would be right:
+
+```text
+FAIL public/web.json
+  pipeline.nodes[1].settings.widht: Resize has no setting "widht", so it would be ignored. Its settings here are mode, longestEdge, width, height, percent, fit, method, allowUpscale.
+```
+
+## With Vite
+
+Add the plugin. It also sets up everything else the SDK needs from Vite:
+
+```js title="vite.config.js"
+import { hexlode } from "@hexlode/sdk/vite";
+
+export default {
+  plugins: [hexlode()],
+};
+```
+
+It finds every pipeline file in your project by what it holds, whatever its name. While you develop, a broken one covers the page with the problem, and goes away when you save the fix. A build with a broken pipeline stops. It needs Vite 6 or later.
+
+## With Next.js or anything else
+
+The package has a command that does the same check. Run it before every build:
+
+```json title="package.json"
+{
+  "scripts": {
+    "prebuild": "hexlode-sdk check"
+  }
+}
+```
+
+Without a path it checks the whole project, apart from `node_modules`, build output and hidden folders. Give it files or folders to check less: `hexlode-sdk check public src/pipelines`. It fails when a pipeline is broken, and also when it finds none, so a moved folder does not pass unseen.
+
+In a GitHub workflow, after the dependencies are installed:
+
+```yaml
+- run: npx hexlode-sdk check
+```
+
+## In your tests
+
+`checkPipeline` takes a pipeline in [any of its forms](/docs/sdk#ways-to-give-a-pipeline) and runs in Node.js too:
+
+```js
+import { checkPipeline } from "@hexlode/sdk";
+import web from "./web.json";
+
+test("the upload pipeline works", async () => {
+  expect(await checkPipeline(web)).toEqual({ ok: true, problems: [] });
+});
+```
+
+Use it as well when people of your own app bring their pipelines. It never throws. Each problem has a `level`, a `code`, a `message` and the `path` in the file.
+
+## In your editor
+
+A file from the Studio names its rules in `$schema`. VS Code and other editors then complete the settings and underline a wrong one as you type. In a file without it, add this as the first line:
+
+```json
+{
+  "$schema": "https://hexlode.damnlabs.com/schema/pipeline.schema.json"
+}
+```
+
+## In the browser
+
+With no setup at all, `<hexlode-drop>` checks its pipeline when the page loads, not when a visitor drops a photo. It writes every problem to the browser's console, and sends `hexlode-drop:error` if the pipeline cannot run.
+
+## If something still goes wrong
+
+A pipeline fetched from an address can break after you ship. `runPipeline` never takes your page down with it: it rejects, and you decide what happens next. To take the original photo instead of losing the upload:
+
+```js
+import { runPipeline } from "@hexlode/sdk";
+
+async function prepare(files) {
+  try {
+    return await runPipeline(files, "/web.json");
+  } catch (error) {
+    report(error); // your own error reports: error.code, error.message and error.problems
+    return [...files];
+  }
+}
+```
+
+<Callout type="warn" title="The originals are untouched">
+  They keep their size and their metadata, with the place a photo was taken. Do not fall back to them if your site
+  promises to remove it.
+</Callout>
+
+Two more habits keep a working page working:
+
+- **Import the pipeline** when you can, rather than fetch it. A wrong path then fails your build.
+- **Name a version** when you load the SDK from a CDN, such as `https://cdn.jsdelivr.net/npm/@hexlode/sdk@0.3.0/dist/index.js`. Without one, your page gets each new version the day it is published.
+
+## What it reports
+
+An error stops the pipeline, or makes it do something else than its file says. The last two are warnings: a part of the pipeline does nothing, and the check still passes.
+
+| Code                       | What is wrong                                                                             |
+| -------------------------- | ----------------------------------------------------------------------------------------- |
+| `not_pipeline_file`        | It is not JSON, or is JSON of another kind.                                               |
+| `newer_version`            | A newer Hexlode made the file. Update the SDK.                                            |
+| `too_old`                  | No version of Hexlode made such a file.                                                   |
+| `damaged`                  | A part is missing or of the wrong kind.                                                   |
+| `unknown_nodes`            | A node's `type` does not exist, or is newer than your SDK.                                |
+| `invalid_settings`         | A setting is out of range, or not one of its choices.                                     |
+| `unknown_setting`          | A setting does not exist, often because of a typo.                                        |
+| `duplicate_node_ids`       | Two nodes have the same `id`.                                                             |
+| `duplicate_connection_ids` | Two connections have the same `id`.                                                       |
+| `several_files_nodes`      | There is more than one Files node.                                                        |
+| `missing_node`             | A connection names a node that is not there.                                              |
+| `unknown_port`             | A connection leaves by an output the node does not have.                                  |
+| `loop`                     | The connections go round in a circle.                                                     |
+| `invalid_pin`              | The tool pins a setting that is not there, or one twice.                                  |
+| `link_empty`               | The link has nothing after its `#`.                                                       |
+| `link_damaged`             | The link or code was cut short or changed.                                                |
+| `link_newer_version`       | A newer Hexlode made the link. Update the SDK.                                            |
+| `no_files_node`            | There is no Files node, so no image can enter.                                            |
+| `no_output_node`           | There is no Output node, so nothing is saved.                                             |
+| `nothing_enters`           | A node cannot take what the one before it makes, such as Optimize PNG after a JPEG.       |
+| `nothing_saved`            | No image can reach an Output node.                                                        |
+| `not_connected`            | Warning: nothing leads to a node.                                                         |
+| `not_saved`                | Warning: a node does not lead to an Output node.                                          |
+
+It can also report the [`runPipeline` codes](/docs/sdk/run-pipeline#errors) that start with `pipeline_`, such as `pipeline_unavailable` for a wrong address.

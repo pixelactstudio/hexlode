@@ -58,8 +58,14 @@ for a day, for a new tab to offer. It holds nodes, settings and the name, never 
 _Avoid_: autosave, backup
 
 **Pipeline file**:
-A pipeline exported as a `.hexlode` file.
+A pipeline exported as JSON, in a file named `<name>.json`. Its `format` field, not its name, says
+what it is.
 _Avoid_: recipe file, export
+
+**Check**:
+Going through a whole pipeline file before it is used and listing every problem with its place in the
+file. Opening a file only refuses it, at the first reason.
+_Avoid_: lint, verify
 
 **Pinned setting**:
 A setting of one node that the pipeline file lists under `tool`, for people who use the pipeline as
@@ -178,15 +184,6 @@ _Avoid_: library, client, API
 `<hexlode-drop>`, a form field for other websites that runs a pipeline on the visitor's device and
 uploads the processed images instead of the originals.
 _Avoid_: widget, uploader, embed
-
-**Autopilot**:
-Rules that run a saved pipeline on new files in a source folder and write the outputs to an output
-folder, while the Autopilot tab is open or, natively, through `hexlode watch`.
-_Avoid_: watcher, automation, sync
-
-**Rule**:
-One Autopilot entry: a source folder, a saved pipeline and an output folder.
-_Avoid_: job, task, watch
 
 ### Engines
 

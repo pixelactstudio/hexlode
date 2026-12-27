@@ -4,11 +4,13 @@ import type { ERROR_CODES } from "#/constants";
 export type HexlodeErrorCode = (typeof ERROR_CODES)[number];
 
 /**
- * A `.hexlode` file as data, such as `import web from "./web.hexlode.json"` gives. It is checked
+ * A pipeline file as data, such as `import web from "./web.json"` gives. It is checked
  * when the pipeline is read, exactly as a file is, so this type only tells pipelines from other
  * things.
  */
 export interface PipelineFile {
+  /** Where editors find the rules for the file. */
+  $schema?: string;
   format: string;
   version: number;
   name: string;
@@ -21,6 +23,25 @@ export interface PipelineFile {
     description?: string;
     pinned: readonly { node: string; setting: string; label?: string }[];
   };
+}
+
+/** Something wrong with a pipeline, as `checkPipeline` lists it. */
+export interface PipelineProblem {
+  /** An `error` stops the pipeline or makes it do something else than its file says. A `warning` is a part that does nothing. */
+  level: "error" | "warning";
+  /** Such as `unknown_setting`, for code. */
+  code: string;
+  /** What is wrong and how to put it right. */
+  message: string;
+  /** Where in the file, such as `pipeline.nodes[1].settings.width`. Empty for the file as a whole. */
+  path: string;
+}
+
+/** What `checkPipeline` found. */
+export interface PipelineCheck {
+  /** Nothing in `problems` is an error. */
+  ok: boolean;
+  problems: PipelineProblem[];
 }
 
 /** One file the pipeline wrote, as `hexlode-drop:processed` describes it. */

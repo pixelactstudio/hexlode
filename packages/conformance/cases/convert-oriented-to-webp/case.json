@@ -1,6 +1,6 @@
 {
   "description": "A photo tagged with orientation 6, converted to WebP, is stored upright with the tag reset, since browsers ignore the tag in WebP.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [
     {
       "fixture": "oriented.jpg",

@@ -90,7 +90,7 @@ Write the two as separate rules. A browser drops a whole list of selectors when 
 Use `label` for the button, or put your own content in a slot:
 
 ```html
-<hexlode-drop pipeline="/web.hexlode">
+<hexlode-drop pipeline="/web.json">
   <span slot="label">Choisir des images</span>
   <span slot="hint">ou déposez-les ici</span>
   <small slot="extra">JPEG ou PNG</small>
@@ -118,7 +118,7 @@ Utilities style the element itself. Arbitrary variants reach its parts and state
 ```html
 <hexlode-drop
   unstyled
-  pipeline="/web.hexlode"
+  pipeline="/web.json"
   class="rounded-lg border border-dashed p-6 [&::part(button)]:rounded-full [&::part(button)]:bg-black [&::part(button)]:px-4 [&::part(button)]:py-2 [&::part(button)]:text-white [&::part(zone_processing)]:opacity-60"
 ></hexlode-drop>
 ```

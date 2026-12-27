@@ -1,6 +1,6 @@
 {
   "description": "A YCCK JPEG, as Photoshop writes CMYK, converts to RGB.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [
     {
       "fixture": "ycck.jpg",

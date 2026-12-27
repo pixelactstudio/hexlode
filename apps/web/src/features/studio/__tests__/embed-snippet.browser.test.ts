@@ -53,6 +53,6 @@ describe("the Drop embed snippet", () => {
   });
 
   it("imports the file under the name it is downloaded as", () => {
-    expect(dropImportSnippet("Web-photos.hexlode")).toContain('import pipeline from "./Web-photos.hexlode.json";');
+    expect(dropImportSnippet("Web-photos.json")).toContain('import pipeline from "./Web-photos.json";');
   });
 });

@@ -144,7 +144,7 @@ export function TemplatePicker({
               onClick={() => onChoose(blank)}
             />
           ) : null}
-          <StartCard label="Import a file" detail="Open a .hexlode file" icon={Upload} onClick={onImport} />
+          <StartCard label="Import a file" detail="Open a pipeline file" icon={Upload} onClick={onImport} />
           {hasSaved ? (
             <StartCard
               label="Open a saved pipeline"

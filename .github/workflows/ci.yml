@@ -480,6 +480,33 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # Packs the npm packages and uses them in a site outside the workspace. Every other job runs their
+  # sources, so only this one finds a file, an export or a type that a published package lacks.
+  packages:
+    name: Published packages
+    needs: [plan, autofix]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.gate-passed != 'true' &&
+      needs.autofix.result != 'failure' && needs.autofix.outputs.stop != 'true' && needs.plan.outputs.node == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository with actions/checkout v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup
+        with:
+          playwright: "true"
+
+      - name: Build the packages
+        run: pnpm --filter "@hexlode/sdk..." run --if-present build
+
+      - name: Use them in a site, as npm and a CDN would give them
+        run: pnpm --filter @hexlode/sdk run test:package
+
   image:
     name: Docker image
     needs: [plan, autofix]
@@ -531,7 +558,7 @@ jobs:
 
   ci-ok:
     name: CI OK
-    needs: [plan, autofix, autofix-push, checks, tests, rust, conformance, e2e, image]
+    needs: [plan, autofix, autofix-push, checks, tests, rust, conformance, packages, e2e, image]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

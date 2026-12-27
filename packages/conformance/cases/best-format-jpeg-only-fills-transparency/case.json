@@ -1,6 +1,6 @@
 {
   "description": "Best format with JPEG as its only candidate fills transparency with white and warns.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [
     {
       "fixture": "alpha.png",

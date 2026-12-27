@@ -1,4 +1,4 @@
-//! Reads the pipeline a command names: a `.hexlode` file, or a pipeline link.
+//! Reads the pipeline a command names: a pipeline file, or a pipeline link.
 
 use std::fs::File;
 use std::io::Read;
@@ -9,7 +9,7 @@ use hexlode_format::{FileError, PipelineFile, ValidPipeline, decode_link};
 
 use crate::exit::{Exit, Failure};
 
-/// Reads and checks a pipeline. A path that exists is read as a `.hexlode` file. Otherwise text
+/// Reads and checks a pipeline. A path that exists is read as a pipeline file. Otherwise text
 /// with a `#` in it is read as a pipeline link: the full URL, or the part from `#`.
 pub fn read_pipeline(argument: &str) -> Result<ValidPipeline, Failure> {
     let path = Path::new(argument);
@@ -49,7 +49,7 @@ fn read_text(path: &Path) -> Result<String, Failure> {
             Exit::Pipeline,
             "too_large",
             format!(
-                "This .hexlode file is larger than {} MB.",
+                "This pipeline file is larger than {} MB.",
                 MAX_PIPELINE_FILE_BYTES / 1024 / 1024
             ),
         )
@@ -78,7 +78,7 @@ fn read_text(path: &Path) -> Result<String, Failure> {
         Failure::new(
             Exit::Pipeline,
             "not_pipeline_file",
-            "This is not a .hexlode file.",
+            "This is not a pipeline file.",
         )
     })
 }
@@ -107,7 +107,7 @@ mod tests {
     #[test]
     fn files_are_read_and_checked() {
         let folder = tempfile::tempdir().unwrap();
-        let path = folder.path().join("copy.hexlode");
+        let path = folder.path().join("copy.json");
         fs::write(&path, PIPELINE).unwrap();
         let pipeline = read_pipeline(path.to_str().unwrap()).unwrap();
         assert_eq!(pipeline.file.name, "Copy");
@@ -129,7 +129,7 @@ mod tests {
     #[test]
     fn refusals_keep_the_browser_codes() {
         let folder = tempfile::tempdir().unwrap();
-        let path = folder.path().join("bad.hexlode");
+        let path = folder.path().join("bad.json");
         fs::write(&path, "not json").unwrap();
         let failure = read_pipeline(path.to_str().unwrap()).unwrap_err();
         assert_eq!(
@@ -150,7 +150,7 @@ mod tests {
 
     #[test]
     fn missing_files_and_folders_are_input_failures() {
-        let failure = read_pipeline("no/such/file.hexlode").unwrap_err();
+        let failure = read_pipeline("no/such/file.json").unwrap_err();
         assert_eq!(
             (failure.exit, failure.code.as_str()),
             (Exit::Input, "pipeline_missing")
@@ -166,7 +166,7 @@ mod tests {
     #[test]
     fn oversized_files_are_refused_without_reading_them_whole() {
         let folder = tempfile::tempdir().unwrap();
-        let path = folder.path().join("big.hexlode");
+        let path = folder.path().join("big.json");
         let file = File::create(&path).unwrap();
         file.set_len(MAX_PIPELINE_FILE_BYTES as u64 + 10).unwrap();
         let failure = read_pipeline(path.to_str().unwrap()).unwrap_err();

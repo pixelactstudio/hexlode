@@ -41,7 +41,7 @@ fn pipeline_text(name: &str, nodes: &Value, connections: &Value) -> String {
 }
 
 fn write_pipeline(folder: &Path, nodes: &Value, connections: &Value) -> PathBuf {
-    let path = folder.join("pipeline.hexlode");
+    let path = folder.join("pipeline.json");
     fs::write(&path, pipeline_text("Test", nodes, connections)).unwrap();
     path
 }
@@ -156,13 +156,13 @@ fn validate_reads_files_and_links() {
 #[test]
 fn validate_refuses_damaged_and_missing_pipelines() {
     let folder = TempDir::new().unwrap();
-    let path = folder.path().join("damaged.hexlode");
+    let path = folder.path().join("damaged.json");
     fs::write(&path, "{ not json").unwrap();
     let output = hexlode().arg("validate").arg(&path).output().unwrap();
     assert_eq!(output.status.code(), Some(3));
     assert_eq!(
         String::from_utf8(output.stderr).unwrap(),
-        "hexlode: This is not a .hexlode file.\n"
+        "hexlode: This is not a pipeline file.\n"
     );
 
     let output = hexlode()
@@ -175,7 +175,7 @@ fn validate_refuses_damaged_and_missing_pipelines() {
     assert_eq!(result["exitCode"], 3);
 
     let output = hexlode()
-        .args(["validate", "no-such.hexlode"])
+        .args(["validate", "no-such.json"])
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(4));
@@ -470,7 +470,7 @@ fn renamed_files_cannot_leave_the_output_folder() {
     let everything = tree(folder.path());
     let outside: Vec<&String> = everything
         .iter()
-        .filter(|path| !path.starts_with("nested/out/") && *path != "pipeline.hexlode")
+        .filter(|path| !path.starts_with("nested/out/") && *path != "pipeline.json")
         .collect();
     assert!(outside.is_empty(), "{outside:?}");
     assert_eq!(tree(&out).len(), 1);
@@ -525,7 +525,7 @@ fn an_output_path_that_is_a_file_is_an_output_failure() {
 #[test]
 fn bad_command_lines_exit_with_the_usage_code() {
     hexlode()
-        .args(["run", "p.hexlode", "-o", "out"])
+        .args(["run", "p.json", "-o", "out"])
         .assert()
         .code(2);
     hexlode().args(["frobnicate"]).assert().code(2);

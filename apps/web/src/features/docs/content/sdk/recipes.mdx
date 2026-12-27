@@ -12,7 +12,7 @@ Copy a recipe and change the names. In the short ones, `drop` is your `<hexlode-
 People upload whatever they have. This turns it into a square of at most 512 pixels. Without `multiple`, the field takes one photo:
 
 ```html
-<hexlode-drop name="avatar" required label="Choose a picture" pipeline="/avatar.hexlode"></hexlode-drop>
+<hexlode-drop name="avatar" required label="Choose a picture" pipeline="/avatar.json"></hexlode-drop>
 ```
 
 ## Upload at once, without a form button
@@ -63,7 +63,7 @@ drop.addEventListener("hexlode-drop:processed", (event) => {
 Give the pipeline a branch for each size, with a **Rename** in each such as `{name}-large` and `{name}-small`. One photo then gives you several files, and the name says which is which:
 
 ```js
-const files = await runPipeline(input.files, "/sizes.hexlode");
+const files = await runPipeline(input.files, "/sizes.json");
 const large = files.filter((file) => file.name.includes("-large."));
 const small = files.filter((file) => file.name.includes("-small."));
 ```
@@ -89,7 +89,7 @@ Skip the element and use the function. This is a whole uploader:
   input.addEventListener("change", async () => {
     bar.hidden = false;
     try {
-      const files = await runPipeline(input.files, "/web.hexlode", {
+      const files = await runPipeline(input.files, "/web.json", {
         onProgress: (done, total) => (bar.value = done / total),
       });
       message.textContent = `${files.length} ready to upload.`;

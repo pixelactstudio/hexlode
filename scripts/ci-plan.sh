@@ -20,7 +20,7 @@ ci_paths='^(\.github/workflows/ci\.yml|\.github/actions/|\.github/scripts/|scrip
 shared_node_paths='^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|vite\.config\.ts|\.node-version|tsconfig[^/]*\.json|tooling/)'
 shared_rust_paths='^(Cargo\.toml|Cargo\.lock|rust-toolchain\.toml|\.cargo/)'
 node_paths='^(apps/web/|packages/)'
-rust_paths='^(crates/|deny\.toml|rustfmt\.toml|clippy\.toml)'
+rust_paths='^(crates/|packages/conformance/checks\.json$|deny\.toml|rustfmt\.toml|clippy\.toml)'
 conformance_paths='^(packages/(conformance|format|core|host-browser)/|crates/hexlode-(format|codecs|engine)/)'
 web_paths='^(apps/web/|packages/(format|core|host-browser|sdk)/)'
 

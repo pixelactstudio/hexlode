@@ -52,7 +52,7 @@ export function EmbedDialog({
         </VStack>
         <VStack gap={2}>
           <Heading level={3}>Imported by your code</Heading>
-          <Text type="supporting">For sites with a bundler. A wrong path fails the build.</Text>
+          <Text type="supporting">The same file, beside your code. A wrong path fails the build.</Text>
           <CodeBlock
             code={dropImportSnippet(fileName)}
             language="javascript"
@@ -62,13 +62,6 @@ export function EmbedDialog({
             hasCopyButton
             onCopy={copied}
           />
-          <HStack>
-            <Button
-              label={`Download ${fileName}.json`}
-              size="sm"
-              onClick={() => downloadPipelineFile(named, ".json")}
-            />
-          </HStack>
         </VStack>
         <VStack gap={2}>
           <Heading level={3}>Without a file</Heading>

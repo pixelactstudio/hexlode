@@ -6,7 +6,7 @@ pipelines elsewhere. It is not a platform people publish to. The Hub, accounts, 
 and everything only they used. This supersedes ADRs 0006, 0022, 0023, 0024 and 0025.
 
 What stays: the quick tools, the built-in tools, tool pages and pipeline links, the Studio,
-Autopilot, `<hexlode-drop>`, the `hexlode` command with its MCP server, and the GitHub Action.
+`<hexlode-drop>`, the `hexlode` command with its MCP server, and the GitHub Action.
 
 ## Why
 

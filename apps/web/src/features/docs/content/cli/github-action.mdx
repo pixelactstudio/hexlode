@@ -34,7 +34,7 @@ It works on GitHub's Linux, macOS and Windows runners. [Let GitHub shrink your i
 
 ### Commit your pipeline
 
-In the [Studio](/studio), choose **Share**, then **Download .hexlode file**, and commit it as `web.hexlode`.
+In the [Studio](/studio), choose **Share**, then **Download pipeline file**, and commit it as `web.json`.
 
 </Step>
 <Step>
@@ -46,7 +46,7 @@ name: Images
 
 on:
   push:
-    paths: ["images/**", "web.hexlode"]
+    paths: ["images/**", "web.json"]
 
 permissions:
   contents: read
@@ -59,7 +59,7 @@ jobs:
 
       - uses: pixelactstudio/hexlode/apps/action@<commit-sha>
         with:
-          pipeline: web.hexlode
+          pipeline: web.json
           inputs: images
           output: dist/images
 
@@ -83,7 +83,7 @@ Replace `<commit-sha>` with the full commit of the newest `action-v1` release on
 
 | Input                | What it is                                                                                         |
 | -------------------- | -------------------------------------------------------------------------------------------------- |
-| `pipeline`           | A `.hexlode` file in the repository, or a pipeline link. Required.                                 |
+| `pipeline`           | A pipeline file in the repository, or a pipeline link. Required.                                 |
 | `inputs`             | Files, folders or patterns, one per line. A pattern that matches nothing fails the step. Required. |
 | `output`             | The folder for the results. Required.                                                              |
 | `args`               | More options for [`hexlode run`](/docs/cli/run), such as `--overwrite --jobs 4`.                   |

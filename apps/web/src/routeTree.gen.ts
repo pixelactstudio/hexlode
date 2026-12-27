@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AppShellRouteImport } from './routes/app-shell'
-import { Route as AutopilotRouteImport } from './routes/autopilot'
 import { Route as CompressRouteImport } from './routes/compress'
 import { Route as ConvertRouteImport } from './routes/convert'
 import { Route as CropRouteImport } from './routes/crop'
@@ -42,11 +41,6 @@ const SplatRoute = SplatRouteImport.update({
 const AppShellRoute = AppShellRouteImport.update({
   id: '/app-shell',
   path: '/app-shell',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AutopilotRoute = AutopilotRouteImport.update({
-  id: '/autopilot',
-  path: '/autopilot',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompressRoute = CompressRouteImport.update({
@@ -129,7 +123,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/app-shell': typeof AppShellRoute
-  '/autopilot': typeof AutopilotRoute
   '/compress': typeof CompressRoute
   '/convert': typeof ConvertRoute
   '/crop': typeof CropRoute
@@ -150,7 +143,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/app-shell': typeof AppShellRoute
-  '/autopilot': typeof AutopilotRoute
   '/compress': typeof CompressRoute
   '/convert': typeof ConvertRoute
   '/crop': typeof CropRoute
@@ -172,7 +164,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/app-shell': typeof AppShellRoute
-  '/autopilot': typeof AutopilotRoute
   '/compress': typeof CompressRoute
   '/convert': typeof ConvertRoute
   '/crop': typeof CropRoute
@@ -195,7 +186,6 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/app-shell'
-    | '/autopilot'
     | '/compress'
     | '/convert'
     | '/crop'
@@ -216,7 +206,6 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/app-shell'
-    | '/autopilot'
     | '/compress'
     | '/convert'
     | '/crop'
@@ -237,7 +226,6 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/app-shell'
-    | '/autopilot'
     | '/compress'
     | '/convert'
     | '/crop'
@@ -259,7 +247,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
   AppShellRoute: typeof AppShellRoute
-  AutopilotRoute: typeof AutopilotRoute
   CompressRoute: typeof CompressRoute
   ConvertRoute: typeof ConvertRoute
   CropRoute: typeof CropRoute
@@ -297,13 +284,6 @@ declare module '@tanstack/react-router' {
       path: '/app-shell'
       fullPath: '/app-shell'
       preLoaderRoute: typeof AppShellRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/autopilot': {
-      id: '/autopilot'
-      path: '/autopilot'
-      fullPath: '/autopilot'
-      preLoaderRoute: typeof AutopilotRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/compress': {
@@ -428,7 +408,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
   AppShellRoute: AppShellRoute,
-  AutopilotRoute: AutopilotRoute,
   CompressRoute: CompressRoute,
   ConvertRoute: ConvertRoute,
   CropRoute: CropRoute,
@@ -447,3 +426,12 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}

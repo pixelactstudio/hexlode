@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { BUILT_IN_NODES } from "../catalogue/index.ts";
-import { JSON_SCHEMA_BASE_URL, nodeSettingsJsonSchemas, pipelineJsonSchema } from "../json-schema.ts";
+import { JSON_SCHEMA_BASE_URL } from "../constants.ts";
+import { nodeSettingsJsonSchemas, pipelineJsonSchema } from "../json-schema.ts";
 
 describe("JSON Schema", () => {
   it("describes the pipeline file, with tool optional", () => {
@@ -10,9 +11,26 @@ describe("JSON Schema", () => {
     expect(schema.$id).toBe(`${JSON_SCHEMA_BASE_URL}/pipeline.schema.json`);
     expect(schema.type).toBe("object");
     expect(Object.keys(schema.properties ?? {}).toSorted()).toEqual(
-      ["format", "name", "pipeline", "tool", "version"].toSorted(),
+      ["$schema", "format", "name", "pipeline", "tool", "version"].toSorted(),
     );
     expect([...(schema.required ?? [])].toSorted()).toEqual(["format", "name", "pipeline", "version"]);
+  });
+
+  it("ties each node's settings to its type, and closes them so an editor marks a typo", () => {
+    const schema = pipelineJsonSchema();
+    const nodes = JSON.parse(JSON.stringify(schema.properties?.pipeline)).properties.nodes.items;
+    expect(nodes.properties.type.enum).toEqual(BUILT_IN_NODES.map((entry) => entry.type));
+    expect(nodes.allOf).toContainEqual({
+      if: { properties: { type: { const: "resize" } } },
+      // oxlint-disable-next-line unicorn/no-thenable -- A JSON Schema keyword.
+      then: { properties: { settings: { $ref: "#/$defs/resize" } } },
+    });
+    expect(Object.keys(schema.$defs)).toEqual(BUILT_IN_NODES.map((entry) => entry.type));
+    for (const [type, settings] of Object.entries(schema.$defs)) {
+      expect(settings, type).toMatchObject({ type: "object", additionalProperties: false });
+    }
+    // Settings within settings are closed too.
+    expect(schema.$defs.convert?.properties?.webp).toMatchObject({ additionalProperties: false });
   });
 
   it("carries the limits of the format", () => {

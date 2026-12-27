@@ -1,7 +1,7 @@
 # Hexlode GitHub Action
 
 Runs a Hexlode pipeline over images in a workflow, with the native `hexlode` command. Design the
-pipeline in the Studio, save it as a `.hexlode` file or copy its link, and the action runs the same
+pipeline in the Studio, save it as a pipeline file or copy its link, and the action runs the same
 pipeline on every push.
 
 The action downloads the `hexlode` release archive for the runner's system from this repository's
@@ -18,7 +18,7 @@ name: Images
 
 on:
   push:
-    paths: ["images/**", "web.hexlode"]
+    paths: ["images/**", "web.json"]
 
 permissions:
   contents: read
@@ -34,7 +34,7 @@ jobs:
         # Pin the full commit SHA of an action-v1 release; the comment names the version.
         uses: pixelactstudio/hexlode/apps/action@<commit-sha> # action-v1.x.y
         with:
-          pipeline: web.hexlode
+          pipeline: web.json
           inputs: |
             images/**/*.jpg
             images/**/*.png
@@ -57,7 +57,7 @@ its token. Tools such as Dependabot and Renovate keep SHA pins up to date.
 
 | Input                | Required | Default                                   | What it is                                                                                                                        |
 | -------------------- | -------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `pipeline`           | yes      |                                           | A `.hexlode` file in the workspace, or a pipeline link.                                                                           |
+| `pipeline`           | yes      |                                           | A pipeline file in the workspace, or a pipeline link.                                                                           |
 | `inputs`             | yes      |                                           | Image files, folders or glob patterns, one per line. Folders are read recursively; a pattern that matches nothing fails the step. |
 | `output`             | yes      |                                           | The folder to deliver into. It is created when missing.                                                                           |
 | `version`            | no       | the CLI release this action was made with | A CLI version such as `0.2.0`, or `latest`.                                                                                       |

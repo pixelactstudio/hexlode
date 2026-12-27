@@ -4,6 +4,10 @@
 /tools/instagram-no-crop /studio 301
 /tools/favicon-generator /studio 301
 
+# Autopilot is gone. The command line watches folders.
+/autopilot /docs/cli/watch 301
+/docs/website/autopilot /docs/cli/watch 301
+
 # The guides were in the docs for a day, three older ones became pages of the docs, and the nodes
 # got pages of their own.
 /docs/guides/compress-a-folder /guides/compress-a-folder 301

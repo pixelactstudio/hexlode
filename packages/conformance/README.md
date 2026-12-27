@@ -11,15 +11,19 @@ Two runners read these files and check the same things:
   `pnpm --filter @hexlode/conformance test`.
 - The native runner is `crates/hexlode-engine/tests/conformance.rs`. It runs with `cargo test`.
 
+`checks.json` holds the engines to the same verdicts: `src/__tests__/checks.browser.test.ts` and
+`crates/hexlode-format/tests/checks.rs` both read it. A new reason to refuse a file gets a line there.
+
 ## Layout
 
 ```
 packages/conformance/
   support.json          which engines run each node type
+  checks.json           broken and sound pipeline files, and what checking each one says
   fixtures/             input files shared by every case
   cases/<case name>/
     case.json           the inputs and the expected outputs
-    pipeline.hexlode    the Pipeline file
+    pipeline.json       the Pipeline file
 ```
 
 The fixtures are 48 by 32 pixels, red on the left half and blue on the right half, made by
@@ -68,7 +72,7 @@ waits for.
 ```json
 {
   "description": "What the case shows, in one or two sentences.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [{ "fixture": "photo.jpg", "name": "trip/photo.jpg" }],
   "expect": {
     "status": "complete",
@@ -123,7 +127,7 @@ waits for.
 ## Adding a case
 
 1. Make a folder under `cases/` named after what the case shows.
-2. Build the pipeline in the Studio and export it as `pipeline.hexlode`, or write it by hand.
+2. Build the pipeline in the Studio and export it as `pipeline.json`, or write it by hand.
 3. Write `case.json`. Use the fixtures, or add a new fixture to `scripts/generate-fixtures.mjs`
    and copy it here.
 4. Run the case in both engines. A node the native engine does not run yet keeps the case

@@ -19,7 +19,7 @@ describe("pageShape", () => {
   });
 
   it("keeps the other pages in the column", () => {
-    for (const path of ["/", "/privacy", "/autopilot", "/studio-notes", "/docs-search.json"]) {
+    for (const path of ["/", "/privacy", "/studio-notes", "/docs-search.json"]) {
       expect(pageShape(path), path).toBe("column");
     }
   });

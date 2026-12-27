@@ -113,12 +113,17 @@ jobs:
       - name: Set up the workspace
         if: steps.released.outputs.value == 'true'
         uses: ./.github/actions/setup
+        with:
+          playwright: "true"
 
-      - name: Build ${{ matrix.package }} and the workspaces it depends on
+      - name: Build the packages
         if: steps.released.outputs.value == 'true'
-        env:
-          PACKAGE: ${{ matrix.package }}
-        run: pnpm --filter "$PACKAGE..." run --if-present build
+        run: pnpm --filter "@hexlode/sdk..." run --if-present build
+
+      # What npm gets is what this uses, so a package that would break a site is never sent.
+      - name: Use the packed packages in a site
+        if: steps.released.outputs.value == 'true'
+        run: pnpm --filter @hexlode/sdk run test:package
 
       # pnpm replaces workspace: and catalog: ranges with real versions as it packs. The provenance
       # statement links the published version to this workflow run.

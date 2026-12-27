@@ -1,6 +1,6 @@
 {
   "description": "Responsive set makes each requested width below the image's own, adds the image's own width because a larger one was asked for, and writes the srcset snippet.",
-  "pipeline": "pipeline.hexlode",
+  "pipeline": "pipeline.json",
   "inputs": [{ "fixture": "photo.png", "name": "photo.png" }],
   "expect": {
     "status": "complete",

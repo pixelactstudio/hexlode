@@ -1,4 +1,4 @@
-//! The `.hexlode` pipeline file: versioned JSON. Every published version stays readable; import
+//! The pipeline file: versioned JSON. Every published version stays readable; import
 //! migrates older versions one step at a time, then checks the structure and the graph.
 //!
 //! Unknown keys are ignored, as the browser's zod schemas strip them.
@@ -146,7 +146,7 @@ impl PipelineFile {
             return Err(FileError::new(
                 FileErrorCode::TooLarge,
                 format!(
-                    "This .hexlode file is larger than {} MB.",
+                    "This pipeline file is larger than {} MB.",
                     MAX_PIPELINE_FILE_BYTES / 1024 / 1024
                 ),
             ));
@@ -177,7 +177,7 @@ impl PipelineFile {
             let Some(migrate) = migration(version) else {
                 return Err(FileError::new(
                     FileErrorCode::TooOld,
-                    "This .hexlode file is too old to open.",
+                    "This pipeline file is too old to open.",
                 ));
             };
             raw = migrate(raw);
@@ -289,9 +289,9 @@ pub fn pipeline_file_name(name: &str) -> String {
         .collect();
     let safe = kept.split_whitespace().collect::<Vec<_>>().join("-");
     if safe.is_empty() {
-        "pipeline.hexlode".to_owned()
+        "pipeline.json".to_owned()
     } else {
-        format!("{safe}.hexlode")
+        format!("{safe}.json")
     }
 }
 
@@ -379,7 +379,7 @@ mod tests {
     fn other_files_are_not_pipeline_files() {
         let error = PipelineFile::import("not json").unwrap_err();
         assert_eq!(error.code, FileErrorCode::NotPipelineFile);
-        assert_eq!(error.message, "This is not a .hexlode file.");
+        assert_eq!(error.message, "This is not a pipeline file.");
         assert_eq!(code(&json!([1, 2])), FileErrorCode::NotPipelineFile);
         let mut other = file(json!(2));
         other["format"] = json!("other");
@@ -423,8 +423,8 @@ mod tests {
 
     #[test]
     fn export_names_are_safe() {
-        assert_eq!(pipeline_file_name("Web  images!"), "Web-images.hexlode");
-        assert_eq!(pipeline_file_name("../.."), "pipeline.hexlode");
-        assert_eq!(pipeline_file_name("Café 2"), "Café-2.hexlode");
+        assert_eq!(pipeline_file_name("Web  images!"), "Web-images.json");
+        assert_eq!(pipeline_file_name("../.."), "pipeline.json");
+        assert_eq!(pipeline_file_name("Café 2"), "Café-2.json");
     }
 }

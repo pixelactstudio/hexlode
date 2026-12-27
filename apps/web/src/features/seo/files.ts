@@ -14,15 +14,14 @@ import { absoluteUrl } from "#/features/seo/head";
 const DOCS = DOC_PATHS.filter((path) => path !== SEO_PAGES.docs.path);
 
 /**
- * Every page the build writes as HTML: the listed ones, the docs, the guides, Autopilot and the pipeline link page, which
- * no search engine lists, the app shell and 404. A page route missing here is a 404 on the host.
+ * Every page the build writes as HTML: the listed ones, the docs, the guides and the pipeline link page, which no
+ * search engine lists, the app shell and 404. A page route missing here is a 404 on the host.
  */
 export const PRERENDERED_PATHS = [
   ...Object.values(SEO_PAGES).map(({ path }) => path),
   ...DOCS,
   ...GUIDE_PATHS,
   DOCS_SEARCH_PATH,
-  "/autopilot",
   "/tools/shared",
   APP_SHELL_PATH,
   "/404",

@@ -1,6 +1,6 @@
 [package]
 name = "hexlode-format"
-description = "The .hexlode pipeline file: types, validation, migrations, links and the node catalogue."
+description = "The pipeline file: types, validation, migrations, links and the node catalogue."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

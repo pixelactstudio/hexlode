@@ -52,7 +52,7 @@ That is **98% smaller**. Most of it comes from the pixels: these photos are 3,00
 
 ### Save the pipeline
 
-Open this in the Studio, change what you like, then choose **Share** and **Download .hexlode file**. Commit it as `web.hexlode`.
+Open this in the Studio, change what you like, then choose **Share** and **Download pipeline file**. Commit it as `web.json`.
 
 <PipelineExample id="web-photos" />
 
@@ -79,7 +79,7 @@ jobs:
 
       - uses: pixelactstudio/hexlode/apps/action@<commit-sha>
         with:
-          pipeline: web.hexlode
+          pipeline: web.json
           inputs: photos
           output: public/images
 
@@ -105,7 +105,7 @@ The folder keeps its name, so `photos/team.jpg` comes out as `public/images/phot
 The same pipeline runs on your computer with the [hexlode command](/docs/cli), so your local site has the same files:
 
 ```bash
-hexlode run web.hexlode photos/ --output public/images --overwrite
+hexlode run web.json photos/ --output public/images --overwrite
 ```
 
 ## Change every image at once

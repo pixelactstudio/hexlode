@@ -57,14 +57,14 @@ The JPEG is usually **larger** than the HEIC. That is the price of a format that
 
 ## Do it for a folder, every time
 
-If HEIC files keep arriving, let the computer handle them. Save this pipeline from the Studio as `jpeg.hexlode`:
+If HEIC files keep arriving, let the computer handle them. Save this pipeline from the Studio as `jpeg.json`:
 
 <PipelineExample id="heic-to-jpeg" />
 
 Then watch the folder they land in with the [hexlode command](/docs/cli/watch):
 
 ```bash
-hexlode watch jpeg.hexlode incoming/ --output photos/
+hexlode watch jpeg.json incoming/ --output photos/
 ```
 
 Each photo is converted a moment after it arrives.

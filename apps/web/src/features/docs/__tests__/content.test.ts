@@ -3,7 +3,13 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 
-import { BUILT_IN_NODES, exportPipelineFile, importPipelineFile, NODE_CATALOGUE } from "@hexlode/format";
+import {
+  BUILT_IN_NODES,
+  checkPipelineFile,
+  exportPipelineFile,
+  importPipelineFile,
+  NODE_CATALOGUE,
+} from "@hexlode/format";
 
 import { EXAMPLE_IDS, examplePipeline } from "#/features/docs/examples";
 import { DOC_PATHS } from "#/features/docs/paths";
@@ -83,7 +89,7 @@ describe("the docs", () => {
   it("show pipeline files that Hexlode reads", () => {
     const files = samples("json").filter((code) => code.includes('"hexlode-pipeline"'));
     expect(files.length).toBeGreaterThan(0);
-    for (const file of files) expect(importPipelineFile(file).name).toBeTruthy();
+    for (const file of files) expect(checkPipelineFile(file)).toEqual({ ok: true, problems: [] });
   });
 
   it("show pipelines the Studio opens", () => {
@@ -147,6 +153,14 @@ describe("the docs", () => {
     expect(tableCodes(textOf("/docs/sdk/run-pipeline"), /^\| `(\w+_\w+|cancelled|disabled)` /gm).toSorted()).toEqual(
       codes.toSorted(),
     );
+  });
+
+  it("list every problem a pipeline check reports", () => {
+    const sources = ["problems", "check"].map((name) => readFileSync(`../../packages/format/src/${name}.ts`, "utf8"));
+    const declared = sources.map((source) => /export type Pipeline\w+Code =([\s\S]*?);/.exec(source)?.[1]).join();
+    const codes = tableCodes(declared, /"(\w+)"/g);
+    expect(codes).toContain("unknown_setting");
+    expect(tableCodes(textOf("/docs/sdk/check"), /^\| `(\w+)` /gm).toSorted()).toEqual(codes.toSorted());
   });
 
   it("give the GitHub Action the inputs and outputs it has", () => {

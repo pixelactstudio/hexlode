@@ -30,7 +30,7 @@ use tools::{ToolContext, ToolSpec, WORK_SLOTS};
 /// How long the server waits for calls still running once the client has gone.
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 
-const INSTRUCTIONS: &str = "Hexlode runs image pipelines (.hexlode files or pipeline links) on \
+const INSTRUCTIONS: &str = "Hexlode runs image pipelines (JSON files or pipeline links) on \
     local files. Call list_nodes to see the node types, validate_pipeline to check a pipeline, \
     run_pipeline to run one over images into a folder, and inspect_image to read an image's \
     format, size and metadata. Paths must be absolute and inside the folders the server allows.";
