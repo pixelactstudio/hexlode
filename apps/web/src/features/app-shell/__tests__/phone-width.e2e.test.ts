@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { pipelineLinkUrl } from "@hexlode/format";
 
 import { DOC_PATHS } from "#/features/docs/paths";
+import { GUIDE_PATHS } from "#/features/guides/paths";
 import { SEO_PAGES } from "#/features/seo/constants";
 import { QUICK_TOOL_DEFINITIONS, quickToolPipeline } from "#/features/quick-tools/tools";
 import { FIXTURES, type ProductionApp, startProductionApp } from "#/lib/__tests__/production-app";
@@ -39,18 +40,19 @@ async function expectToFit(path: string) {
   const page = await app.open(path);
   await page.setViewportSize(PHONE);
   await page.getByRole("heading").first().waitFor();
-  expect(await overflow(page), "empty").toBe(0);
+  // The page opens at desktop width, and its layout takes a moment to follow the smaller screen.
+  await expect.poll(() => overflow(page), { message: "empty", timeout: 5000 }).toBe(0);
   const input = page.locator("input[type=file][multiple][accept]").first();
   if ((await input.count()) > 0) {
     await input.setInputFiles(join(FIXTURES, "photo.jpg"));
     await page.getByRole("region", { name: "Images" }).waitFor();
-    expect(await overflow(page), "with an image").toBe(0);
+    await expect.poll(() => overflow(page), { message: "with an image", timeout: 5000 }).toBe(0);
   }
   await page.close();
 }
 
 describe("on a narrow phone", () => {
-  it.each([...new Set([...Object.values(SEO_PAGES).map(({ path }) => path), ...DOC_PATHS])])(
+  it.each([...new Set([...Object.values(SEO_PAGES).map(({ path }) => path), ...DOC_PATHS, ...GUIDE_PATHS])])(
     "is no wider than the screen: %s",
     async (path) => {
       await expectToFit(path);
