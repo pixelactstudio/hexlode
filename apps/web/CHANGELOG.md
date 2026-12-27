@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/pixelactstudio/hexlode/compare/v0.6.0...v0.7.0) (2026-12-27)
+
+
+### Features
+
+* plain JSON pipelines checked before they ship, guides of their own, and docs with diagrams ([#87](https://github.com/pixelactstudio/hexlode/issues/87)) ([798949e](https://github.com/pixelactstudio/hexlode/commit/798949eb9d950bccf77dc5a243e3cea883c8f786))
+* **web:** rebuild the docs with Fumadocs and add a full top bar and footer ([#85](https://github.com/pixelactstudio/hexlode/issues/85)) ([8e9ad39](https://github.com/pixelactstudio/hexlode/commit/8e9ad394289edbcb4a4ca8626593b4d6a5661124))
+
 ## [0.6.0](https://github.com/pixelactstudio/hexlode/compare/v0.5.0...v0.6.0) (2026-12-26)
 
 
