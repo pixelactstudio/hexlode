@@ -40,7 +40,7 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly SiteLink[
   {
     title: "Damn Labs",
     links: [
-      { label: "Damn Labs", href: DAMN_LABS_URL },
+      { label: "All projects", href: DAMN_LABS_URL },
       { label: "Commitscape", href: "https://commitscape.com" },
       { label: "EnvSift", href: "https://envsift.damnlabs.com" },
       { label: "Pocketop", href: "https://pocketop.damnlabs.com" },

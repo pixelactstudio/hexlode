@@ -10,6 +10,7 @@
 @import "@astryxdesign/core/tailwind-theme.css";
 @import "@xyflow/react/dist/style.css";
 @import "tailwindcss/utilities.css" layer(utilities);
+@import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 
 /* The docs layout (ADR 0033) in the theme's colours, which hold a light and a dark value each. */
@@ -69,6 +70,24 @@ html[data-colour-mode="light"] [data-astryx-theme] {
  */
 .shiki:not(.not-fumadocs-codeblock *) code span {
   color: light-dark(var(--shiki-light), var(--shiki-dark));
+}
+
+/*
+ * Fumadocs is drawn for Tailwind's sizes, and the theme's are smaller, with a 28px `rounded-xl`. The
+ * search opens outside the layout, in a dialog.
+ */
+#nd-docs-layout,
+[role="dialog"]:has(#fd-search-list) {
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --radius-page: 0.75rem;
+}
+
+/* The theme sets paragraphs in the interface's text size. The docs' text is larger. */
+#nd-page .prose :where(p):not(:where(.not-prose, .not-prose *)) {
+  font-size: inherit;
+  line-height: inherit;
 }
 
 /* The docs' sidebar sits on the page, not on a panel of its own. */

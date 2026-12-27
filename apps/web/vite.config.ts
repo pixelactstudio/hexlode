@@ -11,6 +11,7 @@ import { browserProject, testFiles, unitProject } from "@hexlode/vite-config/tes
 
 import { codecLicences, ENGINE_OPTIMIZE_DEPS, engineBuild } from "@hexlode/host-browser/vite";
 import { env } from "#/env";
+import { DOCS_INDEX } from "#/features/docs/paths";
 import { serviceWorker } from "#/features/offline/build-plugin";
 import { OFFLINE_PAGES } from "#/features/offline/pages";
 import { siteFiles } from "#/features/seo/build-plugin";
@@ -41,7 +42,10 @@ function appConfig(production: boolean): ViteUserConfig {
   const publicConfig = buildPublicConfig(env, { packageVersion: packageJson.version, production });
   return {
     ...shared,
-    define: { HEXLODE_PUBLIC_CONFIG: JSON.stringify(publicConfig) },
+    define: {
+      HEXLODE_PUBLIC_CONFIG: JSON.stringify(publicConfig),
+      HEXLODE_DOCS_INDEX: JSON.stringify(DOCS_INDEX),
+    },
     // The dev server is also opened from other devices on the tailnet, such as the T3 Code preview.
     server: { allowedHosts: [".ts.net"] },
     // The build prerenders through a preview server. An address, not `localhost`, so the server and

@@ -9,8 +9,9 @@ products already use this one with TanStack Start.
 
 - `fumadocs-mdx` compiles `apps/web/src/features/docs/content` at build time. Pages are prerendered
   like every other page (ADR 0032), and each page's text is a file of its own that only the docs load.
-- The page tree is built in the browser from the pages' titles, so the docs need no server function
-  and open offline (ADR 0015).
+- Fumadocs gives browsers only the pages' text. The build writes the pages' titles and order into the
+  app, which builds the page tree from them, so the docs need no server function and open offline
+  (ADR 0015).
 - Search runs in the browser on `/docs-search.json`, an index the build writes. It needs a
   connection the first time.
 - The site's top bar, footer and colour mode stay. Fumadocs' own are off, and its colour variables

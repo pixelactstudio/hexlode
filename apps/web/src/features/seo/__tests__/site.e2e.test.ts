@@ -95,8 +95,8 @@ describe("the built site", () => {
       .getByRole("button", { name: /Search/ })
       .first()
       .click();
-    await page.getByRole("dialog").getByRole("textbox").fill("blurhash");
-    await page.getByRole("dialog").getByText("Placeholder", { exact: true }).first().click();
+    await page.getByRole("dialog").getByRole("combobox").fill("blurhash");
+    await page.getByRole("dialog").getByRole("option", { name: "Nodes" }).first().click();
     await page.waitForURL(/\/docs\/reference\/nodes/);
     await page.close();
   });

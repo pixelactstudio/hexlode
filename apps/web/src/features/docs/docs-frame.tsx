@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { HEADER_HEIGHT } from "#/features/app-shell/constants";
 import { DocsSearch } from "#/features/docs/docs-search";
-import { source } from "#/features/docs/source";
+import { docsTree } from "#/features/docs/tree";
 
 /** Sticky parts of the layout stay under the site's top bar. */
 const UNDER_HEADER = { "--fd-banner-height": HEADER_HEIGHT } as CSSProperties;
@@ -15,7 +15,7 @@ export function DocsFrame({ children }: { children: ReactNode }) {
     // The site has its own colour mode.
     <RootProvider theme={{ enabled: false }} search={{ SearchDialog: DocsSearch }}>
       <DocsLayout
-        tree={source.getPageTree()}
+        tree={docsTree.getPageTree()}
         nav={{ title: "Documentation", url: "/docs" }}
         themeSwitch={{ enabled: false }}
         sidebar={{ collapsible: false }}

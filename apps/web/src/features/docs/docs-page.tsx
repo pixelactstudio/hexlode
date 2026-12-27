@@ -7,15 +7,23 @@ import { MDX_COMPONENTS } from "#/features/docs/mdx-components";
 import { docs } from "#/features/docs/source";
 import { usePageView } from "#/features/usage/use-page-view";
 
-function Content({ file }: { file: string }) {
+interface Page {
+  /** Its file in `content`. */
+  file: string;
+  path: string;
+  title: string;
+  description: string;
+}
+
+function Content({ file, title, description }: Page) {
   const page = docs.getPage(file);
   if (!page) return null;
   const { toc } = use(page.load());
   const Body = page.body;
   return (
     <DocsPage toc={toc}>
-      <DocsTitle>{page.title}</DocsTitle>
-      <DocsDescription>{page.description}</DocsDescription>
+      <DocsTitle>{title}</DocsTitle>
+      <DocsDescription>{description}</DocsDescription>
       <DocsBody>
         <Body components={MDX_COMPONENTS} />
       </DocsBody>
@@ -27,11 +35,11 @@ function Content({ file }: { file: string }) {
 }
 
 /** One page of the docs, from its file in `content`. */
-export function DocPage({ file, path }: { file: string; path: string }) {
-  usePageView({ page: "docs", doc: path });
+export function DocPage(page: Page) {
+  usePageView({ page: "docs", doc: page.path });
   return (
     <Suspense>
-      <Content file={file} />
+      <Content {...page} />
     </Suspense>
   );
 }
