@@ -1,4 +1,4 @@
-/* oxlint-disable -- Its fixes remove the import below, which only brings types and is what the docs ask for. */
+/* oxlint-disable import/no-empty-named-blocks, unicorn/require-module-specifiers -- The import below only brings types, as the docs ask. */
 /** Never runs. Type checking it proves that the element's types reach JSX. */
 import type {} from "@hexlode/sdk/react";
 
