@@ -355,6 +355,8 @@ export default defineConfig({
       "apps/web/src/styles.css",
       "apps/web/src/features/theme/hexlode-theme.css",
       "**/__tests__/fixtures/**",
+      // The formatter drops its import of nothing but types.
+      "packages/sdk/consumer/upload.tsx",
     ],
   },
 });
