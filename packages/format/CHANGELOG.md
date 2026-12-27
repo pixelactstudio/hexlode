@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/pixelactstudio/hexlode/compare/format-v0.2.0...format-v0.3.0) (2026-12-27)
+
+
+### Features
+
+* plain JSON pipelines checked before they ship, guides of their own, and docs with diagrams ([#87](https://github.com/pixelactstudio/hexlode/issues/87)) ([798949e](https://github.com/pixelactstudio/hexlode/commit/798949eb9d950bccf77dc5a243e3cea883c8f786))
+
 ## [0.2.0](https://github.com/pixelactstudio/hexlode/compare/format-v0.1.0...format-v0.2.0) (2026-12-26)
 
 
