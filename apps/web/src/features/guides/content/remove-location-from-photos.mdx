@@ -58,9 +58,9 @@ Go to [Strip metadata](/strip-metadata) and add your photos, one or hundreds.
 
 ### Choose what goes
 
-- **All** removes everything. Choose this when you are not sure.
+- **All** removes the location, the camera data and the names. Choose this when you are not sure.
 - **Location** removes the position and place names. The date and camera stay.
-- **Everything except copyright** keeps your name on your work.
+- **Everything except copyright** keeps the copyright line. The author field goes too.
 
 </Step>
 <Step>
@@ -86,6 +86,11 @@ The picture is not saved again, so not one pixel changes. Hexlode cuts out the t
 
 Photos taken sideways stay the right way up, because the one note that says "turn me" is kept.
 
+<Callout type="warn" title="Moving photos">
+  A motion photo has a short video attached to the picture. Hexlode leaves that part as it is, so turn motion off, or
+  convert the photo with [Convert](/convert), which keeps only the picture.
+</Callout>
+
 ## Check a photo yourself
 
 Drop it into the [Studio](/studio) and add an **Inspect** node, which lists what is inside. On the command line:
@@ -94,7 +99,7 @@ Drop it into the [Studio](/studio) and add an **Inspect** node, which lists what
 hexlode inspect photo.jpg
 ```
 
-It says so in plain words when a photo holds location data.
+It says so in plain words when a photo's EXIF data holds a position.
 
 ## Clean every photo your website receives
 

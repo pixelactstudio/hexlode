@@ -35,7 +35,7 @@ A browser can save an image by itself, but it gives you one quality number, and 
 | PNG     | OxiPNG, which shrinks it without any loss |
 | HEIC    | libheif, for reading                      |
 
-Each one downloads the first time you need it. After your first visit the browser keeps a copy of the whole site, which is why it [works without a connection](/docs/website/tools#good-to-know).
+That is for the browser. The command line has its own, written in Rust. After your first visit the browser keeps a copy of the whole site, codecs included, which is why it [works without a connection](/docs/website/tools#good-to-know).
 
 ## It uses the whole computer
 
@@ -61,11 +61,11 @@ An image travels through your pipeline inside a **worker**, a part of the browse
   </FlowStep>
 </Flow>
 
-With very large images it starts fewer workers, so they fit in half of the computer's memory. Memory depends on how many images are worked on **at once**, not on how many you drop. That is why a thousand photos are no problem.
+With very large images it starts fewer workers, so they fit in about half of the memory the browser reports. Memory depends on how many images are worked on **at once**, not on how many you drop. That is why a thousand photos are no problem.
 
-## It never does the same work twice
+## It reuses its work
 
-The Studio keeps what each node made in the browser's private storage. Change the quality in **Convert** and run again: the photos are not read, cropped and resized a second time. Only **Convert** and what follows it runs.
+The Studio keeps what each node made in the browser's private storage. Change the quality in **Convert** and run again, and the steps before it do not start over. Their results are read back wherever that is quicker than making them again.
 
 That storage is limited to 5 GB, and you can change the limit in the Studio's settings. When it is full, the oldest results go first.
 
@@ -86,12 +86,12 @@ That storage is limited to 5 GB, and you can change the limit in the Studio's se
   </FlowGroup>
 </Flow>
 
-There are two engines: one in the browser, and one written in Rust for the [command line](/docs/cli), which is a single program with nothing to install beside it. The same pipelines run through both engines on every change we make, and the results must agree in format, size, pixels and metadata. If they stop agreeing, the change is not released.
+There are two engines: one in the browser, and one written in Rust for the [command line](/docs/cli), which is a single program with nothing to install beside it. The same pipelines run through both engines on every change we make, and the results must agree in format, dimensions, pixels and metadata, within a small tolerance. If they stop agreeing, the change is not released. The two use different encoders, so file sizes differ a little.
 
 The native engine is quick. On a six-core desktop computer, `hexlode` took seven photos of 28.6 MB, resized them to 1600 pixels, removed their metadata and saved them as WebP in **0.7 seconds**.
 
 ## What the site knows about you
 
-It counts things such as pages opened, images processed and errors, without cookies. It never sends your images, their names or their metadata. The [privacy page](/privacy) lists every event, and the [source code](https://github.com/pixelactstudio/hexlode) shows that the list is complete.
+It counts things such as pages opened, clicks, images processed and errors, without cookies. It never sends your images, their names or their metadata. The [privacy page](/privacy) says what is measured, and the [source code](https://github.com/pixelactstudio/hexlode) is there to check.
 
 Prefer not to depend on us at all? [Run the whole website yourself](/docs/self-hosting).

@@ -84,6 +84,13 @@ function plural(count: number, one: string, many: string) {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+/** A piece of a file's row, styled and reached by the same name. */
+function line(part: string, text: string) {
+  const span = element("span", { class: part, part });
+  span.textContent = text;
+  return span;
+}
+
 /** "1600 × 1067, was 4.8 MB". */
 function describeFile({ width, height, source }: DropFileSummary) {
   return [width && height ? `${width} × ${height}` : "", source ? `was ${describeBytes(source.size)}` : ""]
@@ -641,11 +648,6 @@ export class HexlodeDropElement extends ElementBase {
 
   #renderList() {
     this.#setState("has-files", this.#files.length > 0);
-    const line = (part: string, text: string) => {
-      const span = element("span", { class: part, part });
-      span.textContent = text;
-      return span;
-    };
     const thumbnails = this.#files.map((file) => {
       const canvas = element("canvas", { class: "thumbnail", part: "thumbnail", "aria-hidden": "true" });
       canvas.hidden = true;

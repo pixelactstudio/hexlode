@@ -13,7 +13,7 @@ Build the pipeline in the [Studio](/studio), choose **Share** and **Download .he
 hexlode run web.hexlode photos/ --output web/
 ```
 
-Seven photos of 28.6 MB became 549 KB, in 0.7 seconds on a six-core desktop computer.
+The results are in `web/photos/`, because a folder keeps its name. Seven photos of 28.6 MB became 549 KB, in 0.7 seconds on a six-core desktop computer.
 
 ## Run it again after adding photos
 
@@ -71,7 +71,7 @@ for photo in photos/*.jpg; do
 done
 ```
 
-It prints the path of each photo with a GPS position inside. It needs [jq](https://jqlang.org).
+It prints the path of each photo with a GPS position in its EXIF data. It needs [jq](https://jqlang.org).
 
 ## Stop a build when an image fails
 

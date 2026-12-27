@@ -29,13 +29,20 @@ const COLOURS = {
   font: "--font-family-body",
 };
 
+/** A file's address for an `<img>`, let go when another file takes its place. */
 function useObjectUrl(file: File | undefined) {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
-    if (!file) return setUrl(undefined);
+    if (!file) return undefined;
+    let isCurrent = true;
     const made = URL.createObjectURL(file);
-    setUrl(made);
-    return () => URL.revokeObjectURL(made);
+    void Promise.resolve().then(() => {
+      if (isCurrent) setUrl(made);
+    });
+    return () => {
+      isCurrent = false;
+      URL.revokeObjectURL(made);
+    };
   }, [file]);
   return url;
 }

@@ -13,7 +13,7 @@ These nodes change how many pixels an image has, and which ones.
 { "mode": "box", "width": 800, "height": 800, "fit": "fill" }
 ```
 
-That covers a square of 800 pixels and cuts off what hangs over.
+That covers a square of 800 pixels and cuts off what hangs over. An image smaller than the square stays smaller, and may not come out square, unless `allowUpscale` is on.
 
 <NodeSettings type="resize" />
 

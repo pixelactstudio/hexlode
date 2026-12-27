@@ -12,6 +12,8 @@ description: How large images may be, which browsers work, and what to do when s
 | Size of an image    | About 100 megapixels, 16,383 pixels on a side | 50 megapixels |
 | Nodes in a pipeline | 500                                           | 500           |
 
+A browser writes JPEG XL up to 18 megapixels. The command line has no such limit.
+
 ## Browsers
 
 The website and the SDK need a current browser with WebAssembly and module workers. The website also stores results in the browser's private file storage while it works, which needs a secure address, `https` or `localhost`.
@@ -30,7 +32,7 @@ A node could not take its format, or a filter sent it elsewhere. It is not an er
 </Accordion>
 <Accordion title="An image failed">
 
-The file is damaged, cut off, or not the format its name says. Open it in an image viewer and save it again. The results list gives the reason for each image.
+The file is damaged or cut off. Open it in an image viewer and save it again. The results list gives the reason for each image.
 
 </Accordion>
 <Accordion title="A photo is still too large after Compress">
@@ -50,7 +52,7 @@ Saved pipelines live in one browser, and clearing its site data deletes them. Im
 </Accordion>
 <Accordion title="The SDK reports engine_unavailable">
 
-The page's security policy blocks the worker or WebAssembly. [Allow both](/docs/sdk/security#content-security-policy). With Vite, check the [two settings](/docs/sdk#install) as well.
+The page's security policy blocks the worker. When it blocks WebAssembly, the error is `processing_failed`. [Allow both](/docs/sdk/security#content-security-policy). With Vite, check the [two settings](/docs/sdk#install) as well.
 
 </Accordion>
 <Accordion title="hexlode refuses to write a file">

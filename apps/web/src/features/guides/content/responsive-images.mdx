@@ -62,7 +62,7 @@ Select **Responsive set** and list the widths your design needs. If a photo fill
 
 ### Run it
 
-The ZIP holds the four files and a small HTML file for each photo.
+The ZIP holds up to four files for each photo, and a small HTML file. A photo is never enlarged, so a small one gets fewer.
 
 </Step>
 </Steps>
@@ -84,10 +84,11 @@ This is what it wrote for the photo above:
 />
 ```
 
-Before you publish, do two things:
+Before you publish, do three things:
 
 - **Write the `alt` text.** Say what is in the picture, for people who cannot see it.
 - **Remove `loading="lazy"` from the first big picture on the page.** It should load at once, not wait.
+- **Check that your CSS lets pictures shrink.** Most sites have `img { max-width: 100%; height: auto; }`. Without it, a 1920 pixel picture sticks out of a phone screen.
 
 `width` and `height` are there so the page does not jump while the photo loads.
 
@@ -95,4 +96,4 @@ Before you publish, do two things:
 
 The [Placeholder](/docs/nodes/output#placeholder) node makes a blurred preview of about 130 bytes, small enough to write into the page. Add it as a second branch and it runs in the same go.
 
-Do you add photos to a site often? [Let GitHub do this on every push](/guides/images-in-ci).
+Do you add photos to a site often? [Let GitHub run your pipeline on every push](/guides/images-in-ci).

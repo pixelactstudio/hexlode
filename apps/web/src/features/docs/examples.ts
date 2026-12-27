@@ -19,7 +19,7 @@ const STEPS = {
   "product-photos": {
     name: "Product photos",
     steps: [
-      ["auto-trim"],
+      ["auto-trim", { tolerance: 40 }],
       ["pad", { aspect: "1:1", margin: 5 }],
       ["resize", { longestEdge: 1200 }],
       ["convert", { format: "webp" }],

@@ -9,6 +9,9 @@ function cellsOf(id: string) {
   return graphCells(template.pipeline).map(({ id: node, column, row }) => [node, column, row]);
 }
 
+const node = (id: string) => ({ id, type: "resize", settings: {}, position: { x: 0, y: 0 } });
+const join = (source: string, target: string) => ({ id: source + target, source, sourcePort: "out", target });
+
 describe("graphCells", () => {
   it("puts the steps of a line beside each other", () => {
     expect(cellsOf("square-thumbnails")).toEqual([
@@ -33,8 +36,6 @@ describe("graphCells", () => {
   });
 
   it("settles whatever order the connections are listed in", () => {
-    const node = (id: string) => ({ id, type: "resize", settings: {}, position: { x: 0, y: 0 } });
-    const join = (source: string, target: string) => ({ id: source + target, source, sourcePort: "out", target });
     const cells = graphCells({ nodes: ["a", "b", "c"].map(node), connections: [join("b", "c"), join("a", "b")] });
     expect(cells.map(({ column }) => column)).toEqual([0, 1, 2]);
   });

@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { IconTile, type Tone } from "#/features/app-shell/icon-tile";
-import { DOC_ICONS, type DocIconName } from "#/features/docs/doc-icon";
+import { DOC_ICONS, type DocIconName } from "#/features/docs/doc-icons";
 
 /** Steps joined by arrows. A `FlowGroup` can stand among them. */
 export function Flow({ label, children }: { label: string; children: ReactNode }) {

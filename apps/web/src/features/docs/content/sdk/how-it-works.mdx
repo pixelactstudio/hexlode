@@ -38,7 +38,7 @@ The element appears and reads its pipeline, so a wrong address shows up at once 
 
 ### A visitor adds photos
 
-They are checked first: how many, which type, how large. A refused photo costs nothing. Then a worker starts and loads the codecs these photos and this pipeline need. A site that turns JPEG into WebP never loads the AVIF encoder.
+Their number, type and file size are checked first, so a refused file costs nothing. Then a worker starts and loads the codecs these photos and this pipeline need. A site that turns JPEG into WebP never loads the AVIF encoder.
 
 </Step>
 <Step>
@@ -61,17 +61,17 @@ The processed files are the field's value, exactly like files in a normal file i
 
 - **It does not upload.** It hands files to your page, and your page decides.
 - **It does not report.** There are no analytics in the package.
-- **It does not call us.** It loads its own files from where you host them, and the pipeline from the address you give.
+- **It does not call us.** It loads its own files from where your page loads the package, and the pipeline from the address you give.
 
 Do not take our word for it: open your browser's network panel while you drop a photo, or read the [source](https://github.com/pixelactstudio/hexlode/tree/main/packages/sdk).
 
 ## When something is not possible
 
-The engine needs WebAssembly and workers, which every current browser has. When your [security policy](/docs/sdk/security) blocks them, you get the error `engine_unavailable`. Listen for `hexlode-drop:error` and show a plain file input instead, so nobody is locked out:
+The engine needs WebAssembly and workers, which every current browser has. When your [security policy](/docs/sdk/security) blocks one, you get the error `engine_unavailable` or `processing_failed`. The second one also means a photo that is damaged inside. Show a plain file input in both cases, so nobody is locked out:
 
 ```js
 drop.addEventListener("hexlode-drop:error", (event) => {
-  if (event.detail.code !== "engine_unavailable") return;
+  if (!["engine_unavailable", "processing_failed"].includes(event.detail.code)) return;
   const input = document.createElement("input");
   Object.assign(input, { type: "file", name: "photos", multiple: true, accept: "image/*" });
   drop.replaceWith(input);

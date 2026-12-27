@@ -126,6 +126,7 @@ describe("the docs", () => {
     expect(lines.length).toBeGreaterThan(4);
     for (const line of lines) {
       const [, command = "", ...rest] = line.split(" ");
+      if (command === "--help") continue;
       const flags = commands.get(command);
       expect(flags, line).toBeDefined();
       for (const flag of rest.filter((word) => word.startsWith("--"))) expect(flags, line).toContain(flag);

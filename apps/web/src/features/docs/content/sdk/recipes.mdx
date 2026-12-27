@@ -3,13 +3,13 @@ title: SDK recipes
 description: Ready answers for common jobs, such as square profile pictures, uploads with fetch, several sizes at once and a picture before and after.
 ---
 
-Each recipe is complete. Copy it, change the names and it runs.
+Copy a recipe and change the names. In the short ones, `drop` is your `<hexlode-drop>`, and names such as `before`, `after` and `message` are elements of your own page.
 
 ## Square profile pictures
 
 <PipelineExample id="avatar" />
 
-People upload whatever they have. This turns it into a square of 512 pixels. Without `multiple`, the field takes one photo:
+People upload whatever they have. This turns it into a square of at most 512 pixels. Without `multiple`, the field takes one photo:
 
 ```html
 <hexlode-drop name="avatar" required label="Choose a picture" pipeline="/avatar.hexlode"></hexlode-drop>

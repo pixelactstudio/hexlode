@@ -9,7 +9,7 @@ hexlode run web.hexlode photos/ cover.png --output out/
 
 Give it a pipeline, then any number of files and folders. Folders are read with everything inside them. Hidden files and symbolic links are left out.
 
-`hexlode` writes only inside the output folder, and creates it when it is missing. A pipeline with several Output nodes gets a folder for each.
+`hexlode` writes only inside the output folder, and creates it when it is missing. A folder keeps its name there: `photos/beach.jpg` becomes `out/photos/beach.webp`. A pipeline with several Output nodes gets a folder for each.
 
 ## Options
 

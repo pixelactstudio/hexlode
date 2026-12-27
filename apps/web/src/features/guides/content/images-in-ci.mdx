@@ -95,7 +95,7 @@ Replace `<commit-sha>` with the commit of the newest `action-v1` release from th
 
 ### Use the new names
 
-`photos/team.jpg` comes out as `public/images/team.webp`. Point your pages at that. Add `public/images` to `.gitignore`, because the build makes it fresh every time.
+The folder keeps its name, so `photos/team.jpg` comes out as `public/images/photos/team.webp`. Point your pages at that. Add `public/images` to `.gitignore`, because the build makes it fresh every time.
 
 </Step>
 </Steps>
@@ -110,6 +110,6 @@ hexlode run web.hexlode photos/ --output public/images --overwrite
 
 ## Change every image at once
 
-This is the part you will like in a year. The design changes and photos must be 2000 pixels, or you want AVIF. Edit one file, push, and every image on the site is made again from its original. Nothing was ever compressed twice.
+This is the part you will like in a year. The design changes and photos must be 2000 pixels, or you want AVIF. Edit one file, push, and every image on the site is made again from its original, never from an earlier result. If you change the format, change the file names in your pages too.
 
 All inputs and outputs are in [GitHub Action](/docs/cli/github-action).

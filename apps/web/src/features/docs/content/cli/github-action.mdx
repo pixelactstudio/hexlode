@@ -60,9 +60,7 @@ jobs:
       - uses: pixelactstudio/hexlode/apps/action@<commit-sha>
         with:
           pipeline: web.hexlode
-          inputs: |
-            images/**/*.jpg
-            images/**/*.png
+          inputs: images
           output: dist/images
 
       - uses: actions/upload-artifact@v7
@@ -93,6 +91,8 @@ Replace `<commit-sha>` with the full commit of the newest `action-v1` release on
 | `repository`         | The repository whose releases hold `hexlode`.                                                      |
 | `token`              | Used to find the latest release and check its attestation. Defaults to the workflow's token.       |
 | `verify-attestation` | Checks the archive's build attestation. On by default.                                             |
+
+A folder is the safest input: it takes every image inside, whatever the type. The pattern `**` does not work on macOS runners.
 
 ## Outputs
 
