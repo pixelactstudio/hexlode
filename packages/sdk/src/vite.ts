@@ -4,6 +4,7 @@
  * build stops. Runs in Node.js.
  */
 import { relative, sep } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 
 import { type CheckedFile, checkFile, checkPaths, isJson } from "#/check-files";
 import { problemLines } from "#/problems";
@@ -29,6 +30,12 @@ export interface HexlodePlugin {
     change: { file: string; server: DevServer },
   ) => Promise<never[] | undefined>;
 }
+
+/**
+ * How long a changed file is left to settle. The file watcher tells of one change in 50 ms and drops
+ * the rest, such as the second write of an editor that formats what it saved.
+ */
+const SETTLE_MS = 100;
 
 /** Vite writes paths with `/` on every system. */
 const normal = (path: string) => path.replaceAll(sep, "/");
@@ -88,6 +95,7 @@ export function hexlode(): HexlodePlugin {
     },
     async hotUpdate({ file, server }) {
       if (this.environment.name !== "client" || !isJson(file)) return undefined;
+      await wait(SETTLE_MS);
       const wasBroken = broken.delete(normal(file));
       const result = await checkFile(file);
       // Some other file, which Vite updates as always.

@@ -1,6 +1,6 @@
+/* oxlint-disable -- Its fixes remove the import below, which only brings types and is what the docs ask for. */
 /** Never runs. Type checking it proves that the element's types reach JSX. */
-// oxlint-disable-next-line unicorn/require-module-specifiers -- The import the docs ask for: it only brings types.
-
+import type {} from "@hexlode/sdk/react";
 
 import web from "./web.json";
 
