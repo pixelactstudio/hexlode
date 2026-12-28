@@ -1,7 +1,7 @@
 /**
  * Serves the built site as Cloudflare Pages does, as far as Hexlode relies on it: `_redirects`,
  * `_headers`, addresses without `.html` or a trailing slash, and the nearest `404.html` with status
- * 404. `pnpm start [port]` and the end-to-end tests run it.
+ * 404. `pnpm start [port]` and the end-to-end tests run it. Port 0 takes any free one.
  */
 import { readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
@@ -60,7 +60,7 @@ function resolve(pathname: string): { status: number; location?: string; file?: 
   return file ? { status: 200, file } : { status: 404, file: nearestNotFound(path) };
 }
 
-createServer((request, response) => {
+const server = createServer((request, response) => {
   const { pathname, search } = new URL(request.url ?? "/", "http://localhost");
   let decoded: string;
   try {
@@ -83,4 +83,10 @@ createServer((request, response) => {
   }
   response.writeHead(status, headers);
   response.end(file && request.method !== "HEAD" ? readFileSync(file) : undefined);
-}).listen(PORT, () => console.warn(`Serving ${ROOT} on http://localhost:${PORT}`));
+});
+
+server.listen(PORT, () => {
+  const address = server.address();
+  const port = address && typeof address === "object" ? address.port : PORT;
+  console.warn(`Serving ${ROOT} on http://localhost:${port}`);
+});
