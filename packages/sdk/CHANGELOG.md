@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/pixelactstudio/hexlode/compare/sdk-v0.3.0...sdk-v0.3.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* keep only the picture when stripping metadata and follow every native setting ([#88](https://github.com/pixelactstudio/hexlode/issues/88)) ([8bc4f1c](https://github.com/pixelactstudio/hexlode/commit/8bc4f1c8124d44c177daf9c3f1c7b66780fff6c9))
+
 ## [0.3.0](https://github.com/pixelactstudio/hexlode/compare/sdk-v0.2.0...sdk-v0.3.0) (2026-12-27)
 
 

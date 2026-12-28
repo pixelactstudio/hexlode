@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.0](https://github.com/pixelactstudio/hexlode/compare/v0.7.0...v0.8.0) (2026-12-28)
+
+
+### Features
+
+* **web:** give every page one width and guides proper cards ([#96](https://github.com/pixelactstudio/hexlode/issues/96)) ([3024e12](https://github.com/pixelactstudio/hexlode/commit/3024e125d455d4568c0235c5a4eba32dd6f097ad))
+* **web:** say what the tools cost, link their guides and explain refused images ([#99](https://github.com/pixelactstudio/hexlode/issues/99)) ([3769dc4](https://github.com/pixelactstudio/hexlode/commit/3769dc4572fb7ddc49c2ab558189f4662df83653))
+
+
+### Bug Fixes
+
+* keep only the picture when stripping metadata and follow every native setting ([#88](https://github.com/pixelactstudio/hexlode/issues/88)) ([8bc4f1c](https://github.com/pixelactstudio/hexlode/commit/8bc4f1c8124d44c177daf9c3f1c7b66780fff6c9))
+
 ## [0.7.0](https://github.com/pixelactstudio/hexlode/compare/v0.6.0...v0.7.0) (2026-12-27)
 
 

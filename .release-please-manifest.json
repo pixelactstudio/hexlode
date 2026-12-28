@@ -1,7 +1,7 @@
 {
-  "apps/web": "0.7.0",
+  "apps/web": "0.8.0",
   "packages/format": "0.3.0",
-  "packages/sdk": "0.3.0",
-  "crates/hexlode-cli": "0.2.0",
+  "packages/sdk": "0.3.1",
+  "crates/hexlode-cli": "0.2.1",
   "apps/action": "1.1.0"
 }
