@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/pixelactstudio/hexlode/compare/v0.8.1...v0.9.0) (2026-12-28)
+
+
+### Features
+
+* **web:** take problem reports by email ([#104](https://github.com/pixelactstudio/hexlode/issues/104)) ([24413dd](https://github.com/pixelactstudio/hexlode/commit/24413dd0136ef9fb29fcc174f07ed127c54ff457))
+
 ## [0.8.1](https://github.com/pixelactstudio/hexlode/compare/v0.8.0...v0.8.1) (2026-12-28)
 
 
