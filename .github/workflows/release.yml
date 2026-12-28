@@ -219,8 +219,12 @@ jobs:
 
   action-tag:
     name: Move the action's major tag
-    needs: release-please
-    if: github.ref == 'refs/heads/main' && needs.release-please.outputs.action == 'true'
+    # The action downloads the command it pins, so a command released in the same run comes first.
+    needs: [release-please, cli-publish]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      needs.release-please.outputs.action == 'true' &&
+      (needs.release-please.outputs.cli != 'true' || needs.cli-publish.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
