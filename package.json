@@ -26,7 +26,7 @@
   "devDependencies": {
     "@hexlode/typescript-config": "workspace:*",
     "knip": "^6.14.2",
-    "turbo": "2.11.10",
+    "turbo": "2.11.17",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
