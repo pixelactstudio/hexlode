@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { BUILT_IN_TOOLS } from "#/features/built-in-tools/tools";
+import { GUIDES_INDEX } from "#/features/guides/paths";
 import { QUICK_TOOL_DEFINITIONS } from "#/features/quick-tools/tools";
 import { toolEntries } from "#/features/tools/catalogue";
-import { TOOL_GROUPS } from "#/features/tools/constants";
+import { TOOL_GROUPS, TOOL_GUIDES } from "#/features/tools/constants";
 
 describe("the tools catalogue", () => {
   const entries = toolEntries();
@@ -25,6 +26,11 @@ describe("the tools catalogue", () => {
   it("keeps three short groups, so the home page fits one screen", () => {
     expect(TOOL_GROUPS).toHaveLength(3);
     for (const group of TOOL_GROUPS) expect(group.tools.length).toBeLessThanOrEqual(4);
+  });
+
+  it("sends tools only to guides that exist", () => {
+    const slugs = GUIDES_INDEX.map((guide) => guide.slug);
+    expect(slugs).toEqual(expect.arrayContaining(Object.values(TOOL_GUIDES)));
   });
 
   it("gives every tool a name and a one-line summary", () => {

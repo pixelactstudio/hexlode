@@ -75,6 +75,9 @@ Every quick tool opens JPEG, PNG, WebP, AVIF, JPEG XL, QOI and HEIC images. HEIC
 default, is opened but never written: a HEIC photo whose pixels change comes out as JPEG, or PNG
 when it has transparency, and the results say so. Strip metadata keeps HEIC photos HEIC.
 
+Under every tool, one line says that it is free, needs no account and works without uploading, beside
+a link to the guide that shows the tool at work, when there is one.
+
 Each quick tool is a fixed pipeline that runs on the same engine as the Studio. A quick tool page
 is a small workspace: the tool's icon, name and one line above a large stage with the settings beside
 it, stacked on phones. The stage starts as a drop area. With images it shows one of them as the tool
