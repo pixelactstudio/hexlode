@@ -118,7 +118,7 @@ export function ToolsHome() {
             Image tools that run in your browser
           </Heading>
           <Text type="large" weight="normal" color="secondary" justify="center" textWrap="balance">
-            Convert, compress and fix whole batches of images on your device.
+            Free, with no account. Fix whole batches of images on your device, without uploading them.
           </Text>
         </VStack>
         <nav aria-label="Tools" className="short:gap-4 flex flex-col gap-6">

@@ -92,8 +92,9 @@ type Header = { source: Omit<SourceItem, "index"> } | { refused: RefusedFile };
 /**
  * Turns files into source items like `prepareSources`, but reads each file's header once: the
  * result is kept per File object, so a new pipeline or another added file only filters again.
+ * `refusal` words why a format the pipeline does not take is refused.
  */
-function createSourceReader() {
+function createSourceReader(refusal: (format: string, accepted: string) => string) {
   const headers = new WeakMap<File, { relativePath: string; header: Promise<Header> }>();
 
   const headerOf = (input: InputFile) => {
@@ -130,7 +131,7 @@ function createSourceReader() {
         refused.push({
           name,
           code: "not_accepted",
-          reason: `No branch takes ${FORMAT_NAMES[format]} images. This pipeline accepts ${describeTypes(accepts)}.`,
+          reason: refusal(FORMAT_NAMES[format], describeTypes(accepts)),
         });
         continue;
       }
@@ -159,7 +160,12 @@ export function createRunController(options: {
   let controller: AbortController | undefined;
   let host: { pool: ReturnType<typeof createWorkerPoolHost>; settings: PoolSettings } | undefined;
   let preparation = 0;
-  const readSources = createSourceReader();
+  // Only the Studio shows branches. Compress refuses PNG and QOI, and only when it has to keep them.
+  const readSources = createSourceReader((format, accepted) => {
+    if (surface === "studio") return `No branch takes ${format} images. This pipeline accepts ${accepted}.`;
+    if (tool === "compress") return `${format} images have no quality to lower. Choose JPEG or WebP as the format.`;
+    return `This tool takes ${accepted}, not ${format}.`;
+  });
   let state: RunControllerState = {
     files: [],
     sources: [],

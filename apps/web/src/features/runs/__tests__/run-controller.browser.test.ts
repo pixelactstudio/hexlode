@@ -168,6 +168,21 @@ describe("run controller", () => {
     ]);
   });
 
+  it("refuses a format in the words of the page it is on", async () => {
+    const reasonOn = async (page: Pick<Parameters<typeof createRunController>[0], "surface" | "tool">) => {
+      controller?.dispose();
+      controller = createRunController({ registry: productRegistry, ...page });
+      await controller.setPipeline(chain(["compress-to-size", { format: "original" }]));
+      const [refused] = await controller.addFiles([await photo("photo.png")]);
+      return refused?.reason;
+    };
+    expect(await reasonOn({ surface: "studio" })).toMatch(/^No branch takes PNG images/);
+    expect(await reasonOn({ surface: "pipeline-tool" })).toMatch(/^This tool takes .+ images, not PNG\.$/);
+    expect(await reasonOn({ surface: "quick-tool", tool: "compress" })).toBe(
+      "PNG images have no quality to lower. Choose JPEG or WebP as the format.",
+    );
+  });
+
   it("does not prepare again when only node positions change", async () => {
     const runs = create();
     const pipeline = chain(["convert", { format: "png" }]);

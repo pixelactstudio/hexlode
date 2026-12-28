@@ -1,19 +1,21 @@
 import { Icon } from "@astryxdesign/core/Icon";
 import { Link } from "@astryxdesign/core/Link";
 import { Heading, Text } from "@astryxdesign/core/Text";
-import { ChevronLeft, Workflow } from "lucide-react";
+import { ArrowRight, ChevronLeft, Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { PAGE_FRAME } from "#/features/app-shell/constants";
 import { IconTile } from "#/features/app-shell/icon-tile";
+import { guideOf } from "#/features/guides/list";
 import { EngineGate } from "#/features/runs/engine-unavailable";
 import { toolEntry } from "#/features/tools/catalogue";
+import { TOOL_GUIDES } from "#/features/tools/constants";
 import type { ToolId } from "#/features/tools/types";
 
 /**
  * The frame every tool page shares, whether a quick tool, a built-in tool or a saved pipeline: a
- * compact header with its name and one line, then the tool. On a wide window the tool takes the
- * rest of the screen, so its run button is always in view.
+ * compact header with its name and one line, the tool, then a line on what it costs and its guide. On
+ * a wide window the tool takes the rest of the screen, so its run button is always in view.
  */
 export function ToolPageFrame({
   tool,
@@ -31,6 +33,7 @@ export function ToolPageFrame({
   children: ReactNode;
 }) {
   const entry = tool ? toolEntry(tool) : undefined;
+  const guide = guideOf((tool && TOOL_GUIDES[tool]) ?? "");
   return (
     // The top bar is a little under 4rem tall. On a tall screen the tool stops growing, or it gets
     // taller than it is wide.
@@ -56,6 +59,17 @@ export function ToolPageFrame({
         {actions ? <div className="shrink-0">{actions}</div> : null}
       </div>
       <EngineGate>{children}</EngineGate>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <Text type="supporting">Free, with no account. It works on your device, without uploading your images.</Text>
+        {guide ? (
+          <Link href={`/guides/${guide.slug}`} type="supporting" color="secondary" isStandalone>
+            <span className="inline-flex items-center gap-1">
+              Guide: {guide.title}
+              <Icon icon={ArrowRight} size="sm" color="inherit" />
+            </span>
+          </Link>
+        ) : null}
+      </div>
     </div>
   );
 }
