@@ -92,9 +92,9 @@ type Header = { source: Omit<SourceItem, "index"> } | { refused: RefusedFile };
 /**
  * Turns files into source items like `prepareSources`, but reads each file's header once: the
  * result is kept per File object, so a new pipeline or another added file only filters again.
- * `refusal` words why a format the pipeline does not take is refused.
+ * `explain` says why a format the pipeline does not take is refused.
  */
-function createSourceReader(refusal: (format: string, accepted: string) => string) {
+function createSourceReader(explain: (format: string, accepted: string) => string) {
   const headers = new WeakMap<File, { relativePath: string; header: Promise<Header> }>();
 
   const headerOf = (input: InputFile) => {
@@ -131,7 +131,7 @@ function createSourceReader(refusal: (format: string, accepted: string) => strin
         refused.push({
           name,
           code: "not_accepted",
-          reason: refusal(FORMAT_NAMES[format], describeTypes(accepts)),
+          reason: explain(FORMAT_NAMES[format], describeTypes(accepts)),
         });
         continue;
       }

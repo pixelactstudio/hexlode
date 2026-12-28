@@ -48,6 +48,15 @@ function create(outputNodeId?: string) {
   return controller;
 }
 
+/** Why a PNG is refused by a page that shrinks images to a size and keeps their format. */
+async function reasonOn(page: Pick<Parameters<typeof createRunController>[0], "surface" | "tool">) {
+  controller?.dispose();
+  controller = createRunController({ registry: productRegistry, ...page });
+  await controller.setPipeline(chain(["compress-to-size", { format: "original" }]));
+  const [refused] = await controller.addFiles([await photo("photo.png")]);
+  return refused?.reason;
+}
+
 afterEach(async () => {
   tracked.splice(0);
   controller?.dispose();
@@ -169,13 +178,6 @@ describe("run controller", () => {
   });
 
   it("refuses a format in the words of the page it is on", async () => {
-    const reasonOn = async (page: Pick<Parameters<typeof createRunController>[0], "surface" | "tool">) => {
-      controller?.dispose();
-      controller = createRunController({ registry: productRegistry, ...page });
-      await controller.setPipeline(chain(["compress-to-size", { format: "original" }]));
-      const [refused] = await controller.addFiles([await photo("photo.png")]);
-      return refused?.reason;
-    };
     expect(await reasonOn({ surface: "studio" })).toMatch(/^No branch takes PNG images/);
     expect(await reasonOn({ surface: "pipeline-tool" })).toMatch(/^This tool takes .+ images, not PNG\.$/);
     expect(await reasonOn({ surface: "quick-tool", tool: "compress" })).toBe(
