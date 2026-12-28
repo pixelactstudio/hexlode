@@ -1,5 +1,5 @@
 /**
- * The top bar stays where it is on every kind of page, and each page starts under its logo.
+ * The top bar stays where it is on every page but the Studio, and each page starts under its logo.
  * Run `pnpm build` first.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
@@ -26,7 +26,6 @@ describe("on a wide screen", () => {
     ["/docs", "#nd-sidebar a"],
     ["/guides", "main h1"],
     ["/guides/remove-location-from-photos", "main article a"],
-    ["/studio", undefined],
   ])("keeps the top bar in place on %s", async (path, first) => {
     const page = await app.open(path);
     await page.setViewportSize(WIDE);
@@ -37,12 +36,18 @@ describe("on a wide screen", () => {
         .evaluate((element) => Math.round(element.getBoundingClientRect().left));
     // The page opens at another size, and its layout takes a moment to follow.
     await expect.poll(() => left('header a[href="/"] svg'), { timeout: 5000 }).toBe(EDGE);
-    if (first) {
-      // Headings sit at the edge, or a small step in, such as a tool's name beside its icon.
-      const start = await left(first);
-      expect(start).toBeGreaterThanOrEqual(EDGE);
-      expect(start).toBeLessThanOrEqual(EDGE + 60);
-    }
+    // Headings sit at the edge, or a small step in, such as a tool's name beside its icon.
+    const start = await left(first);
+    expect(start).toBeGreaterThanOrEqual(EDGE);
+    expect(start).toBeLessThanOrEqual(EDGE + 60);
+    await page.close();
+  });
+
+  it("spans the window in the Studio", async () => {
+    const page = await app.open("/studio");
+    await page.setViewportSize(WIDE);
+    const bar = page.locator("header > div").first();
+    await expect.poll(async () => (await bar.boundingBox())?.width, { timeout: 5000 }).toBe(WIDE.width);
     await page.close();
   });
 });

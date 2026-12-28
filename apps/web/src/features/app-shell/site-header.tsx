@@ -23,7 +23,7 @@ function currentLink(path: string) {
 /**
  * The top bar: the name, which links home, the tools, the Studio and the docs; then a badge while
  * offline, GitHub and the colour mode. On a phone the links are in a menu. It stays mounted and in
- * place while pages change.
+ * place while pages change; only in the Studio it spans the window, as the Studio's own bars do.
  */
 export function SiteHeader({ shape }: { shape: PageShape }) {
   const path = useRouterState({ select: (state) => state.location.pathname });
@@ -33,7 +33,7 @@ export function SiteHeader({ shape }: { shape: PageShape }) {
   return (
     <header className="border-border bg-surface sticky top-0 z-40 border-b">
       {/* The bar's items have 8px of their own on each side, so the logo stands over the page's edge. */}
-      <div className={`${PAGE_FRAME} sm:px-2`}>
+      <div className={shape === "studio" ? "px-1" : `${PAGE_FRAME} sm:px-2`}>
         <TopNav
           label="Main navigation"
           heading={<TopNavHeading heading="Hexlode" headingHref="/" logo={<HexlodeMark />} />}

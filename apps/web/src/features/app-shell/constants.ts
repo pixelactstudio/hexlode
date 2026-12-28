@@ -11,7 +11,7 @@ export const HEADER_HEIGHT = "49px";
 
 /**
  * The one frame every page, the top bar and the footer share, so nothing moves sideways between pages.
- * The Studio's canvas alone fills the window.
+ * The Studio alone fills the window, with its top bar.
  */
 export const PAGE_FRAME = "mx-auto w-full max-w-[1440px]";
 
