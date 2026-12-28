@@ -62,7 +62,7 @@ per system, with its SHA-256 beside it.
 <!-- x-release-please-start-version -->
 
 ```bash
-version=0.2.0
+version=0.2.1
 target=x86_64-unknown-linux-musl # pick yours from the table
 name=hexlode-$version-$target
 base=https://github.com/pixelactstudio/hexlode/releases/download/hexlode-cli-v$version
@@ -84,7 +84,7 @@ In PowerShell:
 <!-- x-release-please-start-version -->
 
 ```powershell
-$version = "0.2.0"
+$version = "0.2.1"
 $name = "hexlode-$version-x86_64-pc-windows-msvc"
 $base = "https://github.com/pixelactstudio/hexlode/releases/download/hexlode-cli-v$version"
 
