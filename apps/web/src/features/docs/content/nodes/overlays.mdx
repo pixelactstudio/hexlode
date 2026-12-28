@@ -23,7 +23,7 @@ Sizes are in percent of the image's shorter edge, so the text looks the same on 
 
 <NodeSettings type="text-watermark" />
 
-On the command line, text is always drawn in Poppins, whatever `font` says. Poppins has no Cyrillic, Greek, Chinese, Japanese or Korean letters. For those, run the pipeline in the browser.
+On the command line, text is drawn with bundled fonts: Poppins for `sans-serif`, Noto Serif for `serif` and Noto Sans Mono for `monospace`, with Noto Sans for Greek, Cyrillic, Vietnamese and other characters they lack. It cannot draw scripts that join or reorder letters or run right to left, such as Arabic, Hebrew, Devanagari or Thai, nor characters those fonts do not have, such as Chinese, Japanese or Korean characters and emoji. It refuses such text before it touches a file. Use an [Image watermark](#image-watermark) with a picture of the text, or run the pipeline in the browser.
 
 ## Image watermark
 

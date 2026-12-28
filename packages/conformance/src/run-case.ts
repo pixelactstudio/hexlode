@@ -2,7 +2,7 @@
  * Runs one conformance case through the browser engine and lists what differs from its
  * expectations. It checks what the native runner checks: the run status, the failing items, the
  * required warnings, the delivered (node, path) set, for each image its format, size, metadata
- * facts and sampled upright pixels, and for each data file or document what its bytes hold.
+ * facts, sampled upright pixels and how it was encoded, and for each data file or document what its bytes hold.
  */
 import {
   createInlineHost,
@@ -69,6 +69,34 @@ function checkOutput(expected: ExpectedOutput, file: DecodedFile, problems: stri
         `pixel ${pixel.x},${pixel.y} is [${actual.join(", ")}], expected [${pixel.rgba.join(", ")}] within ${pixel.tolerance}`,
       );
     }
+  }
+}
+
+/** A JPEG's luma sampling factors, by the chroma subsampling they mean. */
+const CHROMA: Readonly<Record<number, string>> = { 34: "420", 17: "444" };
+
+/** How a PNG or JPEG file says it was written: its interlacing, or its scans and chroma. */
+function encodingOf(bytes: Uint8Array): Record<string, unknown> {
+  // A PNG's interlace method is the last byte of its IHDR chunk.
+  if (bytes[0] === 0x89) return { interlaced: bytes[28] === 1 };
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let at = 2;
+  while (at + 11 < bytes.length) {
+    const marker = view.getUint8(at + 1);
+    // A baseline, extended or progressive frame header.
+    if (marker >= 0xc0 && marker <= 0xc2) {
+      return { progressive: marker === 0xc2, chroma: CHROMA[view.getUint8(at + 11)] };
+    }
+    at += 2 + view.getUint16(at + 2);
+  }
+  return {};
+}
+
+/** Checks the facts about how a file was written that its expectation lists. */
+function checkEncoding(expected: ExpectedOutput, bytes: Uint8Array, problems: string[]) {
+  const actual = encodingOf(bytes);
+  for (const [name, wanted] of Object.entries(expected.encoding)) {
+    if (actual[name] !== wanted) problems.push(`${expected.path}: ${name} is ${String(actual[name])}`);
   }
 }
 
@@ -271,6 +299,7 @@ export async function runCase(loaded: LoadedCase): Promise<string[]> {
       continue;
     }
     checkOutput(expected, file, problems);
+    checkEncoding(expected, found.bytes, problems);
   }
   return problems;
 }

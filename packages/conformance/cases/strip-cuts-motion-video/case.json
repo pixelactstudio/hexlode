@@ -1,0 +1,22 @@
+{
+  "description": "Strip metadata cuts the second picture and the video, each with a location, off a motion photo: the result is no larger than the photo alone.",
+  "pipeline": "pipeline.json",
+  "inputs": [{ "fixture": "motion.jpg", "name": "motion.jpg" }],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "motion.jpg",
+        "format": "jpeg",
+        "width": 48,
+        "height": 32,
+        "metadata": { "exif": true, "gps": false, "copyright": "(c) 2026 Ada Example" },
+        "maxBytes": 666,
+        "pixels": [{ "x": 8, "y": 8, "rgba": [255, 0, 0, 255], "tolerance": 8 }]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

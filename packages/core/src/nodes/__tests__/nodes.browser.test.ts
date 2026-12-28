@@ -234,6 +234,14 @@ describe("Strip metadata", () => {
     expect(jpegScan(bytes)).toEqual(jpegScan(await fixtureBytes("photo.jpg")));
   });
 
+  it.each(["all", "location", "copyright"])("cuts the video off a motion photo in %s mode", async (mode) => {
+    const { files } = await run(chain(["strip-metadata", { mode }]), ["motion.jpg"]);
+    const { bytes } = files()[0];
+    expect(bytes.length).toBeLessThanOrEqual((await fixtureBytes("photo.jpg")).length);
+    expect(new TextDecoder("latin1").decode(bytes)).not.toContain("+51.5000");
+    expect(jpegScan(bytes)).toEqual(jpegScan(await fixtureBytes("photo.jpg")));
+  });
+
   it("removes all metadata from every container that has it", async () => {
     const { files } = await run(chain(["strip-metadata", { mode: "all" }]), ["photo.jpg", "location.png"]);
     for (const file of files()) expect((await decodeFile(file.bytes)).metadata).toEqual({});

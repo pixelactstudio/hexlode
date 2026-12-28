@@ -19,6 +19,11 @@ function segments(bytes: Uint8Array) {
   const view = viewOf(bytes);
   let offset = 2;
   while (offset + 4 <= bytes.length && bytes[offset] === 0xff) {
+    // Any number of 0xff bytes may stand before a marker.
+    if (bytes[offset + 1] === 0xff) {
+      offset += 1;
+      continue;
+    }
     const marker = view.getUint8(offset + 1);
     if (marker === 0xda) break;
     const length = view.getUint16(offset + 2);
@@ -50,6 +55,46 @@ export function readJpegMetadata(bytes: Uint8Array): ImageMetadata {
 function segment(marker: number, payload: Uint8Array) {
   const length = payload.length + 2;
   return concatBytes([Uint8Array.from([0xff, marker, length >> 8, length & 0xff]), payload]);
+}
+
+/**
+ * The picture alone: the file up to its end marker, without APP segments and comments between the
+ * scans. Phones and cameras put more behind the end marker, such as the video of a motion photo, a
+ * preview or a second picture, each with a location of its own.
+ */
+export function cutJpegAttachments(bytes: Uint8Array) {
+  const { scanStart } = segments(bytes);
+  if (bytes[scanStart] !== 0xff || bytes[scanStart + 1] !== 0xda) return bytes;
+  const view = viewOf(bytes);
+  const kept: Uint8Array[] = [];
+  let from = 0;
+  let at = scanStart;
+  while (at + 1 < bytes.length) {
+    const marker = view.getUint8(at + 1);
+    if (bytes[at] !== 0xff) {
+      const next = bytes.indexOf(0xff, at);
+      if (next < 0) break;
+      at = next;
+    } else if (marker === 0xd9) {
+      kept.push(bytes.subarray(from, at + 2));
+      return concatBytes(kept);
+    } else if (marker === 0xff) {
+      at += 1;
+    } else if (marker <= 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      // A 0xff in the image data is followed by 0, and restart markers have no length.
+      at += 2;
+    } else {
+      if (at + 4 > bytes.length) break;
+      const end = at + 2 + Math.max(2, view.getUint16(at + 2));
+      if (marker === 0xfe || (marker >= 0xe0 && marker <= 0xef)) {
+        kept.push(bytes.subarray(from, at));
+        from = end;
+      }
+      at = end;
+    }
+  }
+  kept.push(bytes.subarray(from));
+  return concatBytes(kept);
 }
 
 /**

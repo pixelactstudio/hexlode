@@ -232,14 +232,29 @@ pub struct Decoded {
 /// Encoder settings, matching the Convert node of the web app.
 ///
 /// `quality` runs from 1 to 100 and `effort` from 0 to 10; each format clamps them to its own
-/// range and uses the web app's default when they are `None`. `metadata` is written into the file
-/// where the format can hold it.
+/// range and uses the web app's default when they are `None`. A setting a format does not have is
+/// ignored. `metadata` is written into the file where the format can hold it.
+///
+/// AVIF has no chroma setting here: its encoder always writes 4:4:4, which keeps all the colour
+/// detail.
 #[derive(Debug, Clone)]
 pub struct EncodeOptions {
     pub format: Format,
     pub quality: Option<u8>,
     pub lossless: bool,
     pub effort: Option<u8>,
+    /// JPEG and JPEG XL: write the image in passes, coarse first. `None` is the format's default,
+    /// on for JPEG and off for JPEG XL.
+    pub progressive: Option<bool>,
+    /// JPEG: keep colour at full resolution (4:4:4) instead of halving it each way (4:2:0).
+    pub full_chroma: bool,
+    /// Lossless WebP: preprocessing that changes pixels slightly to make the file smaller, from 0
+    /// (most change) to 100 (off, the default). Lossy WebP ignores it, as libwebp does.
+    pub near_lossless: Option<u8>,
+    /// Lossy WebP: a slower, sharper conversion from RGB to YUV.
+    pub sharp_yuv: bool,
+    /// PNG: Adam7 interlacing. Needs the `oxipng` feature.
+    pub interlace: bool,
     pub metadata: Option<Metadata>,
 }
 
@@ -251,6 +266,11 @@ impl EncodeOptions {
             quality: None,
             lossless: false,
             effort: None,
+            progressive: None,
+            full_chroma: false,
+            near_lossless: None,
+            sharp_yuv: false,
+            interlace: false,
             metadata: None,
         }
     }

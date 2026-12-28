@@ -24,6 +24,10 @@ pub(crate) struct Settings {
     pub quality: f32,
     /// 0 (fast) to 6 (slow).
     pub method: u8,
+    /// 0 (most change) to 100 (off). libwebp applies it to lossless encoding only.
+    pub near_lossless: u8,
+    /// Sharper RGB to YUV conversion, for lossy encoding.
+    pub sharp_yuv: bool,
 }
 
 /// A picture whose buffers libwebp frees when it is dropped.
@@ -73,6 +77,8 @@ pub(crate) fn encode_rgba(
     config.method = c_int::from(settings.method.min(6));
     // Lossless keeps the colours of transparent pixels, like the web app.
     config.exact = c_int::from(settings.lossless);
+    config.near_lossless = c_int::from(settings.near_lossless.min(100));
+    config.use_sharp_yuv = c_int::from(settings.sharp_yuv);
     // SAFETY: `config` was initialised by `WebPConfig::new` and is only read.
     if unsafe { WebPValidateConfig(&raw const config) } == 0 {
         return Err("libwebp refused the settings");
@@ -80,7 +86,8 @@ pub(crate) fn encode_rgba(
 
     let mut picture =
         Picture(WebPPicture::new().map_err(|()| "libwebp could not set up a picture")?);
-    picture.0.use_argb = c_int::from(settings.lossless);
+    // Sharp YUV needs the RGB pixels at encoding time: importing straight to YUV would skip it.
+    picture.0.use_argb = c_int::from(settings.lossless || settings.sharp_yuv);
     picture.0.width = c_width;
     picture.0.height = c_height;
 

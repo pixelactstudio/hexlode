@@ -13,7 +13,7 @@ npm install @hexlode/sdk
 Or load it from a CDN, with no build step:
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@hexlode/sdk/dist/index.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@hexlode/sdk@0.3/dist/index.js"></script>
 ```
 
 With Vite 6 or later, add the plugin to `vite.config.js`. It sets Vite up for the package's worker and

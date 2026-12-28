@@ -114,10 +114,11 @@ pub fn decode(bytes: &[u8], limits: &Limits) -> Result<Decoded, CodecError> {
 }
 
 /// Makes a PNG file smaller without changing its pixels or metadata, with oxipng at `level`
-/// (0 to 6; higher is slower and smaller). Files whose chunks forbid changes, such as signed C2PA
-/// manifests, are returned unchanged.
+/// (0 to 6; higher is slower and smaller). `interlace` turns Adam7 interlacing on or off. Files
+/// whose chunks forbid changes, such as signed C2PA manifests, are returned unchanged, as is a file
+/// that the change would not make smaller.
 #[cfg(feature = "oxipng")]
-pub fn optimize_png(bytes: &[u8], level: u8) -> Result<Vec<u8>, CodecError> {
+pub fn optimize_png(bytes: &[u8], level: u8, interlace: bool) -> Result<Vec<u8>, CodecError> {
     use oxipng::PngError;
     let limits = Limits::default();
     check_bytes(bytes, &limits)?;
@@ -127,6 +128,7 @@ pub fn optimize_png(bytes: &[u8], level: u8) -> Result<Vec<u8>, CodecError> {
     }
     check_size(header.width, header.height, &limits)?;
     let mut options = oxipng::Options::from_preset(level.min(6));
+    options.interlace = Some(interlace);
     options.max_decompressed_size =
         Some(crate::bytes::to_usize(limits.max_pixels.saturating_mul(8)));
     guarded(
@@ -144,7 +146,7 @@ pub fn optimize_png(bytes: &[u8], level: u8) -> Result<Vec<u8>, CodecError> {
 
 /// PNG optimisation needs the `oxipng` feature.
 #[cfg(not(feature = "oxipng"))]
-pub fn optimize_png(_bytes: &[u8], _level: u8) -> Result<Vec<u8>, CodecError> {
+pub fn optimize_png(_bytes: &[u8], _level: u8, _interlace: bool) -> Result<Vec<u8>, CodecError> {
     Err(CodecError::Unsupported {
         format: Format::Png,
         operation: "optimising",

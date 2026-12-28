@@ -33,6 +33,7 @@ The fixtures are 48 by 32 pixels, red on the left half and blue on the right hal
 | -------------- | --------------------------------------------------------------------------------------------------- |
 | `photo.jpg`    | EXIF with orientation 1, make, artist `Ada Example`, copyright `(c) 2026 Ada Example`, date and GPS |
 | `oriented.jpg` | The same EXIF with orientation 6 and no GPS                                                         |
+| `motion.jpg`   | `photo.jpg` as a motion photo: the picture again and a video with a position follow its end         |
 | `location.png` | A PNG with the `photo.jpg` EXIF, GPS included                                                       |
 | `alpha.png`    | A PNG whose top half is transparent                                                                 |
 | `red.png`      | Plain red, without metadata                                                                         |
@@ -116,6 +117,10 @@ waits for.
     - `orientation`: the EXIF orientation tag, 1 when the file has none.
     - `gps`: whether the EXIF block holds GPS data.
     - `copyright`, `artist`: the EXIF text.
+  - `encoding`: how a JPEG or PNG was written. Each key is optional; a missing key is not checked.
+    - `progressive`: whether a JPEG has a progressive frame header.
+    - `chroma`: a JPEG's chroma subsampling, `420` or `444`.
+    - `interlaced`: whether a PNG is Adam7 interlaced.
   - `pixels`: pixels to check, in upright coordinates (after the file's orientation tag). Each
     channel may differ from `rgba` by at most `tolerance`, which defaults to 0. Lossy formats
     need a tolerance.

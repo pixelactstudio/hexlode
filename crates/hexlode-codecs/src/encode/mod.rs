@@ -16,13 +16,16 @@ use crate::types::{EncodeOptions, Format, Image, Metadata};
 )]
 pub(crate) mod defaults {
     pub const JPEG_QUALITY: u8 = 90;
+    pub const JPEG_PROGRESSIVE: bool = true;
     pub const WEBP_QUALITY: u8 = 90;
     pub const WEBP_EFFORT: u8 = 4;
     pub const WEBP_MAX_EFFORT: u8 = 6;
+    pub const WEBP_NEAR_LOSSLESS_OFF: u8 = 100;
     pub const AVIF_QUALITY: u8 = 70;
     pub const AVIF_EFFORT: u8 = 4;
     pub const AVIF_MAX_EFFORT: u8 = 10;
     pub const JXL_QUALITY: u8 = 90;
+    pub const JXL_PROGRESSIVE: bool = false;
     pub const JXL_EFFORT: u8 = 7;
     pub const JXL_MAX_EFFORT: u8 = 9;
     pub const PNG_LEVEL: u8 = 2;
@@ -86,7 +89,8 @@ pub fn encode(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecEr
     }
 }
 
-/// Baseline-compatible progressive JPEG with 4:2:0 chroma, like the web app. Alpha is ignored.
+/// JPEG with optimised Huffman tables: progressive and 4:2:0 chroma unless the options say
+/// otherwise, like the web app. Alpha is ignored.
 fn jpeg(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecError> {
     use jpeg_encoder::{ColorType, Encoder, SamplingFactor};
     let (Ok(width), Ok(height)) = (u16::try_from(image.width), u16::try_from(image.height)) else {
@@ -96,8 +100,12 @@ fn jpeg(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecError> {
     };
     let mut output = Vec::new();
     let mut encoder = Encoder::new(&mut output, quality(options, defaults::JPEG_QUALITY));
-    encoder.set_progressive(true);
-    encoder.set_sampling_factor(SamplingFactor::R_4_2_0);
+    encoder.set_progressive(options.progressive.unwrap_or(defaults::JPEG_PROGRESSIVE));
+    encoder.set_sampling_factor(if options.full_chroma {
+        SamplingFactor::R_4_4_4
+    } else {
+        SamplingFactor::R_4_2_0
+    });
     encoder.set_optimized_huffman_tables(true);
     encoder
         .encode(&image.pixels, width, height, ColorType::Rgba)
@@ -105,7 +113,7 @@ fn jpeg(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecError> {
     Ok(output)
 }
 
-/// PNG optimised by oxipng at the level in `effort` (0 to 6, default 2).
+/// PNG optimised by oxipng at the level in `effort` (0 to 6, default 2), interlaced when asked.
 #[cfg(feature = "oxipng")]
 fn png(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecError> {
     let level = effort(options, defaults::PNG_LEVEL, 0, defaults::PNG_MAX_LEVEL);
@@ -117,13 +125,21 @@ fn png(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecError> {
         image.pixels.clone(),
     )
     .map_err(|error| CodecError::encoder(Format::Png, error))?;
-    raw.create_optimized_png(&oxipng::Options::from_preset(level))
+    let mut preset = oxipng::Options::from_preset(level);
+    preset.interlace = Some(options.interlace);
+    raw.create_optimized_png(&preset)
         .map_err(|error| CodecError::encoder(Format::Png, error))
 }
 
-/// PNG written by the `png` crate, when oxipng is not built in.
+/// PNG written by the `png` crate, when oxipng is not built in. It cannot interlace.
 #[cfg(not(feature = "oxipng"))]
-fn png(image: &Image, _options: &EncodeOptions) -> Result<Vec<u8>, CodecError> {
+fn png(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecError> {
+    if options.interlace {
+        return Err(CodecError::Unsupported {
+            format: Format::Png,
+            operation: "interlacing",
+        });
+    }
     let error = |error: png::EncodingError| CodecError::encoder(Format::Png, error);
     let mut output = Vec::new();
     let mut encoder = png::Encoder::new(&mut output, image.width, image.height);
@@ -149,12 +165,18 @@ fn webp(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecError> {
         lossless: options.lossless,
         quality: f32::from(quality(options, defaults::WEBP_QUALITY)),
         method: effort(options, defaults::WEBP_EFFORT, 0, defaults::WEBP_MAX_EFFORT),
+        near_lossless: options
+            .near_lossless
+            .unwrap_or(defaults::WEBP_NEAR_LOSSLESS_OFF)
+            .min(defaults::WEBP_NEAR_LOSSLESS_OFF),
+        sharp_yuv: options.sharp_yuv,
     };
     webp_ffi::encode_rgba(&image.pixels, width, height, settings)
         .map_err(|error| CodecError::encoder(Format::Webp, error))
 }
 
-/// Lossless WebP with the pure-Rust encoder, when libwebp is not built in.
+/// Lossless WebP with the pure-Rust encoder, when libwebp is not built in. It has no
+/// near-lossless mode, so it keeps every pixel exactly.
 #[cfg(not(feature = "webp-lossy"))]
 fn webp(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecError> {
     if !options.lossless {
@@ -243,6 +265,7 @@ fn jxl(image: &Image, options: &EncodeOptions) -> Result<Vec<u8>, CodecError> {
     let mut config = EncodeConfig::default()
         .with_quality(f32::from(quality(options, defaults::JXL_QUALITY)))
         .with_lossless(options.lossless);
+    config.progressive = options.progressive.unwrap_or(defaults::JXL_PROGRESSIVE);
     config.speed = match effort(options, defaults::JXL_EFFORT, 1, defaults::JXL_MAX_EFFORT) {
         1 => Speed::UltraFast,
         2 => Speed::Fastest,

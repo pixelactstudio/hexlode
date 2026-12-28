@@ -1,9 +1,11 @@
 //! Contact sheet: a combining node that lays every image out in a grid, on as many sheets as the
-//! size limits need, optionally with each file name under its image.
+//! size limits need, optionally with each file name under its image. A name with characters the
+//! bundled fonts cannot draw shows `?` for them, and the run warns once.
 
 use hexlode_format::ItemFormat;
 use hexlode_format::catalogue::ContactSheetSettings;
 use hexlode_format::catalogue::output::{EncoderSettings, SheetFormat, SquareFit};
+use hexlode_format::catalogue::overlay::WatermarkFont;
 use hexlode_format::catalogue::size::ResizeMethod;
 
 use super::resize::scale;
@@ -14,7 +16,7 @@ use crate::image::{encode_image, image_of, pixels_of};
 use crate::item::SourceMeta;
 use crate::node::{Node, NodeContext, NodeInput, NodeResult};
 use crate::pixels::Pixels;
-use crate::text::{self, TextStyle};
+use crate::text::{self, TEXT_NOT_DRAWN, TextStyle, Undrawable};
 
 const LABEL: &str = "Contact sheet";
 
@@ -85,19 +87,20 @@ fn fit_cell(pixels: &Pixels, cell: u32, fit: SquareFit) -> Result<Pixels, NodeEr
     Ok(scaled.crop((width - side) / 2, (height - side) / 2, side, side))
 }
 
-/// The file name, shortened with an ellipsis until it fits the cell (`label`).
+/// The file name, shortened with an ellipsis until it fits the cell (`label`), and what of it had
+/// to be replaced with `?`.
 fn label(
     name: &str,
     cell: u32,
     font_size: u32,
     colour: Rgba,
     max_pixels: u64,
-) -> Result<Pixels, NodeError> {
-    let text = leaf_of(name);
-    let characters: Vec<char> = text.chars().collect();
-    let mut shown = text.to_owned();
+) -> Result<(Pixels, Undrawable), NodeError> {
+    let font = WatermarkFont::SansSerif;
+    let (mut shown, missing) = text::drawable(leaf_of(name), font)?;
+    let characters: Vec<char> = shown.chars().collect();
     let mut keep = characters.len().saturating_sub(1);
-    while text::width(&shown, font_size, false)? > u64::from(cell) && keep > 0 {
+    while text::width(&shown, font, font_size, false)? > u64::from(cell) && keep > 0 {
         shown = characters[..keep].iter().collect::<String>() + "…";
         keep -= 1;
     }
@@ -105,9 +108,10 @@ fn label(
         size: font_size,
         colour,
         bold: false,
+        font,
         angle: 0.0,
     };
-    text::render(&shown, &style, max_pixels)
+    Ok((text::render(&shown, &style, max_pixels)?, missing))
 }
 
 /// The format and encoder of the sheet.
@@ -205,6 +209,7 @@ impl Node for ContactSheet {
         let mut sheet: Option<Sheet> = None;
         let mut placed: u64 = 0;
         let mut failed = Vec::new();
+        let mut missing = Undrawable::default();
         for (input, item) in items.enumerate() {
             let image = image_of(&item, LABEL)?;
             let stored = match pixels_of(image, context) {
@@ -251,13 +256,14 @@ impl Node for ContactSheet {
                 1.0,
             );
             if settings.labels {
-                let text = label(
+                let (text, replaced) = label(
                     &item.meta.name,
                     settings.cell,
                     plan.font_size,
                     ink,
                     max_label_pixels,
                 )?;
+                missing.merge(&replaced);
                 draw_over(
                     &mut target.pixels,
                     &text,
@@ -280,6 +286,15 @@ impl Node for ContactSheet {
             }
             outputs.push(self.finish(done, name_of(outputs.len() + 1), context)?);
         }
+        if !missing.is_empty() {
+            context.warn(
+                TEXT_NOT_DRAWN,
+                format!(
+                    "Labels show ? for what the native engine cannot draw: {}.",
+                    missing.describe()
+                ),
+            );
+        }
         outputs.append(&mut failed);
         Ok(outputs)
     }
@@ -296,6 +311,7 @@ fn too_large() -> NodeError {
 mod tests {
     use super::*;
     use crate::captured::testing::{outputs, run_all};
+    use crate::events::RunEvent;
     use crate::item::{Item, Payload};
     use crate::limits::ItemLimits;
     use crate::node::testing::Harness;
@@ -427,7 +443,7 @@ mod tests {
 
     #[test]
     fn long_names_are_shortened_to_the_cell() {
-        let shortened = label(
+        let (shortened, missing) = label(
             "folder/a-very-long-file-name-indeed.png",
             40,
             9,
@@ -436,5 +452,39 @@ mod tests {
         )
         .unwrap();
         assert!(u64::from(shortened.width) <= 40 + 4);
+        assert!(missing.is_empty());
+    }
+
+    #[test]
+    fn labels_show_question_marks_and_warn_once() {
+        let labelled = ContactSheetSettings {
+            labels: true,
+            cell: 160,
+            ..settings()
+        };
+        let sheet_of = |names: [&str; 2]| {
+            let harness = Harness::new();
+            let items = names.map(|name| pixel_item(name, 48, 32, 1)).to_vec();
+            let results =
+                outputs(run_all(&harness, &ContactSheet::new(labelled.clone()), items).unwrap());
+            let messages: Vec<String> = harness
+                .events
+                .lock()
+                .unwrap()
+                .iter()
+                .filter_map(|event| match event {
+                    RunEvent::NodeWarning { warning, .. } => Some(warning.message.clone()),
+                    _ => None,
+                })
+                .collect();
+            (decoded(&results[0].1), harness.warnings(), messages)
+        };
+        let (drawn, codes, messages) = sheet_of(["漢.png", "שלום.png"]);
+        let (marks, none, _) = sheet_of(["?.png", "????.png"]);
+        assert_eq!(drawn, marks);
+        assert_eq!(none, Vec::<String>::new());
+        assert_eq!(codes, [TEXT_NOT_DRAWN]);
+        assert!(messages[0].contains("Hebrew"), "{}", messages[0]);
+        assert!(messages[0].contains("“漢”"), "{}", messages[0]);
     }
 }

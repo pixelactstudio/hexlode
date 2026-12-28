@@ -9,6 +9,8 @@ Metadata is the text inside an image file: where and when it was taken, with whi
 
 Removes `all` hidden data, only the `location`, or everything except the `copyright`. Pixels are not touched, so no quality is lost. Photos stay upright.
 
+It also cuts off what a camera attaches to a photo, in every mode, because each part can hold a location of its own: the video of a motion photo, a second picture, or the layer that makes an HDR photo brighter. The still picture is what remains.
+
 <NodeSettings type="strip-metadata" />
 
 ## Set copyright / author

@@ -30,6 +30,7 @@ mod codec;
 pub mod compat;
 mod compose;
 mod control;
+mod diacritics;
 pub mod error;
 pub mod events;
 pub mod exif;
@@ -56,6 +57,7 @@ mod text;
 /// Warning codes the built-in nodes raise, matching the browser's.
 pub mod warnings {
     pub use crate::image::{HEIC_SAVED_AS_JPEG, HEIC_SAVED_AS_PNG, METADATA_DROPPED};
+    pub use crate::text::TEXT_NOT_DRAWN;
 }
 
 pub use error::NodeError;

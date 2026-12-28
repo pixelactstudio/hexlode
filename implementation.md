@@ -233,7 +233,7 @@ removed them ([ADR 0031](./docs/adr/0031-a-helper-website-not-a-platform.md)).
    (`crates/hexlode-format`, `crates/hexlode-engine`), with the browser engine's semantics
    ([ADR 0020](./docs/adr/0020-a-native-engine-in-rust-held-to-the-browser-engine-by-conformance-cases.md)).
    It runs every built-in node type. Where its output can differ slightly from the browser's
-   (resizing filters, text drawn with its bundled Poppins font), `packages/conformance/support.json`
+   (resizing filters, text drawn with its bundled fonts), `packages/conformance/support.json`
    says how.
 6. Native codecs decode and encode the web app's formats, and read, strip and set metadata in
    place, in `crates/hexlode-codecs` ([ADR 0021](./docs/adr/0021-native-codecs.md)).
@@ -461,7 +461,7 @@ removed.
   captures uncaught errors and rejections, and console warnings and errors as logs, with file names,
   paths and URL fragments removed first. The app also reports the errors it catches that point at
   a bug or a broken browser: render errors, crashed workers and marked engine faults. The build
-  uploads source maps with the PostHog CLI when `POSTHOG_CLI_API_KEY` and `POSTHOG_CLI_PROJECT_ID`
+  uploads source maps with `hog`, PostHog's CLI, when `HOG_PERSONAL_API_KEY` and `HOG_PROJECT_ID`
   are set, and then deletes them.
 - The build writes the public settings into the app, so PostHog, error tracking included, starts
   before hydration. posthog-js loads on its own, so a content blocker cannot stop the app.

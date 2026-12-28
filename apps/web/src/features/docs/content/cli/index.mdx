@@ -95,4 +95,4 @@ hexlode validate web.json --native
 hexlode inspect photo.jpg
 ```
 
-`--native` also fails when this version of `hexlode` cannot run one of the pipeline's nodes. Add `--json` to either for output a script can read.
+`--native` also fails when this version of `hexlode` cannot run one of the pipeline's nodes, or cannot do what a node's settings ask, such as lossless AVIF or a text watermark in a script it cannot draw. `run`, `watch` and `mcp` refuse such a pipeline before they touch a file. Add `--json` to either for output a script can read.

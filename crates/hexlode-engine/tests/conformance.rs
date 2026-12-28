@@ -72,6 +72,8 @@ struct ExpectedOutput {
     metadata: ExpectedMetadata,
     #[serde(default)]
     pixels: Vec<ExpectedPixel>,
+    #[serde(default)]
+    encoding: ExpectedEncoding,
     /// The most bytes the file may have.
     #[serde(default, rename = "maxBytes")]
     max_bytes: Option<u64>,
@@ -99,6 +101,15 @@ struct ExpectedMetadata {
     gps: Option<bool>,
     copyright: Option<String>,
     artist: Option<String>,
+}
+
+/// How a JPEG or PNG was written, read from its frame header or its IHDR chunk.
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+struct ExpectedEncoding {
+    progressive: Option<bool>,
+    chroma: Option<String>,
+    interlaced: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -242,6 +253,47 @@ fn check_output(expected: &ExpectedOutput, file: &InspectedFile, problems: &mut 
                 }
             }
         }
+    }
+}
+
+/// A JPEG's frame header marker and the sampling factors of its first component.
+fn jpeg_frame(bytes: &[u8]) -> Option<(u8, u8)> {
+    let mut at = 2;
+    loop {
+        let marker = *bytes.get(at + 1)?;
+        // A baseline, extended or progressive frame header.
+        if matches!(marker, 0xc0..=0xc2) {
+            return Some((marker, *bytes.get(at + 11)?));
+        }
+        let length = u16::from_be_bytes([*bytes.get(at + 2)?, *bytes.get(at + 3)?]);
+        at += 2 + usize::from(length);
+    }
+}
+
+/// Checks the facts about how a file was written that its expectation lists.
+fn check_encoding(expected: &ExpectedOutput, bytes: &[u8], problems: &mut Vec<String>) {
+    let mut fail = |problem: String| problems.push(format!("{}: {problem}", expected.path));
+    let encoding = &expected.encoding;
+    let frame = jpeg_frame(bytes).filter(|_| bytes.starts_with(&[0xff, 0xd8]));
+    let progressive = frame.map(|(marker, _)| marker == 0xc2);
+    let chroma = frame.and_then(|(_, sampling)| match sampling {
+        0x22 => Some("420"),
+        0x11 => Some("444"),
+        _ => None,
+    });
+    // A PNG's interlace method is the last byte of its IHDR chunk.
+    let interlaced = bytes
+        .get(28)
+        .filter(|_| bytes.starts_with(b"\x89PNG"))
+        .map(|&method| method == 1);
+    if encoding.progressive.is_some() && encoding.progressive != progressive {
+        fail(format!("progressive is {progressive:?}"));
+    }
+    if encoding.chroma.is_some() && encoding.chroma.as_deref() != chroma {
+        fail(format!("chroma is {chroma:?}"));
+    }
+    if encoding.interlaced.is_some() && encoding.interlaced != interlaced {
+        fail(format!("interlaced is {interlaced:?}"));
     }
 }
 
@@ -454,6 +506,7 @@ fn run_case(dir: &Path, case: &Case) -> Vec<String> {
             check_file(expected, bytes, &mut problems);
             continue;
         }
+        check_encoding(expected, bytes, &mut problems);
         match inspect_file(bytes, &limits) {
             Ok(file) => check_output(expected, &file, &mut problems),
             Err(error) => problems.push(format!("{}: does not decode: {error}", expected.path)),

@@ -1,0 +1,41 @@
+{
+  "description": "Convert to PNG with interlace on writes an Adam7 file with the same pixels.",
+  "pipeline": "pipeline.json",
+  "inputs": [
+    {
+      "fixture": "photo.png",
+      "name": "photo.png"
+    }
+  ],
+  "expect": {
+    "status": "complete",
+    "outputs": [
+      {
+        "node": "output",
+        "path": "photo.png",
+        "format": "png",
+        "width": 48,
+        "height": 32,
+        "encoding": {
+          "interlaced": true
+        },
+        "pixels": [
+          {
+            "x": 8,
+            "y": 16,
+            "rgba": [255, 0, 0, 255],
+            "tolerance": 0
+          },
+          {
+            "x": 40,
+            "y": 16,
+            "rgba": [0, 0, 255, 255],
+            "tolerance": 0
+          }
+        ]
+      }
+    ],
+    "failures": [],
+    "warnings": []
+  }
+}

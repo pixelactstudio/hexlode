@@ -21,7 +21,7 @@ use super::roots::AllowedRoots;
 use crate::commands::inspect::inspect_path;
 use crate::commands::nodes::{NodeRow, rows};
 use crate::commands::run::{RunRequest, check_sources, execute_checked};
-use crate::commands::validate::{check, missing_nodes, not_native};
+use crate::commands::validate::{check, require_native};
 use crate::exit::{Exit, Failure};
 use crate::inputs::{InputRules, collect};
 use crate::pipeline_source::refused;
@@ -375,10 +375,7 @@ fn run_pipeline(arguments: &RunArguments, context: &ToolContext) -> Result<Value
     let output = roots.folder(&arguments.output)?;
     let pipeline = read_pipeline_text(&arguments.pipeline)?;
     let engine = Engine::builtin();
-    let missing = missing_nodes(&pipeline, engine.registry());
-    if !missing.is_empty() {
-        return Err(not_native(&missing));
-    }
+    require_native(&pipeline, engine.registry())?;
     let rules = InputRules::new(&arguments.globs, Some(output.clone()), MAX_RUN_FILES)?;
     let files = collect(&inputs, &rules)?;
     let limits = ItemLimits::default();

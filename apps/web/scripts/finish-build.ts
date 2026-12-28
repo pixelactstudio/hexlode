@@ -12,7 +12,8 @@ import { env } from "#/env";
 const OUTPUT = join(import.meta.dirname, "../.output/public");
 /** The largest file Cloudflare Pages takes. */
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
-const POSTHOG_CLI = "@posthog/cli@0.20.1";
+/** PostHog's command-line tool. It reads its key, project and host from the `HOG_*` variables. */
+const HOG = "hog@1.3.4";
 
 const files = () =>
   readdirSync(OUTPUT, { recursive: true, withFileTypes: true })
@@ -21,14 +22,14 @@ const files = () =>
 
 /** A failed upload only costs readable stack traces, so it never fails the build. */
 function uploadSourceMaps() {
-  if (!env.POSTHOG_CLI_API_KEY || !env.POSTHOG_CLI_PROJECT_ID) {
-    console.warn("POSTHOG_CLI_API_KEY or POSTHOG_CLI_PROJECT_ID is not set, so source maps were not uploaded.");
+  if (!env.HOG_PERSONAL_API_KEY || !env.HOG_PROJECT_ID) {
+    console.warn("HOG_PERSONAL_API_KEY or HOG_PROJECT_ID is not set, so source maps were not uploaded.");
     return;
   }
   const { version } = JSON.parse(readFileSync(join(OUTPUT, "version.json"), "utf8")) as { version: string };
   const upload = spawnSync(
     "npx",
-    ["--yes", POSTHOG_CLI, "sourcemap", "process", "--directory", OUTPUT].concat([
+    ["--yes", HOG, "error-tracking", "process", OUTPUT, "--kind", "js"].concat([
       "--release-name",
       "hexlode-web",
       "--release-version",

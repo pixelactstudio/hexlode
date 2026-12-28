@@ -364,9 +364,8 @@ fn run_refuses_inputs_that_are_not_images_and_reports_json() {
 }
 
 #[test]
-fn run_reports_failed_items_and_delivers_the_rest() {
+fn lossless_avif_is_refused_before_any_file_is_touched() {
     let folder = TempDir::new().unwrap();
-    // The codecs have no lossless AVIF encoder, so this branch fails every item.
     let pipeline = write_pipeline(
         folder.path(),
         &json!([
@@ -376,12 +375,49 @@ fn run_reports_failed_items_and_delivers_the_rest() {
                 "convert",
                 json!({ "format": "avif", "avif": { "lossless": true } })
             ),
-            node("lossless", "output", json!({})),
+            node("output", "output", json!({})),
+        ]),
+        &json!([link("a", "files", "avif"), link("b", "avif", "output")]),
+    );
+    let out = folder.path().join("out");
+    hexlode().arg("validate").arg(&pipeline).assert().code(0);
+    let checked = hexlode()
+        .args(["validate", "--native"])
+        .arg(&pipeline)
+        .output()
+        .unwrap();
+    let ran = hexlode()
+        .arg("run")
+        .arg(&pipeline)
+        .arg(fixture("photo.png"))
+        .arg("-o")
+        .arg(&out)
+        .output()
+        .unwrap();
+    for output in [checked, ran] {
+        assert_eq!(output.status.code(), Some(3));
+        let message = String::from_utf8(output.stderr).unwrap();
+        assert!(message.contains("Convert (avif)"), "{message}");
+        assert!(message.contains("Turn Lossless off"), "{message}");
+    }
+    assert!(!out.exists());
+}
+
+#[test]
+fn run_reports_failed_items_and_delivers_the_rest() {
+    let folder = TempDir::new().unwrap();
+    // The fixture has a good header and image data that does not decode, so converting it fails.
+    let pipeline = write_pipeline(
+        folder.path(),
+        &json!([
+            node("files", "files", json!({})),
+            node("webp", "convert", json!({ "format": "webp" })),
+            node("converted", "output", json!({})),
             node("originals", "output", json!({})),
         ]),
         &json!([
-            link("a", "files", "avif"),
-            link("b", "avif", "lossless"),
+            link("a", "files", "webp"),
+            link("b", "webp", "converted"),
             link("c", "files", "originals"),
         ]),
     );
@@ -389,7 +425,7 @@ fn run_reports_failed_items_and_delivers_the_rest() {
     let output = hexlode()
         .arg("run")
         .arg(&pipeline)
-        .arg(fixture("photo.png"))
+        .arg(fixture("broken.png"))
         .args(["--json", "-o"])
         .arg(&out)
         .output()
@@ -398,12 +434,12 @@ fn run_reports_failed_items_and_delivers_the_rest() {
     let summary = stdout_json(&output);
     let failures = summary["report"]["failures"].as_array().unwrap();
     assert_eq!(failures.len(), 1);
-    assert_eq!(failures[0]["nodeId"], "avif");
-    assert_eq!(failures[0]["name"], "photo.png");
+    assert_eq!(failures[0]["nodeId"], "webp");
+    assert_eq!(failures[0]["name"], "broken.png");
     let stderr = String::from_utf8(output.stderr).unwrap();
-    assert!(stderr.contains("failed: photo.png at Convert (avif)"));
+    assert!(stderr.contains("failed: broken.png at Convert (webp)"));
     // Several Output nodes deliver into their own folders.
-    assert_eq!(tree(&out), ["originals/photo.png"]);
+    assert_eq!(tree(&out), ["originals/broken.png"]);
 }
 
 #[test]

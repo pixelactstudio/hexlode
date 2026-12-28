@@ -12,6 +12,8 @@ mod png;
 mod strip;
 mod webp;
 
+use std::borrow::Cow;
+
 use serde::{Deserialize, Serialize};
 
 pub use exif::{ExifSummary, Location, parse_exif, set_exif_orientation};
@@ -113,10 +115,30 @@ pub(crate) fn write_as(
     }
 }
 
-/// Removes metadata in place by the rules of the Strip metadata node.
+/// The file without what is attached to its picture, such as the video of a motion photo, which
+/// has metadata of its own. PNG, WebP and JPEG XL need nothing here: writing their metadata copies
+/// only the picture.
+fn cut_attachments(format: Format, bytes: &[u8]) -> Cow<'_, [u8]> {
+    match format {
+        Format::Jpeg => jpeg::cut_attachments(bytes),
+        Format::Avif | Format::Heic => Cow::Owned(heif::cut_attachments(bytes)),
+        Format::Png
+        | Format::Webp
+        | Format::Jxl
+        | Format::Qoi
+        | Format::Gif
+        | Format::Bmp
+        | Format::Tiff => Cow::Borrowed(bytes),
+    }
+}
+
+/// Removes metadata in place by the rules of the Strip metadata node, and what is attached to the
+/// picture.
 pub fn strip(bytes: &[u8], keep: &StripKeep) -> Result<Vec<u8>, CodecError> {
-    let metadata = read(bytes)?;
-    write(bytes, &stripped(&metadata, keep)).map(|written| written.bytes)
+    let format = sniff(bytes).ok_or_else(unknown_format)?;
+    let picture = cut_attachments(format, bytes);
+    let metadata = read(&picture)?;
+    write(&picture, &stripped(&metadata, keep)).map(|written| written.bytes)
 }
 
 fn check_fields(fields: &MetadataFields) -> Result<(), CodecError> {

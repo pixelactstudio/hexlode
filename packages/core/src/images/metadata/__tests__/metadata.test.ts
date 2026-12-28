@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 import { inspectImageHeader } from "../../../image-input/validators.ts";
-import { readMetadata, writeMetadata } from "../containers.ts";
+import { cutAttachments, readMetadata, writeMetadata } from "../containers.ts";
 import { parseExif, setExifOrientation } from "../exif.ts";
 import { stripMetadata } from "../strip.ts";
 
@@ -221,4 +221,62 @@ describe("writeMetadata", () => {
     const metadata = await readMetadata("jpeg", fixture("oriented.jpg"));
     expect(parseExif(setExifOrientation(metadata.exif as Uint8Array, 1)).orientation).toBe(1);
   });
+});
+
+const latin1 = (bytes: Uint8Array) => new TextDecoder("latin1").decode(bytes);
+const bytesOf = (text: string) => Uint8Array.from(text, (character) => character.charCodeAt(0));
+const join = (...parts: Uint8Array[]) => Uint8Array.from(parts.flatMap((part) => [...part]));
+const box = (type: string, body: Uint8Array) => join(Uint8Array.from([0, 0, 0, body.length + 8]), bytesOf(type), body);
+
+describe("cutAttachments", () => {
+  it("cuts the second picture and the video of a motion photo off a JPEG", () => {
+    const motion = fixture("motion.jpg");
+    expect(latin1(motion)).toContain("+51.5000-000.1167/");
+    expect(cutAttachments("jpeg", motion)).toEqual(fixture("photo.jpg"));
+    expect(cutAttachments("jpeg", fixture("photo.jpg"))).toEqual(fixture("photo.jpg"));
+  });
+
+  it("cuts comments and APP segments out from between the scans of a JPEG", () => {
+    const photo = fixture("plain.jpg");
+    const end = photo.length - 2;
+    const comment = join(Uint8Array.from([0xff, 0xfe, 0, 8]), bytesOf("London"));
+    const app = join(Uint8Array.from([0xff, 0xe5, 0, 7]), bytesOf("Paris"));
+    const marked = join(photo.subarray(0, end), comment, app, photo.subarray(end));
+    expect(cutAttachments("jpeg", marked)).toEqual(photo);
+  });
+
+  it("leaves a JPEG without an end marker as it is", () => {
+    const cutShort = fixture("photo.jpg").slice(0, -2);
+    expect(cutAttachments("jpeg", cutShort)).toEqual(cutShort);
+  });
+
+  it.each(["avif", "heic"] as const)(
+    "blanks the video of a motion photo in %s and cuts what follows",
+    async (format) => {
+      const photo = fixture(`photo.${format}`);
+      const motion = join(photo, box("mpvd", bytesOf("London video")), bytesOf("SEFT trailer"));
+      const cut = cutAttachments(format, motion);
+      expect(cut.subarray(0, photo.length)).toEqual(photo);
+      expect(latin1(cut)).not.toMatch(/London|mpvd|SEFT/);
+      expect(cut.length).toBe(photo.length + 20);
+      expect(cutAttachments(format, photo)).toEqual(photo);
+    },
+  );
+
+  it("keeps the offsets of an AVIF whose video comes before its picture", () => {
+    const photo = fixture("photo.avif");
+    const ftyp = new DataView(photo.buffer, photo.byteOffset).getUint32(0);
+    const motion = join(photo.subarray(0, ftyp), box("uuid", bytesOf("London")), photo.subarray(ftyp));
+    const cut = cutAttachments("avif", motion);
+    expect(cut.length).toBe(motion.length);
+    expect(cut.subarray(ftyp + 14)).toEqual(photo.subarray(ftyp));
+    expect(latin1(cut)).not.toContain("London");
+  });
+});
+
+it("drops WebP chunks that are not part of the picture", async () => {
+  const picture = webpChunks(fixture("photo.webp"));
+  const source = riff([...picture, ["NOTE", new TextEncoder().encode("London")]]);
+  const { bytes } = await writeMetadata("webp", source, {});
+  expect(webpChunks(bytes)).toEqual(picture);
 });

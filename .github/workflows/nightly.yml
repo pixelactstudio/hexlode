@@ -234,6 +234,10 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm audit --prod --audit-level high
 
+      - name: CDN links to the SDK name the version on npm
+        if: ${{ !cancelled() }}
+        run: scripts/check-sdk-links.sh
+
       - name: Secret scan of the whole history (gitleaks)
         if: ${{ !cancelled() }}
         run: >-

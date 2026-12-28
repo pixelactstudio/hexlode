@@ -1,0 +1,92 @@
+{
+  "format": "hexlode-pipeline",
+  "version": 2,
+  "name": "JPEG scans and chroma",
+  "pipeline": {
+    "nodes": [
+      {
+        "id": "files",
+        "type": "files",
+        "settings": {},
+        "position": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      {
+        "id": "baseline",
+        "type": "convert",
+        "settings": {
+          "format": "jpeg",
+          "jpeg": {
+            "progressive": false,
+            "chromaSubsampling": "444"
+          }
+        },
+        "position": {
+          "x": 240,
+          "y": 0
+        }
+      },
+      {
+        "id": "progressive",
+        "type": "convert",
+        "settings": {
+          "format": "jpeg",
+          "jpeg": {
+            "progressive": true,
+            "chromaSubsampling": "420"
+          }
+        },
+        "position": {
+          "x": 240,
+          "y": 160
+        }
+      },
+      {
+        "id": "baseline-output",
+        "type": "output",
+        "settings": {},
+        "position": {
+          "x": 480,
+          "y": 0
+        }
+      },
+      {
+        "id": "progressive-output",
+        "type": "output",
+        "settings": {},
+        "position": {
+          "x": 480,
+          "y": 160
+        }
+      }
+    ],
+    "connections": [
+      {
+        "id": "files-baseline",
+        "source": "files",
+        "sourcePort": "out",
+        "target": "baseline"
+      },
+      {
+        "id": "files-progressive",
+        "source": "files",
+        "sourcePort": "out",
+        "target": "progressive"
+      },
+      {
+        "id": "baseline-baseline-output",
+        "source": "baseline",
+        "sourcePort": "out",
+        "target": "baseline-output"
+      },
+      {
+        "id": "progressive-progressive-output",
+        "source": "progressive",
+        "sourcePort": "out",
+        "target": "progressive-output"
+      }
+    ]
+  }
+}

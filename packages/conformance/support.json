@@ -8,7 +8,11 @@
     "crop": { "browser": true, "native": true },
     "rotate": { "browser": true, "native": true },
     "strip-metadata": { "browser": true, "native": true },
-    "convert": { "browser": true, "native": true },
+    "convert": {
+      "browser": true,
+      "native": true,
+      "reason": "Lossless AVIF is refused natively. AVIF is always written 4:4:4, which keeps more colour detail than a 420 chromaSubsampling asks for, in a somewhat larger file, so sharpYuv changes nothing."
+    },
     "compress-to-size": { "browser": true, "native": true },
     "optimize-png": { "browser": true, "native": true },
     "rename": { "browser": true, "native": true },
@@ -30,7 +34,7 @@
     "text-watermark": {
       "browser": true,
       "native": true,
-      "reason": "Runs natively, but glyph shapes and widths differ: the native engine draws text with its bundled Poppins font, the browser with the system font. Cases do not check glyph pixels."
+      "reason": "Runs natively, but glyph shapes and widths differ: the native engine draws text with bundled Poppins and Noto fonts, the browser with the system fonts. Natively, text in a script that needs shaping or right-to-left layout, or with characters those fonts lack, is refused. Cases do not check glyph pixels."
     },
     "image-watermark": {
       "browser": true,
@@ -47,7 +51,7 @@
     "contact-sheet": {
       "browser": true,
       "native": true,
-      "reason": "Runs natively, but glyph shapes and widths differ: the native engine draws text with its bundled Poppins font, the browser with the system font. Cases do not check glyph pixels."
+      "reason": "Runs natively, but glyph shapes and widths differ: the native engine draws text with bundled Poppins and Noto fonts, the browser with the system font. Natively, a label shows ? for each character it cannot draw, with a warning. Cases do not check glyph pixels."
     },
     "images-to-pdf": { "browser": true, "native": true }
   }

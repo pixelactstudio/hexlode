@@ -29,8 +29,13 @@ export function embedProblem({ pipeline }: Pick<NamedPipeline, "pipeline">): Emb
   return null;
 }
 
-/** Where websites load the SDK from, as its README says. */
-export const SDK_SCRIPT_URL = "https://cdn.jsdelivr.net/npm/@hexlode/sdk/dist/index.js";
+/**
+ * Where websites load the SDK from, as its README says. The link takes fixes to one minor version
+ * and nothing newer, so a release never changes a website by itself. The site deploys before a new
+ * version is on npm, so the link moves by hand afterwards: `scripts/check-sdk-links.sh` fails in
+ * the nightly run until every link names the published version.
+ */
+export const SDK_SCRIPT_URL = "https://cdn.jsdelivr.net/npm/@hexlode/sdk@0.3/dist/index.js";
 
 /** Drop's element tag, `TAG_NAME` in `packages/sdk/src/constants.ts`. */
 const DROP_TAG_NAME = "hexlode-drop";

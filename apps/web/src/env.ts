@@ -11,8 +11,8 @@ export const env = createEnv({
     CF_PAGES: optional,
     CF_PAGES_BRANCH: optional,
     CF_PAGES_COMMIT_SHA: optional,
-    POSTHOG_CLI_API_KEY: optional,
-    POSTHOG_CLI_PROJECT_ID: optional,
+    HOG_PERSONAL_API_KEY: optional,
+    HOG_PROJECT_ID: optional,
   },
   clientPrefix: "VITE_",
   client: {

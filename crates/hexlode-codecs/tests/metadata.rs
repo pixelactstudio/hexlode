@@ -3,8 +3,8 @@
 mod common;
 
 use common::{
-    TRANSPARENT_GIF, animated_webp, assert_photo_exif, bmp, decoded, fixture, photo_exif, tiff,
-    webp_chunks,
+    TRANSPARENT_GIF, animated_webp, assert_photo_exif, bmp, decoded, fixture, photo_exif, riff,
+    tiff, webp_chunks,
 };
 use hexlode_codecs::metadata::{self, MAX_FIELD_LENGTH, parse_exif, set_exif_orientation};
 use hexlode_codecs::{
@@ -583,4 +583,92 @@ fn avif_metadata_built_from_other_items_is_read_but_not_edited() {
             ..
         })
     ));
+}
+
+/// A photo as phones save a motion photo: a second picture and a video follow its end marker.
+fn motion_photo(photo: &[u8]) -> Vec<u8> {
+    let video = boxed(*b"udta", b"\xa9xyz+51.5000-000.1167/");
+    [
+        photo,
+        photo,
+        &boxed(*b"ftyp", b"mp42\0\0\0\0mp42isom"),
+        &video,
+    ]
+    .concat()
+}
+
+#[test]
+fn strip_cuts_the_second_picture_and_the_video_off_a_jpeg() {
+    let photo = fixture("photo.jpg");
+    let motion = motion_photo(&photo);
+    for mode in [StripMode::All, StripMode::Location, StripMode::Copyright] {
+        let stripped = metadata::strip(&motion, &keep(mode)).expect("strips");
+        assert_eq!(
+            Ok(&stripped),
+            metadata::strip(&photo, &keep(mode)).as_ref(),
+            "{mode:?}"
+        );
+        assert!(!contains(&stripped, b"+51.5000"), "{mode:?}");
+        assert_eq!(jpeg_scan(&stripped), jpeg_scan(&photo), "{mode:?}");
+        assert_eq!(decoded(&stripped).image, decoded(&photo).image, "{mode:?}");
+    }
+}
+
+#[test]
+fn strip_cuts_segments_out_from_between_jpeg_scans() {
+    let photo = fixture("plain.jpg");
+    let (image, end) = photo.split_at(photo.len() - 2);
+    let marked = [
+        image,
+        b"\xff\xfe\x00\x08London",
+        b"\xff\xe5\x00\x07Paris",
+        end,
+    ]
+    .concat();
+    assert_eq!(metadata::strip(&marked, &keep(StripMode::All)), Ok(photo));
+}
+
+#[test]
+fn strip_reads_fill_bytes_before_a_jpeg_marker() {
+    let photo = fixture("photo.jpg");
+    let filled = [&photo[..2], b"\xff\xff", &photo[2..]].concat();
+    let stripped = metadata::strip(&filled, &keep(StripMode::All)).expect("strips");
+    assert_eq!(Ok(stripped), metadata::strip(&photo, &keep(StripMode::All)));
+}
+
+#[test]
+fn strip_leaves_a_jpeg_without_an_end_marker_as_it_is() {
+    let photo = fixture("plain.jpg");
+    let cut_short = photo[..photo.len() - 2].to_vec();
+    assert_eq!(
+        metadata::strip(&cut_short, &keep(StripMode::All)),
+        Ok(cut_short)
+    );
+}
+
+#[test]
+fn strip_blanks_the_video_of_an_avif_or_heic_motion_photo() {
+    for name in ["photo.avif", "photo.heic"] {
+        let photo = fixture(name);
+        let video = boxed(*b"mpvd", b"London video");
+        let motion = [photo.as_slice(), &video, b"SEFT trailer"].concat();
+        let stripped = metadata::strip(&motion, &keep(StripMode::All)).expect(name);
+        assert_eq!(stripped.len(), photo.len() + video.len(), "{name}");
+        for left in [b"London".as_slice(), b"mpvd", b"SEFT"] {
+            assert!(!contains(&stripped, left), "{name}");
+        }
+        assert_eq!(decoded(&stripped).image, decoded(&photo).image, "{name}");
+    }
+}
+
+#[test]
+fn strip_drops_webp_chunks_that_are_not_part_of_the_picture() {
+    let picture = webp_chunks(&fixture("photo.webp"));
+    let mut chunks: Vec<(&[u8; 4], &[u8])> = picture
+        .iter()
+        .map(|(kind, data)| (kind, data.as_slice()))
+        .collect();
+    chunks.push((b"NOTE", b"London"));
+    let stripped = metadata::strip(&riff(&chunks), &keep(StripMode::All)).expect("strips");
+    assert_eq!(webp_chunks(&stripped), picture);
 }

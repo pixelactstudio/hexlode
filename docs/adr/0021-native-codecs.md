@@ -97,12 +97,13 @@ HEIC. Nothing is re-encoded to change metadata.
   This is a risk the maintainer accepts or rejects; building without the `heic` feature removes the
   decoder and nothing else depends on it.
 - **Gaps against the browser.** ravif has no lossless mode, so lossless AVIF, which the web app
-  offers, reports that it is not supported. The encoder settings are quality, lossless and effort;
-  the web app's chroma subsampling, progressive, near-lossless, sharp YUV and PNG interlace
-  settings keep their defaults. For GIF, BMP and TIFF, which only the crate decodes, GIF gives its first frame only, and
-  their metadata is neither read nor edited. JPEG XL metadata is written into the container without the colour profile, which
-  JPEG XL keeps in its codestream. A JPEG XL file whose codestream is rotated reports its EXIF
-  orientation as upright, where browsers turn such files twice.
+  offers, is not supported; `hexlode` refuses such a pipeline before it runs. ravif also writes
+  4:4:4 only, so AVIF chroma subsampling and sharp YUV change nothing: the file keeps more colour
+  detail than 4:2:0 asks for, and is somewhat larger. Every other encoder setting of the web app is
+  applied. For GIF, BMP and TIFF, which only the crate decodes, GIF gives its first frame only, and
+  their metadata is neither read nor edited. JPEG XL metadata is written into the container without
+  the colour profile, which JPEG XL keeps in its codestream. A JPEG XL file whose codestream is
+  rotated reports its EXIF orientation as upright, where browsers turn such files twice.
 - **Panics.** Caught panics depend on unwinding. A binary built with `panic = "abort"` would end on
   a library panic instead of returning an error, so release profiles keep unwinding.
 - **rav1d from Git.** A panic inside a C-style entry point cannot unwind, and rav1d 1.1.0 has one
