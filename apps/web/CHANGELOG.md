@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/pixelactstudio/hexlode/compare/v0.8.0...v0.8.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** update patch updates ([#90](https://github.com/pixelactstudio/hexlode/issues/90)) ([db0042e](https://github.com/pixelactstudio/hexlode/commit/db0042e5191cb6d956de1eabc49a632a24217eea))
+
 ## [0.8.0](https://github.com/pixelactstudio/hexlode/compare/v0.7.0...v0.8.0) (2026-12-28)
 
 
