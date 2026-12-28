@@ -13,7 +13,7 @@ runs:
   using: composite
   steps:
     - name: Set up Vite+ and Node.js with voidzero-dev/setup-vp v1.17.0
-      uses: voidzero-dev/setup-vp@313600b80b104eadebb9111787d37a2e83e014ca # v1.17.0
+      uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
       with:
         # renovate: datasource=npm depName=vite-plus
         version: "1.8.0"
@@ -22,7 +22,7 @@ runs:
         run-install: false
 
     - name: Set up pnpm from the packageManager field with pnpm/action-setup v6.1.0
-      uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
     - name: Install the locked dependencies
       if: inputs.install == 'true'
