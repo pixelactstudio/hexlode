@@ -13,16 +13,18 @@ export const ROOT = join(import.meta.dirname, "../../..");
 export const FIXTURES = join(ROOT, "../../packages/core/src/images/__tests__/fixtures");
 const BUILT = join(ROOT, ".output/public/index.html");
 
-async function waitForServer(base: string) {
-  for (let attempt = 0; attempt < 120; attempt += 1) {
-    try {
-      if ((await fetch(`${base}/version.json`)).ok) return;
-    } catch {
-      // Not listening yet.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`The static server did not answer at ${base}.`);
+/** The address the server prints once it listens. If it stops instead, the error says why. */
+function addressOf(server: ChildProcess) {
+  return new Promise<string>((resolve, reject) => {
+    let output = "";
+    server.stderr?.on("data", (chunk) => {
+      output += String(chunk);
+      const address = /http:\/\/localhost:\d+(?=\n)/.exec(output)?.[0];
+      if (address) resolve(address);
+    });
+    server.once("error", reject);
+    server.once("exit", () => reject(new Error(`The static server stopped before it listened.\n${output}`)));
+  });
 }
 
 export interface ProductionApp {
@@ -51,8 +53,6 @@ export async function startProductionApp(
   { installServiceWorker = true }: ProductionAppOptions = {},
 ): Promise<ProductionApp> {
   if (!existsSync(BUILT)) throw new Error("Run pnpm build first: this test needs the build.");
-  const port = 41_000 + Math.floor(Math.random() * 2000);
-  const base = `http://localhost:${port}`;
   let server: ChildProcess | undefined;
   let browser: Browser | undefined;
   const close = async () => {
@@ -60,11 +60,12 @@ export async function startProductionApp(
     await browser?.close();
   };
   try {
-    const started = spawn(process.execPath, ["scripts/serve.ts", String(port)], { cwd: ROOT });
+    // Port 0: the system picks a free one, so test files that run at once never meet on a port.
+    const started = spawn(process.execPath, ["scripts/serve.ts", "0"], { cwd: ROOT });
     server = started;
     // Even if a timed-out hook never reaches close(), the server ends with the test process.
     process.once("exit", () => started.kill());
-    await waitForServer(base);
+    const base = await addressOf(started);
     browser = await chromium.launch({
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
     });
