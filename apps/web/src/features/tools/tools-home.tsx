@@ -7,7 +7,7 @@ import { Heading, Text } from "@astryxdesign/core/Text";
 import { ArrowRight, Workflow } from "lucide-react";
 import { type ComponentType, type SVGProps, useSyncExternalStore } from "react";
 
-import { PAGE_WIDTH } from "#/features/app-shell/constants";
+import { PAGE_FRAME } from "#/features/app-shell/constants";
 import { IconTile, type Tone } from "#/features/app-shell/icon-tile";
 import { pipelineStore } from "#/features/pipelines/storage";
 import type { SavedPipeline } from "#/features/pipelines/types";
@@ -109,10 +109,10 @@ function StudioRow() {
  */
 export function ToolsHome() {
   return (
-    <div className="short:py-3 flex flex-1 flex-col items-center px-4 py-6 sm:px-6">
+    <div className={`${PAGE_FRAME} short:py-3 flex flex-1 flex-col px-4 py-6 sm:px-6`}>
       {/* Spare height splits two to three, so on a tall screen the page sits just above the middle. */}
       <span aria-hidden="true" className="flex-2" />
-      <div className="short:gap-4 flex w-full flex-col gap-6" style={{ maxWidth: PAGE_WIDTH }}>
+      <div className="short:gap-4 flex flex-col gap-6">
         <VStack gap={3} hAlign="center">
           <Heading level={1} type="display-2" justify="center" textWrap="balance">
             Image tools that run in your browser

@@ -50,8 +50,9 @@ marketing sections.
 
 Every page shares one frame that stays mounted while pages change. The top bar holds the name,
 which links to the home page, a Tools menu with every tool in the home page's groups, the Studio, the
-docs, the SDK, the guides, a GitHub link and the colour mode. On a phone the links are in a drawer. It is opaque,
-lines up with the page under it, and spans the window on the Studio. The footer's columns
+docs, the SDK, the guides, a GitHub link and the colour mode. On a phone the links are in a drawer. It is opaque
+and has the same width on every page, so it never moves, and every page lines up with it. Only the
+Studio and its top bar span the window. The footer's columns
 lead to the tools in the home page's groups, the ways to build with Hexlode, the docs, guides and
 open-source project, and the other Damn Labs products. Under them it says who makes Hexlode, Damn
 Labs, a Pixelact Studio product, with the privacy page and the licences. The Studio has no footer.

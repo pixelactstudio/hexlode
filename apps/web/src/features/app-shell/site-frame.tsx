@@ -33,7 +33,7 @@ export function SiteFrame({ children }: { children: ReactNode }) {
       >
         <SiteHeader shape={shape} />
         <main className={`flex flex-1 flex-col ${isStudio ? "min-h-0" : ""}`}>{children}</main>
-        {isStudio ? null : <SiteFooter shape={shape} />}
+        {isStudio ? null : <SiteFooter />}
       </div>
     </MotionConfig>
   );

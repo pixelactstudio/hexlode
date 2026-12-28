@@ -4,6 +4,7 @@ import { Heading, Text } from "@astryxdesign/core/Text";
 import { ChevronLeft, Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { PAGE_FRAME } from "#/features/app-shell/constants";
 import { IconTile } from "#/features/app-shell/icon-tile";
 import { EngineGate } from "#/features/runs/engine-unavailable";
 import { toolEntry } from "#/features/tools/catalogue";
@@ -31,8 +32,11 @@ export function ToolPageFrame({
 }) {
   const entry = tool ? toolEntry(tool) : undefined;
   return (
-    // The top bar is a little under 4rem tall.
-    <div className="mx-auto flex w-full max-w-[1800px] flex-1 flex-col gap-4 px-4 pt-3 pb-4 sm:px-6 lg:h-[calc(100dvh-4rem)] lg:min-h-[640px] lg:flex-none">
+    // The top bar is a little under 4rem tall. On a tall screen the tool stops growing, or it gets
+    // taller than it is wide.
+    <div
+      className={`${PAGE_FRAME} flex flex-1 flex-col gap-4 px-4 pt-3 pb-4 sm:px-6 lg:h-[calc(100dvh-4rem)] lg:max-h-[1040px] lg:min-h-[640px] lg:flex-none`}
+    >
       <div className="flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="flex min-w-0 flex-1 basis-80 flex-col gap-2">
           <Link href="/" type="supporting" color="secondary" isStandalone>

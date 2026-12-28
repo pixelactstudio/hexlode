@@ -2,12 +2,12 @@ import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { RootProvider } from "fumadocs-ui/provider/tanstack";
 import type { CSSProperties, ReactNode } from "react";
 
-import { HEADER_HEIGHT } from "#/features/app-shell/constants";
+import { HEADER_HEIGHT, PAGE_WIDTH } from "#/features/app-shell/constants";
 import { DocsSearch } from "#/features/docs/docs-search";
 import { docsTree } from "#/features/docs/tree";
 
-/** Sticky parts of the layout stay under the site's top bar. */
-const UNDER_HEADER = { "--fd-banner-height": HEADER_HEIGHT } as CSSProperties;
+/** The layout is as wide as the site's other pages, and its sticky parts stay under the top bar. */
+const SITE_LAYOUT = { "--fd-banner-height": HEADER_HEIGHT, "--fd-layout-width": PAGE_WIDTH } as CSSProperties;
 
 /** What every page of the docs shares: the sidebar with the search, and on phones a bar for both. */
 export function DocsFrame({ children }: { children: ReactNode }) {
@@ -19,7 +19,7 @@ export function DocsFrame({ children }: { children: ReactNode }) {
         nav={{ title: "Documentation", url: "/docs" }}
         themeSwitch={{ enabled: false }}
         sidebar={{ collapsible: false }}
-        containerProps={{ style: UNDER_HEADER }}
+        containerProps={{ style: SITE_LAYOUT }}
       >
         {children}
       </DocsLayout>

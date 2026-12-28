@@ -8,19 +8,15 @@ describe("pageShape", () => {
     expect(pageShape("/studio/")).toBe("studio");
   });
 
-  it("gives every kind of tool page the wide shape", () => {
+  it("knows every kind of tool page", () => {
     for (const path of ["/convert", "/strip-metadata/", "/tools/jpg-to-pdf", "/tools/shared"]) {
       expect(pageShape(path), path).toBe("tool");
     }
   });
 
-  it("gives the docs their own shape", () => {
-    for (const path of ["/docs", "/docs/", "/docs/sdk/styling"]) expect(pageShape(path), path).toBe("docs");
-  });
-
-  it("keeps the other pages in the column", () => {
-    for (const path of ["/", "/privacy", "/studio-notes", "/docs-search.json"]) {
-      expect(pageShape(path), path).toBe("column");
+  it("takes everything else for a page", () => {
+    for (const path of ["/", "/docs", "/docs/sdk/styling", "/guides", "/privacy", "/studio-notes"]) {
+      expect(pageShape(path), path).toBe("page");
     }
   });
 });

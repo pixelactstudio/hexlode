@@ -59,7 +59,7 @@ function Paragraph({ children }: { children: ReactNode }) {
 
 export function PrivacyPage() {
   return (
-    <PageColumn paddingBlock={10}>
+    <PageColumn>
       <div className="mx-auto flex w-full flex-col gap-10" style={{ maxWidth: PROSE_WIDTH }}>
         <header className="flex flex-col items-center gap-4 pt-6 text-center">
           <Heading level={1} type="display-2">
