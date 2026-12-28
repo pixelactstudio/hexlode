@@ -5,7 +5,7 @@ packages:
 
 catalog:
   "@t3-oss/env-core": ^0.13.11
-  "@tailwindcss/vite": ^4.3.3
+  "@tailwindcss/vite": ^4.3.5
   "@tanstack/react-router": ^1.170.46
   "@tanstack/react-start": ^1.169.4
   "@tanstack/router-cli": ^1.167.46
@@ -19,8 +19,8 @@ catalog:
   playwright: ^1.63.0
   react: ^19.2.8
   react-dom: ^19.2.8
-  tailwindcss: ^4.3.3
-  tsx: ^4.21.0
+  tailwindcss: ^4.3.5
+  tsx: ^4.23.16
   typescript: 7.0.2
   vite: "npm:@voidzero-dev/vite-plus-core@8.3.8001"
   vite-plus: 1.8.0
@@ -35,7 +35,7 @@ allowBuilds:
 overrides:
   # GHSA-hrxw-jjj6-2g2j and GHSA-qm7q-q8h9-jg8q, through posthog-js, which sanitises survey HTML in
   # the browser.
-  "dompurify@<3.5.0": ^3.5.0
+  "dompurify@<3.5.0": ^3.5.2
   # CVE-2026-137199, through dotenv-cli and glob > foreground-child.
   "cross-spawn@<7.1.0": ^7.1.2
   # GHSA-68fv-2mgg-jv7q, through @tailwindcss/node and @vitest/coverage-v8 > magicast.
