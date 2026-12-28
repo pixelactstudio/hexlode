@@ -6,7 +6,7 @@ import { Heading, Text } from "@astryxdesign/core/Text";
 import { ChartNoAxesColumn, Cookie, MonitorSmartphone } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { PROSE_WIDTH, REPOSITORY_URL } from "#/features/app-shell/constants";
+import { CONTACT_EMAIL, PROSE_WIDTH, REPOSITORY_URL } from "#/features/app-shell/constants";
 import { IconTile, type Tone } from "#/features/app-shell/icon-tile";
 import { PageColumn } from "#/features/app-shell/page-column";
 import { PRIVACY_UPDATED, STORED_IN_BROWSER } from "#/features/privacy/constants";
@@ -182,10 +182,15 @@ export function PrivacyPage() {
         </Section>
 
         <Section title="Questions">
-          <Paragraph>Open an issue on GitHub.</Paragraph>
-          <Link href={`${REPOSITORY_URL}/issues`} isExternalLink isStandalone>
-            Ask on GitHub
-          </Link>
+          <Paragraph>Write to us, or open an issue on GitHub.</Paragraph>
+          <VStack gap={2}>
+            <Link href={`mailto:${CONTACT_EMAIL}`} isStandalone>
+              {CONTACT_EMAIL}
+            </Link>
+            <Link href={`${REPOSITORY_URL}/issues`} isExternalLink isStandalone>
+              Ask on GitHub
+            </Link>
+          </VStack>
         </Section>
       </div>
     </PageColumn>

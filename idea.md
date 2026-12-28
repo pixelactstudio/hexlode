@@ -55,7 +55,7 @@ and has the same width on every page, so it never moves, and every page lines up
 Studio and its top bar span the window. The footer's columns
 lead to the tools in the home page's groups, the ways to build with Hexlode, the docs, guides and
 open-source project, and the other Damn Labs products. Under them it says who makes Hexlode, Damn
-Labs, a Pixelact Studio product, with the privacy page and the licences. The Studio has no footer.
+Labs, a Pixelact Studio product, with an email address, the privacy page and the licences. The Studio has no footer.
 
 The colour mode is dark, light or the system's. Dark is the default and is pitch dark. The choice
 is kept in browser storage and applied before the page paints, so a light page never flashes dark.

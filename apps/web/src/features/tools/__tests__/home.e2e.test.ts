@@ -76,6 +76,16 @@ describe("the home page", () => {
     await page.close();
   });
 
+  it("takes problem reports without a GitHub account", async () => {
+    const page = await app.open("/");
+    const footer = page.getByRole("contentinfo");
+    const report = footer.getByRole("link", { name: "Report a problem" });
+    expect(await report.getAttribute("href")).toMatch(/^mailto:hello@pixelactstudio\.com\?/);
+    // For people whose mail does not open from a link.
+    expect(await footer.innerText()).toContain("hello@pixelactstudio.com");
+    await page.close();
+  });
+
   it("has images follow from one tool, by way of the home page, into the next", async () => {
     const page = await app.open("/resize");
     await page.locator("input[type=file][accept]").first().setInputFiles(join(FIXTURES, "photo.jpg"));

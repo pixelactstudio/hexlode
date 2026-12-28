@@ -6,6 +6,9 @@ export const DAMN_LABS_URL = "https://damnlabs.com";
 /** Pixelact Studio, which Damn Labs is part of. */
 export const PIXELACT_STUDIO_URL = "https://pixelactstudio.com";
 
+/** Where people without a GitHub account write to. */
+export const CONTACT_EMAIL = "hello@pixelactstudio.com";
+
 /** The top bar's height with its border. The docs' sidebar starts under it. */
 export const HEADER_HEIGHT = "49px";
 
