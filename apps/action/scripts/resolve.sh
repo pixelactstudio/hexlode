@@ -46,7 +46,7 @@ main() {
     [ -n "$version" ] || fail "$HEXLODE_REPOSITORY has no hexlode CLI release yet."
   fi
   if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-    fail "The version input must be a version such as 0.2.0, or latest."
+    fail "The version input must be a version such as 0.2.1, or latest."
   fi
 
   target="$(target_for_runner)" || fail "hexlode has no build for $RUNNER_OS on $RUNNER_ARCH."

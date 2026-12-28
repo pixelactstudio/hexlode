@@ -21,7 +21,7 @@ inputs:
     required: true
   version:
     description: >-
-      The hexlode CLI version to run, such as 0.2.0, or `latest` for the newest CLI release.
+      The hexlode CLI version to run, such as 0.2.1, or `latest` for the newest CLI release.
       Defaults to the CLI release this version of the action was made with.
     required: false
     default: "0.2.1" # x-release-please-version
