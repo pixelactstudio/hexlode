@@ -3,10 +3,10 @@ import { HStack } from "@astryxdesign/core/Stack";
 import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
 import { useRouterState } from "@tanstack/react-router";
 
-import { REPOSITORY_URL } from "#/features/app-shell/constants";
+import { PAGE_FRAME, REPOSITORY_URL } from "#/features/app-shell/constants";
 import { GitHubMark } from "#/features/app-shell/github-mark";
 import { HexlodeMark } from "#/features/app-shell/hexlode-mark";
-import { type PageShape, SHAPE_WIDTHS } from "#/features/app-shell/pages";
+import type { PageShape } from "#/features/app-shell/pages";
 import { PhoneMenu } from "#/features/app-shell/phone-menu";
 import { HEADER_LINKS } from "#/features/app-shell/site-links";
 import { ToolsMenu } from "#/features/app-shell/tools-menu";
@@ -22,8 +22,8 @@ function currentLink(path: string) {
 
 /**
  * The top bar: the name, which links home, the tools, the Studio and the docs; then a badge while
- * offline, GitHub and the colour mode. On a phone the links are in a menu. It stays mounted while
- * pages change, and lines up with the page under it.
+ * offline, GitHub and the colour mode. On a phone the links are in a menu. It stays mounted and in
+ * place while pages change.
  */
 export function SiteHeader({ shape }: { shape: PageShape }) {
   const path = useRouterState({ select: (state) => state.location.pathname });
@@ -32,7 +32,8 @@ export function SiteHeader({ shape }: { shape: PageShape }) {
   const current = shape === "studio" ? "/studio" : shape === "tool" ? undefined : currentLink(path);
   return (
     <header className="border-border bg-surface sticky top-0 z-40 border-b">
-      <div className={`${SHAPE_WIDTHS[shape]} px-1 ${shape === "studio" ? "" : "sm:px-4"}`}>
+      {/* The bar's items have 8px of their own on each side, so the logo stands over the page's edge. */}
+      <div className={`${PAGE_FRAME} sm:px-2`}>
         <TopNav
           label="Main navigation"
           heading={<TopNavHeading heading="Hexlode" headingHref="/" logo={<HexlodeMark />} />}

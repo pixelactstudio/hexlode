@@ -94,9 +94,10 @@ html[data-colour-mode="light"] [data-astryx-theme] {
   line-height: inherit;
 }
 
-/* The docs' sidebar sits on the page, not on a panel of its own. */
+/* The docs' sidebar sits on the page, not on a panel of its own, and starts at the page's edge. */
 #nd-sidebar {
   background: transparent;
+  padding-inline-start: 0.5rem;
 }
 
 /* Number fields are typed into; the browser's tiny up and down arrows are hidden everywhere. */

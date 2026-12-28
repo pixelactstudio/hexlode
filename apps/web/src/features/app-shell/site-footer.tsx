@@ -1,6 +1,5 @@
-import { DAMN_LABS_URL, PIXELACT_STUDIO_URL } from "#/features/app-shell/constants";
+import { DAMN_LABS_URL, PAGE_FRAME, PIXELACT_STUDIO_URL } from "#/features/app-shell/constants";
 import { HexlodeMark } from "#/features/app-shell/hexlode-mark";
-import { type PageShape, SHAPE_WIDTHS } from "#/features/app-shell/pages";
 import { FOOTER_COLUMNS, LEGAL_LINKS, type SiteLink } from "#/features/app-shell/site-links";
 import { groupedTools } from "#/features/tools/catalogue";
 import { RouterLink } from "#/lib/router-link";
@@ -42,10 +41,10 @@ function MakerLink({ href, label }: SiteLink) {
 }
 
 /** What Hexlode is, who makes it, and a way to every part of the site. */
-export function SiteFooter({ shape }: { shape: PageShape }) {
+export function SiteFooter() {
   return (
     <footer className="border-border border-t">
-      <div className={`${SHAPE_WIDTHS[shape]} short:gap-4 short:py-4 flex flex-col gap-6 px-4 py-8 sm:px-6`}>
+      <div className={`${PAGE_FRAME} short:gap-4 short:py-4 flex flex-col gap-6 px-4 py-8 sm:px-6`}>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:flex lg:justify-between">
           {COLUMNS.map(({ title, links }) => (
             <div key={title} className="flex flex-col">

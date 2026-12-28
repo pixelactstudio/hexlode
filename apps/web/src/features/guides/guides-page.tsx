@@ -10,8 +10,8 @@ export function GuidesPage() {
   usePageView({ page: "guides" });
   const [first, ...others] = GUIDES;
   return (
-    <PageColumn gap={10}>
-      <header className="flex flex-col gap-3 pt-4">
+    <PageColumn>
+      <header className="flex flex-col gap-3">
         <Heading level={1} type="display-2">
           Guides
         </Heading>
@@ -19,8 +19,12 @@ export function GuidesPage() {
           Real jobs, real photos and measured results.
         </Text>
       </header>
-      {first ? <GuideCard guide={first} isLarge /> : null}
-      <div className="grid gap-x-8 gap-y-12 pb-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {first ? (
+          <div className="sm:col-span-full">
+            <GuideCard guide={first} isLarge />
+          </div>
+        ) : null}
         {others.map((guide) => (
           <GuideCard key={guide.slug} guide={guide} />
         ))}
