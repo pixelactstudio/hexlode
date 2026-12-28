@@ -286,8 +286,9 @@ if (!heifEnc) {
     "24",
   ]);
   await heic("alpha.heic", await pngEncode.default(pixels({ alpha: true })), "alpha.png");
-  // A HEIC whose boxes are intact but whose coded image is cut off.
-  await save("malformed.heic", new Uint8Array(photo).slice(0, photo.length - 120));
+  // A HEIC whose boxes are intact but whose coded image is cut off. The EXIF, the last 290 bytes,
+  // comes after the image, and a file that lost only that still decodes.
+  await save("malformed.heic", new Uint8Array(photo).slice(0, photo.length - 400));
   await rm(work, { recursive: true, force: true });
   console.log("HEIC fixtures written with", heifEnc.stdout.trim().split("\n")[0]);
 }
